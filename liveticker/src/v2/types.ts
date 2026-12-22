@@ -7,6 +7,10 @@ export interface Team {
   id: number;
   name: string;
   full_name: string;
+  /** Resolved fan-facing display name (#3267); optional for old servers. */
+  display_name?: string;
+  /** Former names for the current-season hint (#3266); optional. */
+  formerly?: string;
   score: number | null;
   isInPossession: boolean;
   logo: string | null;

@@ -2,6 +2,7 @@
 
 import datetime as dt
 import io
+from types import SimpleNamespace
 
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -25,6 +26,7 @@ from liveticker.service.result_card import (
     CARD_HEIGHT,
     CARD_WIDTH,
     ResultCard,
+    _team_name,
     card_from_game,
     game_status,
     render_result_card,
@@ -99,8 +101,8 @@ class TestCardFromGame(TestCase):
             date=dt.date(2026, 7, 1),
             address="Sportpark, Musterweg 1",
         )
-        cls.home = TeamFactory(name="BBS")
-        cls.away = TeamFactory(name="VAN")
+        cls.home = TeamFactory(name="BBS", description="BBS")
+        cls.away = TeamFactory(name="VAN", description="VAN")
 
     def make_game(self, **kwargs):
         game = GameinfoFactory(gameday=self.gameday, scheduled=dt.time(15, 0), **kwargs)
@@ -174,6 +176,13 @@ class TestCardFromGame(TestCase):
         assert projected.home_score is None
         assert projected.away_score is None
 
+    # query-assertion-exempt: pure team-name resolution, no query budget
+    def test_team_name_uses_the_resolved_display_map(self):
+        result = SimpleNamespace(team=self.home, team_id=self.home.pk)
+        resolved = SimpleNamespace(full_name="Lichtenberg Lions U13")
+
+        assert _team_name(result, {self.home.pk: resolved}) == "Lichtenberg Lions U13"
+
     def test_player_names_and_pass_numbers_never_reach_the_image(self):
         plain = self.make_game()
         logged = self.make_game()
@@ -200,8 +209,8 @@ class TestResultCardRoute(TestCase):
     def setUpTestData(cls):
         cls.league = LeagueFactory(name="Testliga")
         cls.gameday = GamedayFactory(league=cls.league)
-        cls.home = TeamFactory(name="BBS")
-        cls.away = TeamFactory(name="VAN")
+        cls.home = TeamFactory(name="BBS", description="BBS")
+        cls.away = TeamFactory(name="VAN", description="VAN")
         cls.game = GameinfoFactory(
             gameday=cls.gameday, scheduled=dt.time(15, 0), status="1. Halbzeit"
         )

@@ -137,11 +137,11 @@ def set_sideline_presence(
 
 # -- club and eligibility direction ------------------------------------------
 #
-# ``TransferClassifier`` (roster, Phase 4) asks two questions whose data is
-# passcheck's: are two teams one Verein (``TeamRelationship``), and does an
-# ``EligibilityRule`` allow an upward move between two leagues? Passcheck
-# registers the answers here (``PasscheckConfig.ready``), so roster reads them
-# through the port instead of importing its sibling.
+# ``TransferClassifier`` (roster, Phase 4) asks two questions: are two teams
+# one Verein (``Team.club``, gamedays), and does an ``EligibilityRule``
+# (passcheck) allow an upward move between two leagues? Passcheck registers
+# the answers here (``PasscheckConfig.ready``), so roster reads them through
+# the port instead of importing its sibling.
 
 
 class ClubReaderNotRegistered(RuntimeError):
@@ -173,11 +173,28 @@ def _registered_club() -> Any:
     return _club_reader
 
 
-def club_groups(team_ids: Iterable[int]) -> Dict[int, int]:
-    """Verein group per team id: the smallest team id of its relationship group.
+class ClubGroups(dict):
+    """Verein groups plus the SG membership read in the same query.
 
-    A team without a ``TeamRelationship`` is its own group. One query for all
-    requested teams, so the transfer classifier stays flat.
+    Behaves as the plain ``{team_id: group_id}`` mapping the port always
+    returned; ``club_by_team`` and ``sg_clubs`` carry the facts the register
+    classifier's explicit SG-loan rule needs without a second query.
+    """
+
+    def __init__(self, groups, club_by_team, sg_clubs):
+        super().__init__(groups)
+        self.club_by_team = club_by_team
+        self.sg_clubs = sg_clubs
+
+
+def club_groups(team_ids: Iterable[int]) -> Dict[int, int]:
+    """Verein group per team id: the smallest team id of its club group.
+
+    Club membership (``Team.club``) is the source of truth; a team without a
+    club is its own group. Membership is transitive by design: the two ends of
+    a club always answer one group, even where the old pairwise relationship
+    edges could have split a chain. One query for all requested teams, so the
+    transfer classifier stays flat.
     """
     return _registered_club().club_groups(tuple(team_ids))
 

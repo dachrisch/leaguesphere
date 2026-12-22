@@ -95,6 +95,17 @@ HELP_TOPICS = [
         order=10,
     ),
     HelpTopic(
+        slug="language-setting",
+        group="getting-started",
+        title={"de": "Sprache ändern", "en": "Change language"},
+        summary={
+            "de": "Deutsch oder Englisch wählen – im Kopfbereich jeder Seite und in den Apps.",
+            "en": "Choose German or English – in the header of every page and in the apps.",
+        },
+        icon="bi-translate",
+        order=12,
+    ),
+    HelpTopic(
         slug="gamedays",
         group="spielbetrieb",
         title={"de": "Spieltage", "en": "Gamedays"},
@@ -104,6 +115,20 @@ HELP_TOPICS = [
         },
         icon="bi-calendar-event",
         order=10,
+    ),
+    HelpTopic(
+        slug="team-applications",
+        group="spielbetrieb",
+        title={
+            "de": "Team-Anmeldung zu Spieltagen",
+            "en": "Team applications for gamedays",
+        },
+        summary={
+            "de": "Teams bewerben sich innerhalb eines Anmeldefensters um die Teilnahme an einem Spieltag; die Organisation plant danach nach Eingangsreihenfolge.",
+            "en": "Teams apply to take part in a gameday inside an application window; the organizer schedules in application order afterwards.",
+        },
+        icon="bi-people",
+        order=12,
     ),
     HelpTopic(
         slug="league-tables",
@@ -126,6 +151,17 @@ HELP_TOPICS = [
         },
         icon="bi-people",
         order=30,
+    ),
+    HelpTopic(
+        slug="clubs",
+        group="spielbetrieb",
+        title={"de": "Vereine", "en": "Clubs"},
+        summary={
+            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen, alle Teams, Spielgemeinschaften und die Schiedsrichter des Vereins; der Vereinsmanager, Liga-Admins und Staff sehen den Änderungsverlauf, bearbeiten die Vereinsdaten und ordnen Schiedsrichter innerhalb des Vereins oder seiner Spielgemeinschaften um.",
+            "en": "The public club page: profile, venue, key figures, all teams, Spielgemeinschaften and the club's referees; the club manager, league admins and staff can open the change history, edit club data and reassign referees within the club or its Spielgemeinschaften.",
+        },
+        icon="bi-shield",
+        order=35,
     ),
     HelpTopic(
         slug="live-ticker",
@@ -238,6 +274,20 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/lW-sky-op6M",
     ),
     HelpTopic(
+        slug="team-leave-rename",
+        group="spielbetrieb",
+        title={
+            "de": "Team verlässt Verein und wird umbenannt",
+            "en": "Team leaves a club and is renamed",
+        },
+        summary={
+            "de": "Vereinswechsel und Umbenennung eines Teams mit Genehmigung durch die Liga, Namenshistorie, Verlauf und Moodle-Abgleich.",
+            "en": "A team's club change and rename with league approval, name history, audit trail and Moodle sync.",
+        },
+        icon="bi-arrow-left-right",
+        order=37,
+    ),
+    HelpTopic(
         slug="scorecard-v2",
         group="spielbetrieb",
         title={"de": "Scorecard v2", "en": "Scorecard v2"},
@@ -262,6 +312,18 @@ HELP_TOPICS = [
         icon="bi-bar-chart",
         order=40,
         video="https://www.youtube.com/embed/g9QuDwGZhK8",
+    ),
+    HelpTopic(
+        slug="journey-analytics",
+        group="spielbetrieb",
+        title={"de": "Auswertungen", "en": "Analytics"},
+        summary={
+            "de": "Wer welche Funktionen nutzt und wie bereit die Ligen für den Spieltag sind – nur für Staff.",
+            "en": "Which features teams use and how ready leagues are for gamedays — staff only.",
+        },
+        icon="bi-bar-chart-line",
+        order=41,
+        tutorial="https://github.com/dachrisch/leaguesphere/blob/master/docs/topics/features/roster-management/analytics.md",
     ),
     HelpTopic(
         slug="manage-duties",

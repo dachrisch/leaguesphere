@@ -47,7 +47,7 @@ from roster.models import Player
 
 # game infos, results, setups, officials, penalties + 2 for the compliance
 # check of a gameday without a LeagueSeasonConfig
-EXPECTED = 8
+EXPECTED = 9
 # + rosters, passchecks, team relationships
 EXPECTED_WITH_ROSTERS = EXPECTED + 4
 
@@ -300,7 +300,7 @@ class TestLoadGamedayReport(TestCase):
         )
 
         # + excluded gamedays, game infos, officials, licence history
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             report = load_gameday_report(gameday, rosters=False)
 
         assert report.compliance.is_checked

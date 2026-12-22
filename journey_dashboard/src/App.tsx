@@ -3,6 +3,7 @@ import JourneyLayout from './components/JourneyLayout';
 import GameProgressPage from './components/game-progress/GameProgressPage';
 import { AdoptionMetrics } from './components/AdoptionMetrics';
 import { OfficialsSelfServiceMetrics } from './components/OfficialsSelfServiceMetrics';
+import { RosterManagementMetrics } from './components/RosterManagementMetrics';
 import { UserJourneys } from './components/UserJourneys';
 import { readToken } from 'ls-client';
 import { fetchGlobalAdoption } from './utils/api';
@@ -61,6 +62,7 @@ function App() {
 
         <AdoptionMetrics adoptionData={adoptionData} />
         <OfficialsSelfServiceMetrics />
+        <RosterManagementMetrics />
         <UserJourneys />
       </div>
     </JourneyLayout>

@@ -1256,6 +1256,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey/club-metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only club selector list plus the selected club's metrics. */
+        get: operations["journey_club_metrics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey/events/": {
         parameters: {
             query?: never;
@@ -1498,6 +1515,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["journey_officials_selfservice_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journey/roster-management-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journey_roster_management_stats_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2052,6 +2085,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/journeys/club-metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only club selector list plus the selected club's metrics. */
+        get: operations["journeys_club_metrics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/journeys/events/": {
         parameters: {
             query?: never;
@@ -2302,6 +2352,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/journeys/roster-management-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journeys_roster_management_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2319,6 +2385,56 @@ export interface components {
             first_eligible_gameday: string | null;
             overridden: boolean;
             message: string;
+        };
+        ClubCategoryRow: {
+            key: string;
+            teams: number;
+            players: number;
+            sideline: number;
+        };
+        ClubInWindowMetrics: {
+            upcoming_gamedays: components["schemas"]["UpcomingVenueGameday"][];
+            live_games: number;
+            recent_results: number;
+            referee_coverage: components["schemas"]["RefereeCoverage"];
+        };
+        ClubMetricsClub: {
+            id: number;
+            name: string;
+            display_name: string;
+            slug: string;
+            season: components["schemas"]["ClubSeason"] | null;
+            in_window: components["schemas"]["ClubInWindowMetrics"];
+            season_aggregates: components["schemas"]["ClubSeasonAggregates"];
+        };
+        ClubMetricsResponse: {
+            window: components["schemas"]["ClubMetricsWindow"];
+            clubs: components["schemas"]["ClubOption"][];
+            club: components["schemas"]["ClubMetricsClub"] | null;
+        };
+        ClubMetricsWindow: {
+            start: string;
+            end: string;
+        };
+        ClubOption: {
+            id: number;
+            name: string;
+            display_name: string;
+            slug: string;
+        };
+        ClubSeason: {
+            id: number;
+            name: string;
+        };
+        ClubSeasonAggregates: {
+            categories: components["schemas"]["ClubCategoryRow"][];
+            referees: number;
+            games_played: number;
+            wins: number;
+            losses: number;
+            ties: number;
+            points_scored: number;
+            points_conceded: number;
         };
         /**
          * @description One crew slot for the scorecard's preparation screen.
@@ -2431,6 +2547,11 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published
@@ -2508,6 +2629,11 @@ export interface components {
             start: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published
@@ -2573,6 +2699,8 @@ export interface components {
             readonly gameresult: {
                 [key: string]: unknown;
             } | null;
+            readonly home_display: string | null;
+            readonly away_display: string | null;
         };
         GameinfoRequest: {
             status?: string;
@@ -2623,13 +2751,13 @@ export interface components {
         MeLeague: {
             slug: string;
             name: string;
-            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR")[];
+            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "CLUB_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR")[];
             teams: components["schemas"]["MeTeam"][];
         };
         /** @description The actions the actor holds in one league (or only platform-wide). */
         MePermissions: {
             league: string | null;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
             teams: components["schemas"]["MeTeamActions"][];
         };
         MeTeam: {
@@ -2639,7 +2767,7 @@ export interface components {
         MeTeamActions: {
             id: number;
             name: string;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
         };
         OfficialTeamListScorecard: {
             team: string;
@@ -2741,6 +2869,11 @@ export interface components {
             start?: string;
             format?: string;
             address?: string;
+            /** Format: date-time */
+            application_opens_at?: string | null;
+            /** Format: date-time */
+            application_closes_at?: string | null;
+            allow_teams_to_apply_override?: boolean | null;
             /**
              * @description * `DRAFT` - Draft
              *     * `PUBLISHED` - Published
@@ -2843,6 +2976,16 @@ export interface components {
         };
         PushUnsubscribeRequest: {
             endpoint: string;
+        };
+        RefereeCoverage: {
+            games: number;
+            required_positions: number;
+            assigned_positions: number;
+            fully_covered_games: number;
+            /** Format: double */
+            coverage_rate: number;
+            license_checked_games: number;
+            license_compliant_games: number;
         };
         Register: {
             readonly id: number;
@@ -2999,7 +3142,11 @@ export interface components {
          * @description Public team directory entry for the embeddable widget/generator.
          *
          *     Only non-personal display fields: the widget needs a stable id, the full
-         *     name, the short abbreviation used in results, and the optional logo.
+         *     name, the short abbreviation used in results, and the optional logo. The
+         *     club fields are additive: ``club_name``/``category_label`` let a
+         *     fan-facing surface show the club plus a badge, while ``description`` stays
+         *     the full, unique team name management surfaces rely on. ``former_names``
+         *     is the additive historical-name list (#3266).
          */
         Team: {
             readonly id: number;
@@ -3007,6 +3154,31 @@ export interface components {
             description: string;
             /** Format: uri */
             logo?: string | null;
+            club?: number | null;
+            readonly club_name: string;
+            /**
+             * @description * `adults` - Herren
+             *     * `women` - Damen
+             *     * `u11` - U11
+             *     * `u13` - U13
+             *     * `u15` - U15
+             *     * `u17` - U17
+             *     * `u19` - U19
+             * @enum {string}
+             */
+            category?: "adults" | "women" | "u11" | "u13" | "u15" | "u17" | "u19" | "";
+            readonly category_label: string;
+            readonly fan_name: string;
+            readonly former_names: components["schemas"]["TeamFormerName"][];
+        };
+        TeamFormerName: {
+            description: string;
+            name: string;
+            display_name: string;
+            /** Format: date */
+            valid_from: string | null;
+            /** Format: date */
+            valid_until: string;
         };
         /**
          * @description Serializer for TemplateSlot.
@@ -3145,6 +3317,16 @@ export interface components {
             /** Format: int64 */
             points?: number | null;
             pre_finished_override?: string | null;
+        };
+        UpcomingVenueGameday: {
+            id: number;
+            name: string;
+            date: string;
+            start: string;
+            league: number;
+            league_display: string;
+            season: number;
+            season_display: string;
         };
         User: {
             readonly id: number;
@@ -3839,12 +4021,18 @@ export interface operations {
     game_progress_list: {
         parameters: {
             query?: {
+                /** @description Filter gamedays involving a club's teams or hosted at its venue (id or slug). */
+                club?: string;
+                /** @description Filter gamedays by league name (contains). */
+                league?: string;
                 /** @description Feld, das zum Sortieren der Ergebnisse verwendet werden soll. */
                 ordering?: string;
                 /** @description Eine Seitenzahl in der paginierten Ergebnismenge. */
                 page?: number;
                 /** @description Anzahl der pro Seite zurückzugebenden Ergebnisse. */
                 page_size?: number;
+                /** @description Filter gamedays by season name (contains). */
+                season?: string;
             };
             header?: never;
             path?: never;
@@ -5113,6 +5301,28 @@ export interface operations {
             };
         };
     };
+    journey_club_metrics_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Club id or slug. */
+                club?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubMetricsResponse"];
+                };
+            };
+        };
+    };
     journey_events_list: {
         parameters: {
             query?: never;
@@ -5478,6 +5688,27 @@ export interface operations {
         };
     };
     journey_officials_selfservice_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    journey_roster_management_stats_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -6127,6 +6358,28 @@ export interface operations {
             };
         };
     };
+    journeys_club_metrics_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Club id or slug. */
+                club?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubMetricsResponse"];
+                };
+            };
+        };
+    };
     journeys_events_list: {
         parameters: {
             query?: never;
@@ -6492,6 +6745,27 @@ export interface operations {
         };
     };
     journeys_officials_selfservice_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    journeys_roster_management_stats_retrieve: {
         parameters: {
             query?: never;
             header?: never;

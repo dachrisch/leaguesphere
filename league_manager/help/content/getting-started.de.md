@@ -14,6 +14,8 @@ damit Spieltage, erfasst Ergebnisse, führst Tabellen und verfolgst Spiele live.
   Schiedsrichter-Einsätze.
 - **[Website](/help/share-widget/)** – Spielplan, Ergebnisse und Tabellen auf der
   eigenen Vereinsseite einbinden.
+- **[Sprache ändern](/help/language-setting/)** – Deutsch oder Englisch für
+  Oberfläche und Apps wählen.
 
 ## Anmeldung
 

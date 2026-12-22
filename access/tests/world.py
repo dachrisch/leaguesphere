@@ -8,6 +8,7 @@ from django.utils import timezone
 from access.models import SYSTEM, Grant
 from core.authz import Actor
 from gamedays.models import (
+    Club,
     Gameday,
     Gameinfo,
     Gameresult,
@@ -33,6 +34,13 @@ class World:
         self.b = League.objects.create(name="B")
         mk = lambda n: Team.objects.create(name=n, description=n, location="x")
         self.x, self.y, self.z = mk("X"), mk("Y"), mk("Z")
+        self.club_a = Club.objects.create(name="World Club A")
+        self.club_b = Club.objects.create(name="World Club B")
+        Team.objects.filter(pk__in=(self.x.pk, self.y.pk)).update(club=self.club_a)
+        Team.objects.filter(pk=self.z.pk).update(club=self.club_b)
+        self.x.club = self.club_a
+        self.y.club = self.club_a
+        self.z.club = self.club_b
         for league, teams in ((self.a, (self.x, self.y)), (self.b, (self.z,))):
             row = SeasonLeagueTeam.objects.create(season=self.season, league=league)
             row.teams.add(*teams)

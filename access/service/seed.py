@@ -301,7 +301,11 @@ class SeedRow:
         scope = catalogue.scope_key_of(
             getattr(self.league, "pk", None), getattr(self.team, "pk", None)
         )
-        return (self.user.pk, f"preset:{self.preset}", scope)
+        return (
+            self.user.pk,
+            f"preset:{self.preset}",
+            scope,
+        )
 
 
 def _cell(row: Dict[str, Optional[str]], name: str) -> str:
@@ -396,6 +400,8 @@ def _check(number, line, users, teams, league) -> Tuple[List[str], Optional[Seed
         team = teams.get(team_name)
         if team is None:
             problems.append(f"{preset} needs a team of this league, not {team_name!r}")
+    elif definition is not None and definition.scope == catalogue.CLUB:
+        problems.append(f"{preset} needs a club, not a league CSV row")
     elif team_name:
         problems.append(f"{preset or 'no preset'} takes no team")
     if problems or verdict != GRANT:

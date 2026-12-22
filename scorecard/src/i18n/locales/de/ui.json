@@ -12,7 +12,7 @@
     "date": "Datum",
     "done": "Fertig",
     "jerseyNumber": "Trikotnummer",
-    "loading": "Loading ...",
+    "loading": "Lädt ...",
     "minutes": "Minuten",
     "name": "Name",
     "seconds": "Sekunden"
@@ -158,5 +158,10 @@
   },
   "turnover": {
     "hint": "Angriffswechsel? Bitte speichern klicken."
+  },
+  "label": {
+    "language": "Sprache",
+    "german": "Deutsch",
+    "english": "Englisch"
   }
 }

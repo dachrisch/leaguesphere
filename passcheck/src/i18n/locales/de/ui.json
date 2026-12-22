@@ -11,7 +11,7 @@
     "back": "Zurück",
     "error": "Fehler",
     "jerseyNumber": "Trikotnummer",
-    "loading": "Loading ...",
+    "loading": "Lädt ...",
     "name": "Name",
     "passNumber": "Passnummer"
   },
@@ -19,7 +19,7 @@
     "header": "{{time}} Uhr: Feld {{field}}"
   },
   "gameOverview": {
-    "loading": "loading...",
+    "loading": "Lade Spielübersicht ...",
     "pickGame": "Bitte ein Spiel auswählen:",
     "pickGameday": "Bitte Spieltag auswählen",
     "selectAllGamedays": "Alle Spiele auswählen"

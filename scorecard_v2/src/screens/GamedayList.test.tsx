@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Gameday } from "../api/types";
+import i18n from "../i18n/testConfig";
 import GamedayList, { formatGamedayDate, gamedayTag } from "./GamedayList";
 
 const TODAY = "2026-10-26";
@@ -187,6 +188,15 @@ describe("formatGamedayDate", () => {
     const formatted = formatGamedayDate("2026-10-26");
     expect(formatted).toContain("26");
     expect(formatted).toContain("Okt");
+  });
+
+  it("formats an API date in English when English is active", async () => {
+    await i18n.changeLanguage("en");
+    try {
+      expect(formatGamedayDate("2026-10-26")).toBe("Mon 26 Oct");
+    } finally {
+      await i18n.changeLanguage("de");
+    }
   });
 
   it("falls back to the raw value for an impossible calendar date", () => {

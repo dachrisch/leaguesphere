@@ -1079,6 +1079,60 @@ class TeamRelationshipTeamGuardTest(LeagueAdminBase):
 
 
 @override_settings(AUTHZ_CONTEXT=True)
+class TeamRelationshipClubGuardTest(LeagueAdminBase):
+    """Club membership is the Verein source of truth (#3240)."""
+
+    def setUp(self):
+        self.on()
+        self.relationship = TeamRelationship.objects.create(
+            team=self.w.x, league=self.w.a
+        )
+
+    def _guard(self, partner):
+        from types import SimpleNamespace
+
+        from django.test import RequestFactory
+
+        from access.league_admin import league_admin_site
+
+        relationship = TeamRelationship.objects.select_related("team").get(
+            pk=self.relationship.pk
+        )
+        request = RequestFactory().get("/")
+        request.user = self.la
+        admin = league_admin_site._registry[TeamRelationship]
+        form = SimpleNamespace(
+            cleaned_data={"additional_teams": [partner], "lower_teams": []}
+        )
+        return admin.guard(request, relationship, form, change=True)
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_partner_outside_the_club_is_refused(self):
+        from django.core.exceptions import PermissionDenied
+
+        from gamedays.models import Club, Team
+
+        club = Club.objects.create(name="Guard Club A")
+        Team.objects.filter(pk=self.w.x.pk).update(club=club)
+
+        with self.assertRaises(PermissionDenied):
+            self._guard(self.w.y)
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_a_partner_in_the_same_club_is_accepted(self):
+        from gamedays.models import Club, Team
+
+        club = Club.objects.create(name="Guard Club B")
+        Team.objects.filter(pk__in=[self.w.x.pk, self.w.y.pk]).update(club=club)
+
+        assert self._guard(self.w.y) is None
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_unassigned_teams_skip_the_club_check(self):
+        assert self._guard(self.w.y) is None
+
+
+@override_settings(AUTHZ_CONTEXT=True)
 class RemainingRegistrationsTest(LeagueAdminBase):
     def setUp(self):
         self.on()

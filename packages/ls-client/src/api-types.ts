@@ -30,3 +30,16 @@ export type CurrentUser = Pick<User, 'id' | 'username'>;
 
 /** The raw generated document, for a consumer that needs a path or operation. */
 export type { components, paths } from './generated/api';
+
+/** Journey club-metrics response contract (#3244). */
+export type ClubCategoryRow = components['schemas']['ClubCategoryRow'];
+export type ClubInWindowMetrics = components['schemas']['ClubInWindowMetrics'];
+export type ClubMetricsClub = components['schemas']['ClubMetricsClub'];
+export type ClubMetricsResponse = components['schemas']['ClubMetricsResponse'];
+export type ClubMetricsWindow = components['schemas']['ClubMetricsWindow'];
+export type ClubOption = components['schemas']['ClubOption'];
+export type ClubSeasonAggregates =
+  components['schemas']['ClubSeasonAggregates'];
+export type RefereeCoverage = components['schemas']['RefereeCoverage'];
+export type UpcomingVenueGameday =
+  components['schemas']['UpcomingVenueGameday'];

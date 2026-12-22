@@ -55,6 +55,18 @@ describe("Scoreboard", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("shows a formerly hint for a renamed team", () => {
+    const { container } = render(
+      <Scoreboard
+        game={{
+          ...game,
+          home: { ...game.home, formerly: "Old Home" },
+        }}
+      />,
+    );
+    expect(container.querySelector(".lt-formerly")).toHaveTextContent("Old Home");
+  });
+
   it("splits the top line into a status and a context group", () => {
     const { container } = render(<Scoreboard game={game} />);
     const meta = container.querySelector(".lt-board-meta");
@@ -138,6 +150,21 @@ describe("Scoreboard", () => {
     expect(screen.getByText("WO")).toBeInTheDocument();
     expect(screen.getByText("EA")).toBeInTheDocument();
     expect(screen.queryByText("DE")).not.toBeInTheDocument();
+  });
+
+  it("prefers the resolved fan display name on the scoreboard", () => {
+    render(
+      <Scoreboard
+        game={{
+          ...game,
+          home: { ...game.home, name: "Oma", display_name: "Lichtenberg Lions" },
+          away: { ...game.away, name: "NR", display_name: "Nürnberg Renegades" },
+        }}
+      />,
+    );
+    expect(screen.getAllByText("Lichtenberg Lions").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Nürnberg Renegades").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Oma")).not.toBeInTheDocument();
   });
 
   it("falls back to the full name and shows a missing half as a dash", () => {

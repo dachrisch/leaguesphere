@@ -146,15 +146,39 @@ def _by_team(lookup: str) -> Callable[[object], Q]:
 
 
 def _by_scope(teams: bool) -> Callable[[object], Q]:
-    """Audit rows by ``scope_key``: ``league:<id>``, and ``team:<id>`` of its teams."""
+    """Audit rows by ``scope_key``: ``league:<id>``, ``club:<id>`` and
+    ``team:<id>`` of its teams."""
 
     def rows(league) -> Q:
         found = Q(scope_key=f"league:{league.pk}")
         if teams:
             # built here, not in SQL: MariaDB refuses to compare a concatenated
             # string with the column (mixed collations); one small query
-            ids = {row["team_id"] for row in _teams(league)}
+            through = apps.get_model("gamedays", "SeasonLeagueTeam").teams.through
+            rows = list(
+                through.objects.filter(seasonleagueteam__league=league).values(
+                    "team_id",
+                    "team__club_id",
+                    "team__is_sg",
+                    "team__sg_clubs__pk",
+                )
+            )
+            ids = {row["team_id"] for row in rows}
             found |= Q(scope_key__in=sorted(f"team:{pk}" for pk in ids))
+            club_ids = {
+                club_id
+                for row in rows
+                for club_id in (
+                    (
+                        row["team__sg_clubs__pk"]
+                        if row["team__is_sg"]
+                        else row["team__club_id"]
+                    ),
+                )
+                if club_id is not None
+            }
+            if club_ids:
+                found |= Q(scope_key__in=sorted(f"club:{pk}" for pk in club_ids))
         return found
 
     return rows
@@ -196,6 +220,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "gamedays.TeamLog": ("gameday__league", _GAME),
     "gamedays.ResourceUrl": ("gameday__league", _GAMEDAY),
     "gamedays.TournamentColumnGame": ("gameday__league", _GAME),
+    "gamedays.TeamApplication": ("gameday__league", _GAMEDAY),
     "gameevents.GameEvent": ("gameday__league", _EVENT_GAME),
     "gameevents.GameState": ("gameday__league", _EVENT_GAME),
     "officials.OfficialGamedaySignup": ("gameday__league", _GAMEDAY),
@@ -203,6 +228,7 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "roster.SidelinePresence": ("gameday__league", _GAMEDAY),
     "passcheck.PasscheckVerification": ("gameday__league", _GAMEDAY),
     "gamedays.Team": ("derived:slt", _by_team("pk")),
+    "gamedays.TeamNameHistory": ("derived:slt", _by_team("team")),
     "access.RoleAudit": ("subject_label",),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": ("derived:slt", _by_team("team")),
     "gamedays.UserPermissions": ("derived:slt", _by_team("user__team")),
@@ -224,20 +250,26 @@ EXPORTED: Dict[str, Tuple[str, Callable[[object], Q]]] = {
     "officials.OfficialExternalGames": ("assignment", _by_official("official")),
     "access.Grant": (
         "league",
-        lambda league: Q(league=league) | _by_team("team")(league),
+        lambda league: Q(league=league)
+        | _by_team("team")(league)
+        | Q(club__teams__seasonleagueteam__league=league),
     ),
     "access.LeagueRollout": ("league", _by("league")),
     # no FK: the league is in scope_key; `sys` rows are the platform's
     "access.RoleAudit": ("league", _by_scope(teams=True)),
     "access.RolloutAudit": ("league", _by_scope(teams=False)),
     "access.AuditEvent": ("league", _by_scope(teams=False)),  # D5 rows (R3-2)
-    "access.Invitation": (  # R4-2: a league or a team invitation
+    "access.Invitation": (  # R4-2: a league, club or team invitation
         "league",
-        lambda league: Q(league=league) | _by_team("team")(league),
+        lambda league: Q(league=league)
+        | _by_team("team")(league)
+        | Q(club__teams__seasonleagueteam__league=league),
     ),
-    "access.AccessRequest": (  # R4-7: a league or a team request
+    "access.AccessRequest": (  # R4-7: a league, club or team request
         "league",
-        lambda league: Q(league=league) | _by_team("team")(league),
+        lambda league: Q(league=league)
+        | _by_team("team")(league)
+        | Q(club__teams__seasonleagueteam__league=league),
     ),
     "access.JoinLink": ("derived:slt", _by_team("team")),  # R4-8
     "access.DenialAudit": ("league", _by_scope(teams=True)),  # R4-5
@@ -263,8 +295,19 @@ NOT_EXPORTED: Dict[str, str] = {
     "gameday_designer.TemplateUpdateRuleTeam": _SHARED,
     "gamedays.Achievement": _SHARED,
     "gamedays.Association": _SHARED,
+    "gamedays.Club": _SHARED,
+    "gamedays.ClubHistoryEntry": "global: audit trail of club edits (actor"
+    " identity, field diffs); no league FK",
+    "gamedays.GamedayApplicationLink": "gameday__league: operational link"
+    " state of a gameday (token hash, expiry, revocation), not archival league"
+    " data",
     "gamedays.GamedayNotice": "gameday__league: an operational notice of a"
     " gameday (public banner, staff-written), not archival league data",
+    "gamedays.TeamLeaveRenameRequest": (
+        "derived:slt: workflow log of a team leaving a club or renaming; the"
+        " approved state lives on Team and TeamNameHistory, and the request"
+        " has no league FK"
+    ),
     "gamedays.League": _SHARED,
     "gamedays.Permissions": _SHARED,
     "gamedays.Person": _SHARED + "; the rows its players reference are copied"

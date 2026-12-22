@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   clearPreferences,
@@ -20,7 +21,6 @@ import {
   subscribeToPush,
   subscriptionPayload,
   unsubscribeFromPush,
-  PREFERENCE_LABELS,
   type PermissionState,
   type PushConfig,
   type PushPreferences,
@@ -31,6 +31,13 @@ import {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
+/** Catalog keys of the preference switches, in display order. */
+const PREFERENCE_LABELS: Record<keyof PushPreferences, string> = {
+  kickoff: "notifications.preference.kickoff",
+  touchdown: "notifications.preference.touchdown",
+  final: "notifications.preference.final",
+};
+
 interface NotificationPreferencesProps {
   teams: { id: number; name: string }[];
   onClose: () => void;
@@ -40,13 +47,13 @@ interface NotificationPreferencesProps {
  * The follow sheet: pick teams, enable notifications once, then tune the
  * switches. Nothing here asks for the browser permission on its own -- the
  * "Benachrichtigungen aktivieren" button is the only trigger (the plan's
- * explicit-gesture rule). German literals match the rest of v2; there is no
- * i18n framework in this app yet.
+ * explicit-gesture rule). Every visible string comes from the ui catalog.
  */
 export function NotificationPreferences({
   teams,
   onClose,
 }: NotificationPreferencesProps) {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<PushConfig | null>(null);
   const [permission, setPermission] = useState<PermissionState>(() =>
     permissionState(),
@@ -77,11 +84,9 @@ export function NotificationPreferences({
       })
       .catch(() => {
         setSubscription(null);
-        setMessage(
-          "Benachrichtigungen sind gerade nicht erreichbar. Seite neu laden.",
-        );
+        setMessage(t("notifications.unreachable"));
       });
-  }, []);
+  }, [t]);
 
   const sync = async (next: StoredPreferences) => {
     if (subscription === null) {
@@ -99,8 +104,8 @@ export function NotificationPreferences({
     // state has to be the one the server ends with.
     queue.current = queue.current
       .then(() => sync(next))
-      .then(() => setMessage("Gespeichert."))
-      .catch(() => setMessage("Speichern fehlgeschlagen."));
+      .then(() => setMessage(t("notifications.saved")))
+      .catch(() => setMessage(t("notifications.saveFailed")));
   };
 
   const toggleTeam = (teamId: number) => {
@@ -127,9 +132,9 @@ export function NotificationPreferences({
       const next = await subscribeToPush(config.vapid_public_key);
       setSubscription(next);
       await saveSubscription(subscriptionPayload(next.toJSON(), stored));
-      setMessage("Benachrichtigungen aktiviert.");
+      setMessage(t("notifications.enabled"));
     } catch {
-      setMessage("Benachrichtigungen konnten nicht aktiviert werden.");
+      setMessage(t("notifications.enableFailed"));
     }
   };
 
@@ -140,9 +145,9 @@ export function NotificationPreferences({
       setSubscription(null);
       setStored(loadPreferences());
       clearPreferences();
-      setMessage("Benachrichtigungen entfernt.");
+      setMessage(t("notifications.removed"));
     } catch {
-      setMessage("Benachrichtigungen konnten nicht entfernt werden.");
+      setMessage(t("notifications.removeFailed"));
     }
   };
 
@@ -184,40 +189,36 @@ export function NotificationPreferences({
       className="lt-sheet"
       role="dialog"
       aria-modal="true"
-      aria-label="Benachrichtigungen"
+      aria-label={t("notifications.title")}
       onKeyDown={onKeyDown}
     >
       <h2 className="lt-sheet-title" tabIndex={-1} ref={focusHeading}>
-        Benachrichtigungen
+        {t("notifications.title")}
       </h2>
 
-      {config === null && <p className="lt-sheet-note">Lade Benachrichtigungen …</p>}
+      {config === null && (
+        <p className="lt-sheet-note">{t("notifications.loading")}</p>
+      )}
       {config !== null && !config.enabled && (
-        <p className="lt-sheet-note">
-          Benachrichtigungen sind für den Ticker nicht eingerichtet.
-        </p>
+        <p className="lt-sheet-note">{t("notifications.notConfigured")}</p>
       )}
       {config !== null &&
         config.enabled &&
         isIosNeedingInstall(navigator.userAgent, isStandalone()) && (
-          <p className="lt-sheet-note">
-            Zum Home-Bildschirm hinzufügen, dann Benachrichtigungen aktivieren.
-          </p>
+          <p className="lt-sheet-note">{t("notifications.iosInstall")}</p>
         )}
       {config !== null &&
         config.enabled &&
         !isIosNeedingInstall(navigator.userAgent, isStandalone()) &&
         permission === "unsupported" && (
-          <p className="lt-sheet-note">
-            Dieser Browser unterstützt keine Benachrichtigungen.
-          </p>
+          <p className="lt-sheet-note">{t("notifications.unsupported")}</p>
         )}
       {config !== null &&
         config.enabled &&
         !isIosNeedingInstall(navigator.userAgent, isStandalone()) &&
         permission !== "unsupported" && (
           <>
-            <ul className="lt-sheet-teams" aria-label="Teams">
+            <ul className="lt-sheet-teams" aria-label={t("notifications.teams")}>
               {teams.map((team) => (
                 <li key={team.id}>
                   <button
@@ -233,10 +234,7 @@ export function NotificationPreferences({
             </ul>
 
             {permission === "denied" && (
-              <p className="lt-sheet-note">
-                Benachrichtigungen sind im Browser blockiert. In den
-                Website-Einstellungen erlauben und die Seite neu laden.
-              </p>
+              <p className="lt-sheet-note">{t("notifications.blocked")}</p>
             )}
 
             {permission !== "denied" &&
@@ -247,17 +245,19 @@ export function NotificationPreferences({
                   disabled={stored.teamIds.length === 0}
                   onClick={() => void enable()}
                 >
-                  Benachrichtigungen aktivieren
+                  {t("notifications.enable")}
                 </button>
               ) : (
                 <>
                   {following.length > 0 && (
                     <p className="lt-sheet-note">
-                      Gefolgt: {following.map((team) => team.name).join(", ")}
+                      {t("notifications.following", {
+                        teams: following.map((team) => team.name).join(", "),
+                      })}
                     </p>
                   )}
                   <fieldset className="lt-sheet-switches">
-                    <legend>Wann benachrichtigen?</legend>
+                    <legend>{t("notifications.when")}</legend>
                     {(Object.keys(PREFERENCE_LABELS) as (keyof PushPreferences)[]).map(
                       (key) => (
                         <label key={key}>
@@ -266,7 +266,7 @@ export function NotificationPreferences({
                             checked={stored.preferences[key]}
                             onChange={() => togglePreference(key)}
                           />
-                          {PREFERENCE_LABELS[key]}
+                          {t(PREFERENCE_LABELS[key])}
                         </label>
                       ),
                     )}
@@ -276,7 +276,7 @@ export function NotificationPreferences({
                     className="lt-sheet-danger"
                     onClick={() => void remove(subscription)}
                   >
-                    Alle Benachrichtigungen entfernen
+                    {t("notifications.removeAll")}
                   </button>
                 </>
               ))}
@@ -287,7 +287,7 @@ export function NotificationPreferences({
         {message}
       </p>
       <button type="button" className="lt-sheet-close" onClick={onClose}>
-        Schließen
+        {t("notifications.close")}
       </button>
     </section>
   );

@@ -1,6 +1,6 @@
 """``Invitation``: a one-time link that turns into a grant on accept (R4-2, D20).
 
-A league or team admin invites a person by e-mail to a preset or a single
+A league, club or team admin invites a person by e-mail to a preset or a single
 action in a scope. The link carries a random token; only its SHA-256 is stored,
 so the link is shown to the inviting admin once (and again only by
 regenerating it, which invalidates the old one). It expires after 14 days and
@@ -47,6 +47,9 @@ class Invitation(models.Model):
     league = models.ForeignKey(
         "gamedays.League", null=True, blank=True, on_delete=models.CASCADE
     )
+    club = models.ForeignKey(
+        "gamedays.Club", null=True, blank=True, on_delete=models.CASCADE
+    )
     team = models.ForeignKey(
         "gamedays.Team", null=True, blank=True, on_delete=models.CASCADE
     )
@@ -74,7 +77,9 @@ class Invitation(models.Model):
         indexes = [models.Index(fields=["scope_key", "-created_at"])]
 
     def save(self, *args, **kwargs):
-        self.scope_key = catalogue.scope_key_of(self.league_id, self.team_id)
+        self.scope_key = catalogue.scope_key_of(
+            self.league_id, self.team_id, self.club_id
+        )
         super().save(*args, **kwargs)
 
     def new_token(self) -> str:
@@ -87,7 +92,7 @@ class Invitation(models.Model):
 
     @property
     def scope(self):
-        return self.team if self.team_id else self.league
+        return self.club if self.club_id else self.team if self.team_id else self.league
 
     @property
     def is_open(self) -> bool:

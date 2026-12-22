@@ -14,11 +14,24 @@ This is the source of truth for the shared domain objects. Other apps depend on 
 - [scorecard](../scorecard/AGENTS.md), [liveticker](../liveticker/AGENTS.md), and
   [journey](../journey/AGENTS.md) read/write game data through this app's models and API.
 
-## Key models (`models.py`)
-`Season`, `League`, `Association`, `Team`, `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
+## Key models (`models/__init__.py`, `models/team_leave.py`)
+`Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `ClubHistoryEntry`, `Team` (`Team.club`,
+`Team.category`, `Team.is_sg`/`Team.sg_clubs` for Spielgemeinschaften, #3243, `Team.club_changed_on` for the
+leave/rename workflow, #3266), `TeamNameHistory` (former names with half-open `[valid_from, valid_until)`
+windows, #3266), `TeamLeaveRenameRequest` (pending/approved/rejected leave-club + rename workflow, #3266,
+both defined in `models/team_leave.py` and re-exported from `models/__init__.py`),
+`SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**
+
+Team applications (#3251) add `TeamApplication` (one row per gameday+team,
+FIFO by `created_at`, mirroring `OfficialGamedaySignup`) and
+`GamedayApplicationLink` (hashed shareable token, JoinLink pattern), plus the
+`Gameday.application_opens_at`/`application_closes_at` window and the
+`allow_teams_to_apply_override` tri-state override of
+`LeagueSeasonConfig.allow_teams_to_apply`. Rules live in
+`service/team_application_service.py`, pages in `application_views.py`.
 
 ## Service layer (`service/`)
 This is where the real logic lives — read it before changing behavior:
@@ -29,6 +42,39 @@ This is where the real logic lives — read it before changing behavior:
 - `league_statistics_service.py`, `model_statistics_wrapper.py` — aggregate stats.
 - `model_wrapper.py`, `model_helper.py`, `wrapper/` — read-model wrappers over the ORM.
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
+- `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
+  for the append-only `ClubHistoryEntry` audit trail (#3252).
+- `fan_display.py` / `fan_display_service.py` — **single source of truth** for fan-facing
+  display names (#3267): `Team.display_name -> Club.display_name -> Club.name`, with
+  description fallback for SG/clubless teams and deterministic category-badge or
+  stable team-id Roman-suffix disambiguation in a view or game. `update_team_display_name` validates, bumps
+  `updated_at` and writes `ClubHistoryService.record` for the club (or every member club
+  for an SG); management surfaces keep the full unique `Team.description`.
+  `fan_display_games.py` annotates game-list rows, `sports_event_ld.py` builds the public
+  JSON-LD, and `model_mixins.py` hosts `BumpUpdatedAtOnSaveMixin` (which also normalizes
+  `display_name` on save).
+- `sg_service.py` — Spielgemeinschaft (SG) validation: `is_sg` teams are co-owned by
+  2–5 member clubs via `Team.sg_clubs` (no single `Team.club`); `set_sg_clubs` is
+  the only supported membership write path, enforcing the range and auditing each
+  added/removed member club (`sg_member_added`/`sg_member_removed`) through
+  `ClubHistoryService.record`. `team_belongs_to_club` covers own and co-owned SG
+  teams; SG membership never merges clubs for §59.
+- `team_name_history.py` — shared historical-name resolver (#3266):
+  `team_name_as_of(team, date)` / `team_display_name_as_of` (history row covering
+  the date wins, else current fields; prefetch `name_history` in lists),
+  `former_names_for`, `find_team_by_description` / `find_team_by_short_name`
+  alias lookups for Moodle and legacy account names, and the contiguous
+  non-overlapping half-open window validation.
+- `team_leave_rename_service.py` — leave-club + rename workflow (#3266):
+  `create_team_leave_rename_request` validates destination/new club, identity
+  uniqueness, SG rules (SG has no single club; rename-only, audited on every
+  member club) and future/duplicate effective dates; approval updates the
+  existing `Team` row in place (stable pk, players stay, no `PlayerlistTransfer`/
+  `PlayerBan`), records `TeamNameHistory` and `ClubHistoryEntry` rows
+  (`team_removed`, `team_added`, `renamed`) via `ClubHistoryService.record`,
+  then triggers the `officials_hooks.sync_team_rename` Moodle hook. Existing
+  exact lookups (Moodle description, team account short name) resolve former
+  names as aliases.
 
 ## API (`api/`)
 `api/game_views.py`, `api/gameday_views.py`, `api/result_views.py`, `api/serializers.py`,
@@ -45,6 +91,9 @@ endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints 
 
 ## Routes (`urls.py`)
 `gamedays/`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+Team applications (#3251): `gameday/<pk>/apply/` (signed-in team manager),
+`gameday/apply/<token>/` (public shareable link) and `gameday/<pk>/applications/`
+(organizer's FIFO list + link management).
 Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 `seasons/<pk>/leagues/` (+ `copy/` and `<league_pk>/` POST actions) — see
 [season rollover](../docs/topics/features/season-rollover/overview.md).

@@ -14,7 +14,15 @@ from django.utils import timezone
 
 from core.authz import Actor
 from gameday_designer.models import ScheduleTemplate
-from gamedays.models import Gameday, Gameinfo, Gameresult, League, Team
+from gamedays.models import (
+    Club,
+    Gameday,
+    Gameinfo,
+    Gameresult,
+    League,
+    SeasonLeagueTeam,
+    Team,
+)
 from gamedays.service.season import association_league_ids, current_league_ids
 from officials.models import OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import validity_lower_bound
@@ -44,9 +52,76 @@ def team_of(obj: Any) -> Optional[int]:
     return obj.pk if isinstance(obj, Team) else None
 
 
+def club_of(obj: Any) -> Optional[int]:
+    """The club id when the object is a club."""
+    return obj.pk if isinstance(obj, Club) else None
+
+
+def team_club_id(obj: Any) -> Optional[int]:
+    """The club id when the object is a team (``None`` for a clubless team)."""
+    return obj.club_id if isinstance(obj, Team) else None
+
+
+def team_club_ids(actor: Actor, team_id: int, team: Any = None) -> FrozenSet[int]:
+    """Every club a team belongs to: its ``Team.club`` or its SG member clubs.
+
+    An SG team is co-owned by 2-5 clubs and has no single ``Team.club``. The
+    answer is cached once per actor/request; a provided non-SG Team instance
+    needs no query, keeping the existing club checks' query count unchanged.
+    """
+    key = ("team_club_ids", int(team_id))
+    cached = actor.cache.get(key)
+    if cached is not None:
+        return cached
+    if isinstance(team, Team) and not team.is_sg:
+        ids = frozenset({team.club_id}) if team.club_id is not None else frozenset()
+    else:
+        ids = frozenset(
+            value
+            for club_id, is_sg, sg_club_id in Team.objects.filter(
+                pk=team_id
+            ).values_list("club_id", "is_sg", "sg_clubs__pk")
+            for value in (sg_club_id if is_sg else club_id,)
+            if value is not None
+        )
+    actor.cache[key] = ids
+    return ids
+
+
 def officiating_team(game: Any) -> Optional[int]:
     """The id of the team that officiates a game."""
     return game.officials_id if isinstance(game, Gameinfo) else None
+
+
+def club_league_ids(actor: Actor, club_id: int) -> FrozenSet[int]:
+    """The current leagues of every team of a club (D32), cached per request.
+
+    Each team contributes the leagues of the newest season it appears in, the
+    same current-season rule ``current_league_ids`` applies to one team; the
+    clubs of one request never cause a query per team.
+    """
+    key = ("club_leagues", club_id)
+    leagues = actor.cache.get(key)
+    if leagues is None:
+        rows = list(
+            SeasonLeagueTeam.objects.filter(
+                Q(teams__club_id=club_id)
+                | Q(teams__is_sg=True, teams__sg_clubs__pk=club_id)
+            )
+            .distinct()
+            .values_list("teams__pk", "season__slug", "league_id")
+        )
+        newest_by_team: dict = {}
+        for team_id, slug, _league_id in rows:
+            if slug > newest_by_team.get(team_id, ""):
+                newest_by_team[team_id] = slug
+        leagues = frozenset(
+            league_id
+            for team_id, slug, league_id in rows
+            if slug == newest_by_team[team_id]
+        )
+        actor.cache[key] = leagues
+    return leagues
 
 
 def current_leagues(actor: Actor, team_id: int) -> FrozenSet[int]:
@@ -77,6 +152,8 @@ def league_ids_of(actor: Actor, obj: Any, league: Any = None) -> FrozenSet[int]:
         own = frozenset({gameday_of(obj).league_id})
     elif isinstance(obj, Team):
         own = current_leagues(actor, obj.pk)
+    elif isinstance(obj, Club):
+        own = club_league_ids(actor, obj.pk)
     elif isinstance(obj, ScheduleTemplate):
         own = template_league_ids(actor, obj)
     else:

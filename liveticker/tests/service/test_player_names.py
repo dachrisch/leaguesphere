@@ -197,14 +197,14 @@ class PlayerNameFlagTest(TestCase):
         self.config()
         self.add_tick(event="Safety", player=9, sequence=2)
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             LivetickerService([], [], [self.gameday.pk]).get_liveticker_as_json()
 
     def test_the_roster_query_does_not_grow_with_games(self):
         self.config(show_player_names_in_liveticker=True)
         make_live_game("f7-second", gameday=self.gameday, scheduled=time(11, 0))
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             LivetickerService([], [], [self.gameday.pk]).get_liveticker_as_json()
 
     def test_the_version_query_count_with_ticks_is_pinned(self):

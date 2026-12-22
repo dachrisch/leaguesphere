@@ -8,7 +8,12 @@ from access.views.audit import LeagueAuditView
 from access.views.invite import AcceptInvitationView
 from access.views.join import JoinTeamView
 from access.views.requests import InboxView, MyAccessView
-from access.views.roles import LeagueRolesView, PeopleIndexView, TeamRolesView
+from access.views.roles import (
+    ClubRolesView,
+    LeagueRolesView,
+    PeopleIndexView,
+    TeamRolesView,
+)
 from access.views.switch import SwitchLeagueView
 
 urlpatterns = [
@@ -27,6 +32,7 @@ urlpatterns = [
         name="access-audit-league",
     ),
     path("people/team/<int:pk>/", TeamRolesView.as_view(), name="access-roles-team"),
+    path("people/club/<int:pk>/", ClubRolesView.as_view(), name="access-roles-club"),
     path("invite/", AcceptInvitationView.as_view(), name="access-invite"),
     path("join/", JoinTeamView.as_view(), name="access-join"),
 ]

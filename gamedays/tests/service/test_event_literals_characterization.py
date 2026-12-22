@@ -80,7 +80,7 @@ def test_a_challenge_text_over_the_limit_is_rejected():
         validate_gamelog_payload(
             _payload({"name": "Challenge", "input": "x" * (MAX_CHALLENGE_TEXT + 1)})
         )
-    assert "challenge text" in str(raised.value.detail["event"])
+    assert "Challenge-Text" in str(raised.value.detail["event"])
 
 
 def test_a_challenge_without_text_passes():

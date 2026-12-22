@@ -2,14 +2,15 @@ import datetime
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import APIException
-from django.db.models import OuterRef, Exists
 
 from gamedays.api.serializers import GamedayInfoSerializer
 from core import roster_port
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
 from gamedays.service.model_helper import GameresultHelper
+from gamedays.service.team_name_history import find_team_by_short_name
 from gamedays.service.team_permission import UserRequestPermission
 from league_table.models import LeagueSeasonConfig
 from passcheck.api.serializers import (
@@ -36,7 +37,12 @@ def _no_gate():
 
 
 class PasscheckService:
-    def __init__(self, user_permission=UserRequestPermission()):
+    def __init__(self, user_permission=None):
+        # A fresh permission per instance: a shared default let a caller's
+        # is_staff/is_user mutation leak into every later PasscheckService()
+        # (and skip the today-only date guard).
+        if user_permission is None:
+            user_permission = UserRequestPermission()
         self.user_permission = user_permission
 
     def get_officiating_games(
@@ -172,7 +178,9 @@ class PasscheckService:
     def _get_team(self, team_id) -> Team:
         try:
             if type(team_id) is str:
-                team = Team.objects.get(name=team_id)
+                team = find_team_by_short_name(team_id)
+                if team is None:
+                    raise Team.DoesNotExist
             else:
                 team = Team.objects.get(pk=team_id)
             return team
@@ -509,11 +517,17 @@ class PasscheckServicePlayers:
         ``user`` is the Django user as before; a Moodle-only referee passes no
         user (``None``) and its ``official_id`` instead (R3-5, D30).
         """
-        all_relevant_team_ids = list(
-            Team.objects.get(pk=team_id)
-            .relationship_additional_teams.all()
-            .values_list("team__id", flat=True)
-        ) + [team_id]
+        # Keep the Team lookup (the missing-team refusal) and resolve related
+        # teams in either direction so an SG loan clears the member clubs'
+        # selections on this gameday too.
+        Team.objects.get(pk=team_id)
+        related = {int(team_id)}
+        for main_id, additional_id in TeamRelationship.objects.filter(
+            Q(team_id=team_id) | Q(additional_teams=team_id, team__is_sg=True)
+        ).values_list("team_id", "additional_teams"):
+            related.update((main_id, additional_id))
+        related.discard(None)
+        all_relevant_team_ids = sorted(related)
 
         # Participation rows are roster's: clear and re-create through the port.
         # Fail loud if it is unwired -- writing passcheck's frozen tables here

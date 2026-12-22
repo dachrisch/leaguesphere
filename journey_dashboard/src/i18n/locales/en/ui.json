@@ -239,6 +239,58 @@
       "pending": "{{count}} games pending",
       "stale": "Stale",
       "minutesUntil": "{{minutes}} min until start"
+    },
+    "filters": {
+      "league": "League",
+      "leaguePlaceholder": "Filter league",
+      "season": "Season",
+      "seasonPlaceholder": "Filter season",
+      "club": "Club",
+      "allClubs": "All clubs",
+      "loadingClubs": "Loading clubs...",
+      "noClubs": "No clubs available"
+    },
+    "clubMetrics": {
+      "title": "Club overview",
+      "loading": "Loading club metrics...",
+      "error": "Unable to load club metrics.",
+      "empty": "No clubs available.",
+      "selectClub": "Select a club to see its metrics.",
+      "season": "Season {{season}}",
+      "noSeason": "No season found.",
+      "inWindow": {
+        "title": "21-day window",
+        "upcomingGamedays": "Upcoming gamedays at the venue",
+        "noUpcomingGamedays": "No upcoming gamedays at the venue.",
+        "liveGames": "Live games",
+        "recentResults": "Recent results",
+        "refereeCoverage": "Referee coverage",
+        "coverage": "{{assigned}} / {{required}} required positions",
+        "fullyCovered": "Fully covered: {{count}} of {{games}}",
+        "coverageRate": "Coverage {{rate}}%",
+        "licenseCompliance": "License check: {{compliant}} of {{checked}} games compliant"
+      },
+      "seasonAggregates": {
+        "title": "Season aggregates",
+        "categories": "Teams by category",
+        "category": "Category",
+        "teams": "Teams",
+        "players": "Players",
+        "sideline": "Sideline",
+        "referees": "Referees",
+        "gamesPlayed": "Games played",
+        "wins": "Wins",
+        "losses": "Losses",
+        "ties": "Ties",
+        "pointsScored": "Points scored",
+        "pointsConceded": "Points conceded"
+      },
+      "categories": {
+        "adults": "Men",
+        "women": "Women",
+        "youth": "Youth",
+        "unknown": "Uncategorised"
+      }
     }
   },
   "notification": {
@@ -272,5 +324,92 @@
     },
     "resultsSaved": "Results saved successfully",
     "resultsSaveFailed": "Failed to save results"
+  },
+  "rosterManagement":   {
+    "title": "Roster Management",
+    "subtitle": "Roster activity, workflows and season readiness for season {{season}}.",
+    "subtitleNoSeason": "No matching season found — empty metrics are shown.",
+    "loading": "Loading roster management metrics...",
+    "error": "Unable to load roster management metrics.",
+    "noWindows": "No roster management windows available.",
+    "windowTabs": "Roster management window",
+    "window": {
+      "7": "Last 7 Days",
+      "30": "Last 30 Days",
+      "90": "Last 90 Days"
+    },
+    "readiness": {
+      "title": "Season readiness",
+      "registeredTeams": "Registered teams",
+      "teamsWithActivePlayers": "Teams with active players",
+      "playerCoverageRate": "Player coverage",
+      "participatingTeams": "Participating teams",
+      "teamsWithGamedaySelection": "Teams with gameday selection",
+      "gamedaySelectionRate": "Gameday selection rate",
+      "activePlayerRows": "Active player rows",
+      "sidelineEntries": "Sideline entries",
+      "teamsWithSidelineEntries": "Teams with sideline entries"
+    },
+    "adoption": {
+      "title": "Adoption",
+      "activeTeams": "Active teams",
+      "rosterChanges": "Roster changes",
+      "transfersDecided": "Transfers decided",
+      "transferApprovalRate": "Transfer approval rate",
+      "requestsDecided": "Requests decided",
+      "requestApprovalRate": "Request approval rate",
+      "bansRecorded": "Bans recorded",
+      "seasonCarryovers": "Season carry-overs",
+      "imports": "Imports"
+    },
+    "transfers": {
+      "title": "Transfer funnel",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "decided": "Decided",
+      "approvalRate": "Approval rate",
+      "medianDecisionHours": "Median decision time (h)"
+    },
+    "requests": {
+      "title": "Change requests",
+      "submitted": "Submitted",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "decided": "Decided",
+      "approvalRate": "Approval rate",
+      "medianDecisionHours": "Median decision time (h)",
+      "kinds": {
+        "passNumber": "Pass number",
+        "jerseyNumber": "Jersey number",
+        "markers": "A / J markers"
+      }
+    },
+    "bans": {
+      "title": "Bans",
+      "created": "Recorded",
+      "active": "Active",
+      "lifted": "Lifted",
+      "transferBans": "Transfer bans"
+    },
+    "sideline": {
+      "title": "Sideline presence",
+      "selectedPresences": "Selected presences",
+      "gamedaysWithSideline": "Gamedays with sideline",
+      "gamedaysWithPasscheck": "Gamedays with passcheck",
+      "gamedayRate": "Gameday coverage"
+    },
+    "byLeague": {
+      "title": "By league",
+      "league": "League",
+      "activeTeams": "Active teams",
+      "rosterChanges": "Roster changes",
+      "transferApprovalRate": "Transfer approval rate",
+      "requestApprovalRate": "Request approval rate",
+      "empty": "No leagues registered in this season."
+    },
+    "emptyActivity": "No roster management activity recorded in this window.",
+    "notAvailable": "—"
   }
 }

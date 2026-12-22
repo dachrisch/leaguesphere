@@ -55,6 +55,11 @@ from gamedays.models import (
     TeamLog,
 )
 from gamedays.serializers.game_results import GameInfoSerializer
+from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.team_name_history import (
+    former_name_entries,
+    team_short_name_as_of,
+)
 from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.model_helper import TeamLogHelper
 from gamedays.service import league_table_hooks, liveticker_hooks
@@ -286,8 +291,18 @@ def _extra_etag_parts(filters, include):
     """
     parts = []
     if INCLUDE_TEAMS in include:
-        latest_team = scope_teams(filters).aggregate(latest=Max("updated_at"))
-        parts.append(f"teams={latest_team['latest']}")
+        # A team edit bumps Team.updated_at; a club rename bumps only
+        # Club.updated_at, and the teams map serves club_name. Former-name
+        # history has its own updated_at, so history edits bump the ETag too.
+        latest_team = scope_teams(filters).aggregate(
+            latest=Max("updated_at"),
+            latest_club=Max("club__updated_at"),
+            latest_history=Max("name_history__updated_at"),
+        )
+        parts.append(
+            f"teams={latest_team['latest']}:clubs={latest_team['latest_club']}"
+            f":history={latest_team['latest_history']}"
+        )
     if INCLUDE_STANDINGS in include:
         # Standings cover the whole league-season, not just the scope: a
         # team-scoped snapshot must change when any team's result does.
@@ -408,7 +423,7 @@ def build_game_log(game, gameday_date=None, seq_by_row=None):
     def team_name(result):
         if result is None or result.team is None:
             return None
-        return result.team.name
+        return team_short_name_as_of(result.team, gameday_date)
 
     def team_id(result):
         return result.team_id if result is not None else None
@@ -489,34 +504,64 @@ def build_game_log(game, gameday_date=None, seq_by_row=None):
 def team_logo_path(team):
     """Site-relative logo URL, or None when unset or the file is gone.
 
-    Uploads live on container disk (MEDIA_ROOT); a lost volume, a deleted
-    file or a stale DB row must never hand a dead URL to third-party embeds.
+    Uses the shared fan logo rule: a team's own logo, then the club's logo;
+    an SG never falls back to a member club's logo. Uploads live on container
+    disk (MEDIA_ROOT); a lost volume, a deleted file or a stale DB row must
+    never hand a dead URL to third-party embeds.
     """
-    if not team.logo:
+    logo = team.display_logo
+    if not logo:
         return None
     try:
-        if team.logo.storage.exists(team.logo.name):
-            return team.logo.url
+        if logo.storage.exists(logo.name):
+            return logo.url
     except Exception:  # noqa: BLE001 - storage failure must never 500 the dump
         logger.exception("team logo storage check failed for team %s", team.pk)
         return None
-    logger.warning("team logo file missing for team %s: %s", team.pk, team.logo.name)
+    logger.warning("team logo file missing for team %s: %s", team.pk, logo.name)
     return None
 
 
 def build_teams_map(filters):
-    """{"<team id>": {name, description, logo}} for every team in scope.
+    """{"<team id>": {name, description, logo, club, club_name, category,
+    display_name, display_badge, display_suffix}} for every team in scope.
+
+    `description` stays the full team name (the Moodle key and the management
+    surfaces' label). `club_name` follows the club brand hierarchy (#3267);
+    `category`, `display_badge` and `display_suffix` are raw, language-neutral
+    values: the snapshot is cached and keyed without a language, so
+    translated labels are the client's job.
+
+    `display_name` is the resolved base (Team.display_name -> Club.display_name
+    -> Club.name, or the team description for SG/clubless teams);
+    `display_badge` is the raw category when its badge disambiguates or is the
+    normal club-team badge, and `display_suffix` is the stable Roman suffix
+    derived from the team id when two teams still collide.
 
     `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.
     """
+    teams = list(
+        scope_teams(filters)
+        .select_related("club")
+        .prefetch_related("name_history")
+        .order_by("pk")
+    )
+    displays = resolve_fan_displays(teams)
     return {
         str(team.pk): {
             "name": team.name,
             "description": team.description,
             "logo": team_logo_path(team),
+            "club": team.club_id,
+            "club_name": team.club_name,
+            "category": team.category,
+            "display_name": displays[team.pk].name,
+            "display_badge": displays[team.pk].category,
+            "display_suffix": displays[team.pk].suffix,
+            "former_names": former_name_entries(team),
         }
-        for team in scope_teams(filters).order_by("pk")
+        for team in teams
     }
 
 
@@ -543,7 +588,7 @@ def build_snapshot_payload(filters, include):
         snapshot_gameday_queryset(filters)
         .select_related("season", "league")
         .prefetch_related(
-            "gameinfo_set__gameresult_set__team",
+            "gameinfo_set__gameresult_set__team__name_history",
             "gameinfo_set__teamlog_set",
             # has_designer_state only needs existence: one query for the
             # whole scope, without loading the state_data blobs.
@@ -571,7 +616,12 @@ def build_snapshot_payload(filters, include):
         if INCLUDE_GAMES in include or INCLUDE_LOGS in include:
             games = []
             for game in gameday.gameinfo_set.all():
-                game_data = dict(GameInfoSerializer(game).data)
+                game.gameday = gameday
+                game_data = dict(
+                    GameInfoSerializer(
+                        game, context={"gameday_date": gameday.date}
+                    ).data
+                )
                 if INCLUDE_LOGS in include:
                     game_data["log"] = build_game_log(
                         game, gameday.date, seqs_by_game.get(game.pk, {})

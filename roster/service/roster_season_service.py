@@ -83,6 +83,41 @@ class RosterSeasonService:
         return seasons[0] if seasons else None
 
     @staticmethod
+    def newest_seasons(rows):
+        """``{owner_id: (season_id, slug)}`` choosing the newest slug per owner.
+
+        ``rows`` are ``(owner_id, season_id, slug)`` tuples from a single
+        ``SeasonLeagueTeam`` query (the club page). The same newest-slug rule
+        as :meth:`current_season`, applied in one pass without a query per
+        team.
+        """
+        newest = {}
+        for owner_id, season_id, slug in rows:
+            if owner_id not in newest or slug > newest[owner_id][1]:
+                newest[owner_id] = (season_id, slug)
+        return newest
+
+    @staticmethod
+    def season_scope(season):
+        """The ``Q`` of the rows that belong to ``season`` (no query).
+
+        Rows *tagged* with the season, rows that took part in a gameday of it,
+        and legacy rows (``season`` is NULL) joined in the season's year when
+        its slug is a plain four-digit year. One rule, shared by
+        :meth:`roster_for` and any page that aggregates a season's roster
+        across teams (the club detail page).
+        """
+        scope = Q(season=season) | Q(
+            pk__in=PlayerlistGameday.objects.filter(gameday__season=season).values(
+                "playerlist_id"
+            )
+        )
+        year = _plain_year(season.slug)
+        if year is not None:
+            scope |= Q(season__isnull=True, joined_on__year=year)
+        return scope
+
+    @staticmethod
     def roster_for(team, season):
         """The roster of ``season`` as one queryset (1 query).
 
@@ -99,12 +134,6 @@ class RosterSeasonService:
         gameday join, so a row with no participations is not dropped and the
         per-league counters are untouched.
         """
-        scope = Q(season=season) | Q(
-            pk__in=PlayerlistGameday.objects.filter(gameday__season=season).values(
-                "playerlist_id"
-            )
+        return Playerlist.objects.filter(
+            RosterSeasonService.season_scope(season), team=_pk(team)
         )
-        year = _plain_year(season.slug)
-        if year is not None:
-            scope |= Q(season__isnull=True, joined_on__year=year)
-        return Playerlist.objects.filter(scope, team=_pk(team))

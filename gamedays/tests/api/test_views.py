@@ -429,7 +429,7 @@ class TestStandaloneViewPermissions(WebTest):
             expect_errors=True,
         )
         assert response.status_code == 400
-        assert response.json == {"error": "Gameday must be in DRAFT status"}
+        assert response.json == {"error": "Spieltag muss im Entwurfsstatus sein"}
 
     # ── GameinfoUpdateAPIView (PATCH /api/gameinfo/{id}/) ──
 

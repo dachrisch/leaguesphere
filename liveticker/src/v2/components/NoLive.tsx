@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
-import { formatBerlinClock } from "../format";
+import { formatBerlinClock, teamDisplayName } from "../format";
 import { isDelayed, minutesUntil } from "../selectors";
 
 interface NoLiveProps {
@@ -51,7 +51,7 @@ export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
           {next && (
             <p className="lt-context-meta">
               {formatBerlinClock(next.scheduled_at)} · {t("ui:common.field", { field: next.field })} ·{" "}
-              {next.home.name} – {next.away.name}
+              {teamDisplayName(next.home)} – {teamDisplayName(next.away)}
             </p>
           )}
         </div>

@@ -1,5 +1,3 @@
-import { labelOf } from "ls-client";
-
 /**
  * Web Push plumbing for the v2 ticker (F2.3).
  *
@@ -37,12 +35,6 @@ export const PREFERENCES_KEY = "lt-push-preferences";
 export const CONFIG_URL = "/api/liveticker/push/config/";
 export const SUBSCRIPTIONS_URL = "/api/liveticker/push/subscriptions/";
 export const UNSUBSCRIBE_URL = "/api/liveticker/push/subscriptions/unsubscribe/";
-
-export const PREFERENCE_LABELS: Record<keyof PushPreferences, string> = {
-  kickoff: "Anstoß",
-  touchdown: labelOf("touchdown"),
-  final: "Endstand",
-};
 
 export function emptyPreferences(): StoredPreferences {
   return { teamIds: [], preferences: { ...DEFAULT_PREFERENCES } };

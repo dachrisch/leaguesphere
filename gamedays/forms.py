@@ -234,13 +234,39 @@ class GamedayForm(forms.ModelForm):
 
     class Meta:
         model = Gameday
-        fields = ["name", "season", "league", "date", "start", "address"]
+        fields = [
+            "name",
+            "season",
+            "league",
+            "date",
+            "start",
+            "address",
+            "application_opens_at",
+            "application_closes_at",
+            "allow_teams_to_apply_override",
+        ]
         widgets = {
             "date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "start": forms.TimeInput(
                 format="%H:%M", attrs={"type": "time", "value": "10:00"}
             ),
+            "application_opens_at": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local"},
+            ),
+            "application_closes_at": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local"},
+            ),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        opens = cleaned.get("application_opens_at")
+        closes = cleaned.get("application_closes_at")
+        if opens and closes and closes <= opens:
+            raise forms.ValidationError(_("gamedays.forms.application_window_invalid"))
+        return cleaned
 
     def __init__(self, *args, context: GamedayFormContext | None = None, **kwargs):
         super().__init__(*args, **kwargs)

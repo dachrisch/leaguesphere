@@ -142,13 +142,20 @@
         <tbody>
         {% for row in info.table %}
         <tr class="{{ row.bg_class }}"
-            x-show="fuzzyMatch(search, `{{ row.team__description }}`)">
+            x-show="fuzzyMatch(search, `{{ row.team__search_text|default:row.team__description|escapejs }}`)">
             {% if show_team_ids %}
             <td>{{ row.team_id }}</td>
             {% endif %}
 
             <td>{{ row.rank }}</td>
-            <td x-html="highlightMultiple(`{{ row.team__description }}`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`{{ row.team__description|escapejs }}`)"></span>
+                {% if row.team__formerly %}
+                    <small class="text-muted d-block">
+                        {% translate "league_table.table.formerly" %} {{ row.team__formerly }}
+                    </small>
+                {% endif %}
+            </td>
             <td>{{ row.win_quotient|floatformat:3 }}</td>
             <td>{{ row.pf }}</td>
             <td>{{ row.pa }}</td>

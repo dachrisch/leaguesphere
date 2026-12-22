@@ -73,7 +73,8 @@
     "halvesAria": "Halftime scores",
     "team": "Team",
     "firstShort": "1st",
-    "secondShort": "2nd"
+    "secondShort": "2nd",
+    "formerly": "formerly {{names}}"
   },
   "app": {
     "title": "Liveticker",
@@ -82,14 +83,69 @@
     "loadError": "The live ticker could not be loaded."
   },
   "event": {
+    "touchdown": "Touchdown",
     "extraPoint": "Extra point",
+    "overtime": "Overtime",
     "safety": "Safety",
     "turnover": "Turnover",
+    "interception": "Interception",
+    "firstDown": "First down",
+    "penalty": "Penalty",
+    "clock": "Clock",
+    "timeout": "Timeout",
+    "pass": "Pass",
+    "passIncomplete": "Incomplete pass",
     "run": "Run",
+    "sack": "Sack",
+    "challenge": "Challenge",
+    "fieldPosition": "Field position",
     "periodStart": "Kickoff",
     "periodHalf": "Halftime",
     "periodOvertime": "Overtime start",
     "periodEnd": "End of game"
+  },
+  "calendar": {
+    "subscribe": "Subscribe to calendar",
+    "hint": "In your phone calendar choose “Subscribe” and paste the link.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed"
+  },
+  "resultCard": {
+    "title": "Result card · Live ticker",
+    "share": "Share result card",
+    "open": "Open card",
+    "openAria": "Open result card"
+  },
+  "notice": {
+    "cancel": "Cancelled",
+    "info": "Notice"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "loading": "Loading notifications …",
+    "notConfigured": "Notifications are not set up for the ticker.",
+    "iosInstall": "Add to home screen, then enable notifications.",
+    "unsupported": "This browser does not support notifications.",
+    "teams": "Teams",
+    "blocked": "Notifications are blocked in the browser. Allow them in the site settings and reload the page.",
+    "enable": "Enable notifications",
+    "following": "Following: {{teams}}",
+    "when": "When to notify?",
+    "removeAll": "Remove all notifications",
+    "close": "Close",
+    "saved": "Saved.",
+    "saveFailed": "Saving failed.",
+    "enabled": "Notifications enabled.",
+    "enableFailed": "Notifications could not be enabled.",
+    "removed": "Notifications removed.",
+    "removeFailed": "Notifications could not be removed.",
+    "unreachable": "Notifications are currently unreachable. Reload the page.",
+    "preference": {
+      "kickoff": "Kickoff",
+      "touchdown": "Touchdown",
+      "final": "Final score"
+    }
   },
   "v1": {
     "noGames": "No games are taking place right now.",

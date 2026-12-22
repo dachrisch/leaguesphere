@@ -1,8 +1,10 @@
 import logging
 from abc import ABC, abstractmethod
+from types import SimpleNamespace
 
 import pandas as pd
 from django.utils.html import escape, format_html
+from django.utils.translation import gettext, gettext_noop
 
 from core.html import escape_cell
 
@@ -12,9 +14,28 @@ from core.url_service import UrlService
 
 logger = logging.getLogger(__name__)
 
-from gameevents.service.vocabulary import PAT1, PAT2
+from gameevents.service.vocabulary import (
+    FIELD_POSITION,
+    OVERTIME_START,
+    PASS_INCOMPLETE,
+    PAT1,
+    PAT2,
+    PENALTY,
+)
 from gamedays.forms import SCHEDULE_CUSTOM_CHOICE_C, GamedayGaminfoFieldsAndGroupsForm
-from gamedays.models import Gameinfo, Gameday, Gameresult, TeamLog, GameSetup
+from gamedays.models import (
+    Gameinfo,
+    Gameday,
+    Gameresult,
+    TeamCategory,
+    TeamLog,
+    GameSetup,
+)
+from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.team_name_history import (
+    history_by_team_ids,
+    team_name_as_of_rows,
+)
 from gamedays.service.gameday_settings import (
     ID_AWAY,
     SCHEDULED,
@@ -49,29 +70,112 @@ from gamedays.service.model_wrapper import GamedayModelWrapper
 
 EMPTY_DATA = "[]"
 
+
+def _text_or_empty(value):
+    """A DataFrame cell as text: NaN/None become "" (never the string "nan")."""
+    return "" if value is None or pd.isna(value) else str(value)
+
+
+def _category_label(value):
+    """The translated badge for a stored category value, "" when unset."""
+    return dict(TeamCategory.choices).get(_text_or_empty(value), "")
+
+
+def _row_team(row):
+    """A lightweight team object for the shared fan-display resolver."""
+    club_id = row["team__club_id"]
+    if club_id is None or pd.isna(club_id):
+        club = None
+        club_id = None
+    else:
+        club = SimpleNamespace(
+            name=_text_or_empty(row["team__club__name"]),
+            display_name=_text_or_empty(row["team__club__display_name"]),
+        )
+    is_sg = row["team__is_sg"]
+    return SimpleNamespace(
+        pk=row["team"],
+        description=_text_or_empty(row["team__description"]),
+        display_name=_text_or_empty(row["team__display_name"]),
+        is_sg=bool(is_sg) if not pd.isna(is_sg) else False,
+        club_id=club_id,
+        club=club,
+        category=_text_or_empty(row["team__category"]),
+    )
+
+
+def _fan_side(team, display):
+    if team is None or display is None:
+        return "", ""
+    name = display.name
+    if display.suffix:
+        name = f"{name} {display.suffix}"
+    return name, display.badge
+
+
 TABLE_HEADERS = {
-    DFFL: "DFFL-Punkte",
-    STANDING: "Gruppe",
-    TEAM_DESCRIPTION: "Team",
-    WIN_POINTS: "Punkte",
-    PF: "PF",
-    PA: "PA",
-    DIFF: "+/-",
+    DFFL: gettext_noop("DFFL-Punkte"),
+    STANDING: gettext_noop("Gruppe"),
+    TEAM_DESCRIPTION: gettext_noop("Team"),
+    WIN_POINTS: gettext_noop("Punkte"),
+    PF: gettext_noop("PF"),
+    PA: gettext_noop("PA"),
+    DIFF: gettext_noop("+/-"),
 }
 
 SCHEDULE_TABLE_HEADERS = {
-    SCHEDULED: "Start",
-    FIELD: "Feld",
-    HOME: "Heim",
-    POINTS_HOME: "Pkt",
-    POINTS_AWAY: "Pkt",
-    AWAY: "Gast",
-    OFFICIALS_NAME: "Officials",
-    STANDING: "Platz",
-    STAGE: "Runde",
-    STATUS: "Status",
-    GAMEINFO_ID: "Rückblick",
+    SCHEDULED: gettext_noop("Start"),
+    FIELD: gettext_noop("Feld"),
+    HOME: gettext_noop("Heim"),
+    POINTS_HOME: gettext_noop("Pkt"),
+    POINTS_AWAY: gettext_noop("Pkt"),
+    AWAY: gettext_noop("Gast"),
+    OFFICIALS_NAME: gettext_noop("Officials"),
+    STANDING: gettext_noop("Platz"),
+    STAGE: gettext_noop("Runde"),
+    STATUS: gettext_noop("Status"),
+    GAMEINFO_ID: gettext_noop("Rückblick"),
 }
+
+# Display labels for stored values. A TeamLog event keeps its wire name and a
+# Gameinfo status keeps its stored value, so only the rendered text is
+# translated: the German catalogs repeat the stored wording byte for byte.
+# The ``gettext_noop`` entries are what makemessages extracts; the lookups
+# below translate them in the request's language.
+_EVENT_LABEL_KEYS = {
+    PAT1: gettext_noop("gamedays.event.pat1"),
+    PAT2: gettext_noop("gamedays.event.pat2"),
+    PENALTY: gettext_noop("gamedays.event.penalty"),
+    CLOCK: gettext_noop("gamedays.event.clock"),
+    TIMEOUT: gettext_noop("gamedays.event.timeout"),
+    GAME_START: gettext_noop("gamedays.event.game_start"),
+    SECOND_HALF_START: gettext_noop("gamedays.event.second_half_start"),
+    OVERTIME_START: gettext_noop("gamedays.event.overtime_start"),
+    GAME_END: gettext_noop("gamedays.event.game_end"),
+    PASS_INCOMPLETE: gettext_noop("gamedays.event.pass_incomplete"),
+    FIELD_POSITION: gettext_noop("gamedays.event.field_position"),
+}
+
+_STATUS_LABEL_KEYS = {
+    Gameinfo.STATUS_DRAFT: gettext_noop("DRAFT"),
+    Gameinfo.STATUS_PUBLISHED: gettext_noop("Geplant"),
+    Gameinfo.STATUS_IN_PROGRESS: gettext_noop("Gestartet"),
+    "1. Halbzeit": gettext_noop("1. Halbzeit"),
+    "2. Halbzeit": gettext_noop("2. Halbzeit"),
+    FINISHED: gettext_noop("beendet"),
+}
+
+
+def event_label(event):
+    """The translated display label of a stored TeamLog event name."""
+    key = _EVENT_LABEL_KEYS.get(event)
+    return gettext(key) if key else event
+
+
+def status_label(status):
+    """The translated display label of a stored Gameinfo status."""
+    key = _STATUS_LABEL_KEYS.get(status)
+    return gettext(key) if key else status
 
 
 class HtmlAndJsonRendering(ABC):
@@ -102,7 +206,9 @@ class EmptyQualifyTable(HtmlAndJsonRendering):
 
 class EmptyFinalTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+        return gettext(
+            "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+        )
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -110,7 +216,9 @@ class EmptyFinalTable(HtmlAndJsonRendering):
 
 class EmptyFinalTableMainRound(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+        return gettext(
+            "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+        )
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -118,7 +226,7 @@ class EmptyFinalTableMainRound(HtmlAndJsonRendering):
 
 class EmptyOffenseStatisticTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+        return gettext("Offense Statistiken sind nach dem 1. Spiel verfügbar.")
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -126,7 +234,7 @@ class EmptyOffenseStatisticTable(HtmlAndJsonRendering):
 
 class EmptyDefenseStatisticTable(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+        return gettext("Defense Statistiken sind nach dem 1. Spiel verfügbar.")
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -167,14 +275,24 @@ class EventsTableError:
         ]
 
         if not valid_teams:
-            return f"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie den Support."
+            return gettext(
+                "Ereignisdaten für dieses Spiel sind nicht verfügbar. "
+                "Bitte kontaktieren Sie den Support."
+            )
 
         actual = ", ".join(valid_teams)
 
         if set(valid_teams) == {home_team, away_team}:
-            return f"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: {expected}, Gefunden: {actual}"
+            return gettext(
+                "Ereignisdaten für dieses Spiel sind inkonsistent. "
+                "Erwartet: %(expected)s, Gefunden: %(actual)s"
+            ) % {"expected": expected, "actual": actual}
 
-        return f"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: {expected}, Gefunden: {actual}. Bitte kontaktieren Sie den Support."
+        return gettext(
+            "Ereignisdaten für dieses Spiel sind inkonsistent. "
+            "Erwartet: %(expected)s, Gefunden: %(actual)s. "
+            "Bitte kontaktieren Sie den Support."
+        ) % {"expected": expected, "actual": actual}
 
     def to_html(self, **kwargs) -> str:
         """Return HTML representation (matches DataFrame.to_html() interface)"""
@@ -262,7 +380,15 @@ class GamedayService:
             ),
             axis=1,
         )
-        schedule = schedule.rename(columns=SCHEDULE_TABLE_HEADERS)
+        # The stored status stays the data the comparisons above use; only the
+        # cell the user reads is translated.
+        schedule[STATUS] = schedule[STATUS].apply(status_label)
+        schedule = schedule.rename(
+            columns={
+                column: gettext(header)
+                for column, header in SCHEDULE_TABLE_HEADERS.items()
+            }
+        )
         return schedule
 
     def get_qualify_table(self):
@@ -330,15 +456,16 @@ class GamedayService:
         )
 
         return format_html(
-            """<a href="{}" target="_top" class="btn btn-primary">Zum Spiel<i class="bi bi-chevron-right"></i></a>""",
+            """<a href="{}" target="_top" class="btn btn-primary">{}<i class="bi bi-chevron-right"></i></a>""",
             absolute_url,
+            gettext("Zum Spiel"),
         )
 
 
 class EmptySplitScoreTable:
     @staticmethod
     def to_html(*args, **kwargs):
-        return "Leider gibt es keine Daten."
+        return gettext("Leider gibt es keine Daten.")
 
     @staticmethod
     def to_json(*args, **kwargs):
@@ -348,7 +475,7 @@ class EmptySplitScoreTable:
 class EmptyEventsTable:
     @staticmethod
     def to_html(*args, **kwargs):
-        return "Leider gibt es keine Daten."
+        return gettext("Leider gibt es keine Daten.")
 
     @staticmethod
     def to_json(*args, **kwargs):
@@ -374,11 +501,21 @@ class GamedayGameService:
             return EmptyGamedayGameService
 
     def __init__(self, pk):
-        self.game = Gameinfo.objects.get(pk=pk)
+        self.game = Gameinfo.objects.select_related("gameday").get(pk=pk)
         self.gameresult = pd.DataFrame(
             Gameresult.objects.filter(gameinfo=pk)
             .order_by("isHome")
-            .values("team__description", "team", "isHome")
+            .values(
+                "team__description",
+                "team",
+                "team__display_name",
+                "team__club__name",
+                "team__club__display_name",
+                "team__club_id",
+                "team__is_sg",
+                "team__category",
+                "isHome",
+            )
         )
 
         self.events = pd.DataFrame(
@@ -387,6 +524,7 @@ class GamedayGameService:
             .order_by("created_time")
             .values(*[x.name for x in TeamLog._meta.local_fields], "team__description")
         )
+        self._apply_historical_names()
 
         self.events_ready = False
 
@@ -396,8 +534,14 @@ class GamedayGameService:
 
         self.home_team_name = "Home Team"
         self.home_team_id = 0
+        self._home_team_display = None
+        self.home_team_club = ""
+        self.home_team_category = ""
         self.away_team_name = "Away Team"
         self.away_team_id = 0
+        self._away_team_display = None
+        self.away_team_club = ""
+        self.away_team_category = ""
 
         if len(self.gameresult) > 0:
 
@@ -410,10 +554,16 @@ class GamedayGameService:
                 home_row = home_rows.iloc[0]
                 self.home_team_id = home_row["team"]
                 self.home_team_name = home_row["team__description"]
+                self.home_team_club = _text_or_empty(
+                    home_row["team__club__display_name"]
+                ) or _text_or_empty(home_row["team__club__name"])
+                self.home_team_category = _category_label(home_row["team__category"])
                 if pd.isna(self.home_team_name) or self.home_team_name is None:
                     self.home_team_name = placeholder_service.get_placeholder(
                         pk, is_home=True
                     )
+                else:
+                    self._home_team_display = _row_team(home_row)
             else:
                 self.home_team_name = placeholder_service.get_placeholder(
                     pk, is_home=True
@@ -423,10 +573,16 @@ class GamedayGameService:
                 away_row = away_rows.iloc[0]
                 self.away_team_id = away_row["team"]
                 self.away_team_name = away_row["team__description"]
+                self.away_team_club = _text_or_empty(
+                    away_row["team__club__display_name"]
+                ) or _text_or_empty(away_row["team__club__name"])
+                self.away_team_category = _category_label(away_row["team__category"])
                 if pd.isna(self.away_team_name) or self.away_team_name is None:
                     self.away_team_name = placeholder_service.get_placeholder(
                         pk, is_home=False
                     )
+                else:
+                    self._away_team_display = _row_team(away_row)
             else:
                 self.away_team_name = placeholder_service.get_placeholder(
                     pk, is_home=False
@@ -435,19 +591,75 @@ class GamedayGameService:
         self._score_column_mapping = {
             # "created_time": "Zeit",
             self.home_team_name: self.home_team_name,
-            "input": "Spielstand",
+            "input": gettext("Spielstand"),
             self.away_team_name: self.away_team_name,
         }
 
         self._split_score_column_mapping = {
-            "team__description": "Team",
-            1: "1. Halbzeit",
-            2: "2. Halbzeit",
-            "final": "Endstand",
+            "team__description": gettext("Team"),
+            1: gettext("1. Halbzeit"),
+            2: gettext("2. Halbzeit"),
+            "final": gettext("Endstand"),
         }
 
         self.score_output_columns = self._score_column_mapping.values()
         self.split_score_output_columns = self._split_score_column_mapping.values()
+
+    def _apply_historical_names(self):
+        """Show each team under the name valid on this game's gameday."""
+        team_ids = set()
+        for frame in (self.gameresult, self.events):
+            if not frame.empty and "team" in frame.columns:
+                team_ids.update(int(value) for value in frame["team"].dropna().tolist())
+        if self.game.officials_id:  # pragma: no branch -- officials is non-nullable
+            team_ids.add(int(self.game.officials_id))
+        histories = history_by_team_ids(sorted(team_ids))
+        on_date = self.game.gameday.date
+        for frame in (self.gameresult, self.events):
+            if frame.empty or "team" not in frame.columns:
+                continue
+            for index, row in frame.iterrows():
+                if pd.isna(row["team"]):
+                    continue
+                frame.at[index, "team__description"] = team_name_as_of_rows(
+                    _text_or_empty(row["team__description"]),
+                    histories.get(int(row["team"]), []),
+                    on_date,
+                )
+
+    @property
+    def fan_display(self):
+        """Resolved fan display for the public game page, per side."""
+        teams = [
+            team
+            for team in (self._home_team_display, self._away_team_display)
+            if team is not None
+        ]
+        displays = resolve_fan_displays(teams) if teams else {}
+        home_name, home_badge = _fan_side(
+            self._home_team_display,
+            displays.get(
+                getattr(self._home_team_display, "pk", None),
+                None,
+            ),
+        )
+        away_name, away_badge = _fan_side(
+            self._away_team_display,
+            displays.get(
+                getattr(self._away_team_display, "pk", None),
+                None,
+            ),
+        )
+        if self._home_team_display is None:
+            home_name = self.home_team_name
+        if self._away_team_display is None:
+            away_name = self.away_team_name
+        return {
+            "home_club": home_name,
+            "home_category": home_badge,
+            "away_club": away_name,
+            "away_category": away_badge,
+        }
 
     def _prepare_team_logs(self):
         events = self.events
@@ -475,7 +687,7 @@ class GamedayGameService:
         if row.event in [PAT1, PAT2] and row.value == 0:
             # A missed try keeps its strike-through and tells why it failed
             # (`nicht verwandelt · Tackle #2`), like the liveticker does.
-            parts = [f"<s>{row.event}</s>"]
+            parts = [f"<s>{event_label(row.event)}</s>"]
             for key in ("player", "input"):
                 value = row.get(key)
                 if value is not None and not pd.isna(value) and str(value).strip():
@@ -485,17 +697,17 @@ class GamedayGameService:
         row_input = "" if pd.isna(row.input) else row.input
 
         if row.event == TIMEOUT:
-            return f"{row.event.strip()} @ {GamedayGameService._format_time_string(row.input)}"
+            return f"{event_label(row.event).strip()} @ {GamedayGameService._format_time_string(row.input)}"
 
-        return f"{row.event} {row.player} {row_input}"
+        return f"{event_label(row.event)} {row.player} {row_input}"
 
     @staticmethod
     def _format_event(row: pd.Series) -> str:
         if row.event == CLOCK:
-            return f"{row.event}: {GamedayGameService._format_time_string(row.input)}"
+            return f"{event_label(row.event)}: {GamedayGameService._format_time_string(row.input)}"
 
         if row.event in [GAME_START, SECOND_HALF_START, OVERTIME, GAME_END]:
-            return f"<b>{row.event}</b>"
+            return f"<b>{event_label(row.event)}</b>"
 
         return row.event
 

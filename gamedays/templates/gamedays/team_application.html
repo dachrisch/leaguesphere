@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "gamedays.applications.page_title" %} – {{ gameday.name }}</h1>
+<p class="text-muted">{{ gameday.league.name }} · {{ gameday.season.name }} · {{ gameday.date|date:"d.m.Y" }}</p>
+
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">{% translate "gamedays.applications.window" %}</h5>
+        {% if state == "open" %}
+        <span class="badge text-bg-success">{% translate "gamedays.applications.state_open" %}</span>
+        {% elif state == "scheduled" %}
+        <span class="badge text-bg-secondary">{% translate "gamedays.applications.state_scheduled" %}</span>
+        {% elif state == "closed" %}
+        <span class="badge text-bg-dark">{% translate "gamedays.applications.state_closed" %}</span>
+        {% elif state == "not_configured" %}
+        <span class="badge text-bg-warning">{% translate "gamedays.applications.state_not_configured" %}</span>
+        {% else %}
+        <span class="badge text-bg-light">{% translate "gamedays.applications.state_disabled" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <p class="mb-2 small text-muted">
+            {% if opens_at %}<span>{% translate "gamedays.applications.opens" %}: {{ opens_at|date:"d.m.Y H:i" }}</span>{% endif %}
+            {% if closes_at %}<span class="ms-3">{% translate "gamedays.applications.closes" %}: {{ closes_at|date:"d.m.Y H:i" }}</span>{% endif %}
+        </p>
+        {% if my_teams %}
+        <ul class="list-unstyled mb-0">
+            {% for entry in my_teams %}
+            <li class="d-flex justify-content-between align-items-center border-bottom py-2">
+                <span>{{ entry.team.description }}</span>
+                <span class="d-flex align-items-center gap-2">
+                    {% if entry.applied %}
+                    <span class="badge text-bg-success">{% translate "gamedays.applications.applied" %}</span>
+                    {% if is_open %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="team" value="{{ entry.team.pk }}">
+                        <input type="hidden" name="action" value="withdraw">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">{% translate "gamedays.applications.withdraw" %}</button>
+                    </form>
+                    {% endif %}
+                    {% else %}
+                    {% if is_open %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="team" value="{{ entry.team.pk }}">
+                        <button type="submit" class="btn btn-sm btn-primary">{% translate "gamedays.applications.apply" %}</button>
+                    </form>
+                    {% else %}
+                    <span class="badge text-bg-light">{% translate "gamedays.applications.not_applied" %}</span>
+                    {% endif %}
+                    {% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-muted mb-0">{% translate "gamedays.applications.no_manageable_team" %}</p>
+        {% endif %}
+        {% if not is_open %}
+        <p class="small text-muted mt-2 mb-0">{% translate "gamedays.applications.hint_window" %}</p>
+        {% endif %}
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary" href="{% url 'league-gameday-detail' pk=gameday.pk %}">{% translate "gamedays.applications.back_to_gameday" %}</a>
+{% endblock content %}

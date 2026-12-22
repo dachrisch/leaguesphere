@@ -201,7 +201,7 @@ class TestDraftReadRoutes(DraftVisibilityBase):
 
 class TestListEtagIsPerAudience(DraftVisibilityBase):
     def test_etag_differs_by_scope_and_responses_are_private(self):
-        with self.assertNumQueries(26):
+        with self.assertNumQueries(28):
             anonymous = self.client_for(None).get("/api/gamedays/")
             author = self.client_for(self.author).get("/api/gamedays/")
             staff = self.client_for(self.staff).get("/api/gamedays/")

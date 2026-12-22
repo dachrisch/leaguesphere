@@ -59,7 +59,9 @@ from gamedays.models import (
     Season,
     SeasonLeagueTeam,
     Team,
+    TeamApplication,
     TeamLog,
+    TeamNameHistory,
     Tournament,
     TournamentColumn,
     TournamentColumnGame,
@@ -106,12 +108,12 @@ REPO = Path(__file__).resolve().parents[2]
 MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # one query per exported model, one per plain M2M prefetch (SeasonLeagueTeam.teams,
 # LeagueSeasonConfig.exclude_gamedays and .leagues_for_league_points,
-# TeamRelationship.additional_teams, EligibilityRule.eligible_in) and the
+# TeamRelationship.additional_teams, EligibilityRule.eligible_in, Team.sg_clubs) and the
 # transaction's savepoint pair, plus one per referenced global model (Person);
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
 QUERIES = (
-    len(EXPORTED) + 5 + 3 + len(REFERENCED) + 2
+    len(EXPORTED) + 6 + 3 + len(REFERENCED) + 2
 )  # + RoleAudit's and DenialAudit's team ids; TeamRelationship has two auto M2Ms
 
 
@@ -131,6 +133,15 @@ def _seed(season, tag):
     association = Association.objects.create(abbr=tag, name=tag)
     home = add(Team.objects.create(name=f"{tag}1", description=f"{tag}1", location="l"))
     away = add(Team.objects.create(name=f"{tag}2", description=f"{tag}2", location="l"))
+    add(
+        TeamNameHistory.objects.create(
+            team=home,
+            description=f"{tag}1 old",
+            name=f"{tag}1 old",
+            valid_from=None,
+            valid_until=datetime.date(2020, 1, 1),
+        )
+    )
     slt = add(SeasonLeagueTeam.objects.create(season=season, league=league))
     slt.teams.add(home, away)
     gameday = add(
@@ -189,6 +200,7 @@ def _seed(season, tag):
         )
     )
     add(ResourceUrl.objects.create(gameday=gameday, url="u", description="d"))
+    add(TeamApplication.objects.create(gameday=gameday, team=away, created_by=user))
     column = TournamentColumn.objects.create(
         row=TournamentRow.objects.create(
             tournament=Tournament.objects.create(name=tag), title="r", order=1
@@ -659,6 +671,11 @@ class TestPersonalData(ExportBase):
         not_personal = {
             "gamedays.Team.name",
             "gamedays.Team.description",
+            "gamedays.Team.display_name",  # fan-facing brand, not a person
+            "gamedays.TeamNameHistory.name",
+            "gamedays.TeamNameHistory.description",
+            "gamedays.TeamNameHistory.display_name",  # former fan-facing name
+            "gamedays.Club.display_name",  # fan-facing brand, not a person
             "gamedays.Gameday.name",
             "gamedays.Gameday.address",
             "league_table.LeagueGroup.name",

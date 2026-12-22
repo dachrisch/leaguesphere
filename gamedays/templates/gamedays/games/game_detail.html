@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block og_title %}{{ info.home_team }} vs. {{ info.away_team }}{% endblock %}
+{% block og_title %}{{ info.home_club }}{% if info.home_category %} {{ info.home_category }}{% endif %} vs. {{ info.away_club }}{% if info.away_category %} {{ info.away_category }}{% endif %}{% endblock %}
 {% block og_description %}{% blocktranslate with date=info.date|date:"D, j. F Y" %}gamedays.game_detail.og_description {{ date }}{% endblocktranslate %}{% endblock %}
 
 {% block ld_json %}
@@ -26,7 +26,11 @@
     </a>
 </div>
 <div class="d-flex justify-content-between align-items-center">
-    <h1><b>{{ info.home_team }}</b> vs. <b>{{ info.away_team }}</b></h1>
+    <h1>
+        <b>{{ info.home_club }}</b>{% if info.home_category %} <span class="badge text-bg-secondary align-middle">{{ info.home_category }}</span>{% endif %}
+        vs.
+        <b>{{ info.away_club }}</b>{% if info.away_category %} <span class="badge text-bg-secondary align-middle">{{ info.away_category }}</span>{% endif %}
+    </h1>
 </div>
 
 {% endif %}
@@ -47,7 +51,7 @@
                 <div class="col"><b>{% translate "gamedays.common.field" %}:</b> {{ object.field }}</div>
             </div>
             <div class="row mb-1">
-                <div class="col"><b>{% translate "gamedays.common.status" %}:</b> {{ object.status }}</div>
+                <div class="col"><b>{% translate "gamedays.common.status" %}:</b> {{ info.status }}</div>
             </div>
             <div class="row mb-1">
                 <div class="col"><b>{% translate "gamedays.common.officials" %}:</b> {{ object.officials.description }}</div>
@@ -66,7 +70,7 @@
 
     <div aria-labelledby="headingFinal" class="collapse show" id="collapseFinal">
         <div class="card-body">
-            {% if "Ereignisdaten für dieses Spiel" in info.events_table %}
+            {% if info.events_table_error %}
                 <div class="alert alert-warning" role="alert">
                     <strong>{% translate "gamedays.common.warning" %}:</strong> {{ info.events_table | safe }}
                 </div>

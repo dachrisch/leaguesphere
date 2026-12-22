@@ -17,9 +17,9 @@ from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from league_manager.constants import MAINTENANCE_CONFIG_CACHE_KEY
 
-Q_RESULT_HALFTIME = 21
-Q_RESULT_FINAL = 28
-Q_RESULT_NONE = 18
+Q_RESULT_HALFTIME = 22
+Q_RESULT_FINAL = 29
+Q_RESULT_NONE = 19
 Q_RESULT_FORBIDDEN = 4
 Q_PUBLISH = 8
 Q_PUBLISH_RESULTS = 3
@@ -338,7 +338,7 @@ class TestDesignerStateCharacterization:
             )
 
         assert response.status_code == HTTPStatus.FORBIDDEN
-        assert "only be edited while the gameday is in draft status" in (
+        assert "nur bearbeitet werden, solange der Spieltag im Entwurf ist" in (
             response.data["detail"]
         )
 
@@ -368,7 +368,7 @@ class TestMigrationPlanCharacterization:
             )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert "already been migrated" in response.data["detail"]
+        assert "die Migration ist schon erfolgt" in response.data["detail"]
 
 
 @pytest.mark.django_db
@@ -397,7 +397,7 @@ class TestQuerysetAndScheduleBranches:
             )
 
         assert response.status_code == HTTPStatus.OK
-        assert response.data["error"] == "Please use parameter - get "
+        assert response.data["error"] == "Bitte Parameter 'get' verwenden"
 
 
 @pytest.mark.django_db

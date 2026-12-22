@@ -53,6 +53,7 @@ INTENDED = {
     "team:TEAM_ACCOUNT": "D42",  # seeded shared team accounts (no people.manage)
     "league:LEAGUE_ADMIN": "D7-author",  # gameday authors seeded as league admins
     "sys:OFFICIALS_COORDINATOR": "D38",  # offd and the association accounts
+    "club:CLUB_MANAGER": "#3242",  # club managers read their own club's referee names
 }
 
 

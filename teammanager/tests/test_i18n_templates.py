@@ -49,3 +49,26 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
         assert "Ort" not in english
         assert "add +" in english
         assert "teammanager.show_teams" not in german + english
+
+    def test_club_detail_page_renders_in_both_languages(self):
+        context = {
+            "club": None,
+            "club_address_lines": [],
+            "venue_address_lines": [],
+            "club_season": None,
+            "team_entries": [],
+            "category_rows": [],
+            "metrics": {"referees": 0, "gamedays_hosted": 0, "games_played": 0},
+        }
+        german = _render("club_detail.html", "de", context)
+        english = _render("club_detail.html", "en", context)
+
+        assert "Kennzahlen" in german
+        assert "Schiedsrichter" in german
+        assert "Noch keine Teams" in german
+
+        assert "Key figures" in english
+        assert "Referees" in english
+        assert "No teams yet" in english
+
+        assert "teammanager.club_detail" not in german + english

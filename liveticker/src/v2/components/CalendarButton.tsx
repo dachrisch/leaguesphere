@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface CalendarButtonProps {
   /** Absolute .ics URL of the subscription feed. */
@@ -11,7 +12,6 @@ interface CalendarButtonProps {
   hint?: boolean;
 }
 
-const DEFAULT_LABEL = "Kalender abonnieren";
 export const CALENDAR_HINT =
   "Im Handy-Kalender „Abonnieren“ wählen und den Link einfügen.";
 
@@ -38,16 +38,18 @@ function CalendarGlyph() {
 /**
  * Subscribe to a calendar feed: a plain link (the phone's calendar app takes
  * over) plus, in the text form, a copy action and the hint on where to paste
- * the subscription URL.
+ * the subscription URL. Labels come from the ui catalog.
  */
 export function CalendarButton({
   url,
   variant = "text",
-  label = DEFAULT_LABEL,
+  label,
   hint = true,
 }: CalendarButtonProps) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState("");
   const isIcon = variant === "icon";
+  const labelText = label ?? t("calendar.subscribe");
 
   const copy = async (): Promise<boolean> => {
     try {
@@ -65,13 +67,19 @@ export function CalendarButton({
   };
 
   const copyLink = async () => {
-    setStatus((await copy()) ? "Link kopiert" : "Kopieren fehlgeschlagen");
+    const ok = await copy();
+    setStatus(ok ? t("calendar.copied") : t("calendar.copyFailed"));
   };
 
   return (
     <div className={isIcon ? "lt-calendar lt-calendar-icon" : "lt-calendar"}>
-      <a className="lt-calendar-link" href={url} aria-label={label} title={label}>
-        {isIcon ? <CalendarGlyph /> : label}
+      <a
+        className="lt-calendar-link"
+        href={url}
+        aria-label={labelText}
+        title={labelText}
+      >
+        {isIcon ? <CalendarGlyph /> : labelText}
       </a>
       {!isIcon && (
         <>
@@ -80,9 +88,9 @@ export function CalendarButton({
             className="lt-calendar-copy"
             onClick={() => void copyLink()}
           >
-            Link kopieren
+            {t("calendar.copy")}
           </button>
-          {hint && <p className="lt-calendar-hint">{CALENDAR_HINT}</p>}
+          {hint && <p className="lt-calendar-hint">{t("calendar.hint")}</p>}
           <p className="lt-calendar-status" role="status" aria-live="polite">
             {status}
           </p>

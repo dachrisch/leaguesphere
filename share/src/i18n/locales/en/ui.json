@@ -18,7 +18,8 @@
     "diff": "Diff",
     "points": "Pts",
     "quotient": "Quot.",
-    "quotientTitle": "League quotient"
+    "quotientTitle": "League quotient",
+    "formerly": "formerly"
   },
   "teamBlock": {
     "date": "Date",
@@ -68,5 +69,14 @@
     "copied": "Copied!",
     "copy": "Copy"
   },
-  "loadError": "Data could not be loaded."
+  "loadError": "Data could not be loaded.",
+  "category": {
+    "adults": "Men",
+    "women": "Women",
+    "u11": "U11",
+    "u13": "U13",
+    "u15": "U15",
+    "u17": "U17",
+    "u19": "U19"
+  }
 }

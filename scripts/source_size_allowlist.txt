@@ -11,7 +11,6 @@
 # Regenerate (bootstrap, or to drop entries):
 #   python3 scripts/check_source_size_budget.py --generate
 gameday_designer/src/types/flowchart.ts
-journey/tests.py
 league_manager/management/commands/_finals_demo_data.py
 scorecard_v2/src/app/drive.test.ts
 scorecard_v2/src/components/EventLog.test.tsx

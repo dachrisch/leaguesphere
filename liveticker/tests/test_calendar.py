@@ -157,8 +157,8 @@ class CalendarFixture(TestCase):
     def setUpTestData(cls):
         cls.league = LeagueFactory(name="Testliga", slug="testliga")
         cls.other_league = LeagueFactory(name="Andere Liga", slug="andere-liga")
-        cls.team = TeamFactory(name="BBS", description="Bumble Bees")
-        cls.other_team = TeamFactory(name="VAN", description="Vanquishers")
+        cls.team = TeamFactory(name="BBS", description="BBS")
+        cls.other_team = TeamFactory(name="VAN", description="VAN")
         cls.gameday = GamedayFactory(
             league=cls.league,
             date=dt.date(2026, 7, 1),
@@ -259,7 +259,7 @@ class TestCalendarRoutes(CalendarFixture):
         assert f"game-{placeholder.pk}@" not in body
 
     def test_empty_feed_is_valid(self):
-        empty_team = TeamFactory(name="Niemand")
+        empty_team = TeamFactory(name="Niemand", description="Niemand")
 
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": empty_team.pk})
         with self.assertNumQueries(5):
@@ -304,7 +304,7 @@ class TestCalendarRoutes(CalendarFixture):
         with self.assertNumQueries(6):
             etag = self.client.get(url)["ETag"]
 
-        self.team.name = "BBS Neu"
+        self.team.description = "BBS Neu"
         self.team.save()
 
         with self.assertNumQueries(6):
@@ -329,12 +329,12 @@ class TestCalendarRoutes(CalendarFixture):
         )
 
     def test_a_rename_of_a_team_without_games_busts_the_etag(self):
-        empty_team = TeamFactory(name="Niemand")
+        empty_team = TeamFactory(name="Niemand", description="Niemand")
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": empty_team.pk})
         with self.assertNumQueries(5):
             etag = self.client.get(url)["ETag"]
 
-        empty_team.name = "Jemand"
+        empty_team.description = "Jemand"
         empty_team.save()
 
         with self.assertNumQueries(5):
@@ -357,7 +357,7 @@ class TestCalendarRoutes(CalendarFixture):
         # Documented in calendar.calendar_games: the model has no placeholder
         # marker, an assigned row is shown like the ticker shows it; only a
         # NULL slot is skipped.
-        placeholder = TeamFactory(name="Gewinner HF1")
+        placeholder = TeamFactory(name="Gewinner HF1", description="Gewinner HF1")
         game = make_game(self.gameday, placeholder, self.other_team)
 
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": placeholder.pk})

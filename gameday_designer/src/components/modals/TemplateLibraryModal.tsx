@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Modal, Button, Form, InputGroup } from 'react-bootstrap';
 import TemplateList, { SelectedTemplate } from './TemplateLibraryModal/TemplateList';
 import TemplatePreview, { TournamentConfig } from './TemplateLibraryModal/TemplatePreview';
@@ -67,6 +67,20 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
   const [applyConfig, setApplyConfig] = useState<TournamentConfig | undefined>();
   const [leagueTeams, setLeagueTeams] = useState<GlobalTeam[]>([]);
   const [swissTeams, setSwissTeams] = useState<GlobalTeam[]>([]);
+  const searchResetTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => () => {
+    searchResetTimers.current.forEach((timer) => clearTimeout(timer));
+    searchResetTimers.current.clear();
+  }, []);
+
+  const scheduleSearchReset = useCallback((update: (query: string) => string) => {
+    const timer = setTimeout(() => {
+      searchResetTimers.current.delete(timer);
+      setSearchQuery(update);
+    }, 100);
+    searchResetTimers.current.add(timer);
+  }, []);
 
   const pills: { scope: FilterScope; label: React.ReactNode }[] = [
     { scope: 'all', label: t('ui:templateLibrary.filterAll') },
@@ -218,13 +232,13 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
       setCloneItem(null);
       // Trigger re-fetch by toggling search query
       setSearchQuery(q => q + '\u200b');
-      setTimeout(() => setSearchQuery(q => q.replace('\u200b', '')), 100);
+      scheduleSearchReset(q => q.replace('\u200b', ''));
       onNotify?.(t('ui:templateLibrary.cloneSuccess'), 'success', t('ui:templateLibrary.titleSuccess'));
     } catch (e) {
       console.error('Failed to clone template', e);
       onNotify?.(t('ui:templateLibrary.cloneFailed'), 'danger', t('ui:templateLibrary.titleError'));
     }
-  }, [cloneItem, cloneName, onSaveTemplate, onNotify, designerApi, t]);
+  }, [cloneItem, cloneName, onSaveTemplate, onNotify, designerApi, t, scheduleSearchReset]);
 
   const handleDelete = useCallback((template: ScheduleTemplate) => {
     onNotify?.(t('ui:templateLibrary.deleteConfirm', { name: template.name }), 'warning', t('ui:templateLibrary.deleteTitle'), async () => {
@@ -233,14 +247,14 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
         setSelected(null);
         setSelectedId(null);
         setSearchQuery(q => q + ' ');
-        setTimeout(() => setSearchQuery(q => q.trim()), 100);
+        scheduleSearchReset(q => q.trim());
         onNotify?.(t('ui:templateLibrary.deleteSuccess'), 'success', t('ui:templateLibrary.titleSuccess'));
       } catch (e) {
         console.error('Failed to delete template', e);
         onNotify?.(t('ui:templateLibrary.deleteFailed'), 'danger', t('ui:templateLibrary.titleError'));
       }
     }, 10000);
-  }, [onNotify, designerApi, t]);
+  }, [onNotify, designerApi, t, scheduleSearchReset]);
 
   const handleSave = useCallback(async (data: { name: string; description: string; sharing: 'PRIVATE' | 'ASSOCIATION' | 'GLOBAL' }) => {
     try {

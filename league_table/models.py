@@ -192,6 +192,12 @@ class LeagueSeasonConfig(models.Model):
         help_text=_("league_table.config.allow_officials_register_help"),
         default=False,
     )
+    # #3251: teams of this league+season may apply for a gameday that has an
+    # application window. Off by default like allow_officials_to_register.
+    allow_teams_to_apply = models.BooleanField(
+        help_text=_("league_table.config.allow_teams_to_apply_help"),
+        default=False,
+    )
     officials_per_gameday_per_field = models.PositiveSmallIntegerField(
         help_text=_("league_table.config.officials_per_field_help"), default=0
     )

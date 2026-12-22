@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Gameday } from "../api/types";
 import Screen from "../components/Screen";
 import type { TagVariant } from "../components/tag";
-import { t as translate } from "../i18n/translate";
+import { activeLocale, t as translate } from "../i18n/translate";
 
 interface GamedayListProps {
   gamedays: Gameday[];
@@ -20,11 +20,14 @@ export interface DayTag {
   label: string;
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat("de-DE", {
-  weekday: "short",
-  day: "2-digit",
-  month: "short",
-});
+/** The active language's short weekday/day/month format. */
+function dateFormat(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(activeLocale(), {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+}
 
 /** Today as `YYYY-MM-DD` in the device's timezone (matches the API dates). */
 function todayIso(): string {
@@ -35,9 +38,10 @@ function todayIso(): string {
 }
 
 /**
- * Render an API date (`YYYY-MM-DD`) as `Mo., 26. Okt.`. Parsed by hand so the
- * UTC midnight of `new Date("2026-10-26")` cannot slip to the previous day in
- * a negative-offset timezone. Impossible calendar dates (e.g. `2026-02-31`)
+ * Render an API date (`YYYY-MM-DD`) as `Mo., 26. Okt.` in German and
+ * `Mon 26 Oct` in English. Parsed by hand so the UTC midnight of
+ * `new Date("2026-10-26")` cannot slip to the previous day in a
+ * negative-offset timezone. Impossible calendar dates (e.g. `2026-02-31`)
  * and unexpected formats fall back to the raw value.
  */
 export function formatGamedayDate(value: string): string {
@@ -56,7 +60,7 @@ export function formatGamedayDate(value: string): string {
   ) {
     return value;
   }
-  return DATE_FORMAT.format(date);
+  return dateFormat().format(date);
 }
 
 /**

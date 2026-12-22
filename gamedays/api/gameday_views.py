@@ -467,13 +467,21 @@ class GamedayScheduleView(ActorDependentMixin, APIView):
                 qualify_table = qualify_table[
                     [STANDING, TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]
                 ]
-                qualify_table = qualify_table.rename(columns=TABLE_HEADERS)
+                qualify_table = qualify_table.rename(
+                    columns={
+                        column: _(header) for column, header in TABLE_HEADERS.items()
+                    }
+                )
             response = qualify_table.to_json(orient="split")
         elif get == "final":
             final_table = gs.get_final_table()
             if not isinstance(final_table, HtmlAndJsonRendering):
                 final_table = final_table[[TEAM_DESCRIPTION, WIN_POINTS, PF, PA, DIFF]]
-                final_table = final_table.rename(columns=TABLE_HEADERS)
+                final_table = final_table.rename(
+                    columns={
+                        column: _(header) for column, header in TABLE_HEADERS.items()
+                    }
+                )
             response = final_table.to_json(orient="split")
         return Response(json.loads(response, object_pairs_hook=OrderedDict))
 
@@ -522,11 +530,19 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
     """Public team directory: lets the embeddable widget resolve team ids to
     names/logos and lets the generator search without scraping HTML."""
 
-    queryset = Team.objects.all().order_by("name")
+    queryset = (
+        Team.objects.select_related("club")
+        .prefetch_related("name_history")
+        .order_by("name")
+    )
     serializer_class = TeamSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [SearchFilter]
-    search_fields = ["name", "description"]
+    search_fields = ["name", "description", "display_name", "name_history__description"]
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        return queryset.distinct()
 
 
 @extend_schema(responses=GameInfoSerializer(many=True))
@@ -553,9 +569,11 @@ class GameResultsListView(ActorDependentMixin, APIView):
             )
 
         games = Gameinfo.objects.filter(gameday=gameday).prefetch_related(
-            "gameresult_set__team"
+            "gameresult_set__team__name_history"
         )
-        serializer = GameInfoSerializer(games, many=True)
+        serializer = GameInfoSerializer(
+            games, many=True, context={"gameday_date": gameday.date}
+        )
         return Response(serializer.data)
 
 

@@ -3,6 +3,11 @@
 React/TypeScript field-entry app. Run `npm ci`, then `npm run test:run`,
 `npm run eslint` and `npm run build` from this directory.
 
+The games list shows the additive `home_display`/`away_display` fan labels
+when the server sends them (falling back to the full `Team.description` in
+`home`/`away`, which stays the setup/log matching value, #3267); team logos
+are also keyed by the directory `fan_name`.
+
 ## Wide layouts
 
 - Below `900px`, Tracking keeps the original single-column layout; GameList

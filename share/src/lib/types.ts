@@ -48,6 +48,19 @@ export interface SnapshotTeam {
   name: string;
   description: string;
   logo: string | null;
+  club?: number | null;
+  club_name?: string;
+  category?: string;
+  display_name?: string;
+  display_badge?: string;
+  display_suffix?: string;
+  former_names?: {
+    description: string;
+    name: string;
+    display_name: string;
+    valid_from: string | null;
+    valid_until: string;
+  }[];
 }
 
 /** The liveticker view of one open game (`include=live`). */
@@ -77,6 +90,7 @@ export type TeamDirectoryEntry = GeneratedTeamDirectoryEntry;
 
 export interface LiveTeamSide {
   name: string;
+  display_name?: string;
   score: number;
   isInPossession: boolean;
 }
@@ -105,6 +119,8 @@ export interface StandingRow {
   rank: number;
   team_id: number;
   team__description: string;
+  /** Former names shown only on a current-season table (#3266). */
+  team__formerly?: string;
   wins: number;
   draws: number;
   losses: number;

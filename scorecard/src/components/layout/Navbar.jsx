@@ -4,6 +4,8 @@ import {Link} from 'react-router-dom';
 import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
 
+import {LanguageSelector} from 'ls-i18n';
+
 import {logoutUser} from '../../actions/auth';
 import {LOGIN_URL} from '../common/urls';
 
@@ -50,6 +52,7 @@ const Navbar = (props) => {
         <a className='navbar-brand' href='#'>
           {t('ui:navbar.menu')}
         </a>
+        <LanguageSelector />
         <button
           className={`navbar-toggler ${expanded ? '' : 'collapsed'}`}
           type='button'

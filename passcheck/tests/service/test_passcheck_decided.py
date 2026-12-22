@@ -79,14 +79,14 @@ class TestGames(TestCase):
         def gate():
             raise NotAuthenticated()
 
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):
             with pytest.raises(NotAuthenticated):
                 self.service().get_passcheck_games(
                     "", decide_game=LEGACY, legacy_gate=gate
                 )
 
     def test_on_lists_the_allowed_games(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             data = self.service().get_passcheck_games(
                 "", decide_game=KERNEL({self.w.g2.pk})
             )

@@ -9,9 +9,13 @@ passcheck's frozen tables entirely.
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+from gamedays.service.team_permission import UserRequestPermission
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from passcheck.models import PasscheckVerification
-from passcheck.service.passcheck_service import PasscheckServicePlayers
+from passcheck.service.passcheck_service import (
+    PasscheckService,
+    PasscheckServicePlayers,
+)
 from roster.models import PlayerlistGameday
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
@@ -131,3 +135,24 @@ class TestPasscheckServicePlayersVerification(TestCase):
             entry: PasscheckVerification = PasscheckVerification.objects.get()
         assert entry.official_name == "Verified Official"
         assert entry.created_at < entry.updated_at
+
+
+class TestPasscheckServiceDefaultPermission:
+    """The default permission belongs to the instance, never to a shared default.
+
+    A shared ``UserRequestPermission`` default let one test's ``is_staff``
+    mutation leak into later ``PasscheckService()`` users and skip the
+    today-only date guard (post-merge master CI failure).
+    """
+
+    def test_two_services_do_not_share_the_default_permission(self):
+        first = PasscheckService()
+        second = PasscheckService()
+        assert first.user_permission is not second.user_permission
+        first.user_permission.is_staff = True
+        assert second.user_permission.is_staff is False
+
+    def test_an_explicit_permission_is_used_as_given(self):
+        permission = UserRequestPermission(is_staff=True)
+        service = PasscheckService(user_permission=permission)
+        assert service.user_permission is permission

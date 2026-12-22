@@ -12,7 +12,27 @@ has **no `models.py` of its own** and imports `gamedays.models` (`Team`, `Person
 primary human-facing entry point for team data that scheduling and scoring then consume.
 
 ## Key files
-- `views.py` — the CRUD views (imports `gamedays.models`).
+- `views.py` — the CRUD views (imports `gamedays.models`), including `ClubForm`
+  and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`):
+  club `display_name` plus the `display_name` of the club's own teams and SG teams
+  it participates in (foreign ids ignored; team/SG changes audited through
+  `ClubHistoryService`, #3267).
+- `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
+  computed metrics, the club's own and co-owned SG teams and referees grouped by team
+  (names follow `officials.read_unmasked`, flat query count; SG rows carry the SG badge
+  and member-club list, #3243).
+- `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
+  append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
+- `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):
+  `team/<id>/leave-rename/` (club manager of the current club or SG member, or
+  Liga-Admin), `team-leave/` list and `team-leave/<pk>/` detail/approve/reject
+  (only Liga-Admin `team.manage` at league scope). Every GET/POST rechecks
+  permissions server-side, rejects forged ids, renders validation errors and the
+  per-official Moodle sync outcome (unlinked officials flagged).
+- `club_referees.py` — the club-manager referee reassignment view
+  (`/club/<slug>/referees/reassign/`, `club.manage` on the club, ownership of official
+  and destination team rechecked server-side; SG seam lives in
+  `officials.service.club_referees` for #3243).
 - `forms.py` — team/user/player forms.
 - `urls.py` — routes below.
 
@@ -20,6 +40,15 @@ primary human-facing entry point for team data that scheduling and scoring then 
 Team CRUD: `addteam/`, `team/<id>`, `editteam/<id>`, `deleteteam/<id>`.
 User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
 Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
+Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in
+`league_manager/urls.py`, not under `/teammanager/`); its history page is
+`club/<slug>/history/` (`club-history`, same root mount), its profile edit page
+`club/<slug>/edit/` (`club-edit`, `club.manage`; logo uploads under
+`teammanager/club_logos`, every save audited through `ClubHistoryService`) and its
+referee reassignment POST `club/<slug>/referees/reassign/` (`club-referee-reassign`,
+`club.manage` on the club, audited through `ClubHistoryService`).
+Team leave/rename workflow (#3266): `team/<id>/leave-rename/` (`team-leave-rename-create`),
+`team-leave/` (`team-leave-rename-list`) and `team-leave/<pk>/` (`team-leave-rename-detail`).
 
 ## Conventions & gotchas
 - **Do not add domain models here** — teams/persons are defined in gamedays; add fields there.

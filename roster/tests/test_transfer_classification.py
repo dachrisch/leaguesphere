@@ -2,7 +2,7 @@
 
 from django.test import SimpleTestCase, TestCase
 
-from gamedays.models import Person, SeasonLeagueTeam
+from gamedays.models import Club, Person, SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.factories import (
     LeagueFactory,
     SeasonFactory,
@@ -37,10 +37,8 @@ class TestTransferClassifier(TestCase):
         )
 
     def same_club(self):
-        relationship = TeamRelationship.objects.create(
-            team=self.source, league=self.lower
-        )
-        relationship.additional_teams.add(self.target)
+        club = Club.objects.create(name="Shared Club")
+        Team.objects.filter(pk__in=[self.source.pk, self.target.pk]).update(club=club)
 
     def upward(self):
         rule = EligibilityRule.objects.create(
@@ -66,10 +64,7 @@ class TestTransferClassifier(TestCase):
         SeasonLeagueTeam.objects.get(season=self.season, league=self.higher).teams.add(
             self.source
         )
-        relationship = TeamRelationship.objects.create(
-            team=self.source, league=self.lower
-        )
-        relationship.additional_teams.add(self.target)
+        self.same_club()
         rule = EligibilityRule.objects.create(
             league=self.higher, max_gamedays=3, minimum_player_strength=0
         )
@@ -77,6 +72,28 @@ class TestTransferClassifier(TestCase):
         with self.assertNumQueries(6):
             is_transfer, _ = TransferClassifier.classify(self.row, self.target)
         assert is_transfer is True
+
+    def test_a_chained_verein_is_one_club_for_the_ends(self):
+        # The old reader loaded only relationship rows touching a requested id,
+        # so a 1-2-3-4 chain split when only 1 and 4 were asked for. Club
+        # membership is transitive by design, so the ends now share a group.
+        middle_one = TeamFactory(name="Chain Middle One")
+        middle_two = TeamFactory(name="Chain Middle Two")
+        club = Club.objects.create(name="Chained Club")
+        Team.objects.filter(
+            pk__in=[self.source.pk, middle_one.pk, middle_two.pk, self.target.pk]
+        ).update(club=club)
+        one = TeamRelationship.objects.create(team=self.source, league=self.lower)
+        one.additional_teams.add(middle_one)
+        two = TeamRelationship.objects.create(team=middle_one, league=self.lower)
+        two.additional_teams.add(middle_two)
+        three = TeamRelationship.objects.create(team=middle_two, league=self.lower)
+        three.additional_teams.add(self.target)
+        self.upward()
+        with self.assertNumQueries(6):
+            is_transfer, reason = TransferClassifier.classify(self.row, self.target)
+        assert is_transfer is False
+        assert "§59" in reason
 
     def test_other_club_upward_is_a_transfer(self):
         self.upward()
@@ -92,7 +109,7 @@ class TestTransferClassifier(TestCase):
 
 
 class TestClubReader(TestCase):
-    def test_a_relationship_without_partners_keeps_separate_groups(self):
+    def test_a_team_without_club_keeps_separate_groups(self):
         from core.roster_port import club_groups
 
         first = TeamFactory(name="Lonely One")
@@ -103,27 +120,58 @@ class TestClubReader(TestCase):
         assert groups[first.pk] == first.pk
         assert groups[second.pk] == second.pk
 
-    def test_a_chain_group_resolves_to_the_smallest_id(self):
+    def test_a_club_group_resolves_to_the_smallest_id(self):
         from core.roster_port import club_groups
 
         first = TeamFactory(name="Chain First")
         second = TeamFactory(name="Chain Second")
-        league = LeagueFactory()
-        one = TeamRelationship.objects.create(team=second, league=league)
-        one.additional_teams.add(first)
+        third = TeamFactory(name="Chain Third")
+        club = Club.objects.create(name="Chain Club")
+        Team.objects.filter(pk__in=[first.pk, second.pk, third.pk]).update(club=club)
         with self.assertNumQueries(1):
-            groups = club_groups([first.pk, second.pk])
-        assert groups == {first.pk: first.pk, second.pk: first.pk}
+            groups = club_groups([first.pk, second.pk, third.pk])
+        smallest = min(first.pk, second.pk, third.pk)
+        assert groups == {
+            first.pk: smallest,
+            second.pk: smallest,
+            third.pk: smallest,
+        }
+
+    def test_club_membership_is_the_source_of_truth_not_the_relationship(self):
+        from core.roster_port import club_groups
+
+        relationship_team = TeamFactory(name="Relationship Team")
+        partner = TeamFactory(name="Relationship Partner")
+        relationship = TeamRelationship.objects.create(
+            team=relationship_team, league=LeagueFactory()
+        )
+        relationship.additional_teams.add(partner)
+        club = Club.objects.create(name="Partner Club")
+        Team.objects.filter(pk=partner.pk).update(club=club)
+        with self.assertNumQueries(1):
+            groups = club_groups([relationship_team.pk, partner.pk])
+        # the relationship alone no longer groups: the partner's club does
+        assert groups[relationship_team.pk] != groups[partner.pk]
+        Team.objects.filter(pk=relationship_team.pk).update(club=club)
+        with self.assertNumQueries(1):
+            groups = club_groups([relationship_team.pk, partner.pk])
+        assert groups[relationship_team.pk] == groups[partner.pk]
 
 
-class TestClubReaderUnionFind(SimpleTestCase):
-    def test_the_union_find_compresses_a_chain(self):
-        # The database's edge order is not guaranteed; this order is the one
-        # that builds a chain (4 -> 3 -> 2 -> 1) and a repeated edge.
-        from passcheck.service.club_reader import group_teams
+class TestClubReaderGrouping(SimpleTestCase):
+    def test_teams_of_one_club_share_the_smallest_team_id(self):
+        from passcheck.service.club_reader import group_by_club
 
-        groups = group_teams([1, 2, 3, 4], [(3, 4), (2, 3), (2, 1), (2, 4)])
-        assert groups == {1: 1, 2: 1, 3: 1, 4: 1}
+        groups = group_by_club([7, 3, 9], {3: 5, 7: 5, 9: 5})
+        assert groups == {3: 3, 7: 3, 9: 3}
+
+    def test_a_club_id_never_collides_with_an_unrelated_team_id(self):
+        from passcheck.service.club_reader import group_by_club
+
+        # team 2 is in club 2, team 5 has no club: the internal keys differ,
+        # even though the club id equals an unrelated team id
+        groups = group_by_club([2, 5], {2: 2})
+        assert groups == {2: 2, 5: 5}
 
 
 class TestClubReaderWiring(SimpleTestCase):

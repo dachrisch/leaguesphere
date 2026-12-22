@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
-import { shortTeamName, statusLabel } from "../format";
+import { shortTeamName, statusLabel, teamDisplayName } from "../format";
 
 interface LiveStripProps {
   games: Game[];
@@ -27,13 +27,13 @@ export function LiveStrip({ games, selectedId, onSelect }: LiveStripProps) {
           >
             <span className="lt-live-field">{t("ui:liveStrip.field", { field: game.field })}</span>
             <span className="lt-live-team">
-              {shortTeamName(game.home.name || game.home.full_name)}
+              {shortTeamName(teamDisplayName(game.home))}
             </span>
             <b className="lt-live-score">
               {game.home.score ?? 0}:{game.away.score ?? 0}
             </b>
             <span className="lt-live-team">
-              {shortTeamName(game.away.name || game.away.full_name)}
+              {shortTeamName(teamDisplayName(game.away))}
             </span>
             <span className="lt-sr">{statusLabel(game.status)}</span>
           </button>

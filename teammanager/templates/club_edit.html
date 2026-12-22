@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktranslate with name=club.name %}teammanager.club_edit.title {{ name }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>{% blocktranslate with name=club.name %}teammanager.club_edit.heading {{ name }}{% endblocktranslate %}</h1>
+        {% if club.logo %}
+            <img src="{{ club.logo.url }}" alt="{{ club.name }}" width="96" height="96">
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" class="mt-3">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <h2 class="h4">{% translate "teammanager.club_edit.teams_heading" %}</h2>
+            <p class="text-muted small">{% translate "teammanager.club_edit.teams_help" %}</p>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.club_edit.team_column" %}</th>
+                        <th scope="col">{% translate "teammanager.club_history.field_display_name" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in team_entries %}
+                        <tr>
+                            <td>
+                                {{ entry.team.description }}
+                                {% if entry.team.is_sg %}
+                                    <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
+                                {% endif %}
+                                {% if entry.team.category_badge %}
+                                    <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <label class="visually-hidden" for="{{ entry.input_name }}">
+                                    {% blocktranslate with team=entry.team.description %}teammanager.club_edit.team_display_label {{ team }}{% endblocktranslate %}
+                                </label>
+                                <input class="form-control{% if entry.error %} is-invalid{% endif %}"
+                                       id="{{ entry.input_name }}"
+                                       maxlength="255"
+                                       name="{{ entry.input_name }}"
+                                       type="text"
+                                       value="{{ entry.value }}">
+                                {% if entry.error %}
+                                    <div class="invalid-feedback d-block">{{ entry.error }}</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-muted">{% translate "teammanager.club_edit.no_teams" %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" type="submit">{% translate "teammanager.club_edit.submit" %}</button>
+                <a class="btn btn-outline-danger" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>
+            </div>
+        </form>
+    </div>
+</article>
+{% endblock %}

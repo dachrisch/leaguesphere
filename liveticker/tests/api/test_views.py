@@ -39,7 +39,7 @@ class TestLivetickerAPIView(WebTest):
             message="Abgesagt wegen Sturm",
         )
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self.app.get(reverse(API_LIVETICKER_ALL))
 
         notices = [
@@ -60,7 +60,7 @@ class TestLivetickerAPIView(WebTest):
             gameday=gameday, kind=GamedayNotice.KIND_INFO, message=""
         )
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(15):
             response = self.app.get(reverse(API_LIVETICKER_ALL))
 
         notices = [
@@ -118,6 +118,7 @@ class TestLivetickerAPIView(WebTest):
                 "id": Team.objects.get(name="A1").pk,
                 "name": "A1",
                 "full_name": "AAAAAAA1",
+                "display_name": "AAAAAAA1",
                 "score": 3,
                 "isInPossession": True,
                 "logo": None,
@@ -128,6 +129,7 @@ class TestLivetickerAPIView(WebTest):
                 "id": Team.objects.get(name="A2").pk,
                 "name": "A2",
                 "full_name": "AAAAAAA2",
+                "display_name": "AAAAAAA2",
                 "score": 2,
                 "isInPossession": False,
                 "logo": None,

@@ -113,6 +113,11 @@ msgstr "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
 msgid "league_table.config.allow_officials_register_help"
 msgstr "Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"
 
+msgid "league_table.config.allow_teams_to_apply_help"
+msgstr ""
+"Teams dürfen sich für Spieltage dieser Liga und Saison selbst anmelden "
+"(innerhalb des Anmeldefensters des Spieltags)."
+
 msgid "league_table.config.officials_per_field_help"
 msgstr "Dieses Feld gewinnt gegenüber dem nachfolgenden Feld"
 
@@ -307,6 +312,9 @@ msgstr "Summe Punktedifferenz"
 
 msgid "league_table.table.overall_points_scored"
 msgstr "Summe Erzielte Punkte"
+
+msgid "league_table.table.formerly"
+msgstr "ehemals"
 
 #, python-format
 msgid "league_table.overview.og_title %(league)s %(season)s"

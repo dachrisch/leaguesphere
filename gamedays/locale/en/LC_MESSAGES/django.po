@@ -151,8 +151,65 @@ msgstr "a challenge text may be at most %(max)s characters"
 msgid "gamedays.api.half_invalid"
 msgstr "must be 1 or 2"
 
+msgid "gamedays.applications.withdrawn_message"
+msgstr "Application withdrawn."
+
+msgid "gamedays.applications.applied_message"
+msgstr "Team applied."
+
+msgid "gamedays.applications.link_revoked_message"
+msgstr "Application link revoked."
+
+msgid "gamedays.applications.link_created_message"
+msgstr "New application link created."
+
 msgid "Spieltage"
 msgstr "Gamedays"
+
+msgid "gamedays.models.team_category_adults"
+msgstr "Men"
+
+msgid "gamedays.models.team_category_women"
+msgstr "Women"
+
+msgid "gamedays.models.team_category_u11"
+msgstr "U11"
+
+msgid "gamedays.models.team_category_u13"
+msgstr "U13"
+
+msgid "gamedays.models.team_category_u15"
+msgstr "U15"
+
+msgid "gamedays.models.team_category_u17"
+msgstr "U17"
+
+msgid "gamedays.models.team_category_u19"
+msgstr "U19"
+
+msgid "gamedays.models.club_history_action_created"
+msgstr "Created"
+
+msgid "gamedays.models.club_history_action_updated"
+msgstr "Updated"
+
+msgid "gamedays.models.club_history_action_referee_reassigned"
+msgstr "Referee reassigned"
+
+msgid "gamedays.models.club_history_action_sg_member_added"
+msgstr "SG member added"
+
+msgid "gamedays.models.club_history_action_sg_member_removed"
+msgstr "SG member removed"
+
+msgid "gamedays.models.club_history_action_team_added"
+msgstr "Team added"
+
+msgid "gamedays.models.club_history_action_team_removed"
+msgstr "Team removed"
+
+msgid "gamedays.models.club_history_action_renamed"
+msgstr "Renamed"
 
 msgid "gamedays.forms.select_placeholder"
 msgstr "Please select"
@@ -231,6 +288,9 @@ msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
 
 msgid "gamedays.forms.address_label"
 msgstr "Address"
+
+msgid "gamedays.forms.application_window_invalid"
+msgstr "The application deadline must be after the opening time."
 
 msgid "Hinweis entfernen"
 msgstr "Remove note"
@@ -315,6 +375,21 @@ msgstr "Create gameday"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
+msgid "gamedays.models.club_display_name_help"
+msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."
+
+msgid "gamedays.models.club_logo"
+msgstr "Club logo"
+
+msgid "Club"
+msgstr "Club"
+
+msgid "Clubs"
+msgstr "Clubs"
+
+msgid "gamedays.models.team_display_name_help"
+msgstr "Optional fan-facing brand; empty = club brand."
+
 msgid "gamedays.models.team_logo"
 msgstr "Logo"
 
@@ -360,6 +435,27 @@ msgstr "URL that should be visible on the gameday page"
 msgid "gamedays.models.resource_description_help"
 msgstr "Description of the URL"
 
+msgid "gamedays.models.application_source_sign_in"
+msgstr "Signed-in user"
+
+msgid "gamedays.models.application_source_link"
+msgstr "Application link"
+
+msgid "gamedays.models.team_application"
+msgstr "Team application"
+
+msgid "gamedays.models.team_applications"
+msgstr "Team applications"
+
+msgid "gamedays.models.team_leave_rename_status_pending"
+msgstr "Pending"
+
+msgid "gamedays.models.team_leave_rename_status_approved"
+msgstr "Approved"
+
+msgid "gamedays.models.team_leave_rename_status_rejected"
+msgstr "Rejected"
+
 msgid "gamedays.season.create_action"
 msgstr "Create season"
 
@@ -388,6 +484,15 @@ msgstr "The team selection for %(league)s could not be saved."
 msgid "gamedays.season.teams_saved"
 msgstr "Teams for %(league)s saved."
 
+msgid "gamedays.models.display_name_too_long"
+msgstr "Display name must be at most %(max)s characters."
+
+msgid "gamedays.service.display_name_team_unsaved"
+msgstr "Team must be saved before editing its display name."
+
+msgid "gamedays.service.display_name_club_required"
+msgstr "A display name cannot be audited without a club."
+
 msgid "gamedays.publish.already_published"
 msgstr "Gameday is already published or completed."
 
@@ -401,6 +506,150 @@ msgid "gamedays.publish.invalid_progression"
 msgstr ""
 "Cannot publish: this gameday's progression is invalid. Fix the highlighted "
 "games first."
+
+msgid "DFFL-Punkte"
+msgstr "DFFL points"
+
+msgid "Gruppe"
+msgstr "Group"
+
+msgid "Punkte"
+msgstr "Points"
+
+msgid "PF"
+msgstr "PF"
+
+msgid "PA"
+msgstr "PA"
+
+msgid "+/-"
+msgstr "+/-"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Feld"
+msgstr "Field"
+
+msgid "Heim"
+msgstr "Home"
+
+msgid "Pkt"
+msgstr "Pts"
+
+msgid "Gast"
+msgstr "Away"
+
+msgid "Officials"
+msgstr "Officials"
+
+msgid "Platz"
+msgstr "Place"
+
+msgid "Runde"
+msgstr "Round"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Rückblick"
+msgstr "Review"
+
+msgid "gamedays.event.pat1"
+msgstr "1-point conversion"
+
+msgid "gamedays.event.pat2"
+msgstr "2-point conversion"
+
+msgid "gamedays.event.penalty"
+msgstr "Penalty"
+
+msgid "gamedays.event.clock"
+msgstr "Game clock"
+
+msgid "gamedays.event.timeout"
+msgstr "Timeout"
+
+msgid "gamedays.event.game_start"
+msgstr "Game started"
+
+msgid "gamedays.event.second_half_start"
+msgstr "Second half started"
+
+msgid "gamedays.event.overtime_start"
+msgstr "Overtime started"
+
+msgid "gamedays.event.game_end"
+msgstr "Game ended"
+
+msgid "gamedays.event.pass_incomplete"
+msgstr "Incomplete pass"
+
+msgid "gamedays.event.field_position"
+msgstr "Field position"
+
+msgid "DRAFT"
+msgstr "Draft"
+
+msgid "Geplant"
+msgstr "Scheduled"
+
+msgid "Gestartet"
+msgstr "In Progress"
+
+msgid "1. Halbzeit"
+msgstr "1st half"
+
+msgid "2. Halbzeit"
+msgstr "2nd half"
+
+msgid "beendet"
+msgstr "Finished"
+
+msgid "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+msgstr "The final table is calculated once all games are finished."
+
+msgid "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+msgstr "The final table is not calculated because there are no playoffs."
+
+msgid "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Offense statistics are available after the first game."
+
+msgid "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Defense statistics are available after the first game."
+
+msgid ""
+"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie "
+"den Support."
+msgstr "Event data for this game is unavailable. Please contact support."
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s"
+msgstr ""
+"Event data for this game is inconsistent. Expected: %(expected)s, found: "
+"%(actual)s"
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s. Bitte kontaktieren Sie den Support."
+msgstr ""
+"Event data for this game is inconsistent. Expected: %(expected)s, found: "
+"%(actual)s. Please contact support."
+
+msgid "Zum Spiel"
+msgstr "To the game"
+
+msgid "Leider gibt es keine Daten."
+msgstr "Unfortunately there is no data."
+
+msgid "Spielstand"
+msgstr "Score"
+
+msgid "Endstand"
+msgstr "Final score"
 
 msgid "gamedays.api.jersey_not_in_passcheck_selection"
 msgstr ""
@@ -424,6 +673,34 @@ msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
 
+msgid "gamedays.sg.club_required"
+msgstr "A member club of the Spielgemeinschaft is invalid."
+
+msgid "gamedays.sg.club_count"
+msgstr ""
+"A Spielgemeinschaft needs %(min)s to %(max)s distinct member clubs "
+"(selected: %(count)s)."
+
+msgid "gamedays.models.team_sg_has_no_single_club"
+msgstr "A Spielgemeinschaft has no single club."
+
+msgid "gamedays.models.team_sg_club_count"
+msgstr ""
+"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: %"
+"(count)s)."
+
+msgid "gamedays.sg.non_sg_members_forbidden"
+msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
+
+msgid "gamedays.sg.sg_has_no_single_club"
+msgstr "A Spielgemeinschaft has no single club."
+
+msgid "gamedays.sg.team_must_be_saved"
+msgstr "The team must be saved before configuring its Spielgemeinschaft."
+
+msgid "gamedays.views.sports_event_description"
+msgstr "%(home)s vs. %(away)s – %(league)s, played on %(date)s."
+
 msgid "gamedays.models.stage_category_preliminary"
 msgstr "Preliminary"
 
@@ -435,6 +712,168 @@ msgstr "Placement"
 
 msgid "gamedays.models.stage_category_custom"
 msgstr "Custom"
+
+msgid "gamedays.applications.disabled"
+msgstr "Team applications are not enabled for this league and season."
+
+msgid "gamedays.applications.window_not_configured"
+msgstr "No application window is configured for this gameday."
+
+msgid "gamedays.applications.window_closed"
+msgstr "The application window is closed."
+
+msgid "gamedays.applications.team_not_registered"
+msgstr "This team is not registered in this league and season."
+
+msgid "gamedays.applications.duplicate"
+msgstr "This team has already applied for this gameday."
+
+msgid "gamedays.team_leave_rename.reason_required"
+msgstr "Please provide a reason."
+
+msgid "gamedays.team_leave_rename.invalid_new_club"
+msgstr "The new club data is invalid."
+
+msgid "gamedays.team_leave_rename.new_club_name_required"
+msgstr "Please provide a name for the new club."
+
+msgid "gamedays.team_leave_rename.name_required"
+msgstr "Please provide a short name."
+
+msgid "gamedays.team_leave_rename.description_required"
+msgstr "Please provide a team name."
+
+msgid "gamedays.team_leave_rename.name_too_long"
+msgstr "The short name is too long."
+
+msgid "gamedays.team_leave_rename.description_too_long"
+msgstr "The team name is too long."
+
+msgid "gamedays.team_leave_rename.name_taken"
+msgstr "The short name is already taken."
+
+msgid "gamedays.team_leave_rename.description_taken"
+msgstr "The team name is already taken."
+
+msgid "gamedays.team_leave_rename.description_reserved_alias"
+msgstr "The team name is already used as a former name."
+
+msgid "gamedays.team_leave_rename.destination_or_new_club"
+msgstr "Please choose an existing club or create a new one, not both."
+
+msgid "gamedays.team_leave_rename.sg_no_club_departure"
+msgstr ""
+"A Spielgemeinschaft team has no single club; manage its membership "
+"separately."
+
+msgid "gamedays.team_leave_rename.invalid_destination"
+msgstr "The destination club is invalid."
+
+msgid "gamedays.team_leave_rename.team_required"
+msgstr "The team must be saved."
+
+msgid "gamedays.team_leave_rename.no_change"
+msgstr "There is no change."
+
+msgid "gamedays.team_leave_rename.not_pending"
+msgstr "The request has already been decided."
+
+msgid "gamedays.team_name_history.invalid_window"
+msgstr "Invalid validity window."
+
+msgid "gamedays.team_name_history.future_date"
+msgstr "The effective date cannot be in the future."
+
+msgid "gamedays.team_name_history.missing_start"
+msgstr "Only the earliest former name may omit a start date."
+
+msgid "gamedays.team_name_history.window_gap_or_overlap"
+msgstr "Validity windows must be contiguous and non-overlapping."
+
+msgid "gamedays.team_name_history.effective_date_required"
+msgstr "Please provide an effective date."
+
+msgid "gamedays.team_name_history.effective_date_not_after_history"
+msgstr "The effective date must be after the last rename."
+
+msgid "gamedays.applications.management_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.window"
+msgstr "Application window"
+
+msgid "gamedays.applications.state_open"
+msgstr "Application window open"
+
+msgid "gamedays.applications.state_scheduled"
+msgstr "Applications not open yet"
+
+msgid "gamedays.applications.state_closed"
+msgstr "Application deadline passed"
+
+msgid "gamedays.applications.state_not_configured"
+msgstr "No application window"
+
+msgid "gamedays.applications.state_disabled"
+msgstr "Team applications disabled"
+
+msgid "gamedays.applications.opens"
+msgstr "Applications open"
+
+msgid "gamedays.applications.closes"
+msgstr "Application deadline"
+
+msgid "gamedays.applications.link"
+msgstr "Application link"
+
+msgid "gamedays.applications.link_shown_once"
+msgstr "The link is shown only now – copy it before you leave the page."
+
+msgid "gamedays.applications.link_active"
+msgstr "An application link is active."
+
+msgid "gamedays.applications.link_inactive"
+msgstr "The application link is revoked, expired or the window is closed."
+
+msgid "gamedays.applications.link_missing"
+msgstr "No application link created yet."
+
+msgid "gamedays.applications.link_regenerate"
+msgstr "Regenerate link"
+
+msgid "gamedays.applications.link_create"
+msgstr "Create link"
+
+msgid "gamedays.applications.link_revoke"
+msgstr "Revoke link"
+
+msgid "gamedays.applications.link_hint"
+msgstr ""
+"The link is only valid during the application window. It does not verify who "
+"uses it – the organizer reviews the applications."
+
+msgid "gamedays.applications.applicants"
+msgstr "Applicants"
+
+msgid "gamedays.applications.team"
+msgstr "Team"
+
+msgid "gamedays.applications.applied_at"
+msgstr "Applied at"
+
+msgid "gamedays.applications.source"
+msgstr "Source"
+
+msgid "gamedays.applications.fifo_hint"
+msgstr ""
+"Sorted by application time (first come, first served). There is no team "
+"limit."
+
+msgid "gamedays.applications.no_applications"
+msgstr "No applications yet."
+
+msgid "gamedays.applications.back_to_gameday"
+msgstr "Back to the gameday"
 
 msgid "gamedays.create_chooser.title"
 msgstr "Create a new gameday"
@@ -677,6 +1116,33 @@ msgstr "Game log"
 msgid "gamedays.common.warning"
 msgstr "Warning"
 
+msgid "gamedays.applications.panel_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.applied"
+msgstr "Applied"
+
+msgid "gamedays.applications.withdraw"
+msgstr "Withdraw"
+
+msgid "gamedays.applications.apply"
+msgstr "Apply"
+
+msgid "gamedays.applications.no_manageable_team"
+msgstr "You have no team in this league that you can apply for."
+
+msgid "gamedays.applications.hint_scheduled"
+msgstr "The application window has not opened yet."
+
+msgid "gamedays.applications.hint_closed"
+msgstr "The application window is closed."
+
+msgid "gamedays.applications.hint_not_configured"
+msgstr "No application window is configured for this gameday."
+
+msgid "gamedays.applications.manage_page"
+msgstr "Manage team applications"
+
 msgid "gamedays.season.slug_hint"
 msgstr ""
 "The season's slug is derived from its name. Renaming keeps the existing slug "
@@ -856,6 +1322,24 @@ msgstr "no"
 msgid "gamedays.statistics.scope_suffix"
 msgstr "final / relegation gamedays."
 
+msgid "gamedays.applications.page_title"
+msgstr "Team applications"
+
+msgid "gamedays.applications.not_applied"
+msgstr "Not applied"
+
+msgid "gamedays.applications.hint_window"
+msgstr "Applying is only possible inside the application window."
+
+msgid "gamedays.applications.link_title"
+msgstr "Team application via link"
+
+msgid "gamedays.applications.apply_for_team"
+msgstr "Apply a team"
+
+msgid "gamedays.applications.current_applications"
+msgstr "Current applications"
+
 msgid "gamedays.tournament_detail.info_title"
 msgstr "Tournament information"
 
@@ -1006,6 +1490,9 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log in again"
 
+msgid "gamedays.models.club_homepage_http_only"
+msgstr "Only http and https URLs are allowed."
+
 msgid "gamedays.views.create_gameday_action"
 msgstr "Create gameday"
 
@@ -1014,9 +1501,6 @@ msgstr "Update gameday"
 
 msgid "gamedays.views.split_score_warning"
 msgstr "The split of points per half may be incorrect."
-
-msgid "gamedays.views.sports_event_description"
-msgstr "%(home)s vs. %(away)s – %(league)s, played on %(date)s."
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Create schedule"

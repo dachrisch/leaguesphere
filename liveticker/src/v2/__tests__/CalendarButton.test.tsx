@@ -22,6 +22,14 @@ describe("CalendarButton", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses an explicit label for the link", () => {
+    render(<CalendarButton url={URL} label="Eigener Kalender" />);
+
+    expect(
+      screen.getByRole("link", { name: "Eigener Kalender" }),
+    ).toHaveAttribute("href", URL);
+  });
+
   it("can omit the hint", () => {
     render(<CalendarButton url={URL} hint={false} />);
 

@@ -40,10 +40,10 @@ All opt-in; without `include` the payload carries gameday entries only.
 
 | Token | Adds |
 |---|---|
-| `games` | `gamedays[].games[]`: id, scheduled, field, stage, standing, status, `results[]` (`team_id`, `team_name` short code or placeholder label, `fh`, `sh`, `pa`, `isHome`), `halftime_score`, `final_score`. |
+| `games` | `gamedays[].games[]`: id, scheduled, field, stage, standing, status, `results[]` (`team_id`, `team_name` short code or placeholder label — the short name valid on the gameday date (#3266), `fh`, `sh`, `pa`, `isHome`), `halftime_score`, `final_score`. |
 | `logs` | `games[].log`: the full event log, same shape as the game log page. It carries `inPossession` (team name or `null`) and `events[]`: every raw row, newest first, including the penalties, timeouts, first downs and time the per-half `entries` omit. Every `events[]` row has `id`, `sequence`, `team` (name or `null`), `event`, `player`, `input`, `half`, `cop`, `isDeleted` and `time` (UTC ISO-8601 on the gameday's date). The per-half `entries` keep their `sequence` and `time`, plus `isDeleted` when corrected; `cop` entries also carry `player` (jersey number or `null`). |
-| `teams` | Top-level `teams: {"<id>": {name, description, logo}}` for every team in scope (result teams plus `team` filter). `description` is the full name; `logo` is an absolute URL or `null`. |
-| `standings` | Top-level `standings[]`: one entry per league-season in scope that has a table (`league {id, slug, name}`, `season {id, slug, name}`, `ranking` = tie-break step keys in order, `rows[]` with `rank` (within group), `group`, `standing`, `team_id`, `team__description`, `wins`, `draws`, `losses`, `games_played`, `pf`, `pa`, `diff`, `win_points`, `win_quotient`). Covers the whole league-season, not just the scope's teams. Cups/tournaments have no table. |
+| `teams` | Top-level `teams: {"<id>": {name, description, logo, club, club_name, category, display_name, display_badge, display_suffix, former_names}}` for every team in scope (result teams plus `team` filter). `description` is the full name; `logo` is an absolute URL or `null` (a team logo falls back to its club logo; an SG never falls back); `club` is the club id or `null`; `club_name` follows the club brand hierarchy (`Club.display_name` then `Club.name`, falling back to `description` while a team has no club/SG); `category` is the raw badge value (`""` when unset). Additive fan display fields (#3267): `display_name` is the resolved base (`Team.display_name` → `Club.display_name` → `Club.name`, or the team description for an SG/clubless team), `display_badge` is the raw category whose badge disambiguates the team (or the club team's normal category badge), and `display_suffix` is a stable Roman suffix derived from the team id when two teams still collide (every colliding peer carries one). All three are deliberately language-neutral, because the cached payload has no language in its key; clients translate the raw category themselves. Additive former-name history (#3266): `former_names` is a chronological list of `{description, name, display_name, valid_from, valid_until}` objects; `valid_from` is inclusive or `null` for the earliest recorded name, `valid_until` is the exclusive end (the rename's effective date). Existing teams without history rows serve `[]`. |
+| `standings` | Top-level `standings[]`: one entry per league-season in scope that has a table (`league {id, slug, name}`, `season {id, slug, name}`, `ranking` = tie-break step keys in order, `rows[]` with `rank` (within group), `group`, `standing`, `team_id`, `team__description`, `team__formerly`, `wins`, `draws`, `losses`, `games_played`, `pf`, `pa`, `diff`, `win_points`, `win_quotient`). `team__description` is the team name valid at the season's last gameday (#3266); `team__formerly` is the former-name hint on a current-season table and `""` on historical seasons. Covers the whole league-season, not just the scope's teams. Cups/tournaments have no table. |
 | `live` | Implies `games`. Today's games that are not `beendet` get `live {status, time, home {name, score, isInPossession}, away {…}, ticks[] {text, team, time}}` (latest 5 ticks, same text as the liveticker). |
 
 `logs[].time` is the stored UTC time-of-day recombined with the gameday's
@@ -79,8 +79,9 @@ of the contract and may be dropped in a later schema version.
 ## Freshness
 
 - Every response has an `ETag`; `If-None-Match` returns `304` when nothing in
-  the response changed: gamedays, games, results, logs, plus team edits
-  (`teams`), every result and point adjustment of the league-season
+  the response changed: gamedays, games, results, logs, plus team and club
+  edits including `display_name` changes (`teams`), former-name history edits
+  (`teams`, `name_history.updated_at`), every result and point adjustment of the league-season
   (`standings`) and the current date (`live`).
 - Payloads are cached for 300 s per ETag. While a gameday runs, a scope is
   rebuilt at most every 30 s; requests in between get the latest build under

@@ -1,8 +1,23 @@
 import { getI18n } from "react-i18next";
 
 import { activeLocale } from "../i18n/locale";
+import type { Team } from "./types";
 
 export { activeLocale };
+
+/** The resolved fan-facing team name, with legacy fallbacks for old payloads. */
+export function teamDisplayName(
+  team: Pick<Team, "display_name" | "name" | "full_name">,
+): string {
+  return team.display_name?.trim() || team.name || team.full_name;
+}
+
+/** Former names of the current-season hint, or "" when there are none. */
+export function teamFormerly(
+  team: Pick<Team, "formerly">,
+): string {
+  return team.formerly?.trim() || "";
+}
 
 const TIME_ONLY = /^\d{2}:\d{2}$/;
 

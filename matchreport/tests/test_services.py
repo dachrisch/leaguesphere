@@ -96,7 +96,7 @@ class TestMatchreportService(TestCase):
                 },
             )
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             report = load_gameday_report(gameday, rosters=True)
 
         self.assertEqual(len(report.passchecks), len(all_teams))

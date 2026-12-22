@@ -18,6 +18,118 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "teammanager.club_detail.category_adults"
+msgstr "Men"
+
+msgid "teammanager.club_detail.category_women"
+msgstr "Women"
+
+msgid "teammanager.club_detail.category_youth"
+msgstr "Youth"
+
+msgid "teammanager.club_detail.category_unknown"
+msgstr "No category"
+
+msgid "teammanager.club_history.field_name"
+msgstr "Name"
+
+msgid "teammanager.club_history.field_display_name"
+msgstr "Display name"
+
+msgid "teammanager.club_history.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.club_history.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.club_history.field_homepage"
+msgstr "Homepage"
+
+msgid "teammanager.club_history.field_street"
+msgstr "Street"
+
+msgid "teammanager.club_history.field_postal_code"
+msgstr "Postal code"
+
+msgid "teammanager.club_history.field_city"
+msgstr "City"
+
+msgid "teammanager.club_history.field_country"
+msgstr "Country"
+
+msgid "teammanager.club_history.field_venue_name"
+msgstr "Venue"
+
+msgid "teammanager.club_history.field_venue_street"
+msgstr "Venue street"
+
+msgid "teammanager.club_history.field_venue_postal_code"
+msgstr "Venue postal code"
+
+msgid "teammanager.club_history.field_venue_city"
+msgstr "Venue city"
+
+msgid "teammanager.club_history.field_venue_country"
+msgstr "Venue country"
+
+msgid "teammanager.club_history.field_association"
+msgstr "Association"
+
+msgid "teammanager.club_history.field_referee"
+msgstr "Referee"
+
+msgid "teammanager.club_history.field_team"
+msgstr "Team"
+
+msgid "teammanager.club_history.field_category"
+msgstr "Category"
+
+msgid "teammanager.club_history.field_description"
+msgstr "Team name"
+
+msgid "teammanager.club_history.field_short_name"
+msgstr "Short name"
+
+msgid "teammanager.club_history.field_effective_date"
+msgstr "Effective date"
+
+msgid "teammanager.club_history.field_reason"
+msgstr "Reason"
+
+msgid "teammanager.club_referees.saved_writeback_disabled"
+msgstr "Referee assignment saved (Moodle sync disabled)."
+
+msgid "teammanager.club_referees.saved_unlinked"
+msgstr "Referee assignment saved locally: not linked to Moodle."
+
+#, python-format
+msgid "teammanager.club_referees.saved_moodle_failed %(error)s"
+msgstr "Referee assignment saved locally, Moodle sync failed (%(error)s)."
+
+msgid "teammanager.club_referees.saved_synced"
+msgstr "Referee assignment saved and synced with Moodle."
+
+msgid "teammanager.club_referees.unchanged"
+msgstr "Referee is already assigned to this team."
+
+msgid "teammanager.team_leave_rename.request_created"
+msgstr "Request submitted."
+
+msgid "teammanager.team_leave_rename.approved_with_warnings"
+msgstr "Request approved; check Moodle sync."
+
+msgid "teammanager.team_leave_rename.approved"
+msgstr "Request approved."
+
+msgid "teammanager.team_leave_rename.rejected"
+msgstr "Request rejected."
+
+msgid "teammanager.team_detail.club_link"
+msgstr "Club:"
+
+msgid "teammanager.team_leave_rename.formerly"
+msgstr "formerly"
+
 msgid "teammanager.team_detail.column_first_name"
 msgstr "First name"
 
@@ -39,6 +151,9 @@ msgstr "Edit"
 msgid "teammanager.team_detail.delete_member"
 msgstr "Delete"
 
+msgid "teammanager.team_leave_rename.open_workflow"
+msgstr "Leave club / rename"
+
 msgid "teammanager.team_detail.add_csv"
 msgstr "+add .csv"
 
@@ -50,6 +165,144 @@ msgstr "Delete"
 
 msgid "teammanager.team_detail.edit_team"
 msgstr "Edit"
+
+msgid "teammanager.club_detail.edit_link"
+msgstr "Edit club"
+
+msgid "teammanager.club_detail.history_link"
+msgstr "History"
+
+msgid "teammanager.club_detail.club_address"
+msgstr "Club address"
+
+msgid "teammanager.club_detail.venue_address"
+msgstr "Venue"
+
+msgid "teammanager.club_detail.metrics"
+msgstr "Key figures"
+
+msgid "teammanager.club_detail.referees"
+msgstr "Referees"
+
+msgid "teammanager.club_detail.gamedays_hosted"
+msgstr "Gamedays at the venue"
+
+msgid "teammanager.club_detail.games_played"
+msgstr "Games this season"
+
+msgid "teammanager.club_detail.category_table_caption"
+msgstr "Teams and roster by category"
+
+msgid "teammanager.club_detail.category"
+msgstr "Category"
+
+msgid "teammanager.club_detail.teams"
+msgstr "Teams"
+
+msgid "teammanager.club_detail.players"
+msgstr "Players"
+
+msgid "teammanager.club_detail.sideline"
+msgstr "Sideline staff"
+
+#, python-format
+msgid "teammanager.club_detail.season_note %(season)s"
+msgstr "Season: %(season)s"
+
+msgid "teammanager.club_detail.referees_section"
+msgstr "Club referees"
+
+msgid "teammanager.club_detail.referee_moodle_unlinked"
+msgstr "Not linked to Moodle"
+
+msgid "teammanager.club_detail.referee_reassign_team"
+msgstr "New team"
+
+msgid "teammanager.club_detail.referee_reassign_submit"
+msgstr "Reassign"
+
+msgid "teammanager.club_detail.no_referees"
+msgstr "No referees yet"
+
+msgid "teammanager.club_detail.sg_badge"
+msgstr "SG"
+
+msgid "teammanager.club_detail.no_teams"
+msgstr "No teams yet"
+
+#, python-format
+msgid "teammanager.club_edit.title %(name)s"
+msgstr "Edit %(name)s"
+
+#, python-format
+msgid "teammanager.club_edit.heading %(name)s"
+msgstr "Edit %(name)s"
+
+msgid "teammanager.club_edit.teams_heading"
+msgstr "Fan-facing team display names"
+
+msgid "teammanager.club_edit.teams_help"
+msgstr ""
+"These names appear to fans in the liveticker, schedule and widget. The full "
+"team description stays unchanged for management and passcheck."
+
+msgid "teammanager.club_edit.team_column"
+msgstr "Team"
+
+#, python-format
+msgid "teammanager.club_edit.team_display_label %(team)s"
+msgstr "Display name for %(team)s"
+
+msgid "teammanager.club_edit.no_teams"
+msgstr "No own teams."
+
+msgid "teammanager.club_edit.submit"
+msgstr "Save"
+
+msgid "teammanager.club_edit.cancel"
+msgstr "Cancel"
+
+msgid "teammanager.club_history.page_title"
+msgstr "History: "
+
+msgid "teammanager.club_history.heading"
+msgstr "History: "
+
+msgid "teammanager.club_history.back_to_club"
+msgstr "Back to club"
+
+msgid "teammanager.club_history.column_date"
+msgstr "Date"
+
+msgid "teammanager.club_history.column_actor"
+msgstr "By"
+
+msgid "teammanager.club_history.column_action"
+msgstr "Action"
+
+msgid "teammanager.club_history.column_changes"
+msgstr "Changes"
+
+msgid "teammanager.club_history.column_note"
+msgstr "Note"
+
+msgid "teammanager.club_history.unknown_actor"
+msgstr "Unknown"
+
+msgid "teammanager.club_referees.audit_note"
+msgstr "Referee reassigned by the club manager"
+
+msgid "teammanager.club_history.empty"
+msgstr "No history yet."
+
+msgid "teammanager.club_history.pagination"
+msgstr "Pagination"
+
+msgid "teammanager.club_history.previous"
+msgstr "Previous"
+
+msgid "teammanager.club_history.next"
+msgstr "Next"
 
 msgid "teammanager.create_team.title"
 msgstr "Create team"
@@ -116,6 +369,152 @@ msgstr "Location"
 msgid "teammanager.show_teams.add"
 msgstr "add +"
 
+#, python-format
+msgid "teammanager.team_leave_rename.detail_title %(name)s"
+msgstr "Request: %(name)s"
+
+#, python-format
+msgid "teammanager.team_leave_rename.detail_heading %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_leave_rename.team"
+msgstr "Team"
+
+msgid "teammanager.team_leave_rename.source_club"
+msgstr "Current club"
+
+msgid "teammanager.team_leave_rename.destination_club"
+msgstr "Destination club"
+
+msgid "teammanager.team_leave_rename.form_new_name"
+msgstr "Short name"
+
+msgid "teammanager.team_leave_rename.form_new_description"
+msgstr "Team name"
+
+msgid "teammanager.team_leave_rename.form_new_display_name"
+msgstr "Display name (optional)"
+
+msgid "teammanager.team_leave_rename.form_effective_date"
+msgstr "Effective date"
+
+msgid "teammanager.team_leave_rename.form_reason"
+msgstr "Reason"
+
+msgid "teammanager.team_leave_rename.requested_by"
+msgstr "Requested by"
+
+msgid "teammanager.team_leave_rename.decided_by"
+msgstr "Decided by"
+
+msgid "teammanager.team_leave_rename.decision_note"
+msgstr "Decision note"
+
+msgid "teammanager.team_leave_rename.moodle_heading"
+msgstr "Moodle sync"
+
+msgid "teammanager.team_leave_rename.moodle_official"
+msgstr "Official"
+
+msgid "teammanager.team_leave_rename.moodle_status"
+msgstr "Status"
+
+msgid "teammanager.team_leave_rename.moodle_error"
+msgstr "Error"
+
+msgid "teammanager.team_leave_rename.moodle_unlinked"
+msgstr "Not linked to Moodle"
+
+msgid "teammanager.team_leave_rename.moodle_synced"
+msgstr "Synced"
+
+msgid "teammanager.team_leave_rename.moodle_disabled"
+msgstr "Write-back disabled"
+
+msgid "teammanager.team_leave_rename.moodle_failed"
+msgstr "Failed"
+
+msgid "teammanager.team_leave_rename.decision_heading"
+msgstr "Decision"
+
+msgid "teammanager.team_leave_rename.confirm_decision"
+msgstr "Really decide this request?"
+
+msgid "teammanager.team_leave_rename.approve"
+msgstr "Approve"
+
+msgid "teammanager.team_leave_rename.reject"
+msgstr "Reject"
+
+msgid "teammanager.team_leave_rename.back_to_list"
+msgstr "Back to list"
+
+#, python-format
+msgid "teammanager.team_leave_rename.title %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+#, python-format
+msgid "teammanager.team_leave_rename.heading %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_leave_rename.current_club"
+msgstr "Current club"
+
+msgid "teammanager.team_leave_rename.sg_club_list"
+msgstr "SG member clubs"
+
+msgid "teammanager.team_leave_rename.sg_notice"
+msgstr ""
+"Spielgemeinschaften have no single club. A club change is not possible here; "
+"a pure rename is recorded on all member clubs."
+
+msgid "teammanager.team_leave_rename.identity_heading"
+msgstr "New identity"
+
+msgid "teammanager.team_leave_rename.club_heading"
+msgstr "Club change"
+
+msgid "teammanager.team_leave_rename.club_help"
+msgstr ""
+"Choose an existing destination club or create a new one. Leave empty for a "
+"rename only."
+
+msgid "teammanager.team_leave_rename.new_club_heading"
+msgstr "Create a new club"
+
+msgid "teammanager.team_leave_rename.reason_heading"
+msgstr "Reason and effective date"
+
+msgid "teammanager.team_leave_rename.submit"
+msgstr "Submit request"
+
+msgid "teammanager.team_leave_rename.cancel"
+msgstr "Cancel"
+
+msgid "teammanager.team_leave_rename.list_title"
+msgstr "Team change requests"
+
+msgid "teammanager.team_leave_rename.list_heading"
+msgstr "Leave club and rename"
+
+msgid "teammanager.team_leave_rename.status_pending"
+msgstr "Pending"
+
+msgid "teammanager.team_leave_rename.status_approved"
+msgstr "Approved"
+
+msgid "teammanager.team_leave_rename.status_rejected"
+msgstr "Rejected"
+
+msgid "teammanager.team_leave_rename.status_all"
+msgstr "All"
+
+msgid "teammanager.team_leave_rename.status_column"
+msgstr "Status"
+
+msgid "teammanager.team_leave_rename.empty"
+msgstr "No requests."
+
 msgid "teammanager.upload_csv.title"
 msgstr "Upload CSV"
 
@@ -149,6 +548,15 @@ msgstr "Birthdate"
 #, python-format
 msgid "teammanager.upload_csv.example_player %(number)s"
 msgstr "Player %(number)s"
+
+msgid "teammanager.club_edit.audit_note"
+msgstr "Club profile edited"
+
+msgid "teammanager.club_edit.team_audit_note"
+msgstr "Team display name edited"
+
+msgid "teammanager.club_edit.saved"
+msgstr "Club profile saved."
 
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "This is not a CSV file."

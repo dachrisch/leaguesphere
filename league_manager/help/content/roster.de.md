@@ -181,6 +181,8 @@ ab (dort sieht das Team auch, wer entschieden hat). Die Ligaorganisation kann
 die Felder direkt bearbeiten. Mehrere Kennzeichnungen stehen zusammen in
 fester Reihenfolge (z. B. AJ2).
 
+Wie oft der Kader in einem Zeitraum genutzt wird, steht im [Analytics-Bereich](/help/journey-analytics/) (nur für Staff).
+
 ## Häufige Fragen
 
 **Warum sehe ich keine Namen?**

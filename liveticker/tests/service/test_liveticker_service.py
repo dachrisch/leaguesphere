@@ -88,6 +88,7 @@ class TestLivetickerService(TestCase):
                 "isInPossession": False,
                 "name": "A2",
                 "full_name": "AAAAAAA2",
+                "display_name": "AAAAAAA2",
                 "score": 2,
                 "logo": None,
                 "fh": 1,
@@ -98,6 +99,7 @@ class TestLivetickerService(TestCase):
                 "isInPossession": True,
                 "name": "A1",
                 "full_name": "AAAAAAA1",
+                "display_name": "AAAAAAA1",
                 "score": 3,
                 "logo": None,
                 "fh": 2,
@@ -256,7 +258,7 @@ class TestAllResults(TestCase):
             gameday = GamedayFactory()
             self._finished_games(gameday, number_of_games)
             service = LivetickerService([], [], [gameday.pk], all_results=True)
-            with self.assertNumQueries(3):
+            with self.assertNumQueries(4):
                 payload = service.get_liveticker_as_json()
             return len(payload)
 
@@ -285,7 +287,7 @@ class TestAllScheduled(TestCase):
         )
         scheduled = self._scheduled_games(gameday, 2)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(12):
             legacy = LivetickerService([], [], [gameday.pk]).get_liveticker_as_json()
             payload = LivetickerService(
                 [], [], [gameday.pk], all_results=True
@@ -303,7 +305,7 @@ class TestAllScheduled(TestCase):
             gameday = GamedayFactory()
             self._scheduled_games(gameday, number_of_games)
             service = LivetickerService([], [], [gameday.pk], all_results=True)
-            with self.assertNumQueries(3):
+            with self.assertNumQueries(4):
                 payload = service.get_liveticker_as_json()
             counts[number_of_games] = len(payload)
 

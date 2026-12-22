@@ -10,7 +10,7 @@ import re
 from datetime import date
 from http import HTTPStatus
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from gamedays.models import Season, SeasonLeagueTeam
@@ -111,6 +111,27 @@ class TestSeasonsForTeam(TestCase):
         league_current = current_season(league)
         with self.assertNumQueries(1):
             assert RosterSeasonService.current_season(team) == league_current
+
+
+class TestNewestSeasons(SimpleTestCase):
+    def test_no_rows_is_empty(self):
+        assert RosterSeasonService.newest_seasons([]) == {}
+
+    def test_chooses_the_newest_slug_per_owner(self):
+        rows = [
+            (1, 10, "2025"),
+            (1, 11, "2026"),
+            (1, 9, "2024"),
+            (2, 12, "2026"),
+            (2, 13, "2025"),
+            (3, 14, "2024"),
+        ]
+
+        assert RosterSeasonService.newest_seasons(rows) == {
+            1: (11, "2026"),
+            2: (12, "2026"),
+            3: (14, "2024"),
+        }
 
 
 class TestRosterFor(TestCase):

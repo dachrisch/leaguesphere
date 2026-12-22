@@ -51,7 +51,7 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "group_by_id",
     ),
     "liveticker": ("live_feed", "today_statuses", "gameday_ticker_url"),
-    "officials": ("detail_signups", "current_licenses"),
+    "officials": ("detail_signups", "current_licenses", "sync_team_rename"),
     "passcheck": (
         "staff_passcheck_details",
         "annotate_passcheck",

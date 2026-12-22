@@ -11,12 +11,24 @@ const ENTRY: TeamDirectoryEntry = {
   name: 'Wallstadt',
   description: 'WAL',
   logo: null,
+  club: null,
+  club_name: 'WAL',
+  category: '',
+  category_label: '',
+  fan_name: 'WAL',
+  former_names: [],
 };
 
 describe('TeamDirectoryEntry', () => {
   it('carries the wire field names', () => {
     expect(Object.keys(ENTRY).sort()).toEqual([
+      'category',
+      'category_label',
+      'club',
+      'club_name',
       'description',
+      'fan_name',
+      'former_names',
       'id',
       'logo',
       'name',

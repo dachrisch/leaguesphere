@@ -1,6 +1,6 @@
 {
   "name": "share",
-  "version": "6.36.0",
+  "version": "6.37.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -17,7 +17,7 @@
     "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
-    "i18next": "27.2.15",
+    "i18next": "27.2.16",
     "i18next-browser-languagedetector": "8.3.2",
     "ls-client": "file:../packages/ls-client",
     "ls-i18n": "file:../packages/ls-i18n",
@@ -34,14 +34,14 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "31.3.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
-    "vite": "8.4.4",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   }
 }

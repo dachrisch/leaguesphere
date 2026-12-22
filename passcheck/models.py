@@ -7,6 +7,33 @@ from gamedays.models import Gameday, Team, League
 from gamedays.service.roster_visibility import visible_team_ids
 
 
+def partners_outside_club(team, partner_ids):
+    """Partner team ids that are not in ``team``'s club (one query).
+
+    Club membership is the Verein source of truth, so a relationship may only
+    name partner teams of the same club. A team without a club has nothing to
+    validate against: the rollout keeps it unassigned until its club is
+    curated.
+
+    An SG team has no single club: its lawful partners are teams of any
+    member club (the borrowing loan flow). SG membership never makes the
+    member clubs one Verein.
+    """
+    if team.is_sg:
+        return list(
+            Team.objects.filter(pk__in=partner_ids)
+            .exclude(club__sg_teams=team)
+            .values_list("pk", flat=True)
+        )
+    if team.club_id is None:
+        return []
+    return list(
+        Team.objects.filter(pk__in=partner_ids)
+        .exclude(club_id=team.club_id)
+        .values_list("pk", flat=True)
+    )
+
+
 class EmptyPasscheckVerification:
     official_name = ""
     note = ""

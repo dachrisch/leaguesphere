@@ -77,6 +77,8 @@ from gamedays.service.score_service import (
 )
 from gamedays.service import passcheck_hooks, roster_hooks
 from gamedays.service import jersey_validation
+from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.fan_display_games import annotate_games_fan_display
 
 logger = logging.getLogger(__name__)
 
@@ -554,6 +556,7 @@ class GamesToWhistleAPIView(ActorDependentMixin, APIView):
         games_to_whistle = self._games(request, gs, kwargs["pk"], kwargs.get("team"))
         games_to_whistle = games_to_whistle.to_json(orient="records")
         games_to_whistle = json.loads(games_to_whistle, object_pairs_hook=OrderedDict)
+        annotate_games_fan_display(games_to_whistle)
         self._annotate_passcheck(games_to_whistle, kwargs["pk"])
         return Response(games_to_whistle)
 
@@ -632,13 +635,21 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
 
         results = {
             result.isHome: result
-            for result in game.gameresult_set.select_related("team")
+            for result in game.gameresult_set.select_related("team", "team__club")
         }
         home = results.get(True)
         away = results.get(False)
+        displays = resolve_fan_displays(
+            [result.team for result in (home, away) if result and result.team]
+        )
 
         def team_name(result):
             return result.team.description if result and result.team else None
+
+        def team_display(result):
+            if result is None or result.team is None:
+                return None
+            return displays[result.team_id].full_name
 
         def points(result):
             if result is None or (result.fh is None and result.sh is None):
@@ -655,6 +666,8 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
             "standing": game.standing,
             "home": team_name(home),
             "away": team_name(away),
+            "home_display": team_display(home),
+            "away_display": team_display(away),
             "points_home": points(home),
             "points_away": points(away),
             "status": game.status,

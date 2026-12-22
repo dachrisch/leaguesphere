@@ -33,6 +33,7 @@ from gamedays.models import (
     Team,
 )
 from gamedays.service.draft_visibility import hide_drafts
+from gamedays.service.fan_display import resolve_fan_display, resolve_fan_displays
 from liveticker.constants import LIVETICKER_V2_GAME
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -230,10 +231,25 @@ def calendar_scope(kind: str, object_id: int) -> CalendarScope | None:
     later, in :func:`calendar_games` (the UI shows placeholder names there).
     """
     if kind == "team":
-        team = Team.objects.filter(pk=object_id).only("pk", "name").first()
+        team = (
+            Team.objects.filter(pk=object_id)
+            .select_related("club")
+            .only(
+                "pk",
+                "name",
+                "description",
+                "display_name",
+                "is_sg",
+                "club_id",
+                "club__name",
+                "club__display_name",
+                "category",
+            )
+            .first()
+        )
         if team is None:
             return None
-        name = team.name
+        name = resolve_fan_display(team).full_name
         games = Gameinfo.objects.filter(gameresult__team_id=object_id)
     elif kind == "league":
         league = League.objects.filter(pk=object_id).only("pk", "name").first()
@@ -281,8 +297,8 @@ def calendar_state(kind: str, object_id: int) -> CalendarState:
         latest=Max("updated_at")
     )["latest"]
     latest_team = Team.objects.filter(gameresult__gameinfo__in=scope.games).aggregate(
-        latest=Max("updated_at")
-    )["latest"]
+        latest=Max("updated_at"), latest_club=Max("club__updated_at")
+    )
     signature = ":".join(
         str(part)
         for part in (
@@ -297,7 +313,8 @@ def calendar_state(kind: str, object_id: int) -> CalendarState:
             aggregate["latest_gameday"],
             aggregate["latest_notice"],
             latest_result,
-            latest_team,
+            latest_team["latest"],
+            latest_team["latest_club"],
         )
     )
     return CalendarState(
@@ -323,7 +340,10 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
     """
     events = []
     rows = games.select_related("gameday", "gameday__notice").prefetch_related(
-        Prefetch("gameresult_set", queryset=Gameresult.objects.select_related("team"))
+        Prefetch(
+            "gameresult_set",
+            queryset=Gameresult.objects.select_related("team", "team__club"),
+        )
     )
     for game in rows.order_by("gameday__date", "scheduled", "field", "pk"):
         results = list(game.gameresult_set.all())
@@ -334,6 +354,7 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
             # shows a placeholder name here, the calendar stays silent until
             # a real team exists.
             continue
+        displays = resolve_fan_displays([home, away])
         notice = getattr(game.gameday, "notice", None)
         events.append(
             CalendarGame(
@@ -341,8 +362,8 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
                 game_id=game.pk,
                 date=game.gameday.date,
                 start=game.scheduled,
-                home=home.name,
-                away=away.name,
+                home=displays[home.pk].full_name,
+                away=displays[away.pk].full_name,
                 location=game.gameday.address or "",
                 url=UrlService.build_absolute_url(
                     LIVETICKER_V2_GAME,

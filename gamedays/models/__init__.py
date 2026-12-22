@@ -1,4 +1,5 @@
 import hashlib
+import secrets
 
 from django.contrib.auth.models import User
 from django.db import models
@@ -7,28 +8,12 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
+from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
+from gamedays.models.team_leave import TeamFormerNamesMixin
+from gamedays.service.fan_display import club_brand, resolve_fan_display
+from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
-
-
-class BumpUpdatedAtOnSaveMixin(models.Model):
-    """Bump auto_now updated_at even on partial save(update_fields=[...]).
-
-    Plain auto_now only fires for fields Django actually writes: a partial
-    save skips any field not listed (proven empirically -- Gameday.save
-    below documents the same trap). The snapshot ETag's freshness depends
-    on Max(updated_at), so every save must bump it.
-    NOTE: queryset .update() calls bypass save() entirely -- those call
-    sites set updated_at=timezone.now() explicitly.
-    """
-
-    class Meta:
-        abstract = True
-
-    def save(self, *args, **kwargs):
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            kwargs["update_fields"] = set(update_fields) | {"updated_at"}
-        super().save(*args, **kwargs)
+from gamedays.validators import validate_club_homepage
 
 
 class Season(models.Model):
@@ -67,9 +52,93 @@ class Association(models.Model):
         return f"{self.pk}: {self.abbr} - {self.name}"
 
 
-class Team(BumpUpdatedAtOnSaveMixin, models.Model):
+class Club(BumpUpdatedAtOnSaveMixin, models.Model):
+    """A Verein: the identity one or more teams belong to.
+
+    Public data (like ``Association``), so it has no league tenant. Teams
+    point here with a nullable FK during rollout; the club is the source of
+    truth for the Verein grouping that §59 reads through
+    ``core.roster_port.club_groups``.
+
+    A team's club must be changed through ``Team.save()``: ``queryset.update()``
+    (and the ``SET_NULL`` of a club delete) bypass it and do not bump
+    ``Team.updated_at``, which the snapshot ETag reads. The future club
+    management UI has to save teams, not update() them.
+    """
+
+    name = models.CharField(max_length=255, unique=True)
+    display_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("gamedays.models.club_display_name_help"),
+    )
+    slug = models.SlugField(max_length=255, unique=True, blank=True)
+    logo = models.ImageField(
+        _("gamedays.models.club_logo"),
+        upload_to="teammanager/club_logos",
+        blank=True,
+        null=True,
+    )
+    homepage = models.URLField(
+        max_length=500, blank=True, default="", validators=[validate_club_homepage]
+    )
+    street = models.CharField(max_length=255, blank=True, default="")
+    postal_code = models.CharField(max_length=20, blank=True, default="")
+    city = models.CharField(max_length=100, blank=True, default="")
+    country = models.CharField(max_length=100, blank=True, default="")
+    venue_name = models.CharField(max_length=255, blank=True, default="")
+    venue_street = models.CharField(max_length=255, blank=True, default="")
+    venue_postal_code = models.CharField(max_length=20, blank=True, default="")
+    venue_city = models.CharField(max_length=100, blank=True, default="")
+    venue_country = models.CharField(max_length=100, blank=True, default="")
+    association = models.ForeignKey(
+        Association, on_delete=models.DO_NOTHING, null=True, blank=True
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects: QuerySet["Club"] = models.Manager()
+
+    def save(self, *args, **kwargs):
+        validate_club_homepage(self.homepage)
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = _("Club")
+        verbose_name_plural = _("Clubs")
+        ordering = ["name"]
+
+
+class ClubHistoryEntry(models.Model):
+    """Append-only club audit trail (#3252); written only by ClubHistoryService.
+    Rows follow their Club (CASCADE): deleting a club removes its own history.
+    """
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=40, choices=CLUB_HISTORY_ACTIONS)
+    changes = models.JSONField(default=dict)
+    note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, unique=True)
+    display_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("gamedays.models.team_display_name_help"),
+    )
     location = models.CharField(max_length=100)
     logo = models.ImageField(
         _("gamedays.models.team_logo"),
@@ -78,6 +147,24 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
         null=True,
     )
     association = models.ForeignKey(Association, on_delete=models.DO_NOTHING, null=True)
+    club = models.ForeignKey(
+        Club,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teams",
+    )
+    is_sg = models.BooleanField(default=False)
+    # SG member clubs: public co-ownership, never a single Verein group for §59.
+    sg_clubs = models.ManyToManyField(Club, related_name="sg_teams", blank=True)
+    category = models.CharField(
+        max_length=20,
+        choices=TeamCategory.choices,
+        blank=True,
+        default="",
+    )
+    # The date of the last club change through the leave/rename workflow (#3266).
+    club_changed_on = models.DateField(null=True, blank=True)
     # The public snapshot (include=teams) serves name/description/logo; its
     # ETag folds in Max(updated_at), so team edits must bump it.
     updated_at = models.DateTimeField(auto_now=True)
@@ -87,9 +174,46 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def club_name(self) -> str:
+        club = self.club
+        return self.description if self.is_sg or not self.club_id else club_brand(club)
+
+    @property
+    def category_badge(self) -> str:
+        """The short badge (Herren, Damen, U13, …) or "" without a category."""
+        return self.get_category_display() if self.category else ""
+
+    @property
+    def fan_display_name(self) -> str:
+        return resolve_fan_display(self).full_name
+
+    @property
+    def display_logo(self):
+        """The team's own logo, falling back to the club's; an SG never falls back."""
+        if self.logo:
+            return self.logo
+        if self.is_sg:
+            return None
+        if self.club_id:
+            return self.club.logo or None
+        return None
+
+    def clean(self):
+        super().clean()
+        from gamedays.service.sg_service import validate_team_model
+
+        validate_team_model(self)
+
     class Meta:
         verbose_name = _("Team")
         verbose_name_plural = _("Teams")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(is_sg=False) | models.Q(club__isnull=True),
+                name="gamedays_team_sg_has_no_single_club",
+            ),
+        ]
 
 
 class SeasonLeagueTeam(models.Model):
@@ -156,6 +280,16 @@ class Gameday(models.Model):
     format = models.CharField(max_length=100, default="6_2", blank=True)
     author = models.ForeignKey(User, on_delete=models.SET_DEFAULT, default=1)
     address = models.TextField(default="", blank=True)
+
+    # Team applications (#3251). The window is per gameday; an empty window
+    # means the gameday takes no applications at all. The override mirrors
+    # OverrideOfficialGamedaySetting: NULL follows the league/season config,
+    # True/False overrides it for this gameday.
+    application_opens_at = models.DateTimeField(null=True, blank=True)
+    application_closes_at = models.DateTimeField(null=True, blank=True)
+    allow_teams_to_apply_override = models.BooleanField(
+        null=True, blank=True, default=None
+    )
 
     # Lifecycle fields
     status = models.CharField(
@@ -236,8 +370,7 @@ class Gameinfo(BumpUpdatedAtOnSaveMixin, models.Model):
     STATUS_IN_PROGRESS = "Gestartet"
     STATUS_COMPLETED = "beendet"
 
-    # Retaining existing "Geplant" for backward compatibility if needed,
-    # but strictly defining new flow constants.
+    # Retain "Geplant" for backward compatibility; define the new flow constants below.
 
     gameday = models.ForeignKey(Gameday, on_delete=models.CASCADE)
     scheduled = models.TimeField()
@@ -337,10 +470,7 @@ class GameSetup(models.Model):
     ctResult = models.CharField(max_length=100)
     direction = models.CharField(max_length=100)
     fhPossession = models.CharField(max_length=100)
-    # The quarterback each team will use (jersey number). A typing aid for the
-    # play sheet, not part of the official record: the thrower travels in each
-    # pass event's payload. Optional, because a lower-league operator may not
-    # know it before the first snap.
+    # The quarterback each team will use (jersey number), a play-sheet aid not in the official record.
     qbHome = models.PositiveSmallIntegerField(null=True, blank=True)
     qbAway = models.PositiveSmallIntegerField(null=True, blank=True)
     homeCaptain = models.CharField(max_length=100, blank=True)
@@ -674,3 +804,96 @@ class GamedayNotice(models.Model):
 
     def __str__(self):
         return f"{self.gameday_id}: {self.kind} {self.message[:40]}"
+
+
+def hash_application_token(token: str) -> str:
+    """SHA-256 of a link token; only the hash is stored (#3251)."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class GamedayApplicationLink(models.Model):
+    """Shareable, revocable application link of a gameday (#3251).
+
+    Mirrors ``access.JoinLink``: only the token's SHA-256 is stored, so the
+    link is shown once, on creation or regeneration (which invalidates the old
+    one). Applications are accepted only while the gameday's application
+    window is open; the optional expiry narrows the link itself further.
+    Anyone with the link may apply for a league team without an account -- the
+    organizer reviews the applications.
+    """
+
+    gameday = models.OneToOneField(
+        Gameday, on_delete=models.CASCADE, related_name="application_link"
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def new_token(self) -> str:
+        """Set a fresh token; return it (never stored). The caller saves."""
+        token = secrets.token_urlsafe(32)
+        self.token_hash = hash_application_token(token)
+        return token
+
+    @property
+    def is_usable(self) -> bool:
+        return self.revoked_at is None and (
+            self.expires_at is None or self.expires_at > timezone.now()
+        )
+
+    def __str__(self):
+        return f"application link for gameday {self.gameday_id}"
+
+
+class TeamApplication(models.Model):
+    """One team's application for one gameday (#3251).
+
+    Mirrors ``OfficialGamedaySignup``: one row per (gameday, team), timestamped
+    with ``created_at`` -- the FIFO order the organizer reviews in. Withdrawing
+    deletes the row (like cancelling a signup), so a team may apply again.
+    """
+
+    SOURCE_SIGN_IN = "SIGN_IN"
+    SOURCE_LINK = "LINK"
+    SOURCE_CHOICES = [
+        (SOURCE_SIGN_IN, _("gamedays.models.application_source_sign_in")),
+        (SOURCE_LINK, _("gamedays.models.application_source_link")),
+    ]
+
+    gameday = models.ForeignKey(
+        Gameday, on_delete=models.CASCADE, related_name="team_applications"
+    )
+    team = models.ForeignKey(
+        Team, on_delete=models.CASCADE, related_name="gameday_applications"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    source = models.CharField(
+        max_length=10, choices=SOURCE_CHOICES, default=SOURCE_SIGN_IN
+    )
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["gameday", "team"],
+                name="unique_team_application_per_gameday",
+            ),
+        ]
+        verbose_name = _("gamedays.models.team_application")
+        verbose_name_plural = _("gamedays.models.team_applications")
+
+    def __str__(self):
+        return f"{self.team} -> {self.gameday} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+from gamedays.models.team_leave import (
+    TeamLeaveRenameRequest,
+    TeamNameHistory,
+)  # noqa: E402,F401

@@ -32,7 +32,21 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
     [
         (SeasonSerializer, ["id", "name"]),
         (LeagueSerializer, ["id", "name", "slug"]),
-        (TeamSerializer, ["id", "name", "description", "logo"]),
+        (
+            TeamSerializer,
+            [
+                "id",
+                "name",
+                "description",
+                "logo",
+                "club",
+                "club_name",
+                "category",
+                "category_label",
+                "fan_name",
+                "former_names",
+            ],
+        ),
         (
             GamedaySerializer,
             [
@@ -44,6 +58,9 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
                 "start",
                 "format",
                 "address",
+                "application_opens_at",
+                "application_closes_at",
+                "allow_teams_to_apply_override",
                 "status",
                 "published_at",
                 "updated_at",

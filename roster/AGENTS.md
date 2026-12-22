@@ -83,6 +83,22 @@ keeps it that way (the former models must not resolve, and no production module 
   `LeagueSeasonConfig.staff_notification_email` for the transfer season, and an empty address
   records `status="no_recipient"` instead of dropping it. The player's games list and history
   aggregate across rows by `Player`.
+- **Spielgemeinschaften (SG, #3243) are teams co-owned by 2–5 clubs, never a merged
+  Verein.** An SG team has `is_sg=True`, no `Team.club`, and `sg_clubs` member clubs;
+  it has its own name and optional own logo with no fallback to a member club's logo.
+  Membership changes go through `set_sg_clubs` (validates the 2–5 range and audits
+  each club through `ClubHistoryService.record`); direct `sg_clubs` M2M writes are not
+  supported and bypass validation/audit. Club groups ignore SG membership: a transfer
+  between two member clubs of an SG is still a transfer with the §59/§60a ban. A
+  player's home club is the club of their active non-SG roster entry: a move from a
+  member-club team into its SG, or from the SG back to that home club, is a loan
+  (**not a transfer, no ban**). A move from the SG to a different member club, or to
+  any other club, is a transfer with the ban. Per league,
+  `TeamRelationship(team=SG, additional_teams=<member clubs' teams>)` wires
+  the existing borrowing flow in passcheck (`additionalTeams`/gameday selection) and
+  matchreport (`lent_from`, `lower_teams` → "2" marker); member club managers reach the
+  SG team for roster/role/referee actions through their club-scoped `CLUB_MANAGER`
+  grant, and the club page marks the SG and lists its member clubs.
 - **Wechselsperren (`§60a`) are computed, not stored.** `TransferClassifier` decides whether a
   move is a transfer at all (`§59`: same Verein + upward `EligibilityRule` = no transfer);
   `TransferBanService.quote` counts the receiving team's next N Spieltage after the transfer's

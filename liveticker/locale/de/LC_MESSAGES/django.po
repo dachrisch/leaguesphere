@@ -21,6 +21,12 @@ msgstr ""
 msgid "Push notifications are disabled on this deployment."
 msgstr "Push-Benachrichtigungen sind in dieser Installation deaktiviert."
 
+msgid "nicht verwandelt"
+msgstr "nicht verwandelt"
+
+msgid "Ballabgabe"
+msgstr "Ballabgabe"
+
 #, python-format
 msgid "%(field)s must be base64url encoded."
 msgstr "%(field)s muss base64url-kodiert sein."

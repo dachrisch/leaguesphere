@@ -18,7 +18,8 @@ web UI and exposed for export.
 `LeagueSeasonConfig` is `unique_together`-constrained on `(league, season)` — at most one row per
 league+season, since [officials](../officials/AGENTS.md)'s
 `officials_compliance_service.py` and `signup_service.py` both resolve config by that pair alone
-and assume a single match.
+and assume a single match. `allow_teams_to_apply` (#3251) opts a league+season into team
+applications on gamedays; the per-gameday override lives on `Gameday` in gamedays.
 
 `LeagueSeasonConfig`'s `check_officials_automatically`/`min_officials_*` fields (and its
 `exclude_gamedays` M2M, reused as the exclusion list for this check too) are read by
@@ -32,7 +33,7 @@ default off; only an active opt-in lets the public ticker show a player's last n
 ## Service layer (`service/`)
 Standings logic is centralized here so the web UI and exports stay consistent — **change ranking
 behavior here, not in views:**
-- `league_table.py`, `league_table_service.py` — table assembly.
+- `league_table.py`, `league_table_service.py` — table assembly. Historical team names (#3266) are resolved at the season's last gameday (`team__description`), current-season rows carry `team__formerly` and `team__search_text`; ranking stays keyed by `team_id`.
 - `ranking/` — ranking + tie-break resolution.
 - `leaguetable_repository.py` — data access; `datatypes.py` — value types;
   `leaguetable_settings.py` — configuration.

@@ -7,3 +7,7 @@ from gamedays.service.registry import get
 
 def current_licenses(official_ids):
     return get("current_licenses")(official_ids)
+
+
+def sync_team_rename(team):
+    return get("sync_team_rename")(team)

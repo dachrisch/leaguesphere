@@ -61,11 +61,27 @@ are rejected by the shared resolver instead of being stored blank.
   independently drift.
 - `official_profile.py` — shared official-profile-URL helper, used by both `moodle/moodle_service.py`
   and matchreport's `model_wrapper.py`.
+- `club_referees.py` — club-scoped referee reassignment: validates both the official's
+  current team and the destination team against the same club (own teams and co-owned
+  SG teams, #3243 via `team_belongs_to_club`), saves locally + one
+  `ClubHistoryEntry` (`referee_reassigned`) in one transaction, then triggers the
+  Moodle team write-back. The SG-participation seam is
+  `team_is_allowed_destination`.
+- `moodle/team_writeback.py` — writes `teamname`/`teamid` via `core_user_update_users`
+  behind `MOODLE_TEAM_WRITEBACK_ENABLED` (default off); unlinked officials are flagged,
+  failures are returned/logged without URL or token, and LeagueSphere is authoritative
+  (a later sync — including a Moodle report run while enabled — keeps the local team and
+  re-syncs Moodle; when disabled, divergences surface as `team_writeback_issues` in the
+  report result). The licence fields `Lizenznummer`/`Lizenzstufe` keep their legacy
+  ignore-error-payload behaviour so one rejected profile cannot abort the report.
 - `moodle/` — external Moodle license-report integration, and
   `course_signup_sync.py`: the **read-only** copy (uses `MoodleApi(read_only=True)`, which refuses every function but the four reads; one-day courses have no Moodle end date, the day comes from the course name) of one year's license course
   sign-ups into `MoodleCourseSignup` (staff page `moodle-courses/sync/`). Rows
   hold only the Moodle user id and course data and are matched to
   `Official.external_id` when read.
+  Team matching resolves current `Team.description` first and former-name
+  aliases second (#3266); the `sync_team_rename` hook writes a renamed team's
+  new description to linked officials and flags unlinked ones.
 - `association_resolution.py` — shared resolver for the free-text association
   values of external games (exact abbreviation → alias map → case-insensitive
   name). Used by the migration, the import and the self-service forms; five
@@ -128,6 +144,9 @@ Behaviour of the self-service views (unchanged by the split):
 ## Working with Moodle locally
 - `python -m officials.tests.fake_moodle --port 8099`, then
   `MOODLE_URL=http://127.0.0.1:8099` and any `MOODLE_WSTOKEN` in `.env`.
+  The fake records `core_user_update_users` calls in `server.updates` for tests.
+- Team write-back is off unless `MOODLE_TEAM_WRITEBACK_ENABLED=true`; never point it at a
+  real write-capable token locally or on staging.
 - `python manage.py moodle_probe [--course ID]` reads structure (no personal
   values) from the configured Moodle, to check what the fake assumes.
 - ⚠️ `moodle-report/` **writes** license data to Moodle profiles. Never open it

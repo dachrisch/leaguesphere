@@ -160,7 +160,8 @@ class TestTransferBanQuote(TestCase):
         assert after.ban_end == date(2030, 2, 5)
 
     def test_same_club_upward_has_no_ban(self):
-        from passcheck.models import EligibilityRule, TeamRelationship
+        from passcheck.models import EligibilityRule
+        from gamedays.models import Club, Team
         from gamedays.tests.setup_factories.factories import (
             LeagueFactory,
             SeasonLeagueTeamFactory,
@@ -173,10 +174,10 @@ class TestTransferBanQuote(TestCase):
             league=higher,
             teams=[scenario.receiving_team],
         )
-        relationship = TeamRelationship.objects.create(
-            team=scenario.source_team, league=scenario.league
-        )
-        relationship.additional_teams.add(scenario.receiving_team)
+        club = Club.objects.create(name="Transfer Ban Club")
+        Team.objects.filter(
+            pk__in=[scenario.source_team.pk, scenario.receiving_team.pk]
+        ).update(club=club)
         rule = EligibilityRule.objects.create(
             league=higher, max_gamedays=3, minimum_player_strength=0
         )
@@ -230,7 +231,8 @@ class TestBanCreation(TestCase):
         assert PlayerBan.objects.filter(transfer=scenario.transfer).count() == 1
 
     def test_same_club_upward_creates_no_ban(self):
-        from passcheck.models import EligibilityRule, TeamRelationship
+        from passcheck.models import EligibilityRule
+        from gamedays.models import Club, Team
         from gamedays.tests.setup_factories.factories import (
             LeagueFactory,
             SeasonLeagueTeamFactory,
@@ -243,10 +245,10 @@ class TestBanCreation(TestCase):
             league=higher,
             teams=[scenario.receiving_team],
         )
-        relationship = TeamRelationship.objects.create(
-            team=scenario.source_team, league=scenario.league
-        )
-        relationship.additional_teams.add(scenario.receiving_team)
+        club = Club.objects.create(name="Transfer Ban Approval Club")
+        Team.objects.filter(
+            pk__in=[scenario.source_team.pk, scenario.receiving_team.pk]
+        ).update(club=club)
         rule = EligibilityRule.objects.create(
             league=higher, max_gamedays=3, minimum_player_strength=0
         )
@@ -523,7 +525,7 @@ class TestRosterPageBanBadge(TestCase):
         self.client.force_login(self.user)
         url = reverse("roster-list", kwargs={"pk": self.scenario.receiving_team.pk})
         self.client.get(url)  # warm the per-process caches
-        with self.assertNumQueries(23):
+        with self.assertNumQueries(24):
             response = self.client.get(url)
         body = response.content.decode()
         assert response.status_code == 200

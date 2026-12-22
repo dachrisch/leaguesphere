@@ -42,7 +42,7 @@ def shows_entry(request) -> bool:
         return False
     from access import actions as catalogue
     from access.policy import grants_for
-    from access.predicates import current_leagues
+    from access.predicates import club_league_ids, current_leagues
 
     for held in grants_for(actor):
         if "people.manage" not in held.actions:
@@ -55,6 +55,10 @@ def shows_entry(request) -> bool:
             # like the pages: a team spanning several leagues follows the
             # lowest mode, so every one of them must be on
             leagues = current_leagues(actor, held.team_id)
+            if leagues and leagues <= switched_on:
+                return True
+        if held.scope == catalogue.CLUB:
+            leagues = club_league_ids(actor, held.club_id)
             if leagues and leagues <= switched_on:
                 return True
     return False

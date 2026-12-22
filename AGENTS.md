@@ -135,12 +135,12 @@ LeagueSphere is a **hybrid Django + React** application for tournament managemen
 - **Database (MariaDB/MySQL)**: Central persistence layer. Test environment uses dedicated LXC container (`servyy-test`).
 
 ### Game Progress Dashboard Feature
-A dedicated feature for viewing live game progress across a 21-day window (7 days past, 14 days future):
-- **View**: `GameProgressPageView` in `journey/progress_view.py` — public template view (no login mixin), deliberately not linked from menus for non-staff users
-- **API**: `GameProgressViewSet` in `journey/api/progress_views.py` — read-only API returning denormalized gameday + games + scores
+A dedicated feature for viewing live game progress across a 21-day window (7 days past, 14 future):
+- **View**: `GameProgressPageView` in `journey/progress_view.py` — signed-in template view (`LoginRequiredMixin`), deliberately not linked from menus for non-staff users
+- **API**: `GameProgressViewSet` in `journey/api/progress_views.py` — read-only, signed-in API returning denormalized gameday + games + scores; `ClubMetricsView` in `journey/api/club_metrics.py` adds club metrics
 - **Frontend**: `journey_dashboard/` React app displays paginated gameday schedule with live score updates
 - **Query Optimization**: Uses `select_related()` for league/season and `prefetch_related()` for gameinfo/gameresult sets
-- **Filters**: By league and season via query parameters
+- **Filters**: By league, season and club via query parameters
 
 ### Integration Pattern
 All frontend apps communicate with Django via REST API (endpoints use `/api/` prefix). Frontend apps use Vite's `base` configuration to align with Django's static URL structure. The `collectstatic` command aggregates all built frontend assets for production delivery.

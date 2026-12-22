@@ -29,11 +29,14 @@ def _login(page: Page, live_server_url: str) -> None:
     page.goto(f"{live_server_url}/login/")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
-    page.get_by_role("button", name="Login").click()
+    # The submit label is translated ("Login"/"Anmelden"), so target the form's
+    # submit button instead of its text.
+    page.locator('form button[type="submit"]').click()
     page.wait_for_url(lambda url: "/login" not in url, timeout=10000)
 
 
 @pytest.mark.django_db(transaction=True)
+# query-assertion-exempt: e2e browser test, query count is not the subject
 def test_select_existing_teams_during_generation(live_server, page: Page):
     """
     Validate that existing league teams can be selected during the
@@ -132,6 +135,7 @@ def test_select_existing_teams_during_generation(live_server, page: Page):
 
 
 @pytest.mark.django_db(transaction=True)
+# query-assertion-exempt: e2e browser test, query count is not the subject
 def test_auto_generate_teams_has_color_iterator(live_server, page: Page):
     """
     Validate that auto-generated teams during tournament generation
@@ -191,6 +195,7 @@ def test_auto_generate_teams_has_color_iterator(live_server, page: Page):
 
 
 @pytest.mark.django_db(transaction=True)
+# query-assertion-exempt: e2e browser test, query count is not the subject
 def test_add_team_to_pool_via_team_picker_dialog(live_server, page: Page):
     """
     Validate that the 'Add Team' button in team pool opens TeamPickerStep

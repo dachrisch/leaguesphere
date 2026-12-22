@@ -27,7 +27,8 @@ server, no API key.
 - `templates/share/` — standalone templates (no `base.html` chrome), reference the built
   bundles via `{% static %}`.
 - `src/lib/` — pure logic: `params.ts` (URL config), `schedule.ts`, `table.ts`, `live.ts`,
-  `api.ts`, `embed.ts` (postMessage), `generator.ts` (url/snippet builders).
+  `teams.ts` (fan display composition from snapshot `display_name`/`display_badge`/
+  `display_suffix`, #3267), `api.ts`, `embed.ts` (postMessage), `generator.ts`.
 - `src/views/`, `src/components/`, `src/widget/`, `src/generator/` — React UI.
 - `static/share/` — Vite build output (`widget.js`, `generator.js`, CSS); **gitignored**.
 
