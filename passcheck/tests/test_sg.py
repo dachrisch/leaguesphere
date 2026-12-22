@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from gamedays.models import SeasonLeagueTeam
+from gamedays.service.team_permission import UserRequestPermission
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
     GamedayFactory,
@@ -175,9 +176,7 @@ class TestSGLoanFlow(TestCase):
         )
 
     def test_roster_lists_member_club_players_as_loan_teams(self):
-        service = PasscheckService()
-        service.user_permission.is_staff = True
-        service.user_permission.is_user = True
+        service = PasscheckService(UserRequestPermission(is_staff=True, is_user=True))
         with self.assertNumQueries(19):
             payload = service.get_roster_with_validation(self.sg.pk, self.gameday.pk)
         assert [team["name"] for team in payload["additionalTeams"]] == [
