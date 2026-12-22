@@ -1,4 +1,27 @@
 {% comment %}
-Placeholder for Task 5.
+The league's teams with their logo or initials.
 Context: dashboard.teams (list of TeamChip: team_id, name, initials, logo_url), dashboard.standings (empty: the tile spans the full width). Included only when there are teams.
 {% endcomment %}
+{% load i18n %}
+<div class="card h-100" data-tile="teams">
+    <div class="card-header">
+        <h2 class="h5 mb-0">{% translate "gamedays.dashboard.teams" %}</h2>
+    </div>
+    <div class="card-body">
+        <ul class="list-unstyled row row-cols-2 row-cols-md-4 {% if dashboard.standings %}row-cols-lg-2{% else %}row-cols-lg-6{% endif %} g-3 mb-0">
+            {% for team in dashboard.teams %}
+                <li class="col d-flex align-items-center gap-2">
+                    {% if team.logo_url %}
+                        <img src="{{ team.logo_url }}" alt="{{ team.name }}" width="36" height="36"
+                             class="rounded-circle object-fit-contain flex-shrink-0">
+                    {% else %}
+                        <span class="rounded-circle bg-steel text-white small fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                              style="width: 36px; height: 36px" aria-hidden="true">{{ team.initials }}</span>
+                    {% endif %}
+                    <span class="small text-break" style="min-width: 0">{{ team.name }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+<!-- /teams -->
