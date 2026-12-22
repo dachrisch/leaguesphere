@@ -36,7 +36,12 @@ def _no_gate():
 
 
 class PasscheckService:
-    def __init__(self, user_permission=UserRequestPermission()):
+    def __init__(self, user_permission=None):
+        # A fresh permission per instance: a shared default let a caller's
+        # is_staff/is_user mutation leak into every later PasscheckService()
+        # (and skip the today-only date guard).
+        if user_permission is None:
+            user_permission = UserRequestPermission()
         self.user_permission = user_permission
 
     def get_officiating_games(
