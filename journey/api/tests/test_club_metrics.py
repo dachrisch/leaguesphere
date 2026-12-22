@@ -110,7 +110,11 @@ class ClubMetricsTestBase(TestCase):
             season=cls.older_season, league=cls.league
         )
         cls.older_registration.teams.add(cls.adults)
-        cls.trainer = SidelineRole.objects.create(name="Trainer")
+        # Reuse the Trainer row seeded by roster migration 0007: a bare
+        # create() hits the unique name constraint on a migrated test DB.
+        cls.trainer, _ = SidelineRole.objects.get_or_create(
+            name="Trainer", defaults={"sort_order": 10}
+        )
         cls.ref_one = Official.objects.create(
             first_name="Ref", last_name="One", team=cls.adults
         )
