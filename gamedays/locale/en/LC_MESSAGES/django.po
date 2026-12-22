@@ -693,6 +693,42 @@ msgstr ""
 "Jersey %(jersey)s appears more than once in the confirmed passcheck roster "
 "of %(team)s - the player is ambiguous. Please fix the passcheck."
 
+msgid "gamedays.statistics.col_td"
+msgstr "TD"
+
+msgid "gamedays.statistics.col_one_xp"
+msgstr "1-XP"
+
+msgid "gamedays.statistics.col_two_xp"
+msgstr "2-XP"
+
+msgid "gamedays.statistics.tab_scores"
+msgstr "Points"
+
+msgid "gamedays.statistics.col_points"
+msgstr "Points"
+
+msgid "gamedays.statistics.col_xp"
+msgstr "XP"
+
+msgid "gamedays.statistics.col_safeties"
+msgstr "Safeties"
+
+msgid "gamedays.statistics.tab_touchdowns"
+msgstr "Touchdowns"
+
+msgid "gamedays.statistics.tab_extra_points"
+msgstr "Extra points"
+
+msgid "gamedays.statistics.tab_interceptions"
+msgstr "Interceptions"
+
+msgid "gamedays.statistics.col_interceptions"
+msgstr "Int."
+
+msgid "gamedays.statistics.tab_safeties"
+msgstr "Safeties"
+
 msgid "gamedays.results.non_negative_score"
 msgstr ""
 "The result cannot be recorded: each team's score must be a non-negative "
@@ -1158,6 +1194,9 @@ msgstr "Game log"
 msgid "gamedays.common.warning"
 msgstr "Warning"
 
+msgid "gamedays.statistics.season"
+msgstr "Season"
+
 msgid "gamedays.applications.panel_title"
 msgstr "Team applications"
 
@@ -1305,64 +1344,49 @@ msgstr "%(league)s %(season)s statistics"
 msgid "gamedays.statistics.og_description %(league)s %(season)s"
 msgstr "Player and team statistics for %(league)s %(season)s"
 
-msgid "gamedays.statistics.back_to_league"
-msgstr "Back to the league"
+msgid "gamedays.statistics.heading"
+msgstr "Statistics"
 
-#, python-format
-msgid "gamedays.statistics.title %(league)s %(season)s"
-msgstr "%(league)s - %(season)s - statistics"
+msgid "gamedays.statistics.players"
+msgstr "Players"
+
+msgid "gamedays.statistics.teams"
+msgstr "Teams"
 
 msgid "gamedays.statistics.player_stats"
 msgstr "Player statistics"
 
-msgid "gamedays.statistics.tab_scores"
-msgstr "Points"
+msgid "gamedays.statistics.col_player"
+msgstr "Player"
 
-msgid "gamedays.statistics.tab_touchdowns"
-msgstr "Touchdowns"
-
-msgid "gamedays.statistics.tab_extra_points"
-msgstr "Extra points"
-
-msgid "gamedays.statistics.tab_interceptions"
-msgstr "Interceptions"
-
-msgid "gamedays.statistics.tab_safeties"
-msgstr "Safeties"
+msgid "gamedays.statistics.col_team"
+msgstr "Team"
 
 msgid "gamedays.statistics.not_available"
 msgstr "Statistics are available after the first games of the league."
 
-msgid "gamedays.statistics.extended_info_prefix"
-msgstr "The player statistics sum all events of a player. The listed"
-
-msgid "gamedays.statistics.extended_info_names"
-msgstr "names"
-
-msgid "gamedays.statistics.extended_info_suffix"
-msgstr ""
-"correspond to the players from the passchecks of the individual gamedays."
-
-msgid "gamedays.statistics.basic_info_prefix"
-msgstr "The player statistics sum all events of one"
-
-msgid "gamedays.statistics.basic_info_jersey"
-msgstr "jersey number"
-
-msgid "gamedays.statistics.basic_info_suffix"
-msgstr ", of a team, in a season in the league named above."
-
 msgid "gamedays.statistics.team_stats"
 msgstr "Team statistics"
 
-msgid "gamedays.statistics.scope_prefix"
-msgstr "The statistics include"
+msgid "gamedays.statistics.col_games"
+msgstr "GP"
 
-msgid "gamedays.statistics.scope_none"
-msgstr "no"
+msgid "gamedays.statistics.col_per_game"
+msgstr "Per game"
 
-msgid "gamedays.statistics.scope_suffix"
-msgstr "final / relegation gamedays."
+msgid "gamedays.statistics.col_allowed"
+msgstr "Allowed"
+
+msgid "gamedays.statistics.note_names"
+msgstr ""
+"Player names come from the passchecks of the individual gamedays; without an "
+"entry the jersey number is shown."
+
+msgid "gamedays.statistics.note_jersey"
+msgstr "Players appear by jersey number unless the league shows names."
+
+msgid "gamedays.statistics.note_scope"
+msgstr "Finals and relegation are not counted."
 
 msgid "gamedays.applications.page_title"
 msgstr "Team applications"

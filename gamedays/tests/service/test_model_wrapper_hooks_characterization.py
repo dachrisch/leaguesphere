@@ -14,7 +14,6 @@ from django.test import TestCase
 
 from gamedays.service import gameday_settings as gs
 from gamedays.service.model_wrapper import GamedayModelWrapper
-from gamedays.service.model_statistics_wrapper import LeagueStatisticsModelWrapper
 from gamedays.tests.setup_factories.db_setup import DBSetup
 
 
@@ -42,7 +41,8 @@ class ModelWrapperCharacterization(TestCase):
                     "gamedays.models", fromlist=["Gameinfo"]
                 ).Gameinfo.DoesNotExist
             ):
-                GamedayModelWrapper(self.gameday.pk)
+                with self.assertNumQueries(0):
+                    GamedayModelWrapper(self.gameday.pk)
 
     def test_construction_uses_the_registered_season_settings_hook(self):
         config, ruleset = object(), object()
@@ -50,7 +50,8 @@ class ModelWrapperCharacterization(TestCase):
             "gamedays.service.model_wrapper.league_table_hooks.season_settings",
             return_value=(config, ruleset),
         ) as settings:
-            wrapper = GamedayModelWrapper(self.gameday.pk)
+            with self.assertNumQueries(4):
+                wrapper = GamedayModelWrapper(self.gameday.pk)
         settings.assert_called_once()
         assert wrapper.league_season_config is config
         assert wrapper.league_season_ruleset is ruleset
@@ -71,7 +72,8 @@ class ModelWrapperCharacterization(TestCase):
                     "gamedays.models", fromlist=["Gameinfo"]
                 ).Gameinfo.DoesNotExist
             ):
-                GamedayModelWrapper(self.gameday.pk)
+                with self.assertNumQueries(0):
+                    GamedayModelWrapper(self.gameday.pk)
 
     def test_no_gameresults_leaves_an_empty_result_table(self):
         with patch("gamedays.service.model_wrapper.Gameinfo.objects") as objects:
@@ -88,7 +90,8 @@ class ModelWrapperCharacterization(TestCase):
                 results.filter.return_value.order_by.return_value.values.return_value = (
                     []
                 )
-                wrapper = GamedayModelWrapper(self.gameday.pk)
+                with self.assertNumQueries(0):
+                    wrapper = GamedayModelWrapper(self.gameday.pk)
         assert wrapper._games_with_result.empty
 
     def test_staff_passcheck_details_empty_and_populated(self):
@@ -98,7 +101,8 @@ class ModelWrapperCharacterization(TestCase):
             "passcheck.service.gamedays_hooks.PasscheckVerification.objects"
         ) as objects:
             objects.filter.return_value.values.return_value = []
-            empty = wrapper.get_staff_passcheck_details(1)
+            with self.assertNumQueries(0):
+                empty = wrapper.get_staff_passcheck_details(1)
             assert list(empty.columns) == [
                 "Zeitpunkt",
                 "Schiedsrichter",
@@ -125,7 +129,8 @@ class ModelWrapperCharacterization(TestCase):
             "gamedays.service.model_wrapper.registry.is_registered",
             return_value=False,
         ):
-            wrapper = GamedayModelWrapper(self.gameday.pk)
+            with self.assertNumQueries(4):
+                wrapper = GamedayModelWrapper(self.gameday.pk)
         assert wrapper.league_season_ruleset is None
         assert wrapper.league_season_config is None
         table = wrapper._get_table()
@@ -145,7 +150,8 @@ class ModelWrapperCharacterization(TestCase):
                 "gamedays.service.model_wrapper.registry.is_registered",
                 return_value=False,
             ):
-                assert wrapper.get_qualify_table() is table
+                with self.assertNumQueries(0):
+                    assert wrapper.get_qualify_table() is table
             with patch(
                 "gamedays.service.model_wrapper.registry.is_registered",
                 return_value=True,
@@ -171,7 +177,8 @@ class ModelWrapperCharacterization(TestCase):
                 return_value=table,
             ),
         ):
-            assert wrapper.get_qualify_table() is table
+            with self.assertNumQueries(0):
+                assert wrapper.get_qualify_table() is table
 
     def test_final_table_without_ruleset(self):
         wrapper = _wrapper(
@@ -179,7 +186,8 @@ class ModelWrapperCharacterization(TestCase):
             league_season_ruleset=None,
         )
         with patch.object(GamedayModelWrapper, "has_finalround", return_value=True):
-            assert wrapper.get_final_table() is None
+            with self.assertNumQueries(0):
+                assert wrapper.get_final_table() is None
 
     def test_offense_table_config_branches(self):
         events = pd.DataFrame(
@@ -201,7 +209,8 @@ class ModelWrapperCharacterization(TestCase):
             objects.filter.return_value.exclude.return_value.exclude.return_value.values.return_value = events.to_dict(
                 "records"
             )
-            assert wrapper.get_offense_player_statistics_table().empty is False
+            with self.assertNumQueries(0):
+                assert wrapper.get_offense_player_statistics_table().empty is False
 
         class Config:
             def get_gameday_statistic_settings(self):
@@ -255,7 +264,8 @@ class ModelWrapperCharacterization(TestCase):
             objects.filter.return_value.exclude.return_value.exclude.return_value.values.return_value = (
                 events
             )
-            wrapper.get_offense_player_statistics_table()
+            with self.assertNumQueries(0):
+                wrapper.get_offense_player_statistics_table()
         with (
             patch("gamedays.service.model_wrapper.TeamLog.objects") as objects,
             patch.object(
@@ -283,7 +293,8 @@ class ModelWrapperCharacterization(TestCase):
                     "player": 7,
                 }
             ]
-            result = wrapper._get_all_defense_events()
+            with self.assertNumQueries(0):
+                result = wrapper._get_all_defense_events()
             assert list(result) == ["Interception"]
 
         class Config:
@@ -311,7 +322,8 @@ class ModelWrapperCharacterization(TestCase):
             objects.filter.return_value.exclude.return_value.exclude.return_value.values.return_value = (
                 []
             )
-            assert wrapper._get_player_events_table("X", "xs").empty
+            with self.assertNumQueries(0):
+                assert wrapper._get_player_events_table("X", "xs").empty
 
         event = {
             "team__description": "A",
@@ -370,78 +382,3 @@ class ModelWrapperCharacterization(TestCase):
             names.loc[0, "first_name"] = None
             unknown = wrapper._get_player_events_table("X", "xs")
         assert list(unknown["Spieler"]) == ["A #7 Unbekannt"]
-
-
-class StatisticsWrapperCharacterization(TestCase):
-    def setUp(self):
-        DBSetup().g62_qualify_finished()
-
-    def test_no_config_and_no_player_names(self):
-        with patch(
-            "gamedays.service.league_table_hooks.season_config", return_value=None
-        ):
-            with (
-                patch.object(LeagueStatisticsModelWrapper, "_get_gameday_ids"),
-                patch.object(LeagueStatisticsModelWrapper, "_aggregate_player_events"),
-                patch.object(LeagueStatisticsModelWrapper, "_aggregate_team_events"),
-                patch(
-                    "gamedays.service.model_statistics_wrapper.TeamLog.objects"
-                ) as logs,
-            ):
-                logs.filter.return_value.exclude.return_value.exclude.return_value.exclude.return_value.values.return_value = [
-                    {
-                        "team__name": "A",
-                        "player": 7,
-                        "team_id": 1,
-                        "gameinfo__gameday_id": 1,
-                    }
-                ]
-                wrapper = LeagueStatisticsModelWrapper("S", "L")
-                assert wrapper.league_season_config is None
-
-    def test_statistics_config_and_name_branches(self):
-        for show_names in (False, True):
-            self._statistics_branch(show_names)
-
-    def _statistics_branch(self, show_names):
-        class Config:
-            def get_season_statistic_settings(self):
-                return {"show_player_names": show_names}
-
-        log = {
-            "team__name": "A",
-            "player": 7,
-            "team_id": 1,
-            "gameinfo__gameday_id": 1,
-        }
-        names = pd.DataFrame(
-            [
-                {
-                    "gameday_id": 1,
-                    "gameday_jersey": 7,
-                    "team_id": 1,
-                    "first_name": "First",
-                    "last_name": "Last",
-                }
-            ]
-        )
-        with (
-            patch(
-                "gamedays.service.league_table_hooks.season_config",
-                return_value=Config(),
-            ),
-            patch.object(LeagueStatisticsModelWrapper, "_get_gameday_ids"),
-            patch.object(LeagueStatisticsModelWrapper, "_aggregate_player_events"),
-            patch.object(LeagueStatisticsModelWrapper, "_aggregate_team_events"),
-            patch.object(
-                LeagueStatisticsModelWrapper,
-                "_get_season_passcheck_player_jersey_number",
-                return_value=names,
-            ),
-            patch("gamedays.service.model_statistics_wrapper.TeamLog.objects") as logs,
-        ):
-            logs.filter.return_value.exclude.return_value.exclude.return_value.exclude.return_value.values.return_value = [
-                log
-            ]
-            wrapper = LeagueStatisticsModelWrapper("S", "L")
-            assert wrapper.league_season_config is not None

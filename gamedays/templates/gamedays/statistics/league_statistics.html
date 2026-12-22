@@ -1,156 +1,162 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block og_title %}{% blocktranslate with league=league season=season %}gamedays.statistics.og_title {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
-{% block og_description %}{% blocktranslate with league=league season=season %}gamedays.statistics.og_description {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
+{% block og_title %}{% blocktranslate with league=league_name season=selected_year %}gamedays.statistics.og_title {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
+{% block og_description %}{% blocktranslate with league=league_name season=selected_year %}gamedays.statistics.og_description {{ league }} {{ season }}{% endblocktranslate %}{% endblock %}
 
-{% load i18n %}
+{% block main_class %}container-fluid{% endblock %}
+
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center me-2">
-        <a href="{% url season_year_league_pattern season=season league=league %}" class="btn btn-primary">
-            <span><i class="bi bi-chevron-left"></i>{% translate "gamedays.statistics.back_to_league" %}</span>
-        </a>
-    </div>
-    <h2><b>{% blocktranslate with league=league season=season %}gamedays.statistics.title {{ league }} {{ season }}{% endblocktranslate %}</b></h2>
-
-    <div class="card">
-        <div aria-controls="collapseStats" aria-expanded="true" class="card-header" data-bs-target="#collapseStats"
-             data-bs-toggle="collapse" id="headingStats" role="button">
-            <h3 class="card-title mb-0">{% translate "gamedays.statistics.player_stats" %}</h3>
-        </div>
-        <div aria-labelledby="headingStats" class="collapse show" id="collapseStats">
-            <div class="card-header">
-                <ul class="nav nav-tabs card-header-tabs" id="statsTabs" role="tablist">
-                    <li class="nav-item">
-                        <button class="nav-link active"
-                                id="scores-tab"
-                                data-bs-toggle="tab"
-                                data-bs-target="#scores"
-                                type="button"
-                                role="tab">
-                            {% translate "gamedays.statistics.tab_scores" %}
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link"
-                                id="touchdowns-tab"
-                                data-bs-toggle="tab"
-                                data-bs-target="#touchdowns"
-                                type="button"
-                                role="tab">
-                            {% translate "gamedays.statistics.tab_touchdowns" %}
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link"
-                                id="extrapoints-tab"
-                                data-bs-toggle="tab"
-                                data-bs-target="#extrapoints"
-                                type="button"
-                                role="tab">
-                            {% translate "gamedays.statistics.tab_extra_points" %}
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link"
-                                id="interceptions-tab"
-                                data-bs-toggle="tab"
-                                data-bs-target="#interceptions"
-                                type="button"
-                                role="tab">
-                            {% translate "gamedays.statistics.tab_interceptions" %}
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link"
-                                id="safeties-tab"
-                                data-bs-toggle="tab"
-                                data-bs-target="#safeties"
-                                type="button"
-                                role="tab">
-                            {% translate "gamedays.statistics.tab_safeties" %}
-                        </button>
-                    </li>
-                </ul>
+    <div class="card my-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="text-break">
+                <a href="{% url league_url_name season=selected_year league=league_name %}">
+                    <i class="bi bi-arrow-left"></i> {{ league_name }}
+                </a>
+                <h1 class="h2 mb-0">{% translate "gamedays.statistics.heading" %}</h1>
             </div>
+            {% include "gamedays/partials/season_select.html" %}
+        </div>
+    </div>
 
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="players-tab" data-bs-toggle="tab" data-bs-target="#players"
+                    type="button" role="tab" aria-controls="players" aria-selected="true">
+                {% translate "gamedays.statistics.players" %}
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="teams-tab" data-bs-toggle="tab" data-bs-target="#teams"
+                    type="button" role="tab" aria-controls="teams" aria-selected="false">
+                {% translate "gamedays.statistics.teams" %}
+            </button>
+        </li>
+    </ul>
 
-            <div class="card-body tab-content">
-                <!-- Scores -->
-                <div class="tab-pane fade show active" id="scores" role="tabpanel">
-                    {% if info.player_scoring_table == None %}
-                        {% translate "gamedays.statistics.not_available" %}
-                    {% else %}
-                        {{ info.player_scoring_table | safe }}
-                    {% endif %}
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="players" role="tabpanel" aria-labelledby="players-tab">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h5">{% translate "gamedays.statistics.player_stats" %}</h2>
+                    <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-x-auto overflow-y-hidden text-nowrap"
+                        role="tablist">
+                        {% for tab in player_tabs %}
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link{% if forloop.first %} active{% endif %}"
+                                        id="players-{{ tab.key }}-tab" data-bs-toggle="tab"
+                                        data-bs-target="#players-{{ tab.key }}" type="button" role="tab"
+                                        aria-controls="players-{{ tab.key }}"
+                                        aria-selected="{{ forloop.first|yesno:'true,false' }}">
+                                    {{ tab.title }}
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
                 </div>
-
-                <!-- Touchdowns -->
-                <div class="tab-pane fade show" id="touchdowns" role="tabpanel">
-                    {% if info.player_touchdown_table == None %}
-                        {% translate "gamedays.statistics.not_available" %}
-                    {% else %}
-                        {{ info.player_touchdown_table | safe }}
-                    {% endif %}
-                </div>
-
-
-                <!-- ExtraPoints -->
-                <div class="tab-pane fade" id="extrapoints" role="tabpanel">
-                    <div class="row">
-                        <div class="col-sm">
-                            {{ info.player_one_extra_point_table | safe }}
+                <div class="card-body tab-content">
+                    {% for tab in player_tabs %}
+                        <div class="tab-pane fade{% if forloop.first %} show active{% endif %}"
+                             id="players-{{ tab.key }}" role="tabpanel"
+                             aria-labelledby="players-{{ tab.key }}-tab">
+                            {% if tab.rows %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle text-center mb-0">
+                                        <thead>
+                                        <tr>
+                                            <th scope="col">#</th>
+                                            <th scope="col" class="text-start">{% translate "gamedays.statistics.col_player" %}</th>
+                                            <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_team" %}</th>
+                                            {% for column in tab.columns %}
+                                                <th scope="col" class="{{ column.css }}">{{ column.label }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for row in tab.rows %}
+                                            <tr>
+                                                <td>{{ row.rank }}</td>
+                                                <th scope="row" class="text-start text-break">
+                                                    {{ row.player.label }}
+                                                    <span class="d-block d-md-none small fw-normal text-body-secondary">{{ row.player.team }}</span>
+                                                </th>
+                                                <td class="d-none d-md-table-cell">{{ row.player.team }}</td>
+                                                {% for cell in row.cells %}
+                                                    <td class="{{ cell.css }}">{{ cell.value }}</td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <p class="text-body-secondary mb-0">{% translate "gamedays.statistics.not_available" %}</p>
+                            {% endif %}
                         </div>
-                        <div class="col-sm">
-                            {{ info.player_two_extra_point_table | safe }}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="teams" role="tabpanel" aria-labelledby="teams-tab">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h5 mb-0">{% translate "gamedays.statistics.team_stats" %}</h2>
+                </div>
+                <div class="card-body">
+                    {% if teams %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle text-center mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col" class="text-start">{% translate "gamedays.statistics.col_team" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_games" %}</th>
+                                    <th scope="col">{% translate "gamedays.statistics.col_points" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_per_game" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_td" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_one_xp" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_two_xp" %}</th>
+                                    <th scope="col">{% translate "gamedays.statistics.col_interceptions" %}</th>
+                                    <th scope="col" class="d-none d-md-table-cell">{% translate "gamedays.statistics.col_safeties" %}</th>
+                                    <th scope="col">{% translate "gamedays.statistics.col_allowed" %}</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for team in teams %}
+                                    <tr>
+                                        <th scope="row" class="text-start">{{ team.team }}</th>
+                                        <td class="d-none d-md-table-cell">{{ team.games }}</td>
+                                        <td>{{ team.points }}
+                                            {# Phones drop the column the rows are ordered by. #}
+                                            <span class="d-block d-md-none small text-body-secondary">&Oslash; {{ team.points_per_game|floatformat:1 }}</span>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">{{ team.points_per_game|floatformat:1 }}</td>
+                                        <td class="d-none d-md-table-cell">{{ team.touchdowns }}</td>
+                                        <td class="d-none d-md-table-cell">{{ team.one_xp }}</td>
+                                        <td class="d-none d-md-table-cell">{{ team.two_xp }}</td>
+                                        <td>{{ team.interceptions }}</td>
+                                        <td class="d-none d-md-table-cell">{{ team.safeties }}</td>
+                                        <td>{{ team.allowed }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-                </div>
-
-
-                <!-- Interceptions -->
-                <div class="tab-pane fade" id="interceptions" role="tabpanel">
-                    {% if info.player_touchdown_table == None %}
-                        {% translate "gamedays.statistics.not_available" %}
                     {% else %}
-                        {{ info.player_interception_table | safe }}
+                        <p class="text-body-secondary mb-0">{% translate "gamedays.statistics.not_available" %}</p>
                     {% endif %}
                 </div>
-
-
-                <!-- Safeties -->
-                <div class="tab-pane fade" id="safeties" role="tabpanel">
-                    {% if info.player_touchdown_table == None %}
-                        {% translate "gamedays.statistics.not_available" %}
-                    {% else %}
-                        {{ info.player_safety_table | safe }}
-                    {% endif %}
-                </div>
-                {% if info.extended_info %}
-                    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.extended_info_prefix" %} <b>{% translate "gamedays.statistics.extended_info_names" %}</b> {% translate "gamedays.statistics.extended_info_suffix" %}</small>
-                {% else %}
-                    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.basic_info_prefix" %} <b>{% translate "gamedays.statistics.basic_info_jersey" %}</b>{% translate "gamedays.statistics.basic_info_suffix" %}</small>
-                {% endif %}
-            </div>
-
-        </div>
-    </div>
-    <p class="article-content"></p>
-    <div class="card">
-        <div aria-controls="collapseStats" aria-expanded="false" class="card-header" data-bs-target="#collapseTeamStats"
-             data-bs-toggle="collapse" id="headingTeamStats" role="button">
-            <h3 class="card-title mb-0">{% translate "gamedays.statistics.team_stats" %}</h3>
-        </div>
-        <div aria-labelledby="headingTeamStats" class="collapse" id="collapseTeamStats">
-            <div class="card-body">
-                {% if info.team_statistics_table == None %}
-                    {% translate "gamedays.statistics.not_available" %}
-                {% else %}
-                    {{ info.team_statistics_table | safe }}
-                {% endif %}
             </div>
         </div>
     </div>
-    <small><i class="bi bi-info"></i>{% translate "gamedays.statistics.scope_prefix" %} <b>{% translate "gamedays.statistics.scope_none" %}</b> {% translate "gamedays.statistics.scope_suffix" %}</small>
 
+    <p class="small text-body-secondary mt-3">
+        <i class="bi bi-info-circle"></i>
+        {% if show_names %}
+            {% translate "gamedays.statistics.note_names" %}
+        {% else %}
+            {% translate "gamedays.statistics.note_jersey" %}
+        {% endif %}
+        {% translate "gamedays.statistics.note_scope" %}
+    </p>
 {% endblock content %}

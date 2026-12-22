@@ -6,6 +6,8 @@ A "season" is the calendar year of the gameday date. Every read goes through
 
 from __future__ import annotations
 
+import datetime
+
 from django.db.models import QuerySet
 from django.db.models.functions import ExtractYear
 
@@ -18,7 +20,10 @@ def _league_gamedays(league_name: str, actor) -> QuerySet[Gameday]:
 
 
 def season_gamedays(league_name: str, year: int, actor) -> QuerySet[Gameday]:
-    """The visible gamedays of ``year``, ordered by date, name and id."""
+    """The visible gamedays of ``year``, ordered by date and name."""
+    # ``year`` comes from the URL; the ORM raises on one outside the calendar.
+    if not datetime.MINYEAR <= year <= datetime.MAXYEAR:
+        return Gameday.objects.none()
     return (
         _league_gamedays(league_name, actor)
         .filter(date__year=year)

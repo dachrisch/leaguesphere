@@ -11,26 +11,19 @@ class LeagueStatisticsTemplateTest(SimpleTestCase):
     """The statistics page renders German by default and English from the catalog."""
 
     def render(self, language):
-        info = SimpleNamespace(
-            player_scoring_table=None,
-            player_touchdown_table=None,
-            player_one_extra_point_table=None,
-            player_two_extra_point_table=None,
-            player_interception_table=None,
-            player_safety_table=None,
-            team_statistics_table=None,
-            extended_info=False,
-        )
+        tab = SimpleNamespace(key="points", title="", columns=[], rows=[])
         with translation.override(language):
             return render_to_string(
                 "gamedays/statistics/league_statistics.html",
                 {
-                    "league": "Testliga",
-                    "season": "2026",
-                    "info": info,
-                    "season_year_league_pattern": (
-                        "league-gameday-list-and-year-and-league"
-                    ),
+                    "league_name": "Testliga",
+                    "selected_year": 2026,
+                    "years": [2026],
+                    "player_tabs": [tab],
+                    "teams": [],
+                    "show_names": False,
+                    "season_url_name": "league-gameday-statistics",
+                    "league_url_name": "league-gameday-list-and-year-and-league",
                 },
                 request=RequestFactory().get("/"),
             )
@@ -39,21 +32,23 @@ class LeagueStatisticsTemplateTest(SimpleTestCase):
         german = self.render("de")
         english = self.render("en")
 
-        # four player tabs and the team statistics card
+        # one player tab and the team table
         assert (
             german.count("Statistiken sind nach den ersten Spielen der Liga verfügbar.")
-            == 5
+            == 2
         )
         assert (
             english.count(
                 "Statistics are available after the first games of the league."
             )
-            == 5
+            == 2
         )
         assert (
             "Statistiken sind nach den ersten Spielen der Liga verfügbar."
             not in english
         )
+        assert "Spieler erscheinen mit Trikotnummer" in german
+        assert "Players appear by jersey number" in english
 
 
 class LeagueSetupTemplateTest(SimpleTestCase):

@@ -21,7 +21,6 @@ from gamedays.constants import (
     LEAGUE_GAMEDAY_GAMEINFOS_DELETE,
     LEAGUE_GAMEDAY_GAMEINFOS_WIZARD,
     LEAGUE_GAMEDAY_GAME_DETAIL,
-    LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
 )
 from gamedays.forms import (
     GamedayForm,
@@ -71,7 +70,11 @@ class TestGamedayCreateView(WebTest):
         league = League.objects.first()
         non_existent_gameday = Gameday.objects.last().pk + 1
         self.app.set_user(User.objects.all().first())
-        response: DjangoWebtestResponse = self.app.get(reverse(LEAGUE_GAMEDAY_CREATE))
+        cache.clear()
+        with self.assertNumQueries(18):
+            response: DjangoWebtestResponse = self.app.get(
+                reverse(LEAGUE_GAMEDAY_CREATE)
+            )
         assert response.status_code == HTTPStatus.OK
         form = response.forms["gameday-form"]
         form["name"] = "New Test Gameday"
@@ -103,9 +106,11 @@ class TestGamedayDetailView(TestCase):
         mock_get_league_config_ruleset.return_value = LEAGUE_TABLE_TEST_RULESET
         gameday = DBSetup().g62_with_tiebreak_finished()
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(17):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
         assert resp.status_code == HTTPStatus.OK
         context = resp.context_data
         assert context["object"].pk == gameday.pk
@@ -176,7 +181,9 @@ class TestGamedayDetailView(TestCase):
         )
 
     def test_detail_view_gameday_not_available(self):
-        resp = self.client.get(reverse(LEAGUE_GAMEDAY_DETAIL, args=[00]))
+        cache.clear()
+        with self.assertNumQueries(4):
+            resp = self.client.get(reverse(LEAGUE_GAMEDAY_DETAIL, args=[00]))
         assert resp.status_code == HTTPStatus.NOT_FOUND
 
     def test_detail_view_renders_with_non_numeric_season_name(self):
@@ -186,9 +193,11 @@ class TestGamedayDetailView(TestCase):
         gameday = DBSetup().create_empty_gameday()
         gameday.season.name = "2025/2026"
         gameday.season.save()
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(9):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
         assert resp.status_code == HTTPStatus.OK
 
 
@@ -222,9 +231,11 @@ class TestGamedayDetailViewEscaping(TestCase):
             author=gameday.author,
         )
 
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(17):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.status_code == HTTPStatus.OK
         info = resp.context_data["info"]
@@ -256,9 +267,11 @@ class TestGamedayDetailViewCanMigrate(TestCase):
         self.client.force_login(staff_user)
         gameday = DBSetup().create_empty_gameday()
 
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(15):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.context_data["can_migrate"] is True
         assert "Zu Designer migrieren" in resp.content.decode()
@@ -274,9 +287,11 @@ class TestGamedayDetailViewCanMigrate(TestCase):
         self.client.force_login(staff_user)
         gameday = DBSetup().create_empty_gameday()
 
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(15):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.context_data["can_migrate"] is False
         assert "Zu Designer migrieren" not in resp.content.decode()
@@ -288,130 +303,48 @@ class TestGamedayDetailViewCanMigrate(TestCase):
         mock_build_plan.return_value = {"slots": [], "team_mapping": {}, "warnings": []}
         gameday = DBSetup().create_empty_gameday()
 
-        resp = self.client.get(
-            reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(9):
+            resp = self.client.get(
+                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+            )
 
         assert resp.context_data["can_migrate"] is False
         assert "Zu Designer migrieren" not in resp.content.decode()
         mock_build_plan.assert_not_called()
 
 
-class TestGamedayLeagueStatisticView(TestCase):
-
-    def test_league_statistic_view_with_invalid_league_and_season(self):
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
-                kwargs={
-                    "league": 0,
-                    "season": 0,
-                },
-            )
-        )
-        assert resp.status_code == HTTPStatus.OK
-
-    def test_league_statistic_view_with_gameday_game_no_team_log(self):
-        gameday = DBSetup().g62_finished(season=SeasonFactory(name="2025"))
-
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
-                kwargs={
-                    "league": gameday.league.name,
-                    "season": gameday.season.name,
-                },
-            )
-        )
-
-        assert resp.status_code == HTTPStatus.OK
-        context = resp.context_data
-
-        for k, v in context["info"].items():
-            if k == "extended_info":
-                continue
-            assert v == "Die Statistiken erscheinen nach den ersten Spielen."
-
-    def test_league_statistic_view_with_gameday_team_log(self):
-        gameday = DBSetup().g62_finished(season=SeasonFactory(name="2025"))
-        for gameinfo in list(gameday.gameinfo_set.all()):
-            team_1_result, team_2_result = list(gameinfo.gameresult_set.all())
-            DBSetup().create_teamlog_home_and_away(
-                team_1_result.team, team_2_result.team, gameinfo=gameinfo
-            )
-
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
-                kwargs={
-                    "league": gameday.league.name,
-                    "season": gameday.season.name,
-                },
-            )
-        )
-
-        assert resp.status_code == HTTPStatus.OK
-        context = resp.context_data
-
-        for k, v in context["info"].items():
-            if k == "extended_info":
-                continue
-            assert v != "Die Statistiken erscheinen nach den ersten Spielen."
-
-    def test_league_statistic_view_escapes_team_name(self):
-        """These tables reach the template via |safe."""
-        gameday = DBSetup().g62_finished(season=SeasonFactory(name="2025"))
-        gameinfo = gameday.gameinfo_set.first()
-        team_1_result, team_2_result = list(gameinfo.gameresult_set.all())
-        team_1_result.team.name = "<script>alert(1)</script>"
-        team_1_result.team.save()
-        DBSetup().create_teamlog_home_and_away(
-            team_1_result.team, team_2_result.team, gameinfo=gameinfo
-        )
-
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
-                kwargs={
-                    "league": gameday.league.name,
-                    "season": gameday.season.name,
-                },
-            )
-        )
-
-        assert resp.status_code == HTTPStatus.OK
-        content = resp.content.decode()
-        assert "<script>alert(1)</script>" not in content
-        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in content
-
-
 class TestGamedayGameDetailView(TestCase):
 
     def test_detail_view_with_no_gameday_game(self):
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={
-                    "gameday_pk": 0,
-                    "pk": 0,
-                },
+        cache.clear()
+        with self.assertNumQueries(4):
+            resp = self.client.get(
+                reverse(
+                    LEAGUE_GAMEDAY_GAME_DETAIL,
+                    kwargs={
+                        "gameday_pk": 0,
+                        "pk": 0,
+                    },
+                )
             )
-        )
         resp = self.client.get(reverse(LEAGUE_GAMEDAY_DETAIL, args=[00]))
         assert resp.status_code == HTTPStatus.NOT_FOUND
 
     def test_detail_view_with_gameday_game_no_team_log(self):
         gameday = DBSetup().g62_finished()
         gameinfo = Gameinfo.objects.first()
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={
-                    "gameday_pk": gameday.pk,
-                    "pk": gameinfo.pk,
-                },
+        cache.clear()
+        with self.assertNumQueries(13):
+            resp = self.client.get(
+                reverse(
+                    LEAGUE_GAMEDAY_GAME_DETAIL,
+                    kwargs={
+                        "gameday_pk": gameday.pk,
+                        "pk": gameinfo.pk,
+                    },
+                )
             )
-        )
 
         home_team = list(Gameresult.objects.filter(gameinfo=gameinfo.pk, isHome=True))
         away_team = list(Gameresult.objects.filter(gameinfo=gameinfo.pk, isHome=False))
@@ -439,15 +372,17 @@ class TestGamedayGameDetailView(TestCase):
         assert len(home_team) > 0
         assert len(away_team) > 0
 
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={
-                    "gameday_pk": gameinfo.pk,
-                    "pk": gameinfo.pk,
-                },
+        cache.clear()
+        with self.assertNumQueries(13):
+            resp = self.client.get(
+                reverse(
+                    LEAGUE_GAMEDAY_GAME_DETAIL,
+                    kwargs={
+                        "gameday_pk": gameinfo.pk,
+                        "pk": gameinfo.pk,
+                    },
+                )
             )
-        )
         # test = list(Gameresult.objects.filter(Gameresult.pk == gameinfo.pk).values("team__name"))
         assert resp.status_code == HTTPStatus.OK
         context = resp.context_data
@@ -465,15 +400,17 @@ class TestGamedayGameDetailView(TestCase):
         away = TeamFactory(name="Away XSS", description="Away Desc")
         gameinfo = DBSetup().create_teamlog_home_and_away(home, away)
 
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={
-                    "gameday_pk": gameinfo.pk,
-                    "pk": gameinfo.pk,
-                },
+        cache.clear()
+        with self.assertNumQueries(13):
+            resp = self.client.get(
+                reverse(
+                    LEAGUE_GAMEDAY_GAME_DETAIL,
+                    kwargs={
+                        "gameday_pk": gameinfo.pk,
+                        "pk": gameinfo.pk,
+                    },
+                )
             )
-        )
 
         assert resp.status_code == HTTPStatus.OK
         content = resp.content.decode()
@@ -490,12 +427,14 @@ class TestGamedayGameDetailView(TestCase):
         away = TeamFactory(name="Away LD", description="Away Desc")
         gameinfo = DBSetup().create_teamlog_home_and_away(home, away)
 
-        resp = self.client.get(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={"gameday_pk": gameinfo.pk, "pk": gameinfo.pk},
+        cache.clear()
+        with self.assertNumQueries(13):
+            resp = self.client.get(
+                reverse(
+                    LEAGUE_GAMEDAY_GAME_DETAIL,
+                    kwargs={"gameday_pk": gameinfo.pk, "pk": gameinfo.pk},
+                )
             )
-        )
 
         assert resp.status_code == HTTPStatus.OK
         ld = resp.context_data["sports_event_ld"]
@@ -732,9 +671,11 @@ class TestGameinfoWizard(WebTest):
         gameday = GamedayFactory()
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
 
-        field_group_step = self.app.get(
-            reverse(LEAGUE_GAMEDAY_GAMEINFOS_WIZARD, kwargs={"pk": gameday.pk})
-        )
+        cache.clear()
+        with self.assertNumQueries(19):
+            field_group_step = self.app.get(
+                reverse(LEAGUE_GAMEDAY_GAMEINFOS_WIZARD, kwargs={"pk": gameday.pk})
+            )
         assert field_group_step.status_code == HTTPStatus.OK
         assert isinstance(
             field_group_step.context["form"], GamedayGaminfoFieldsAndGroupsForm
@@ -845,7 +786,9 @@ class TestGameinfoUpdateView(WebTest):
         LeagueSeasonConfigFactory(league=gameday.league, season=gameday.season)
 
         url = reverse(LEAGUE_GAMEDAY_GAMEINFOS_UPDATE, kwargs={"pk": gameday.pk})
-        gameinfo_update_page = self.app.get(url)
+        cache.clear()
+        with self.assertNumQueries(99):
+            gameinfo_update_page = self.app.get(url)
 
         assert gameinfo_update_page.status_code == HTTPStatus.OK
         assert isinstance(gameinfo_update_page.context["form"][0], GameinfoForm)

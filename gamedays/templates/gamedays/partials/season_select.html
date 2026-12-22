@@ -1,0 +1,13 @@
+{% load i18n %}
+{# Context: years, selected_year, season_url_name, league_name #}
+<label class="d-flex align-items-center gap-2 mb-0">
+    <span class="small text-body-secondary">{% translate "gamedays.statistics.season" %}</span>
+    <select class="form-select w-auto" onchange="window.location.href = this.value">
+        {% if selected_year not in years %}
+            <option value="{% url season_url_name season=selected_year league=league_name %}" selected>{{ selected_year }}</option>
+        {% endif %}
+        {% for year in years %}
+            <option value="{% url season_url_name season=year league=league_name %}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+    </select>
+</label>

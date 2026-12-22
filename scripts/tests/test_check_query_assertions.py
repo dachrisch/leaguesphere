@@ -527,3 +527,15 @@ def test_exemption_decorator_without_arguments_fails(gate, repo):
     )
     assert code == 1, report
     assert "empty exemption reason" in report
+
+
+def test_deleted_test_file_is_not_read(gate, repo):
+    old = write(repo, "tests/test_gone.py", "def test_a():\n    pass\n")
+    for args in (["add", "-A"], ["commit", "-qm", "add"], ["branch", "base"]):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    old.unlink()
+
+    report, code = gate.run(repo, "base")
+
+    assert code == 0, report
+    assert "0 in scope" in report

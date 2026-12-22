@@ -71,7 +71,9 @@ from .service.draft_visibility import hide_drafts
 from core.authz.menu import menu_can
 from .service.detail_permissions import detail_permissions
 from .service.gameday_settings import ID
-from .service.league_statistics_service import LeagueStatisticsService
+from .service.league_season import season_years
+from .service.league_statistics import compute_league_statistics, top_teams
+from .service.league_statistics_page import player_tabs
 from .service.tournament_service import TournamentService
 from .wizard import (
     FIELD_GROUP_STEP,
@@ -164,59 +166,28 @@ class GamedayListView(View):
 
 
 class GamedayLeagueStatisticView(TemplateView):
-    model = Gameday
     template_name = "gamedays/statistics/league_statistics.html"
 
     def get_context_data(self, **kwargs):
-        context = super(GamedayLeagueStatisticView, self).get_context_data()
-        context["season_year_league_pattern"] = LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE
-        context = {**context, **kwargs}
-
-        season_config = league_table_hooks.season_config(
-            self.kwargs["league"], self.kwargs["season"]
+        context = super().get_context_data(**kwargs)
+        # ``season`` in the URL is the calendar year, as on the league page.
+        year, league = kwargs["season"], kwargs["league"]
+        actor = authz_actor(self.request)
+        statistics = compute_league_statistics(league, year, actor)
+        context.update(
+            {
+                "league_name": league,
+                "selected_year": year,
+                "years": season_years(league, actor),
+                "player_tabs": player_tabs(statistics),
+                "teams": top_teams(
+                    statistics.teams, "points_per_game", len(statistics.teams)
+                ),
+                "show_names": statistics.show_names,
+                "season_url_name": LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+                "league_url_name": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
+            }
         )
-        config = (
-            league_table_hooks.season_statistic_settings(season_config)
-            if season_config
-            else dict()
-        )
-
-        render_configs = {
-            "index": False,
-            "classes": [
-                "table",
-                "table-hover",
-                "table-condensed",
-                "table-responsive",
-                "text-center",
-            ],
-            "border": 0,
-            "justify": "center",
-        }
-
-        lss = LeagueStatisticsService.create(
-            **kwargs, top_n_players=league_table_hooks.top_n_player(config)
-        )
-
-        td_table = lss.get_touchdowns_table()
-        int_table = lss.get_interception_table()
-        one_xp_table = lss.get_one_extra_point_table()
-        two_xp_table = lss.get_two_extra_point_table()
-        safety_table = lss.get_safety_table()
-        scoring_players_table = lss.get_top_scoring_players()
-        team_statistics_table = lss.get_team_event_summary_table()
-
-        context["info"] = {
-            "player_touchdown_table": td_table.to_html(**render_configs),
-            "player_interception_table": int_table.to_html(**render_configs),
-            "player_one_extra_point_table": one_xp_table.to_html(**render_configs),
-            "player_two_extra_point_table": two_xp_table.to_html(**render_configs),
-            "player_safety_table": safety_table.to_html(**render_configs),
-            "player_scoring_table": scoring_players_table.to_html(**render_configs),
-            "team_statistics_table": team_statistics_table.to_html(**render_configs),
-            "extended_info": config.get("show_player_names", False),
-        }
-
         return context
 
 

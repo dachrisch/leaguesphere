@@ -715,6 +715,42 @@ msgstr ""
 "(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
 "korrigieren."
 
+msgid "gamedays.statistics.col_td"
+msgstr "TD"
+
+msgid "gamedays.statistics.col_one_xp"
+msgstr "1-XP"
+
+msgid "gamedays.statistics.col_two_xp"
+msgstr "2-XP"
+
+msgid "gamedays.statistics.tab_scores"
+msgstr "Punkte"
+
+msgid "gamedays.statistics.col_points"
+msgstr "Punkte"
+
+msgid "gamedays.statistics.col_xp"
+msgstr "XP"
+
+msgid "gamedays.statistics.col_safeties"
+msgstr "Safeties"
+
+msgid "gamedays.statistics.tab_touchdowns"
+msgstr "Touchdowns"
+
+msgid "gamedays.statistics.tab_extra_points"
+msgstr "Extra Punkte"
+
+msgid "gamedays.statistics.tab_interceptions"
+msgstr "Interceptions"
+
+msgid "gamedays.statistics.col_interceptions"
+msgstr "Int."
+
+msgid "gamedays.statistics.tab_safeties"
+msgstr "Safeties"
+
 msgid "gamedays.results.non_negative_score"
 msgstr ""
 "The result cannot be recorded: each team's score must be a non-negative "
@@ -1191,6 +1227,9 @@ msgstr "Spielverlauf"
 msgid "gamedays.common.warning"
 msgstr "Warnung"
 
+msgid "gamedays.statistics.season"
+msgstr "Saison"
+
 msgid "gamedays.applications.panel_title"
 msgstr "Team-Anmeldung"
 
@@ -1341,65 +1380,50 @@ msgstr "%(league)s %(season)s Statistiken"
 msgid "gamedays.statistics.og_description %(league)s %(season)s"
 msgstr "Spieler und Teamstatistiken für die %(league)s %(season)s"
 
-msgid "gamedays.statistics.back_to_league"
-msgstr "Zurück zur Liga"
+msgid "gamedays.statistics.heading"
+msgstr "Statistiken"
 
-#, python-format
-msgid "gamedays.statistics.title %(league)s %(season)s"
-msgstr "%(league)s - %(season)s - Statistiken"
+msgid "gamedays.statistics.players"
+msgstr "Spieler"
+
+msgid "gamedays.statistics.teams"
+msgstr "Teams"
 
 msgid "gamedays.statistics.player_stats"
 msgstr "Spieler Statistiken"
 
-msgid "gamedays.statistics.tab_scores"
-msgstr "Punkte"
+msgid "gamedays.statistics.col_player"
+msgstr "Spieler"
 
-msgid "gamedays.statistics.tab_touchdowns"
-msgstr "Touchdowns"
-
-msgid "gamedays.statistics.tab_extra_points"
-msgstr "Extra Punkte"
-
-msgid "gamedays.statistics.tab_interceptions"
-msgstr "Interceptions"
-
-msgid "gamedays.statistics.tab_safeties"
-msgstr "Safeties"
+msgid "gamedays.statistics.col_team"
+msgstr "Team"
 
 msgid "gamedays.statistics.not_available"
 msgstr "Statistiken sind nach den ersten Spielen der Liga verfügbar."
 
-msgid "gamedays.statistics.extended_info_prefix"
-msgstr ""
-"Die Spieler Statistiken summiert die Anzahl aller Events eines Spielers. Die "
-"aufgeführten"
-
-msgid "gamedays.statistics.extended_info_names"
-msgstr "Namen"
-
-msgid "gamedays.statistics.extended_info_suffix"
-msgstr "entsprechen den Spielern aus den Passchecks der einzelnen Spieltage."
-
-msgid "gamedays.statistics.basic_info_prefix"
-msgstr "Die Spieler Statistiken summiert die Anzahl aller Events einer"
-
-msgid "gamedays.statistics.basic_info_jersey"
-msgstr "Trikotnummer"
-
-msgid "gamedays.statistics.basic_info_suffix"
-msgstr ", eines Teams, in einer Saison in der oben genannten Liga."
-
 msgid "gamedays.statistics.team_stats"
 msgstr "Team Statistiken"
 
-msgid "gamedays.statistics.scope_prefix"
-msgstr "Die Statistiken beinhaltet"
+msgid "gamedays.statistics.col_games"
+msgstr "Spiele"
 
-msgid "gamedays.statistics.scope_none"
-msgstr "keine"
+msgid "gamedays.statistics.col_per_game"
+msgstr "Pro Spiel"
 
-msgid "gamedays.statistics.scope_suffix"
-msgstr "Final- / Relegations Spieltage."
+msgid "gamedays.statistics.col_allowed"
+msgstr "Kassiert"
+
+msgid "gamedays.statistics.note_names"
+msgstr ""
+"Spielernamen stammen aus den Passchecks der einzelnen Spieltage; ohne "
+"Eintrag erscheint die Trikotnummer."
+
+msgid "gamedays.statistics.note_jersey"
+msgstr ""
+"Spieler erscheinen mit Trikotnummer, solange die Liga keine Namen anzeigt."
+
+msgid "gamedays.statistics.note_scope"
+msgstr "Final- und Relegationsspieltage zählen nicht."
 
 msgid "gamedays.applications.page_title"
 msgstr "Team-Anmeldung"
