@@ -32,6 +32,34 @@ export interface GamedayProgress {
   games: GameInfo[];
 }
 
+import type {
+  ClubCategoryRow as ApiClubCategoryRow,
+  ClubInWindowMetrics,
+  ClubMetricsClub,
+  ClubMetricsResponse as ApiClubMetricsResponse,
+  ClubMetricsWindow,
+  ClubOption,
+  ClubSeasonAggregates,
+  RefereeCoverage,
+  UpcomingVenueGameday,
+} from 'ls-client';
+
+export type {
+  ClubInWindowMetrics,
+  ClubMetricsClub,
+  ClubMetricsWindow,
+  ClubOption,
+  ClubSeasonAggregates,
+  RefereeCoverage,
+  UpcomingVenueGameday,
+};
+
+export type ClubMetricsResponse = ApiClubMetricsResponse;
+
+export type ClubCategoryKey = 'adults' | 'women' | 'youth' | 'unknown';
+
+export type ClubCategoryRow = ApiClubCategoryRow & { key: ClubCategoryKey };
+
 export interface GamedayStats {
   total: number;
   played: number;

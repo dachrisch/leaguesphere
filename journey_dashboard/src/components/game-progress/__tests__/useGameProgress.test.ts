@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useGameProgress } from '../hooks/useGameProgress';
 import { GamedayProgress, GameStatus } from '../../../types/progressTypes';
 import { progressApi } from '../../../api/progressApi';
@@ -146,5 +146,83 @@ describe('useGameProgress', () => {
     await vi.waitFor(() => expect(result.current.loading).toBe(false), { timeout: 1000 });
 
     expect(result.current.totalPlayedGamesToday).toBe(3);
+  });
+
+  it('ignores an older response that resolves after a newer filter result', async () => {
+    let resolveFirst: (value: GamedayProgress[]) => void = () => {};
+    let resolveSecond: (value: GamedayProgress[]) => void = () => {};
+    vi.mocked(progressApi.list)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+    const { result, rerender } = renderHook(
+      ({ filters }: { filters: { league?: string } }) => useGameProgress(filters),
+      { initialProps: { filters: { league: 'A' } } },
+    );
+    rerender({ filters: { league: 'B' } });
+    const newer = [
+      { id: 2, name: 'Newer', date: '2026-05-24', start: '10:00:00', games: [] },
+    ] as unknown as GamedayProgress[];
+    const older = [
+      { id: 1, name: 'Older', date: '2026-05-24', start: '10:00:00', games: [] },
+    ] as unknown as GamedayProgress[];
+    await act(async () => {
+      resolveSecond(newer);
+      await Promise.resolve();
+    });
+    expect(result.current.gamedays).toEqual(newer);
+    await act(async () => {
+      resolveFirst(older);
+      await Promise.resolve();
+    });
+    expect(result.current.gamedays).toEqual(newer);
+  });
+
+  it('uses the unknown-error fallback for a non-Error rejection', async () => {
+    vi.mocked(progressApi.list).mockRejectedValue('offline');
+    const { result } = renderHook(() => useGameProgress());
+    await vi.waitFor(() => expect(result.current.loading).toBe(false), { timeout: 1000 });
+    expect(result.current.error?.message).toBe('Unknown error');
+  });
+
+  it('ignores a stale rejection after a newer filter result', async () => {
+    let rejectFirst: (reason?: unknown) => void = () => {};
+    let resolveSecond: (value: GamedayProgress[]) => void = () => {};
+    vi.mocked(progressApi.list)
+      .mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          rejectFirst = reject;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+    const { result, rerender } = renderHook(
+      ({ filters }: { filters: { league?: string } }) => useGameProgress(filters),
+      { initialProps: { filters: { league: 'A' } } },
+    );
+    rerender({ filters: { league: 'B' } });
+    const newer = [
+      { id: 2, name: 'Newer', date: '2026-05-24', start: '10:00:00', games: [] },
+    ] as unknown as GamedayProgress[];
+    await act(async () => {
+      resolveSecond(newer);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      rejectFirst(new Error('stale'));
+      await Promise.resolve();
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.gamedays).toEqual(newer);
   });
 });

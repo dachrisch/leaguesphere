@@ -184,3 +184,178 @@
 .error {
   color: #dc3545;
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+}
+
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 160px;
+  font-size: 0.8rem;
+  color: #495057;
+}
+
+.filterLabel {
+  font-weight: 600;
+}
+
+.filterField input,
+.filterField select {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  background: white;
+}
+
+.clubMetrics {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+}
+
+.clubMetricsTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.clubMetricsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.clubMetricsSeason {
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.clubMetricsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .clubMetricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.clubMetricsPanel {
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+
+.clubMetricsPanelTitle {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #495057;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.clubMetricsStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.metricStat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem 0.5rem;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.metricStatLabel {
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+.metricStatValue {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.clubMetricsSubsection {
+  margin-top: 0.75rem;
+}
+
+.clubMetricsSubtitle {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #495057;
+}
+
+.clubMetricsMuted {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.clubMetricsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.clubMetricsList li {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.clubMetricsListName {
+  font-weight: 600;
+  color: #333;
+}
+
+.clubMetricsListMeta {
+  color: #6c757d;
+}
+
+.clubMetricsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.clubMetricsTable th,
+.clubMetricsTable td {
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid #e9ecef;
+  text-align: left;
+}
+
+.clubMetricsTable td {
+  text-align: right;
+}

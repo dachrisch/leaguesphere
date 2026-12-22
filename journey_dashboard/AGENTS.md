@@ -9,12 +9,22 @@ updates across a 21-day window (7 days past, 14 days future).
 
 ## Role in the system
 Pure frontend; the **backend counterpart is [journey](../journey/AGENTS.md)**. This app consumes
-`GameProgressViewSet` (read-only denormalized gameday + games + scores) and filters by league and
-season via query params. There is **no Django app in this folder** (no `apps.py`).
+`GameProgressViewSet` (read-only denormalized gameday + games + scores) and filters by league,
+season and club via query params; both the page and APIs require a signed-in user. There is
+**no Django app in this folder** (no `apps.py`).
 
 ## Frontend (React — TypeScript)
 - Entry: `src/main.tsx` → `src/App.tsx`.
-- `src/api/` — calls to the journey progress API.
+- `src/api/` — calls to the journey progress API (`/api/game-progress/`) and the
+  club metrics API (`/api/journey/club-metrics/`).
+- `src/components/game-progress/` — the progress feed plus the league/season/club
+  filter bar (`GameProgressFilters.tsx`, text filters debounced 300 ms) and the
+  selected club's metrics card (`ClubMetricsCard.tsx`, fed by `hooks/useClubMetrics.ts`
+  from `GET /api/journey/club-metrics/`). The card keeps the previous data visible
+  during a refetch and shows loading/error/empty/select states; `useGameProgress` and
+  `useClubMetrics` ignore stale responses from an older filter/club selection.
+  New club-metrics types alias the generated `ls-client` contract rather than
+  re-declaring it.
 - `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
   Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
   self-vs-on-behalf splits, blocked reasons and an honest empty state),

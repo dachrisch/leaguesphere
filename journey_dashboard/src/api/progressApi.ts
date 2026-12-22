@@ -1,10 +1,12 @@
-import type { GamedayProgress } from '../types/progressTypes';
+import type { ClubMetricsResponse, GamedayProgress } from '../types/progressTypes';
 
 const BASE = '/api/game-progress/';
+const CLUB_METRICS_BASE = '/api/journey/club-metrics/';
 
 export interface ProgressApiParams {
   league?: string;
   season?: string;
+  club?: string;
 }
 
 // DRF builds the paginated `next` URL as an absolute URL from the server's view
@@ -42,6 +44,9 @@ async function list(params?: ProgressApiParams): Promise<GamedayProgress[]> {
   if (params?.season) {
     url.searchParams.set('season', params.season);
   }
+  if (params?.club) {
+    url.searchParams.set('club', params.club);
+  }
 
   // The endpoint is paginated, so walk every `next` page and concatenate the
   // results — otherwise only the first page is shown and gamedays beyond the
@@ -69,6 +74,28 @@ async function list(params?: ProgressApiParams): Promise<GamedayProgress[]> {
   return gamedays;
 }
 
+async function getClubMetrics(club?: string): Promise<ClubMetricsResponse> {
+  const url = new URL(CLUB_METRICS_BASE, window.location.origin);
+  if (club) {
+    url.searchParams.set('club', club);
+  }
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch club metrics: ${response.statusText}`);
+  }
+
+  return response.json() as Promise<ClubMetricsResponse>;
+}
+
 export const progressApi = {
   list,
+  getClubMetrics,
 };
