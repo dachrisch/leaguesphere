@@ -572,4 +572,3 @@ msgstr "This is not a CSV file."
 
 msgid "teammanager.csv.team_not_found"
 msgstr "Team not found."
-

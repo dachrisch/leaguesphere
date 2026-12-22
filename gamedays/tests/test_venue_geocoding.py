@@ -160,6 +160,25 @@ class GeocodeAddressTests(SimpleTestCase):
         sleep.assert_called_once_with(0.75)
 
     @patch("gamedays.service.venue_geocoding.requests.get")
+    def test_request_outside_the_interval_does_not_sleep(self, get):
+        self.cache.get.return_value = 100.0
+        get.return_value = self._response(payload=[{"lat": "1", "lon": "2"}])
+        with (
+            patch(
+                "gamedays.service.venue_geocoding.time.monotonic",
+                side_effect=[100.0, 102.0, 102.0],
+            ),
+            patch("gamedays.service.venue_geocoding.time.sleep") as sleep,
+        ):
+            from gamedays.service.venue_geocoding import geocode_address
+
+            assert geocode_address("Somewhere") == (
+                Decimal("1.000000"),
+                Decimal("2.000000"),
+            )
+        sleep.assert_not_called()
+
+    @patch("gamedays.service.venue_geocoding.requests.get")
     def test_lock_wait_gives_up_instead_of_violating_rate_limit(self, get):
         self.cache.add.return_value = False
         with patch(

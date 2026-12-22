@@ -1,8 +1,10 @@
 """Public server-rendered venue map page (#3245)."""
 
+import re
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -154,6 +156,11 @@ class VenueMapStaticAssetTests(SimpleTestCase):
             Path(__file__).resolve().parents[1] / "static" / "venues" / "venue_map.js"
         )
         source = path.read_text(encoding="utf-8")
-        assert "tile.openstreetmap.org" in source
+        match = re.search(r'L\.tileLayer\(\s*"([^"]+)"', source)
+        assert match, "tile layer URL not found"
+        tile_url = urlsplit(match.group(1))
+        assert tile_url.scheme == "https"
+        assert tile_url.hostname == "{s}.tile.openstreetmap.org"
+        assert tile_url.path == "/{z}/{x}/{y}.png"
         assert "openstreetmap.org/copyright" in source
         assert "markerClusterGroup" in source

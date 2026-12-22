@@ -17,6 +17,19 @@
     return node;
   }
 
+  function safeUrl(value) {
+    if (!value) return null;
+    var url;
+    try {
+      url = new URL(value, window.location.origin);
+    } catch (error) {
+      return null;
+    }
+    if (url.origin !== window.location.origin) return null;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.pathname + url.search + url.hash;
+  }
+
   function venueLines(venue) {
     var lines = [];
     if (venue.name) lines.push(venue.name);
@@ -34,7 +47,10 @@
       "a",
       marker.club.display_name || marker.club.name
     );
-    link.href = marker.club.url;
+    var clubUrl = safeUrl(marker.club.url);
+    if (clubUrl) {
+      link.href = clubUrl;
+    }
     heading.appendChild(link);
     container.appendChild(heading);
     if (marker.association) {
@@ -66,7 +82,10 @@
       var nextLine = element("div", null, "small mt-2");
       nextLine.appendChild(element("strong", labels.next_gameday + ": "));
       var nextLink = element("a", next.name);
-      nextLink.href = next.url;
+      var nextUrl = safeUrl(next.url);
+      if (nextUrl) {
+        nextLink.href = nextUrl;
+      }
       nextLine.appendChild(nextLink);
       nextLine.appendChild(
         document.createTextNode(
@@ -84,7 +103,10 @@
     coverage.forEach(function (item) {
       var row = element("li", null, "list-group-item");
       var link = element("a", item.club.display_name || item.club.name);
-      link.href = item.club.url;
+      var clubUrl = safeUrl(item.club.url);
+      if (clubUrl) {
+        link.href = clubUrl;
+      }
       row.appendChild(link);
       if (item.association) {
         row.appendChild(

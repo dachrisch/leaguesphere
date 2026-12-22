@@ -384,39 +384,6 @@ msgstr "Create gameday"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
-msgid "gamedays.models.club_display_name_help"
-msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."
-
-msgid "gamedays.models.club_logo"
-msgstr "Club logo"
-
-msgid "gamedays.models.club_venue_latitude"
-msgstr "Venue latitude"
-
-msgid "gamedays.models.club_venue_latitude_help"
-msgstr "Latitude in decimal degrees (e.g. 48.371549)."
-
-msgid "gamedays.models.club_venue_longitude"
-msgstr "Venue longitude"
-
-msgid "gamedays.models.club_venue_longitude_help"
-msgstr "Longitude in decimal degrees (e.g. 10.898451)."
-
-msgid "gamedays.models.club_venue_coordinate_override_help"
-msgstr "Use manual coordinates; the venue is not geocoded."
-
-msgid "gamedays.models.club_venue_coordinates_pair"
-msgstr "Latitude and longitude must be given together."
-
-msgid "gamedays.models.club_venue_override_requires_coordinates"
-msgstr "Manual coordinates require latitude and longitude."
-
-msgid "Club"
-msgstr "Club"
-
-msgid "Clubs"
-msgstr "Clubs"
-
 msgid "gamedays.models.team_display_name_help"
 msgstr "Optional fan-facing brand; empty = club brand."
 
@@ -476,6 +443,39 @@ msgstr "Team application"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team applications"
+
+msgid "gamedays.models.club_display_name_help"
+msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."
+
+msgid "gamedays.models.club_logo"
+msgstr "Club logo"
+
+msgid "gamedays.models.club_venue_latitude"
+msgstr "Venue latitude"
+
+msgid "gamedays.models.club_venue_latitude_help"
+msgstr "Latitude in decimal degrees (e.g. 48.371549)."
+
+msgid "gamedays.models.club_venue_longitude"
+msgstr "Venue longitude"
+
+msgid "gamedays.models.club_venue_longitude_help"
+msgstr "Longitude in decimal degrees (e.g. 10.898451)."
+
+msgid "gamedays.models.club_venue_coordinate_override_help"
+msgstr "Use manual coordinates; the venue is not geocoded."
+
+msgid "gamedays.models.club_venue_coordinates_pair"
+msgstr "Latitude and longitude must be given together."
+
+msgid "gamedays.models.club_venue_override_requires_coordinates"
+msgstr "Manual coordinates require latitude and longitude."
+
+msgid "Club"
+msgstr "Club"
+
+msgid "Clubs"
+msgstr "Clubs"
 
 msgid "gamedays.models.team_leave_rename_status_pending"
 msgstr "Pending"
@@ -1621,4 +1621,3 @@ msgstr "The gameday was deleted successfully."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "The schedule for this gameday was deleted successfully."
-

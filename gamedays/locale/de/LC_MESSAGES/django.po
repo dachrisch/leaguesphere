@@ -399,40 +399,6 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
-msgid "gamedays.models.club_display_name_help"
-msgstr ""
-"Markenname für Fans (ohne Rechtssuffix); leer = rechtlicher Vereinsname."
-
-msgid "gamedays.models.club_logo"
-msgstr "Vereinslogo"
-
-msgid "gamedays.models.club_venue_latitude"
-msgstr "Breitengrad des Spielorts"
-
-msgid "gamedays.models.club_venue_latitude_help"
-msgstr "Breitengrad in Dezimalgrad (z. B. 48.371549)."
-
-msgid "gamedays.models.club_venue_longitude"
-msgstr "Längengrad des Spielorts"
-
-msgid "gamedays.models.club_venue_longitude_help"
-msgstr "Längengrad in Dezimalgrad (z. B. 10.898451)."
-
-msgid "gamedays.models.club_venue_coordinate_override_help"
-msgstr "Koordinaten manuell vorgeben; der Spielort wird nicht geokodiert."
-
-msgid "gamedays.models.club_venue_coordinates_pair"
-msgstr "Breiten- und Längengrad müssen zusammen angegeben werden."
-
-msgid "gamedays.models.club_venue_override_requires_coordinates"
-msgstr "Manuelle Koordinaten benötigen Breiten- und Längengrad."
-
-msgid "Club"
-msgstr "Verein"
-
-msgid "Clubs"
-msgstr "Vereine"
-
 msgid "gamedays.models.team_display_name_help"
 msgstr "Optionaler Markenname für Fans; leer = Marke des Vereins."
 
@@ -492,6 +458,40 @@ msgstr "Team-Anmeldung"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team-Anmeldungen"
+
+msgid "gamedays.models.club_display_name_help"
+msgstr ""
+"Markenname für Fans (ohne Rechtssuffix); leer = rechtlicher Vereinsname."
+
+msgid "gamedays.models.club_logo"
+msgstr "Vereinslogo"
+
+msgid "gamedays.models.club_venue_latitude"
+msgstr "Breitengrad des Spielorts"
+
+msgid "gamedays.models.club_venue_latitude_help"
+msgstr "Breitengrad in Dezimalgrad (z. B. 48.371549)."
+
+msgid "gamedays.models.club_venue_longitude"
+msgstr "Längengrad des Spielorts"
+
+msgid "gamedays.models.club_venue_longitude_help"
+msgstr "Längengrad in Dezimalgrad (z. B. 10.898451)."
+
+msgid "gamedays.models.club_venue_coordinate_override_help"
+msgstr "Koordinaten manuell vorgeben; der Spielort wird nicht geokodiert."
+
+msgid "gamedays.models.club_venue_coordinates_pair"
+msgstr "Breiten- und Längengrad müssen zusammen angegeben werden."
+
+msgid "gamedays.models.club_venue_override_requires_coordinates"
+msgstr "Manuelle Koordinaten benötigen Breiten- und Längengrad."
+
+msgid "Club"
+msgstr "Verein"
+
+msgid "Clubs"
+msgstr "Vereine"
 
 msgid "gamedays.models.team_leave_rename_status_pending"
 msgstr "Offen"
@@ -1570,7 +1570,8 @@ msgid "gamedays.venue_map.page_title"
 msgstr "Spielort-Karte"
 
 msgid "gamedays.venue_map.meta_description"
-msgstr "Alle Vereins-Spielorte auf OpenStreetMap, filterbar nach Liga und Saison."
+msgstr ""
+"Alle Vereins-Spielorte auf OpenStreetMap, filterbar nach Liga und Saison."
 
 msgid "gamedays.venue_map.heading"
 msgstr "Spielort-Karte"
@@ -1658,4 +1659,3 @@ msgstr "Der Spieltag wurde erfolgreich gelöscht."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "Der Spielplan für diesen Spieltag wurde erfolgreich gelöscht."
-
