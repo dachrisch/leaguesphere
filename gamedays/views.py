@@ -2,7 +2,7 @@ from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
@@ -163,12 +163,24 @@ class GamedayListView(View):
     template_name = "gamedays/gameday_list.html"
 
     def get(self, request, *args, **kwargs):
-        year = kwargs.get("season", timezone.localdate().year)
+        today = timezone.localdate()
+        year = kwargs.get("season", today.year)
         show_all_games = request.GET.get("showAllGames") == "true"
         if "league" in kwargs:
             return self._dashboard(request, year, kwargs["league"], show_all_games)
+        visible = hide_drafts(Gameday.objects.all(), authz_actor(request))
+        seasons = list(
+            visible.annotate(year=ExtractYear("date"))
+            .values_list("year", flat=True)
+            .distinct()
+            .order_by("-year")
+        )
+        # Without a year in the URL, an empty current year would be an empty
+        # page: show the latest year that has gamedays.
+        if "season" not in kwargs and seasons and year not in seasons:
+            year = seasons[0]
         gamedays = (
-            hide_drafts(Gameday.objects.select_related("league"), authz_actor(request))
+            visible.select_related("league")
             .filter(date__year=year)
             .order_by("date", "name")
         )
@@ -178,15 +190,13 @@ class GamedayListView(View):
             .order_by("league__name")
         )
         # Include today's gamedays (date__gte instead of date__gt)
-        filtered_gamedays_by_today = gamedays.filter(
-            date__gte=timezone.localdate()
-        ).order_by("date", "name")
+        filtered_gamedays_by_today = gamedays.filter(date__gte=today)
         if filtered_gamedays_by_today.count() > 0 and not show_all_games:
             gamedays = filtered_gamedays_by_today
         # One shared query (cached for 30 s) covers every row: a gameday with a
         # ticker status today must never cost a query of its own.
         today_status_by_gameday = liveticker_hooks.today_statuses()
-        gameday_rows = list(gamedays)
+        gameday_rows = list(gamedays.annotate(game_count=Count("gameinfo")))
         for gameday in gameday_rows:
             gameday.today_status = today_status_by_gameday.get(gameday.pk)
         return render(
@@ -194,11 +204,7 @@ class GamedayListView(View):
             self.template_name,
             {
                 "gamedays": gameday_rows,
-                "seasons": hide_drafts(Gameday.objects.all(), authz_actor(request))
-                .annotate(year=ExtractYear("date"))
-                .values_list("year", flat=True)
-                .distinct()
-                .order_by("-year"),
+                "seasons": seasons,
                 "selected_season": year,
                 "leagues": leagues,
                 "can_manage_seasons": _can_manage_seasons(request),

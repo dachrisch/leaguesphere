@@ -240,20 +240,6 @@ a.article-title:hover {
 }
 
 /* Ticker status chip on today's gameday rows (see liveticker today_status). */
-.gameday-row .media-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* The title block keeps the row width; the chip wraps under it on a phone. */
-.gameday-row__main {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
 .gb {
   display: inline-flex;
   align-items: center;

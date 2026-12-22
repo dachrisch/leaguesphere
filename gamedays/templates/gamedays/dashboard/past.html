@@ -1,4 +1,28 @@
+{% load i18n %}
 {% comment %}
-Placeholder for Task 7.
-Context: dashboard.past (list of GamedayRow, newest first), show_all (?showAllGames=true). Rows: gamedays/dashboard/gameday_row.html with gameday and action.
+The latest three past gamedays, all of them with ?showAllGames=true.
+Context: dashboard.past (GamedayRow, newest first), show_all.
 {% endcomment %}
+{% if dashboard.past %}
+    <div class="card overflow-hidden" id="past-gamedays">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+            <h2 class="h5 mb-0">{% translate "gamedays.dashboard.past" %}</h2>
+            {% if not show_all and dashboard.past|length > 3 %}
+                <a href="?showAllGames=true#past-gamedays">
+                    {% blocktranslate with total=dashboard.past|length %}gamedays.dashboard.show_all_past {{ total }}{% endblocktranslate %} <span aria-hidden="true">→</span>
+                </a>
+            {% endif %}
+        </div>
+        <div class="row row-cols-1 row-cols-lg-3 g-0">
+            {% translate "gamedays.dashboard.results" as results %}
+            {% for gameday in dashboard.past %}
+                {% if show_all or forloop.counter <= 3 %}
+                    {# The border overlaps the one above it: one line, also under an incomplete row. #}
+                    <div class="col list-group list-group-flush border-top" style="margin-top: -1px">
+                        {% include "gamedays/dashboard/gameday_row.html" with action=results %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
