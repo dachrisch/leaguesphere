@@ -12,6 +12,7 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from gamedays.models import Association, Team
+from gamedays.service.team_name_history import find_team_by_description
 from officials.models import OfficialLicenseHistory, Official
 from officials.service.boff_license_calculation import (
     LicenseCalculator,
@@ -210,9 +211,7 @@ class MoodleService:
                 ]
                 return None, missed_officials, []
         if not has_local_team:
-            team: Team = self._get_first(
-                Team.objects.filter(description=team_description)
-            )
+            team: Team = find_team_by_description(team_description)
             if team is None:
                 missed_officials = [
                     {
@@ -302,9 +301,12 @@ class MoodleService:
             official = Official()
             official.external_id = user_info.get_id()
         if not has_local_team:
-            # Team.description is unique (gamedays.Team); get keeps the
-            # existing missing-team guard (DoesNotExist) without .first().
-            official.team = Team.objects.get(description=user_info.get_team())
+            # Current Team.description wins; a former name stays a matching
+            # alias during the Moodle key migration (#3266).
+            team = find_team_by_description(user_info.get_team())
+            if team is None:
+                raise Team.DoesNotExist("Team matching query does not exist.")
+            official.team = team
         official.first_name = user_info.get_first_name()
         official.last_name = user_info.get_last_name()
         if user_info.whistle_for_association():

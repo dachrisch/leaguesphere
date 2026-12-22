@@ -43,6 +43,10 @@ CLUB_HISTORY_FIELD_LABELS = {
     "referee": _("teammanager.club_history.field_referee"),
     "team": _("teammanager.club_history.field_team"),
     "category": _("teammanager.club_history.field_category"),
+    "description": _("teammanager.club_history.field_description"),
+    "short_name": _("teammanager.club_history.field_short_name"),
+    "effective_date": _("teammanager.club_history.field_effective_date"),
+    "reason": _("teammanager.club_history.field_reason"),
 }
 
 

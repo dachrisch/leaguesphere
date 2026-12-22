@@ -196,7 +196,7 @@ class ClubDetailTest(TestCase):
     def test_the_team_page_links_to_the_club_profile(self):
         url = reverse("teamdetail", kwargs={"team_id": self.adults.pk})
         self.client.get(url)  # warm the process-wide caches
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(url)
 
         assert club_url(self.club) in response.content.decode()

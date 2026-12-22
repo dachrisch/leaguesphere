@@ -9,6 +9,11 @@
             <p><a href="{% url 'club-detail' slug=team.club.slug %}">{% translate "teammanager.team_detail.club_link" %} {{ team.club.name }}</a></p>
         {% endif %}
         {{ team.description }}
+        {% if team.former_names %}
+            <p class="text-muted">
+                {% translate "teammanager.team_leave_rename.formerly" %} {{ team.former_names|join:", " }}
+            </p>
+        {% endif %}
         {{ team.division.region }}
         {{ team.place }}
     </div>
@@ -58,6 +63,13 @@
     {% endfor %}
     </table>
     {% include "includes/request_access.html" with refusal=request_access %}
+    {% if can_leave_rename %}
+    <p class="mt-2">
+        <a class="btn btn-outline-secondary" href="{% url 'team-leave-rename-create' team_id=team.pk %}">
+            {% translate "teammanager.team_leave_rename.open_workflow" %}
+        </a>
+    </p>
+    {% endif %}
     {% if allow_button_view %}
     <form action="{% url 'uploadplayerscsv' team.pk %}" method="GET" style="float:right; width:min-content">
         {% csrf_token %}

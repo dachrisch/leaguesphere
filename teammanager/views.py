@@ -24,6 +24,7 @@ from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.service.roster_visibility import visible_team_ids
 from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
+from teammanager.team_leave_rename import can_request_team_leave_rename
 
 import gamedays.models
 
@@ -313,7 +314,7 @@ def _gate_visible_team(request, team):
 
 
 def showteams(request):
-    all_teams = gamedays.models.Team.objects.all()
+    all_teams = gamedays.models.Team.objects.prefetch_related("name_history")
     # R5-2: with the ``visibility`` area *on* for the request's league, the
     # team list is the actor's visible set; *off* is today's full list.
     actor, league = actor_for(request)
@@ -341,7 +342,11 @@ def showteams(request):
 def teamdetail(request, team_id):
     members = []
 
-    team = gamedays.models.Team.objects.select_related("club").get(pk=team_id)
+    team = (
+        gamedays.models.Team.objects.select_related("club")
+        .prefetch_related("name_history")
+        .get(pk=team_id)
+    )
     _gate_visible_team(request, team)
     members = list(gamedays.models.UserProfile.objects.filter(team=team))
     actor, league = actor_for(request)
@@ -371,6 +376,7 @@ def teamdetail(request, team_id):
             "members": members,
             "allow_button_view": allow_button_view,
             "request_access": request_access,
+            "can_leave_rename": can_request_team_leave_rename(request, team),
         },
     )
 

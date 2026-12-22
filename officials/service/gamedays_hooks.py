@@ -15,6 +15,27 @@ def current_licenses(official_ids):
     return resolve_current_licenses(official_ids)
 
 
+def sync_team_rename(team):
+    """Write a renamed team's new description to its linked officials."""
+    from officials.models import Official
+    from officials.service.moodle.team_writeback import sync_team_to_moodle
+
+    results = []
+    officials = Official.objects.filter(team=team).select_related("team").order_by("pk")
+    for official in officials:
+        outcome = sync_team_to_moodle(official)
+        results.append(
+            {
+                "official_id": official.pk,
+                "name": f"{official.first_name} {official.last_name}".strip(),
+                "external_id": bool(official.external_id),
+                "status": outcome.status,
+                "error": outcome.error,
+            }
+        )
+    return results
+
+
 def _legacy_show_names(draft) -> bool:
     """Today's rule: staff, or a team account of a team in the table."""
     user = draft.request.user
@@ -57,3 +78,4 @@ def register():
     detail_context.register_contributor("officials", 20, detail_contributor)
     registry.register("detail_signups", detail_contributor, "officials")
     registry.register("current_licenses", current_licenses, "officials")
+    registry.register("sync_team_rename", sync_team_rename, "officials")

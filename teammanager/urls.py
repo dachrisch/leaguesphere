@@ -1,4 +1,10 @@
 from django.urls import path
+from teammanager.team_leave_rename import (
+    TeamLeaveRenameCreateView,
+    TeamLeaveRenameDetailView,
+    TeamLeaveRenameListView,
+    can_request_team_leave_rename,
+)
 from teammanager.views import (
     createteam,
     showteams,
@@ -17,6 +23,21 @@ urlpatterns = [
     path("addteam/", createteam, name="addteam"),
     path("", showteams, name="teammanager"),
     path("team/<int:team_id>", teamdetail, name="teamdetail"),
+    path(
+        "team/<int:team_id>/leave-rename/",
+        TeamLeaveRenameCreateView.as_view(),
+        name="team-leave-rename-create",
+    ),
+    path(
+        "team-leave/",
+        TeamLeaveRenameListView.as_view(),
+        name="team-leave-rename-list",
+    ),
+    path(
+        "team-leave/<int:pk>/",
+        TeamLeaveRenameDetailView.as_view(),
+        name="team-leave-rename-detail",
+    ),
     path("deleteteam/<int:team_id>", deleteteam, name="deleteteam"),
     path("editteam/<int:team_id>", editteam, name="editteam"),
     path("createuser/<int:team_id>", createuser, name="createuser"),
