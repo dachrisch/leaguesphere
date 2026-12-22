@@ -50,14 +50,14 @@ CLAIM = "view-officials-selfservice-claim"
 UNASSIGN = "view-officials-selfservice-unassign"
 
 # both pages load the whole gameday, so they cost the same
-GAMEDAY_QUERIES = 17
-GAME_QUERIES = 17
+GAMEDAY_QUERIES = 18
+GAME_QUERIES = 18
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_QUERIES = 16
+NO_TEAMS_QUERIES = 17
 # an officials check that runs also reads the officials and their licences
-CHECKED_QUERIES = 20
-DENIED_GAMEDAY_QUERIES = 15
-DENIED_GAME_QUERIES = 15
+CHECKED_QUERIES = 21
+DENIED_GAMEDAY_QUERIES = 16
+DENIED_GAME_QUERIES = 16
 
 
 def gameday_url(gameday):

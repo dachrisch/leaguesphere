@@ -83,7 +83,14 @@ export function StandingsTable({
                   }
                 >
                   <td>{row.rank}</td>
-                  <td>{row.team__description}</td>
+                  <td>
+                    {row.team__description}
+                    {row.team__formerly ? (
+                      <small className="d-block text-muted">
+                        {t('ui:table.formerly')} {row.team__formerly}
+                      </small>
+                    ) : null}
+                  </td>
                   <td>{row.games_played}</td>
                   <td>{row.wins}</td>
                   <td>{row.draws}</td>

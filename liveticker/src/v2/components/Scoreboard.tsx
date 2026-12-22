@@ -8,6 +8,7 @@ import {
   statusLabel,
   teamBadges,
   teamDisplayName,
+  teamFormerly,
 } from "../format";
 
 interface TeamSideProps {
@@ -20,6 +21,7 @@ interface TeamSideProps {
 function TeamSide({ team, side, finished, badge }: TeamSideProps) {
   const { t } = useTranslation();
   const name = teamDisplayName(team);
+  const formerly = teamFormerly(team);
   return (
     <div className={`lt-team lt-team-${side}`}>
       {team.logo ? (
@@ -31,6 +33,11 @@ function TeamSide({ team, side, finished, badge }: TeamSideProps) {
       )}
       <div>
         <h3 className="lt-team-name">{name}</h3>
+        {formerly ? (
+          <p className="lt-formerly">
+            {t("ui:scoreboard.formerly", { names: formerly })}
+          </p>
+        ) : null}
         {!finished && team.isInPossession && (
           <p className="lt-possession">{t("ui:scoreboard.possession")}</p>
         )}

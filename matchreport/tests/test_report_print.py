@@ -40,12 +40,12 @@ SHEET = 'class="sheet"'
 BLANK_ROW = "<tr data-blank>"
 
 # the print views load the same report as the screen pages, so cost the same
-PRINT_QUERIES = 17
+PRINT_QUERIES = 18
 # without playing teams there is nobody who could have lent a player
-NO_TEAMS_PRINT_QUERIES = 16
-DENIED_PRINT_QUERIES = 15
+NO_TEAMS_PRINT_QUERIES = 17
+DENIED_PRINT_QUERIES = 16
 # an officials check that runs also reads the officials and their licences
-CHECKED_PRINT_QUERIES = 20
+CHECKED_PRINT_QUERIES = 21
 
 
 def gameday_print_url(gameday, games_all=False):

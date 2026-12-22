@@ -62,6 +62,17 @@ describe('StandingsTable', () => {
     );
   });
 
+  it('shows the formerly hint only when the snapshot provides it', () => {
+    const current: LeagueTable = {
+      ...table,
+      rows: [
+        { ...row(159, 'Team BA', 'Gruppe 1', 1), team__formerly: 'Team A' },
+      ],
+    };
+    render(<StandingsTable table={current} highlightTeamIds={[]} />);
+    expect(screen.getByText(/ehemals Team A/)).toBeInTheDocument();
+  });
+
   it('shows the rank from the snapshot instead of the group label', () => {
     const single: LeagueTable = {
       ...table,

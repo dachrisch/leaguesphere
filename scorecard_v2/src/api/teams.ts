@@ -69,7 +69,17 @@ export function teamLogosFrom(
     if (logo === "") {
       continue;
     }
-    for (const label of [entry.name, entry.description, entry.fan_name]) {
+    const labels = [
+      entry.name,
+      entry.description,
+      entry.fan_name,
+      ...(entry.former_names ?? []).flatMap((former) => [
+        former.description,
+        former.name,
+        former.display_name,
+      ]),
+    ];
+    for (const label of labels) {
       const key = teamKey(label);
       if (key !== "") {
         logos.set(key, logo);

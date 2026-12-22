@@ -8,6 +8,7 @@ import {
   statusLabel,
   teamBadges,
   teamDisplayName,
+  teamFormerly,
 } from "../format";
 import i18n from "../../i18n/testConfig";
 import { selectLiveGame } from "../selectors";
@@ -83,6 +84,9 @@ describe("format", () => {
     );
     expect(teamDisplayName(base)).toBe("Oma");
     expect(teamDisplayName({ ...base, name: "" })).toBe("SV BVB 49 e.V. Herren");
+    expect(teamFormerly({ formerly: " Team A " })).toBe("Team A");
+    expect(teamFormerly({ formerly: "   " })).toBe("");
+    expect(teamFormerly({})).toBe("");
   });
 
   it("shortens the live status and labels a final score", () => {

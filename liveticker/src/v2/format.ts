@@ -12,6 +12,13 @@ export function teamDisplayName(
   return team.display_name?.trim() || team.name || team.full_name;
 }
 
+/** Former names of the current-season hint, or "" when there are none. */
+export function teamFormerly(
+  team: Pick<Team, "formerly">,
+): string {
+  return team.formerly?.trim() || "";
+}
+
 const TIME_ONLY = /^\d{2}:\d{2}$/;
 
 function t(key: string, values?: Record<string, unknown>): string {

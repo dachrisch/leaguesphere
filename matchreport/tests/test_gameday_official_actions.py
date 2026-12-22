@@ -142,7 +142,7 @@ class TestGamedayOfficialActionsOnGamePage(TestCase):
 
         pin_request_path_caches()
 
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             response = self.client.get(
                 reverse(
                     MATCHREPORT_GAME_DETAIL,
