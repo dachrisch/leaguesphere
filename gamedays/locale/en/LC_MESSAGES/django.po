@@ -584,6 +584,56 @@ msgstr "This team is not registered in this league and season."
 msgid "gamedays.applications.duplicate"
 msgstr "This team has already applied for this gameday."
 
+msgid "gamedays.team_leave_rename.reason_required"
+msgstr "Please provide a reason."
+
+msgid "gamedays.team_leave_rename.invalid_new_club"
+msgstr "The new club data is invalid."
+
+msgid "gamedays.team_leave_rename.new_club_name_required"
+msgstr "Please provide a name for the new club."
+
+msgid "gamedays.team_leave_rename.name_required"
+msgstr "Please provide a short name."
+
+msgid "gamedays.team_leave_rename.description_required"
+msgstr "Please provide a team name."
+
+msgid "gamedays.team_leave_rename.name_too_long"
+msgstr "The short name is too long."
+
+msgid "gamedays.team_leave_rename.description_too_long"
+msgstr "The team name is too long."
+
+msgid "gamedays.team_leave_rename.name_taken"
+msgstr "The short name is already taken."
+
+msgid "gamedays.team_leave_rename.description_taken"
+msgstr "The team name is already taken."
+
+msgid "gamedays.team_leave_rename.description_reserved_alias"
+msgstr "The team name is already used as a former name."
+
+msgid "gamedays.team_leave_rename.destination_or_new_club"
+msgstr "Please choose an existing club or create a new one, not both."
+
+msgid "gamedays.team_leave_rename.sg_no_club_departure"
+msgstr ""
+"A Spielgemeinschaft team has no single club; manage its membership "
+"separately."
+
+msgid "gamedays.team_leave_rename.invalid_destination"
+msgstr "The destination club is invalid."
+
+msgid "gamedays.team_leave_rename.team_required"
+msgstr "The team must be saved."
+
+msgid "gamedays.team_leave_rename.no_change"
+msgstr "There is no change."
+
+msgid "gamedays.team_leave_rename.not_pending"
+msgstr "The request has already been decided."
+
 msgid "gamedays.team_name_history.invalid_window"
 msgstr "Invalid validity window."
 

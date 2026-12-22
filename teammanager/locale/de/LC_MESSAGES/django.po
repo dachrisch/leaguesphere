@@ -372,9 +372,11 @@ msgstr "Ort"
 msgid "teammanager.show_teams.add"
 msgstr "add +"
 
+#, python-format
 msgid "teammanager.team_leave_rename.detail_title %(name)s"
 msgstr "Antrag: %(name)s"
 
+#, python-format
 msgid "teammanager.team_leave_rename.detail_heading %(name)s"
 msgstr "Team verlassen und umbenennen: %(name)s"
 
@@ -450,9 +452,11 @@ msgstr "Ablehnen"
 msgid "teammanager.team_leave_rename.back_to_list"
 msgstr "Zurück zur Übersicht"
 
+#, python-format
 msgid "teammanager.team_leave_rename.title %(name)s"
 msgstr "Team verlassen und umbenennen: %(name)s"
 
+#, python-format
 msgid "teammanager.team_leave_rename.heading %(name)s"
 msgstr "Team verlassen und umbenennen: %(name)s"
 
