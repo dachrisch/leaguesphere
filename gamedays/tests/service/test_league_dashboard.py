@@ -277,6 +277,44 @@ class LeagueDashboardTest(TestCase):
         ]
         assert groups[0].rows[0]["wins"] == 1
 
+    def test_teams_without_a_finished_game_are_not_ranked(self):
+        cats = TeamFactory(name="C", description="Cats")
+        dogs = TeamFactory(name="D", description="Dogs")
+        self._roster(self.home, self.away, cats, dogs)
+        self._config()
+        self._game(self._gameday(month=5, day=1))
+
+        with self.assertNumQueries(22):
+            dashboard = self._build()
+
+        assert [group.name for group in dashboard.standings] == ["Gruppe 1"]
+        assert [row["team__description"] for row in dashboard.standings[0].rows] == [
+            "Home Wolves",
+            "Away Bears",
+        ]
+        assert dashboard.team_count == 4
+
+    def test_no_standings_before_the_first_finished_game(self):
+        self._roster(self.home, self.away)
+        self._config()
+        self._game(self._gameday(month=7, day=1), status=Gameinfo.STATUS_PUBLISHED)
+
+        with self.assertNumQueries(22):
+            dashboard = self._build()
+
+        assert dashboard.standings == []
+        assert dashboard.team_count == 2
+
+    def test_placeholder_teams_are_left_out_of_the_fallback_teams(self):
+        winner = TeamFactory(name="W", description="Gewinner HF1", location="dummy")
+        self._game(self._gameday(month=5, day=1), home=winner)
+
+        with self.assertNumQueries(9):
+            dashboard = self._build()
+
+        assert [team.name for team in dashboard.teams] == ["Away Bears"]
+        assert dashboard.team_count == 1
+
     def test_no_standings_without_config(self):
         self._roster(self.home, self.away)
         self._game(self._gameday(month=5, day=1))
@@ -330,23 +368,22 @@ class LeagueDashboardTest(TestCase):
             assert first.running[0]["home"]["score"] == 6
             assert second.running == []
 
+    def _add_pair(self, teams, month):
+        pair = [TeamFactory(name=f"{side}{month}") for side in "HA"]
+        teams.extend(pair)
+        self._game(self._gameday(month=month, day=1), home=pair[0], away=pair[1])
+
     def test_query_count_constant(self):
         self._config()
         teams = [self.home, self.away]
-
-        def add(month):
-            pair = [TeamFactory(name=f"{side}{month}") for side in "HA"]
-            teams.extend(pair)
-            self._game(self._gameday(month=month, day=1), home=pair[0], away=pair[1])
-
-        add(1)
+        self._add_pair(teams, 1)
         assignment = SeasonLeagueTeamFactory(
             season=self.season, league=self.league, teams=teams
         )
         with CaptureQueriesContext(connection) as one:
-            self._build()
+            assert self._build().standings
         for month in (2, 7, 8):
-            add(month)
+            self._add_pair(teams, month)
         assignment.teams.add(*teams)
 
         with self.assertNumQueries(len(one)):
@@ -354,3 +391,18 @@ class LeagueDashboardTest(TestCase):
 
         assert dashboard.gameday_count == 4
         assert dashboard.team_count == 10
+        assert dashboard.standings
+
+    def test_query_count_constant_with_fallback_teams(self):
+        self._config()
+        teams = []
+        self._add_pair(teams, 1)
+        with CaptureQueriesContext(connection) as one:
+            assert self._build().team_count == 2
+        for month in (2, 7, 8):
+            self._add_pair(teams, month)
+
+        with self.assertNumQueries(len(one)):
+            dashboard = self._build()
+
+        assert dashboard.team_count == 8

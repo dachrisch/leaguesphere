@@ -34,6 +34,9 @@ from gamedays.service.wrapper.gameinfo_wrapper import (
 
 logger = logging.getLogger(__name__)
 
+# ``league_table``'s group label for a team without a finished game.
+UNPLAYED_GROUP = "Initial"
+
 LIVE_STATUSES = (STATUS_FIRST_HALF, STATUS_HALFTIME)
 
 
@@ -186,6 +189,8 @@ def _team_chips(league_name: str, season: Season, gamedays) -> list[TeamChip]:
             Team.objects.filter(
                 gameresult__gameinfo__gameday__in=[g.pk for g in gamedays]
             )
+            # Schedule placeholders such as "Gewinner HF1".
+            .exclude(location="dummy")
             .distinct()
             .prefetch_related(NAME_HISTORY_PREFETCH)
         )
@@ -215,7 +220,10 @@ def _initials(name: str) -> str:
 
 
 def _standings(config) -> list[Group]:
-    """The league table per group; empty without a config, ruleset or rows."""
+    """The league table per group; empty without a config, ruleset or rows.
+
+    Teams without a finished game are not ranked.
+    """
     # A config loses its ruleset when that is deleted; no table can be ranked.
     if config is None or config.ruleset_id is None:
         return []
@@ -227,5 +235,6 @@ def _standings(config) -> list[Group]:
         return []
     groups: dict[str, list[dict]] = {}
     for row in table["rows"]:
-        groups.setdefault(row["group"], []).append(row)
+        if row["group"] != UNPLAYED_GROUP:
+            groups.setdefault(row["group"], []).append(row)
     return [Group(name=name, rows=rows) for name, rows in groups.items()]

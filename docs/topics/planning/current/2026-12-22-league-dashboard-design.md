@@ -46,9 +46,10 @@ past gamedays, season so far, teams.
   excluding finals and relegation.
 - **Standings:** narrow table (rank, team, GP, W, L, diff, quotient; phones drop
   GP and quotient), Bootstrap tabs per group, link to the full table. Hidden
-  without a table.
+  without a table. Teams without a finished game are not ranked here (they stay
+  in the teams tile), so the tile is hidden before the first finished game.
 - **Teams:** the league's teams with logo or initials; taken from the games when
-  no teams are assigned.
+  no teams are assigned, without schedule placeholders.
 - **Team statistics:** top 3 points scored, interceptions, fewest points allowed.
 - **Player statistics:** top 3 scorers, top 3 interceptions.
 - **Past gamedays:** latest three, "show all N".
