@@ -16,6 +16,7 @@ const ENTRY: TeamDirectoryEntry = {
   category: '',
   category_label: '',
   fan_name: 'WAL',
+  former_names: [],
 };
 
 describe('TeamDirectoryEntry', () => {
@@ -27,6 +28,7 @@ describe('TeamDirectoryEntry', () => {
       'club_name',
       'description',
       'fan_name',
+      'former_names',
       'id',
       'logo',
       'name',

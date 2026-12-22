@@ -17,8 +17,8 @@ and renders it into report templates.
 - `service/report_data.py` — read model behind the five report pages (start here).
   `load_gameday_report(gameday, rosters=...)` returns a `GamedayReport` of dataclasses,
   one query per table whatever the number of games. With `rosters=False` it queries no
-  player data or pass-check entries. A team name is `Team.description`, except the
-  pass-check entry's team (`Team.name`).
+  player data or pass-check entries. A team name is the name valid on the gameday date
+  (#3266, `team_name_as_of`), except the pass-check entry's team (`Team.name` as of that date).
 - `service/licenses.py` — licence lookup shared by `report_data.py` and the wrapper.
 - `service/model_wrapper.py` — pandas wrapper, now serving only the officials team list
   (via `service/officiated_games_service.py`) and the pass-check player CSV (via

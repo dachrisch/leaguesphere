@@ -55,6 +55,18 @@ describe("Scoreboard", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("shows a formerly hint for a renamed team", () => {
+    const { container } = render(
+      <Scoreboard
+        game={{
+          ...game,
+          home: { ...game.home, formerly: "Old Home" },
+        }}
+      />,
+    );
+    expect(container.querySelector(".lt-formerly")).toHaveTextContent("Old Home");
+  });
+
   it("splits the top line into a status and a context group", () => {
     const { container } = render(<Scoreboard game={game} />);
     const meta = container.querySelector(".lt-board-meta");

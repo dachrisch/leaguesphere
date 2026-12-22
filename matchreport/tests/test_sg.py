@@ -63,7 +63,7 @@ class TestSGBorrowedPlayers(TestCase):
         roster_player(cls.gameday, cls.member_b, 8, "Zweit", "Zebra", "30402")
 
     def test_sg_borrowed_players_are_listed_under_the_sg_with_lent_from_and_2(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             report = load_gameday_report(self.gameday, rosters=True)
 
         players = report.players_of(self.sg.pk)

@@ -274,6 +274,20 @@ HELP_TOPICS = [
         video="https://www.youtube.com/embed/lW-sky-op6M",
     ),
     HelpTopic(
+        slug="team-leave-rename",
+        group="spielbetrieb",
+        title={
+            "de": "Team verlässt Verein und wird umbenannt",
+            "en": "Team leaves a club and is renamed",
+        },
+        summary={
+            "de": "Vereinswechsel und Umbenennung eines Teams mit Genehmigung durch die Liga, Namenshistorie, Verlauf und Moodle-Abgleich.",
+            "en": "A team's club change and rename with league approval, name history, audit trail and Moodle sync.",
+        },
+        icon="bi-arrow-left-right",
+        order=37,
+    ),
+    HelpTopic(
         slug="scorecard-v2",
         group="spielbetrieb",
         title={"de": "Scorecard v2", "en": "Scorecard v2"},

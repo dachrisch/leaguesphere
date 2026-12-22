@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 
+from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from gameevents.models import GameEvent
@@ -20,7 +21,13 @@ from gamedays.models import (
     Gameresult,
     GameSetup,
     Person,
+    Team,
     TeamLog,
+    TeamNameHistory,
+)
+from gamedays.service.team_name_history import (
+    team_name_as_of_rows,
+    team_short_name_as_of_rows,
 )
 from matchreport.constants import POSITION_ORDER
 from matchreport.service.licenses import annotate_licenses, expired_on
@@ -251,15 +258,43 @@ class GamedayReport:
         return next((g for g in self.games if g.gameinfo_id == gameinfo_id), None)
 
 
+def _name_histories(gameday: Gameday) -> dict[int, list]:
+    """Former names of every team referenced by the gameday, one query."""
+    teams = Team.objects.filter(
+        Q(gameresult__gameinfo__gameday=gameday)
+        | Q(gameinfo__gameday=gameday)
+        | Q(teamlog__gameinfo__gameday=gameday)
+        | Q(passcheckverification__gameday=gameday)
+        | Q(roster_entries__roster_participations__gameday=gameday)
+        | Q(official__gameofficial__gameinfo__gameday=gameday)
+    ).distinct()
+    grouped: dict[int, list] = {}
+    for row in TeamNameHistory.objects.filter(team__in=teams).order_by(
+        "team_id", "valid_until", "pk"
+    ):
+        grouped.setdefault(row.team_id, []).append(row)
+    return grouped
+
+
+def _team_name(team, on_date=None, histories=None) -> str:
+    if not team:
+        return ""
+    if histories is None:
+        return team.description
+    return team_name_as_of_rows(team.description, histories.get(team.pk, []), on_date)
+
+
 def load_gameday_report(
     gameday: Gameday, *, rosters: bool, names: bool = False
 ) -> GamedayReport:
     """``rosters`` and ``names`` are the reader's permissions: player data, and
     the own name of a linked official who was entered without one."""
+    on_date = gameday.date
+    histories = _name_histories(gameday)
     gameinfos = Gameinfo.objects.filter(gameday=gameday).select_related("officials")
     results = _results_by_side(gameday)
     setups = _setups(gameday)
-    officials = _officials(gameday, names)
+    officials = _officials(gameday, names, on_date, histories)
     penalties = _penalties(gameday)
     numbers = _conduct_numbers(gameday)
     compliance = compute_gameday_officials_compliance([gameday.pk])[gameday.pk]
@@ -279,27 +314,36 @@ def load_gameday_report(
                 status=gameinfo.status,
                 started=gameinfo.gameStarted,
                 finished=gameinfo.gameFinished,
-                officiating_team=gameinfo.officials.description,
+                officiating_team=_team_name(gameinfo.officials, on_date, histories),
                 home=_team_side(
                     results.get((gameinfo.pk, True)),
                     setup.homeCaptain if setup else "",
                     game_penalties,
+                    on_date,
+                    histories,
                 ),
                 away=_team_side(
                     results.get((gameinfo.pk, False)),
                     setup.awayCaptain if setup else "",
                     game_penalties,
+                    on_date,
+                    histories,
                 ),
                 note=(setup.note or "") if setup else "",
                 officials=officials.get(gameinfo.pk, []),
-                penalties=[_penalty_row(log, numbers) for log in game_penalties],
+                penalties=[
+                    _penalty_row(log, numbers, on_date, histories)
+                    for log in game_penalties
+                ],
                 violations=compliance.game_violations.get(gameinfo.pk, []),
             )
         )
 
     playing = _playing_teams(games)
     # a permission gate: without it no player data is queried at all
-    team_names, players = _rosters(gameday, playing) if rosters else ({}, {})
+    team_names, players = (
+        _rosters(gameday, playing, on_date, histories) if rosters else ({}, {})
+    )
     sideline = _sideline(gameday) if rosters else {}
 
     return GamedayReport(
@@ -308,13 +352,9 @@ def load_gameday_report(
         compliance=compliance,
         rosters_visible=rosters,
         teams=_team_summaries(playing, team_names, players, sideline),
-        passchecks=_passchecks(gameday) if rosters else [],
+        passchecks=_passchecks(gameday, on_date, histories) if rosters else [],
         officials=_officials_summary(games),
     )
-
-
-def _team_name(team) -> str:
-    return team.description if team else ""
 
 
 def _results_by_side(gameday: Gameday) -> dict:
@@ -335,7 +375,7 @@ def _setups(gameday: Gameday) -> dict:
     return setups
 
 
-def _officials(gameday: Gameday, names: bool) -> dict:
+def _officials(gameday: Gameday, names: bool, on_date, histories) -> dict:
     game_officials = annotate_licenses(
         GameOfficial.objects.filter(gameinfo__gameday=gameday).select_related(
             "official__team"
@@ -346,7 +386,7 @@ def _officials(gameday: Gameday, names: bool) -> dict:
     rows = defaultdict(list)
     for game_official in game_officials:
         rows[game_official.gameinfo_id].append(
-            _official_row(game_official, gameday.date.year, names)
+            _official_row(game_official, gameday.date.year, names, on_date, histories)
         )
     for game_rows in rows.values():
         # stable: equal positions keep their pk order
@@ -372,14 +412,16 @@ def _official_name(game_official, names: bool) -> str:
     return ""
 
 
-def _official_row(game_official, season: int, names: bool) -> OfficialRow:
+def _official_row(
+    game_official, season: int, names: bool, on_date, histories
+) -> OfficialRow:
     official = game_official.official
     license_name = game_official.latest_license
     return OfficialRow(
         game_official_id=game_official.pk,
         official_id=game_official.official_id,
         position=game_official.position,
-        team=_team_name(official.team) if official else "",
+        team=_team_name(official.team, on_date, histories) if official else "",
         name=_official_name(game_official, names),
         license=license_name or "",
         license_expired_on=(
@@ -429,17 +471,19 @@ def _jersey(log: TeamLog, numbers: dict[int, str]) -> str:
     return numbers.get(log.pk, "")
 
 
-def _penalty_row(log: TeamLog, numbers: dict[int, str]) -> PenaltyRow:
+def _penalty_row(
+    log: TeamLog, numbers: dict[int, str], on_date, histories
+) -> PenaltyRow:
     return PenaltyRow(
         half=log.half,
         time=log.created_time,
-        team=_team_name(log.team),
+        team=_team_name(log.team, on_date, histories),
         jersey=_jersey(log, numbers),
         penalty=log.input or "",
     )
 
 
-def _team_side(result, captain: str, penalties: list) -> TeamSide:
+def _team_side(result, captain: str, penalties: list, on_date, histories) -> TeamSide:
     team_id = result.team_id if result else None
     fh = result.fh if result else None
     sh = result.sh if result else None
@@ -447,7 +491,7 @@ def _team_side(result, captain: str, penalties: list) -> TeamSide:
     halves = [log.half for log in penalties if team_id and log.team_id == team_id]
     return TeamSide(
         team_id=team_id,
-        name=_team_name(result.team) if result else "",
+        name=_team_name(result.team, on_date, histories) if result else "",
         fh=fh,
         sh=sh,
         total=None if fh is None and sh is None else (fh or 0) + (sh or 0),
@@ -466,7 +510,7 @@ def _playing_teams(games: list[GameReport]) -> dict[int, str]:
     }
 
 
-def _rosters(gameday: Gameday, playing: dict) -> tuple[dict, dict]:
+def _rosters(gameday: Gameday, playing: dict, on_date, histories) -> tuple[dict, dict]:
     """Team names and players by team id, borrowed players moved to the teams
     that borrowed them."""
     names = {}
@@ -477,7 +521,7 @@ def _rosters(gameday: Gameday, playing: dict) -> tuple[dict, dict]:
         .order_by("gameday_jersey", "pk")
     ):
         team = entry.playerlist.team
-        names[team.pk] = team.description
+        names[team.pk] = _team_name(team, on_date, histories)
         players[team.pk].append(_player_row(entry))
     _move_borrowed_players(players, names, playing)
     return names, players
@@ -598,14 +642,18 @@ def _team_summaries(
     return sorted(teams, key=lambda team: team.name)
 
 
-def _passchecks(gameday: Gameday) -> list[PasscheckRow]:
+def _passchecks(gameday: Gameday, on_date, histories) -> list[PasscheckRow]:
     return [
         PasscheckRow(
             created_at=passcheck.created_at,
             official_name=passcheck.official_name,
             account=passcheck.user.username if passcheck.user else "",
             team_id=passcheck.team_id,
-            team=passcheck.team.name,
+            team=team_short_name_as_of_rows(
+                passcheck.team.name,
+                histories.get(passcheck.team_id, []),
+                on_date,
+            ),
             note=passcheck.note or "",
         )
         for passcheck in PasscheckVerification.objects.filter(gameday=gameday)

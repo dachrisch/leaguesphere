@@ -73,7 +73,8 @@
     "halvesAria": "Halftime scores",
     "team": "Team",
     "firstShort": "1st",
-    "secondShort": "2nd"
+    "secondShort": "2nd",
+    "formerly": "formerly {{names}}"
   },
   "app": {
     "title": "Liveticker",

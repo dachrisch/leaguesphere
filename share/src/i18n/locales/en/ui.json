@@ -18,7 +18,8 @@
     "diff": "Diff",
     "points": "Pts",
     "quotient": "Quot.",
-    "quotientTitle": "League quotient"
+    "quotientTitle": "League quotient",
+    "formerly": "formerly"
   },
   "teamBlock": {
     "date": "Date",

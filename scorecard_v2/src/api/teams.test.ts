@@ -47,6 +47,15 @@ const TEAMS: TeamDirectoryEntry[] = [
     category: "",
     category_label: "",
     fan_name: "Renegades",
+    former_names: [
+      {
+        description: "Old Renegades",
+        name: "Old",
+        display_name: "Old Brand",
+        valid_from: null,
+        valid_until: "2027-01-01",
+      },
+    ],
   },
   {
     id: 2,
@@ -58,6 +67,7 @@ const TEAMS: TeamDirectoryEntry[] = [
     category: "",
     category_label: "",
     fan_name: "Sharks",
+    former_names: [],
   },
 ];
 
@@ -90,6 +100,13 @@ describe("teamLogosFrom", () => {
     expect(logos.get(teamKey("Renegades"))).toBe(RENEGADES_LOGO);
   });
 
+  it("also maps former names to the logo for lookups by an old name", () => {
+    const logos = teamLogosFrom(TEAMS);
+
+    expect(logos.get(teamKey("Old Renegades"))).toBe(RENEGADES_LOGO);
+    expect(logos.get(teamKey("Old Brand"))).toBe(RENEGADES_LOGO);
+  });
+
   it("also maps the resolved fan display name to the logo", () => {
     const logos = teamLogosFrom([
       {
@@ -102,6 +119,7 @@ describe("teamLogosFrom", () => {
         category: "adults",
         category_label: "Herren",
         fan_name: "Lichtenberg Lions",
+        former_names: [],
       },
     ]);
 
@@ -122,6 +140,7 @@ describe("teamLogosFrom", () => {
       category: "",
       category_label: "",
       fan_name: "",
+      former_names: [] as TeamDirectoryEntry["former_names"],
     } as const;
     const logos = teamLogosFrom([
       { id: 3, name: "Ravens", description: "Ravens", logo: "", ...clubFields },
@@ -160,6 +179,7 @@ describe("loadTeamLogos", () => {
             category: "",
             category_label: "",
             fan_name: "Bears",
+            former_names: [],
           },
         ]),
       );
@@ -183,7 +203,13 @@ describe("loadTeamLogos", () => {
     await loadTeamLogos();
 
     const saved = await readSnapshot<[string, string][]>(snapshotKey.teams());
-    expect(saved?.value).toEqual([[teamKey("Nürnberg Renegades"), RENEGADES_LOGO], [teamKey("Renegades"), RENEGADES_LOGO]]);
+    expect(saved?.value).toEqual([
+      [teamKey("Nürnberg Renegades"), RENEGADES_LOGO],
+      [teamKey("Renegades"), RENEGADES_LOGO],
+      [teamKey("Old Renegades"), RENEGADES_LOGO],
+      [teamKey("Old"), RENEGADES_LOGO],
+      [teamKey("Old Brand"), RENEGADES_LOGO],
+    ]);
   });
 
   it("answers from the cache without a request when the browser is offline", async () => {
