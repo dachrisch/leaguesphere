@@ -2,9 +2,9 @@ import datetime
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import APIException
-from django.db.models import OuterRef, Exists
 
 from gamedays.api.serializers import GamedayInfoSerializer
 from core import roster_port
@@ -509,11 +509,17 @@ class PasscheckServicePlayers:
         ``user`` is the Django user as before; a Moodle-only referee passes no
         user (``None``) and its ``official_id`` instead (R3-5, D30).
         """
-        all_relevant_team_ids = list(
-            Team.objects.get(pk=team_id)
-            .relationship_additional_teams.all()
-            .values_list("team__id", flat=True)
-        ) + [team_id]
+        # Keep the Team lookup (the missing-team refusal) and resolve related
+        # teams in either direction so an SG loan clears the member clubs'
+        # selections on this gameday too.
+        Team.objects.get(pk=team_id)
+        related = {int(team_id)}
+        for main_id, additional_id in TeamRelationship.objects.filter(
+            Q(team_id=team_id) | Q(additional_teams=team_id, team__is_sg=True)
+        ).values_list("team_id", "additional_teams"):
+            related.update((main_id, additional_id))
+        related.discard(None)
+        all_relevant_team_ids = sorted(related)
 
         # Participation rows are roster's: clear and re-create through the port.
         # Fail loud if it is unwired -- writing passcheck's frozen tables here
