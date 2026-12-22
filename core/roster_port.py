@@ -173,6 +173,20 @@ def _registered_club() -> Any:
     return _club_reader
 
 
+class ClubGroups(dict):
+    """Verein groups plus the SG membership read in the same query.
+
+    Behaves as the plain ``{team_id: group_id}`` mapping the port always
+    returned; ``club_by_team`` and ``sg_clubs`` carry the facts the register
+    classifier's explicit SG-loan rule needs without a second query.
+    """
+
+    def __init__(self, groups, club_by_team, sg_clubs):
+        super().__init__(groups)
+        self.club_by_team = club_by_team
+        self.sg_clubs = sg_clubs
+
+
 def club_groups(team_ids: Iterable[int]) -> Dict[int, int]:
     """Verein group per team id: the smallest team id of its club group.
 

@@ -166,6 +166,27 @@ msgstr "Neuer Anmeldelink erzeugt."
 msgid "Spieltage"
 msgstr "Spieltage"
 
+msgid "gamedays.models.team_category_adults"
+msgstr "Herren"
+
+msgid "gamedays.models.team_category_women"
+msgstr "Damen"
+
+msgid "gamedays.models.team_category_u11"
+msgstr "U11"
+
+msgid "gamedays.models.team_category_u13"
+msgstr "U13"
+
+msgid "gamedays.models.team_category_u15"
+msgstr "U15"
+
+msgid "gamedays.models.team_category_u17"
+msgstr "U17"
+
+msgid "gamedays.models.team_category_u19"
+msgstr "U19"
+
 msgid "gamedays.models.club_history_action_created"
 msgstr "Angelegt"
 
@@ -352,27 +373,6 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
-msgid "gamedays.models.team_category_adults"
-msgstr "Herren"
-
-msgid "gamedays.models.team_category_women"
-msgstr "Damen"
-
-msgid "gamedays.models.team_category_u11"
-msgstr "U11"
-
-msgid "gamedays.models.team_category_u13"
-msgstr "U13"
-
-msgid "gamedays.models.team_category_u15"
-msgstr "U15"
-
-msgid "gamedays.models.team_category_u17"
-msgstr "U17"
-
-msgid "gamedays.models.team_category_u19"
-msgstr "U19"
-
 msgid "gamedays.models.club_logo"
 msgstr "Vereinslogo"
 
@@ -503,6 +503,33 @@ msgid "gamedays.results.event_log_failed"
 msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
+
+msgid "gamedays.sg.club_required"
+msgstr "Ein Mitgliedsverein der Spielgemeinschaft ist ungültig."
+
+msgid "gamedays.sg.club_count"
+msgstr ""
+"Eine Spielgemeinschaft braucht %(min)s bis %(max)s verschiedene "
+"Mitgliedsvereine (gewählt: %(count)s)."
+
+msgid "gamedays.models.team_sg_has_no_single_club"
+msgstr "Eine Spielgemeinschaft hat keinen einzelnen Verein."
+
+msgid "gamedays.models.team_sg_club_count"
+msgstr ""
+"Eine Spielgemeinschaft braucht %(min)s bis %(max)s Mitgliedsvereine "
+"(gewählt: %(count)s)."
+
+msgid "gamedays.sg.non_sg_members_forbidden"
+msgstr ""
+"Nur eine ausdrücklich markierte Spielgemeinschaft hat Mitgliedsvereine."
+
+msgid "gamedays.sg.sg_has_no_single_club"
+msgstr "Eine Spielgemeinschaft hat keinen einzelnen Verein."
+
+msgid "gamedays.sg.team_must_be_saved"
+msgstr ""
+"Das Team muss vor seiner Spielgemeinschaft-Konfiguration gespeichert sein."
 
 msgid "gamedays.models.stage_category_preliminary"
 msgstr "Preliminary"

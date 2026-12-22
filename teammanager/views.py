@@ -32,7 +32,17 @@ import gamedays.models
 class Teamform(forms.ModelForm):
     class Meta:
         model = gamedays.models.Team
-        exclude = []
+        # SG membership (is_sg/sg_clubs) is configured through the league
+        # admin/domain service, never by the team edit form.
+        fields = [
+            "name",
+            "description",
+            "location",
+            "logo",
+            "association",
+            "club",
+            "category",
+        ]
 
 
 CLUB_FORM_FIELDS = (
