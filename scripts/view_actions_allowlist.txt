@@ -49,7 +49,6 @@ gamedays/views.py::TournamentDetailView
 gameevents/api/views.py::GameFeedAPIView
 home/views.py::HomeView
 journey/api/creation_stats.py::GameCreationStatsViewSet
-journey/api/progress_views.py::GameProgressViewSet
 journey/progress_view.py::GameProgressPageView
 league_manager/chat_agent/tickets.py::ticket_confirm writes
 league_manager/chat_agent/tickets.py::ticket_draft writes

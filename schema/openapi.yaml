@@ -926,6 +926,17 @@ paths:
         Returns gamedays within a configurable time window (-7 to +14 days from today)
         with all associated games and scores denormalized in the response.
       parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Filter gamedays involving a club's teams or hosted at its venue
+          (id or slug).
+      - in: query
+        name: league
+        schema:
+          type: string
+        description: Filter gamedays by league name (contains).
       - name: ordering
         required: false
         in: query
@@ -944,12 +955,16 @@ paths:
         description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
+      - in: query
+        name: season
+        schema:
+          type: string
+        description: Filter gamedays by season name (contains).
       tags:
       - game-progress
       security:
       - knoxApiToken: []
       - cookieAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -976,7 +991,6 @@ paths:
       security:
       - knoxApiToken: []
       - cookieAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -2426,6 +2440,28 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/journey/club-metrics/:
+    get:
+      operationId: journey_club_metrics_retrieve
+      description: Read-only club selector list plus the selected club's metrics.
+      parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Club id or slug.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubMetricsResponse'
+          description: ''
   /api/journey/events/:
     get:
       operationId: journey_events_list
@@ -3644,6 +3680,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Team'
           description: ''
+  /journeys/club-metrics/:
+    get:
+      operationId: journeys_club_metrics_retrieve
+      description: Read-only club selector list plus the selected club's metrics.
+      parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Club id or slug.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubMetricsResponse'
+          description: ''
   /journeys/events/:
     get:
       operationId: journeys_events_list
@@ -4163,6 +4221,144 @@ components:
       - player_id
       - reason
       - rule
+    ClubCategoryRow:
+      type: object
+      properties:
+        key:
+          type: string
+        teams:
+          type: integer
+        players:
+          type: integer
+        sideline:
+          type: integer
+      required:
+      - key
+      - players
+      - sideline
+      - teams
+    ClubInWindowMetrics:
+      type: object
+      properties:
+        upcoming_gamedays:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpcomingVenueGameday'
+        live_games:
+          type: integer
+        recent_results:
+          type: integer
+        referee_coverage:
+          $ref: '#/components/schemas/RefereeCoverage'
+      required:
+      - live_games
+      - recent_results
+      - referee_coverage
+      - upcoming_gamedays
+    ClubMetricsClub:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        season:
+          allOf:
+          - $ref: '#/components/schemas/ClubSeason'
+          nullable: true
+        in_window:
+          $ref: '#/components/schemas/ClubInWindowMetrics'
+        season_aggregates:
+          $ref: '#/components/schemas/ClubSeasonAggregates'
+      required:
+      - id
+      - in_window
+      - name
+      - season
+      - season_aggregates
+      - slug
+    ClubMetricsResponse:
+      type: object
+      properties:
+        window:
+          $ref: '#/components/schemas/ClubMetricsWindow'
+        clubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubOption'
+        club:
+          allOf:
+          - $ref: '#/components/schemas/ClubMetricsClub'
+          nullable: true
+      required:
+      - club
+      - clubs
+      - window
+    ClubMetricsWindow:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+      required:
+      - end
+      - start
+    ClubOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    ClubSeason:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    ClubSeasonAggregates:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubCategoryRow'
+        referees:
+          type: integer
+        games_played:
+          type: integer
+        wins:
+          type: integer
+        losses:
+          type: integer
+        ties:
+          type: integer
+        points_scored:
+          type: integer
+        points_conceded:
+          type: integer
+      required:
+      - categories
+      - games_played
+      - losses
+      - points_conceded
+      - points_scored
+      - referees
+      - ties
+      - wins
     CrewPositionScorecard:
       type: object
       description: |-
@@ -5561,6 +5757,32 @@ components:
           maxLength: 1000
       required:
       - endpoint
+    RefereeCoverage:
+      type: object
+      properties:
+        games:
+          type: integer
+        required_positions:
+          type: integer
+        assigned_positions:
+          type: integer
+        fully_covered_games:
+          type: integer
+        coverage_rate:
+          type: number
+          format: double
+        license_checked_games:
+          type: integer
+        license_compliant_games:
+          type: integer
+      required:
+      - assigned_positions
+      - coverage_rate
+      - fully_covered_games
+      - games
+      - license_checked_games
+      - license_compliant_games
+      - required_positions
     Register:
       type: object
       properties:
@@ -6282,6 +6504,34 @@ components:
       - place
       - role
       - standing
+    UpcomingVenueGameday:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: string
+        start:
+          type: string
+        league:
+          type: integer
+        league_display:
+          type: string
+        season:
+          type: integer
+        season_display:
+          type: string
+      required:
+      - date
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - season_display
+      - start
     User:
       type: object
       properties:

@@ -61,6 +61,13 @@ export type {
 
 // Generated from schema/openapi.yaml (Phase 8, C2). Types only: no runtime code.
 export type {
+  ClubCategoryRow,
+  ClubInWindowMetrics,
+  ClubMetricsClub,
+  ClubMetricsResponse,
+  ClubMetricsWindow,
+  ClubOption,
+  ClubSeasonAggregates,
   components,
   CurrentUser,
   Gameday,
@@ -68,8 +75,10 @@ export type {
   Gameinfo,
   GameLog,
   paths,
+  RefereeCoverage,
   Team,
   TeamDirectoryEntry,
+  UpcomingVenueGameday,
   User,
 } from './api-types';
 // Generated from the sport definition (Phase 8, V2). The wire name is stored
