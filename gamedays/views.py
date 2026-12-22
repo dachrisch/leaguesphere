@@ -71,8 +71,13 @@ from .service.draft_visibility import hide_drafts
 from core.authz.menu import menu_can
 from .service.detail_permissions import detail_permissions
 from .service.gameday_settings import ID
+from .service.league_dashboard import build_dashboard
 from .service.league_season import season_years
-from .service.league_statistics import compute_league_statistics, top_teams
+from .service.league_statistics import (
+    compute_league_statistics,
+    top_players,
+    top_teams,
+)
 from .service.league_statistics_page import player_tabs
 from .service.tournament_service import TournamentService
 from .wizard import (
@@ -104,6 +109,32 @@ class StaffGamedayPageMixin(LoginRequiredMixin, CanRequiredMixin):
         return self.request.user.is_staff
 
 
+def _can_manage_seasons(request) -> bool:
+    """R6-3: the season/league setup link is ``league.configure``.
+
+    Staff only while the gamedays area is off; once it is on, a league admin
+    without ``is_staff`` gets the link too.
+    """
+    return menu_can(request, "league.configure", legacy=lambda: request.user.is_staff)
+
+
+def _leaderboards(statistics) -> dict:
+    """The dashboard's statistics lists, three rows each."""
+    lists = {
+        "top_scoring_teams": top_teams(statistics.teams, "points_per_game", 3),
+        "top_intercepting_teams": top_teams(
+            statistics.teams, "interceptions_per_game", 3
+        ),
+        "fewest_allowed_teams": top_teams(
+            statistics.teams, "allowed_per_game", 3, ascending=True
+        ),
+        # ``top_players`` keeps every tie of rank 3; the tiles stay at three.
+        "top_scorers": top_players(statistics.players, "points", 3)[:3],
+        "top_interceptors": top_players(statistics.players, "interceptions", 3)[:3],
+    }
+    return {**lists, "has_statistics": any(lists.values())}
+
+
 class GamedayListView(View):
     model = Gameday
     template_name = "gamedays/gameday_list.html"
@@ -111,7 +142,8 @@ class GamedayListView(View):
     def get(self, request, *args, **kwargs):
         year = kwargs.get("season", timezone.localdate().year)
         show_all_games = request.GET.get("showAllGames") == "true"
-        league = kwargs.get("league")
+        if "league" in kwargs:
+            return self._dashboard(request, year, kwargs["league"], show_all_games)
         gamedays = (
             hide_drafts(Gameday.objects.select_related("league"), authz_actor(request))
             .filter(date__year=year)
@@ -128,13 +160,10 @@ class GamedayListView(View):
         ).order_by("date", "name")
         if filtered_gamedays_by_today.count() > 0 and not show_all_games:
             gamedays = filtered_gamedays_by_today
-        gamedays_filtered_by_league = (
-            gamedays.filter(league__name=league) if league else gamedays
-        )
         # One shared query (cached for 30 s) covers every row: a gameday with a
         # ticker status today must never cost a query of its own.
         today_status_by_gameday = liveticker_hooks.today_statuses()
-        gameday_rows = list(gamedays_filtered_by_league)
+        gameday_rows = list(gamedays)
         for gameday in gameday_rows:
             gameday.today_status = today_status_by_gameday.get(gameday.pk)
         return render(
@@ -149,18 +178,46 @@ class GamedayListView(View):
                 .order_by("-year"),
                 "selected_season": year,
                 "leagues": leagues,
-                "selected_league": league,
-                # R6-3: the season/league setup link is ``league.configure``
-                # (staff while the gamedays area is off), so a league admin
-                # without ``is_staff`` gets it once the area is on.
-                "can_manage_seasons": menu_can(
-                    request,
-                    "league.configure",
-                    legacy=lambda: request.user.is_staff,
-                ),
+                "can_manage_seasons": _can_manage_seasons(request),
                 "season_year_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR,
                 "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
-                "season_year_league_statistic_pattern": LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+            },
+        )
+
+    def _dashboard(self, request, year: int, league: str, show_all: bool):
+        actor = authz_actor(request)
+        dashboard = build_dashboard(league, year, actor)
+        # Early in a year a league has nothing to show yet: land on the latest
+        # year that has gamedays instead of an empty page.
+        is_current = year == timezone.localdate().year
+        if is_current and not dashboard.gameday_count and dashboard.years:
+            return redirect(
+                LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
+                season=dashboard.years[0],
+                league=league,
+            )
+        statistics = compute_league_statistics(league, year, actor)
+        return render(
+            request,
+            "gamedays/league_dashboard.html",
+            {
+                "dashboard": dashboard,
+                "statistics": statistics,
+                "show_all": show_all,
+                "is_live": any(
+                    row.status and row.status["live"] for row in dashboard.today
+                ),
+                **_leaderboards(statistics),
+                "statistics_url": reverse(
+                    LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+                    kwargs={"season": year, "league": league},
+                ),
+                "can_manage_seasons": _can_manage_seasons(request),
+                # ``partials/season_select.html``
+                "league_name": league,
+                "selected_year": year,
+                "years": dashboard.years,
+                "season_url_name": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
             },
         )
 

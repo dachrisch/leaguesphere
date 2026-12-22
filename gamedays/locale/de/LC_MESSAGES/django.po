@@ -891,14 +891,64 @@ msgstr "Bitte ein wirksames Datum angeben."
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
 
-msgid "gamedays.venue_map.category_adults"
-msgstr "Herren"
+#, python-format
+msgid "gamedays.dashboard.team_count %(counter)s"
+msgid_plural "gamedays.dashboard.team_count_plural %(counter)s"
+msgstr[0] "%(counter)s Team"
+msgstr[1] "%(counter)s Teams"
 
-msgid "gamedays.venue_map.category_women"
-msgstr "Damen"
+#, python-format
+msgid "gamedays.dashboard.gameday_count %(counter)s"
+msgid_plural "gamedays.dashboard.gameday_count_plural %(counter)s"
+msgstr[0] "%(counter)s Spieltag"
+msgstr[1] "%(counter)s Spieltage"
 
-msgid "gamedays.venue_map.category_youth"
-msgstr "Jugend"
+msgid "gamedays.list.manage_seasons_title"
+msgstr "Saisons, Ligen und Teams verwalten"
+
+msgid "gamedays.list.seasons"
+msgstr "Saisons"
+
+msgid "gamedays.dashboard.season_so_far"
+msgstr "Bisherige Saison"
+
+msgid "gamedays.dashboard.gamedays_played"
+msgstr "Spieltage gespielt"
+
+msgid "gamedays.dashboard.games_finished"
+msgstr "Spiele beendet"
+
+msgid "gamedays.dashboard.finals_note"
+msgstr "Finals und Relegation zählen nicht mit."
+
+msgid "gamedays.dashboard.today"
+msgstr "Spieltag heute"
+
+#, python-format
+msgid "gamedays.list.ticker_aria %(league)s %(name)s %(label)s"
+msgstr "Liveticker %(league)s %(name)s: %(label)s"
+
+msgid "gamedays.dashboard.today_badge"
+msgstr "Heute"
+
+#, python-format
+msgid "gamedays.dashboard.field %(field)s"
+msgstr "Feld %(field)s:"
+
+msgid "gamedays.dashboard.upcoming"
+msgstr "Kommende Spieltage"
+
+#, python-format
+msgid "gamedays.dashboard.game_count %(counter)s"
+msgid_plural "gamedays.dashboard.game_count_plural %(counter)s"
+msgstr[0] "%(counter)s Spiel"
+msgstr[1] "%(counter)s Spiele"
+
+msgid "gamedays.dashboard.season_over"
+msgstr "Keine weiteren Spieltage in dieser Saison."
+
+msgid "gamedays.dashboard.no_gamedays"
+msgstr "Noch keine Spieltage."
 
 msgid "gamedays.applications.management_title"
 msgstr "Team-Anmeldung"
@@ -1163,18 +1213,8 @@ msgid "gamedays.common.next"
 msgstr "Weiter"
 
 #, python-format
-msgid "gamedays.list.og_title_league %(season)s %(league)s"
-msgstr "%(season)s %(league)s Spieltage"
-
-#, python-format
 msgid "gamedays.list.og_title %(season)s"
 msgstr "Leaguesphere %(season)s Spieltage"
-
-msgid "gamedays.list.manage_seasons_title"
-msgstr "Saisons, Ligen und Teams verwalten"
-
-msgid "gamedays.list.seasons"
-msgstr "Saisons"
 
 msgid "gamedays.list.show_from_today_title"
 msgstr "Spiele ab heute anzeigen"
@@ -1187,17 +1227,6 @@ msgstr "Alle Spiele anzeigen"
 
 msgid "gamedays.list.show_all"
 msgstr "Alle Spiele anzeigen"
-
-#, python-format
-msgid "gamedays.list.statistics %(league)s"
-msgstr "%(league)s Statistiken"
-
-msgid "gamedays.list.gamedays"
-msgstr "Spieltage"
-
-#, python-format
-msgid "gamedays.list.ticker_aria %(league)s %(name)s %(label)s"
-msgstr "Liveticker %(league)s %(name)s: %(label)s"
 
 #, python-format
 msgid "gamedays.game_detail.og_description %(date)s"
@@ -1226,6 +1255,10 @@ msgstr "Spielverlauf"
 
 msgid "gamedays.common.warning"
 msgstr "Warnung"
+
+#, python-format
+msgid "gamedays.list.og_title_league %(season)s %(league)s"
+msgstr "%(season)s %(league)s Spieltage"
 
 msgid "gamedays.statistics.season"
 msgstr "Saison"

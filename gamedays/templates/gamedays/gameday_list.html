@@ -2,11 +2,7 @@
 {% load i18n %}
 
 {% block og_title %}
-    {% if selected_league %}
-        {% blocktranslate with season=selected_season league=selected_league %}gamedays.list.og_title_league {{ season }} {{ league }}{% endblocktranslate %}
-    {% else %}
-        {% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}
-    {% endif %}
+    {% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}
 {% endblock %}
 
 {% block content %}
@@ -23,35 +19,19 @@
     {% endif %}
     {% if request.GET.showAllGames == "true" %}
         <a class="btn btn-info btn-sm ms-auto"
-           {% if selected_league %}
-               href="{% url league_year_url_pattern season=selected_season league=selected_league %}"
-           {% else %}
-               href="{% url season_year_pattern season=selected_season %}"
-           {% endif %}
+           href="{% url season_year_pattern season=selected_season %}"
            title="{% translate 'gamedays.list.show_from_today_title' %}">
             <i class="bi bi-calendar"></i> {% translate "gamedays.list.show_from_today" %}
         </a>
     {% else %}
         <a class="btn btn-outline-info btn-sm ms-auto"
-           {% if selected_league %}
-               href="{% url league_year_url_pattern season=selected_season league=selected_league %}?showAllGames=true"
-           {% else %}
-               href="{% url season_year_pattern season=selected_season %}?showAllGames=true"
-           {% endif %}
+           href="{% url season_year_pattern season=selected_season %}?showAllGames=true"
            title="{% translate 'gamedays.list.show_all_title' %}">
             <i class="bi bi-list"></i> {% translate "gamedays.list.show_all" %}
         </a>
     {% endif %}
 </div>
 
-{% if selected_league %}
-<article class="media content-section">
-    <div class="media-body">
-        <h2><a class="article-title" href="{% url season_year_league_statistic_pattern season=selected_season league=selected_league %}"><i class="bi bi-table"></i> {% blocktranslate with league=selected_league %}gamedays.list.statistics {{ league }}{% endblocktranslate %}</a></h2>
-    </div>
-</article>
-<h2>{% translate "gamedays.list.gamedays" %}</h2>
-{% endif %}
 {% for gameday in gamedays %}
 <article class="media content-section gameday-row">
     <div class="media-body">
