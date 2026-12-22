@@ -47,6 +47,7 @@ const TEAMS: TeamDirectoryEntry[] = [
     category: "",
     category_label: "",
     fan_name: "Renegades",
+    former_names: [],
   },
   {
     id: 2,
@@ -58,6 +59,7 @@ const TEAMS: TeamDirectoryEntry[] = [
     category: "",
     category_label: "",
     fan_name: "Sharks",
+    former_names: [],
   },
 ];
 
@@ -102,6 +104,7 @@ describe("teamLogosFrom", () => {
         category: "adults",
         category_label: "Herren",
         fan_name: "Lichtenberg Lions",
+        former_names: [],
       },
     ]);
 
@@ -122,6 +125,7 @@ describe("teamLogosFrom", () => {
       category: "",
       category_label: "",
       fan_name: "",
+      former_names: [] as TeamDirectoryEntry["former_names"],
     } as const;
     const logos = teamLogosFrom([
       { id: 3, name: "Ravens", description: "Ravens", logo: "", ...clubFields },
@@ -160,6 +164,7 @@ describe("loadTeamLogos", () => {
             category: "",
             category_label: "",
             fan_name: "Bears",
+            former_names: [],
           },
         ]),
       );

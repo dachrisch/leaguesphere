@@ -590,57 +590,6 @@ msgstr "Dieses Team ist in dieser Liga und Saison nicht registriert."
 msgid "gamedays.applications.duplicate"
 msgstr "Dieses Team ist für diesen Spieltag bereits angemeldet."
 
-msgid "gamedays.team_leave_rename.reason_required"
-msgstr "Bitte einen Grund angeben."
-
-msgid "gamedays.team_leave_rename.invalid_new_club"
-msgstr "Die Daten des neuen Vereins sind ungültig."
-
-msgid "gamedays.team_leave_rename.new_club_name_required"
-msgstr "Bitte einen Namen für den neuen Verein angeben."
-
-msgid "gamedays.team_leave_rename.name_required"
-msgstr "Bitte einen Kurznamen angeben."
-
-msgid "gamedays.team_leave_rename.description_required"
-msgstr "Bitte einen Teamnamen angeben."
-
-msgid "gamedays.team_leave_rename.name_too_long"
-msgstr "Der Kurzname ist zu lang."
-
-msgid "gamedays.team_leave_rename.description_too_long"
-msgstr "Der Teamname ist zu lang."
-
-msgid "gamedays.team_leave_rename.name_taken"
-msgstr "Der Kurzname ist bereits vergeben."
-
-msgid "gamedays.team_leave_rename.description_taken"
-msgstr "Der Teamname ist bereits vergeben."
-
-msgid "gamedays.team_leave_rename.description_reserved_alias"
-msgstr "Der Teamname wird bereits als früherer Name verwendet."
-
-msgid "gamedays.team_leave_rename.destination_or_new_club"
-msgstr ""
-"Bitte entweder einen bestehenden Verein wählen oder einen neuen anlegen."
-
-msgid "gamedays.team_leave_rename.sg_no_club_departure"
-msgstr ""
-"Ein Spielgemeinschaftsteam hat keinen einzelnen Verein; bitte die SG-"
-"Mitgliedschaft separat verwalten."
-
-msgid "gamedays.team_leave_rename.invalid_destination"
-msgstr "Der Zielverein ist ungültig."
-
-msgid "gamedays.team_leave_rename.team_required"
-msgstr "Das Team muss gespeichert sein."
-
-msgid "gamedays.team_leave_rename.no_change"
-msgstr "Es gibt keine Änderung."
-
-msgid "gamedays.team_leave_rename.not_pending"
-msgstr "Der Antrag wurde bereits entschieden."
-
 msgid "gamedays.team_name_history.invalid_window"
 msgstr "Ungültiger Gültigkeitszeitraum."
 
