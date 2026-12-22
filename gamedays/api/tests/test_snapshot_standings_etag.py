@@ -82,3 +82,26 @@ class SnapshotStandingsNameHistoryEtagTest(APITestCase):
             SNAPSHOT_URL, self.params, HTTP_IF_NONE_MATCH=first["ETag"]
         )
         assert fresh.status_code == status.HTTP_200_OK
+
+    # query-assertion-exempt: snapshot ETag freshness contract
+    def test_bridged_league_name_history_change_changes_standings_etag(self):
+        bridged = LeagueFactory(name="Bezirksliga")
+        self.config.leagues_for_league_points.add(bridged)
+        bridged_membership = SeasonLeagueTeam.objects.create(
+            season=self.season, league=bridged
+        )
+        bridged_team = TeamFactory(name="Bridged", description="Bridged Club")
+        bridged_membership.teams.add(bridged_team)
+
+        first = self.client.get(SNAPSHOT_URL, self.params)
+        assert first.status_code == status.HTTP_200_OK
+        TeamNameHistory.objects.create(
+            team=bridged_team,
+            description="Bridged Old",
+            name="Bridged Old",
+            valid_until=date(2030, 1, 1),
+        )
+        fresh = self.client.get(
+            SNAPSHOT_URL, self.params, HTTP_IF_NONE_MATCH=first["ETag"]
+        )
+        assert fresh.status_code == status.HTTP_200_OK
