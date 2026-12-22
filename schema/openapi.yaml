@@ -6152,7 +6152,8 @@ components:
         name, the short abbreviation used in results, and the optional logo. The
         club fields are additive: ``club_name``/``category_label`` let a
         fan-facing surface show the club plus a badge, while ``description`` stays
-        the full, unique team name management surfaces rely on.
+        the full, unique team name management surfaces rely on. ``former_names``
+        is the additive historical-name list (#3266).
       properties:
         id:
           type: integer
@@ -6199,13 +6200,41 @@ components:
         fan_name:
           type: string
           readOnly: true
+        former_names:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamFormerName'
+          readOnly: true
       required:
       - category_label
       - club_name
       - description
       - fan_name
+      - former_names
       - id
       - name
+    TeamFormerName:
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+      required:
+      - description
+      - display_name
+      - name
+      - valid_from
+      - valid_until
     TemplateSlot:
       type: object
       description: |-

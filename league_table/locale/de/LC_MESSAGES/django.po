@@ -313,6 +313,9 @@ msgstr "Summe Punktedifferenz"
 msgid "league_table.table.overall_points_scored"
 msgstr "Summe Erzielte Punkte"
 
+msgid "league_table.table.formerly"
+msgstr "ehemals"
+
 #, python-format
 msgid "league_table.overview.og_title %(league)s %(season)s"
 msgstr "%(league)s %(season)s Tabelle"

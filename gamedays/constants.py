@@ -36,6 +36,7 @@ CLUB_HISTORY_ACTIONS = [
     ),
     ("team_added", _("gamedays.models.club_history_action_team_added")),
     ("team_removed", _("gamedays.models.club_history_action_team_removed")),
+    ("renamed", _("gamedays.models.club_history_action_renamed")),
 ]
 
 LEAGUE_GAMEDAY_DETAIL = "league-gameday-detail"

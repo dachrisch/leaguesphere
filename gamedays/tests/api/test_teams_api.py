@@ -33,6 +33,7 @@ def test_team_payload_has_id_name_description_logo(client, teams):
         "category",
         "category_label",
         "fan_name",
+        "former_names",
     }
     assert item["id"]
     assert item["logo"] is None

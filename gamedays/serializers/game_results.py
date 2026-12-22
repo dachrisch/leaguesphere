@@ -1,6 +1,11 @@
 from rest_framework import serializers
 from gamedays.models import Gameresult, Gameinfo
 from gamedays.service.placeholder_service import GamedayPlaceholderService
+from gamedays.service.team_name_history import (
+    history_by_team_ids,
+    team_short_name_as_of,
+    team_short_name_as_of_rows,
+)
 
 
 class GameResultSerializer(serializers.ModelSerializer):
@@ -12,6 +17,22 @@ class GameResultSerializer(serializers.ModelSerializer):
 
     def get_team_name(self, obj) -> str:
         if obj.team:
+            on_date = self.context.get("gameday_date")
+            if on_date is None:
+                gameinfo = getattr(obj, "gameinfo", None)
+                gameday = getattr(gameinfo, "gameday", None) if gameinfo else None
+                on_date = getattr(gameday, "date", None)
+            if (
+                on_date is not None
+                and getattr(obj.team, "pk", None) is not None
+                and hasattr(obj.team, "name_history")
+            ):
+                histories = self.context.get("name_histories")
+                if histories is not None:
+                    return team_short_name_as_of_rows(
+                        obj.team.name, histories.get(obj.team.pk, []), on_date
+                    )
+                return team_short_name_as_of(obj.team, on_date)
             return obj.team.name
 
         return GamedayPlaceholderService.resolve_placeholder(
@@ -88,8 +109,31 @@ class GameInfoSerializer(serializers.ModelSerializer):
 
     def get_results(self, obj) -> list:
         """Get all results for this game"""
-        results = obj.gameresult_set.all()
-        return GameResultSerializer(results, many=True).data
+        results = list(obj.gameresult_set.all())
+        context = {**self.context}
+        if context.get("gameday_date") is None:
+            gameday = getattr(obj, "gameday", None)
+            date = getattr(gameday, "date", None)
+            if date is not None:
+                context["gameday_date"] = date
+        if context.get("gameday_date") is not None and "name_histories" not in context:
+            teams = [
+                result.team
+                for result in results
+                if getattr(result, "team", None) is not None
+                and getattr(result.team, "pk", None) is not None
+                and hasattr(result.team, "name_history")
+            ]
+            needs = [
+                team
+                for team in teams
+                if "name_history" not in getattr(team, "_prefetched_objects_cache", {})
+            ]
+            if needs:
+                context["name_histories"] = history_by_team_ids(
+                    [team.pk for team in needs]
+                )
+        return GameResultSerializer(results, many=True, context=context).data
 
     def _get_scores(self, obj):
         results = obj.gameresult_set.all()

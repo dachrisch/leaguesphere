@@ -51,9 +51,11 @@ class TeamData(dict):
 
 def _get_team(team_id):
     """A team by primary key or by name (the account name), or ``None``."""
+    from gamedays.service.team_name_history import find_team_by_short_name
+
+    if isinstance(team_id, str):
+        return find_team_by_short_name(team_id)
     try:
-        if isinstance(team_id, str):
-            return Team.objects.get(name=team_id)
         return Team.objects.get(pk=team_id)
     except Team.DoesNotExist:
         return None

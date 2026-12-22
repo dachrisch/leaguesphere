@@ -24,6 +24,7 @@ from core.authz import can, decide, scopes_for
 from core.authz.views import actor_for, refusal
 from gamedays.models import Season, SeasonLeagueTeam, Team
 from gamedays.service.season import current_league_ids
+from gamedays.service.team_name_history import find_team_by_short_name
 from gamedays.service.team_permission import PermissionHelper
 from gamedays.service.team_permission_decorators import get_user_request_permission
 from gamedays.service.team_repository_service import TeamRepositoryService
@@ -287,11 +288,8 @@ class PlayerlistCommonMixin(LoginRequiredMixin):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        try:
-            team_id = Team.objects.get(name=self.request.user).pk
-        except Team.DoesNotExist:
-            team_id = None
-        context["team_id"] = team_id
+        team = find_team_by_short_name(self.request.user)
+        context["team_id"] = team.pk if team is not None else None
         return context
 
     def get_form_kwargs(self):
@@ -311,9 +309,7 @@ class PlayerlistCreateView(
         team_id = self.request.GET.get("team")
         if team_id and str(team_id).isdigit():
             return lazy_team(int(team_id))
-        return SimpleLazyObject(
-            lambda: Team.objects.filter(name=self.request.user).first()
-        )
+        return SimpleLazyObject(lambda: find_team_by_short_name(self.request.user))
 
     def get_initial(self):
         initial = super().get_initial()
@@ -347,11 +343,7 @@ class PlayerlistCreateView(
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             user = self.request.user
-            try:
-                Team.objects.get(name=user)
-                allowed = True
-            except Team.DoesNotExist:
-                allowed = user.is_staff
+            allowed = find_team_by_short_name(user) is not None or user.is_staff
             self._test_func_answer = allowed
         return self._test_func_answer
 

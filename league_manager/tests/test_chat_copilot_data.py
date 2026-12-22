@@ -478,7 +478,7 @@ class StandingsTests(DataAccessBase):
         assert len(data["rows"]) == data_access.MAX_ROWS
 
     def test_standings_query_count_does_not_scale_with_teams(self):
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(17):
             data_access.standings(self.user)
 
         for index in range(25):
@@ -488,7 +488,7 @@ class StandingsTests(DataAccessBase):
                 location="Teststadt",
             )
             self.membership.teams.add(team)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(16):
             data_access.standings(self.user)
 
 

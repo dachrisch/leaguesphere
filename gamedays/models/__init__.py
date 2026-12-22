@@ -9,6 +9,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
+from gamedays.models.team_leave import TeamFormerNamesMixin
 from gamedays.service.fan_display import club_brand, resolve_fan_display
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
@@ -129,7 +130,7 @@ class ClubHistoryEntry(models.Model):
         ordering = ["-created_at"]
 
 
-class Team(BumpUpdatedAtOnSaveMixin, models.Model):
+class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, unique=True)
     display_name = models.CharField(
@@ -162,6 +163,8 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
         blank=True,
         default="",
     )
+    # The date of the last club change through the leave/rename workflow (#3266).
+    club_changed_on = models.DateField(null=True, blank=True)
     # The public snapshot (include=teams) serves name/description/logo; its
     # ETag folds in Max(updated_at), so team edits must bump it.
     updated_at = models.DateTimeField(auto_now=True)
@@ -888,3 +891,9 @@ class TeamApplication(models.Model):
 
     def __str__(self):
         return f"{self.team} -> {self.gameday} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+from gamedays.models.team_leave import (
+    TeamLeaveRenameRequest,
+    TeamNameHistory,
+)  # noqa: E402,F401

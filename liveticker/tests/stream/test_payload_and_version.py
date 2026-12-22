@@ -138,9 +138,9 @@ class LivetickerNoticeVersionTests(TestCase):
             user=self.fixture["author"],
         )
         # A stale ETag re-renders once: the notice is in the new body.
-        # 15 = the version (8: the F7 name-flag lookup is 2 of them) plus the
-        # rendered feed (7: one F7 config lookup).
-        with self.assertNumQueries(15):
+        # 16 = the version (8: the F7 name-flag lookup is 2 of them) plus the
+        # rendered feed (8: one F7 config lookup and the former-name query).
+        with self.assertNumQueries(16):
             after_save = self._get(first["ETag"])
         assert after_save.status_code == 200
         assert after_save["ETag"] != first["ETag"]

@@ -61,7 +61,7 @@ class RosterReadGateTest(TestCase):
 
     def test_a_team_grant_reads_its_own_team_roster(self):
         self.login(self.team_x)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
         assert response.status_code == HTTPStatus.OK
 
@@ -73,7 +73,7 @@ class RosterReadGateTest(TestCase):
 
     def test_a_league_grant_reads_the_leagues_team(self):
         self.login(self.la_a)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
         assert response.status_code == HTTPStatus.OK
 
@@ -86,7 +86,7 @@ class RosterReadGateTest(TestCase):
     def test_the_legacy_read_stays_when_the_area_is_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
         self.login(self.outsider)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
         assert response.status_code == HTTPStatus.OK
 
@@ -98,7 +98,7 @@ class RosterReadGateTest(TestCase):
 
     def test_the_season_roster_decides_on_the_same_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(20):
             response = self.client.get(
                 reverse(
                     ROSTER_LIST_FOR_SEASON,
@@ -133,7 +133,7 @@ class RosterReadGateTest(TestCase):
 
     def test_the_player_games_list_decides_on_the_players_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             own = self.client.get(
                 reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": self.entry_x.pk})
             )
@@ -162,15 +162,17 @@ class RosterReadGateTest(TestCase):
 
     def test_the_team_picker_still_refuses_a_grantless_actor_when_on(self):
         self.login(self.outsider)
+        url = self.team_picker()
         with self.assertNumQueries(8):
-            response = self.client.get(self.team_picker())
+            response = self.client.get(url)
         assert response.status_code == HTTPStatus.FORBIDDEN
 
     def test_the_team_picker_keeps_the_legacy_read_when_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
         self.login(self.outsider)
+        url = self.team_picker()
         with self.assertNumQueries(4):
-            response = self.client.get(self.team_picker())
+            response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
 
     def test_the_transfer_inbox_is_open_to_a_team_grant(self):

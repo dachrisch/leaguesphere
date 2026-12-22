@@ -253,6 +253,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             .filter(
                 Q(officials__name=user.username)
                 | Q(gameresult__team__name=user.username)
+                | Q(officials__name_history__name=user.username)
+                | Q(gameresult__team__name_history__name=user.username)
             )
             .exists()
         )

@@ -56,6 +56,10 @@ from gamedays.models import (
 )
 from gamedays.serializers.game_results import GameInfoSerializer
 from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.team_name_history import (
+    former_name_entries,
+    team_short_name_as_of,
+)
 from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.model_helper import TeamLogHelper
 from gamedays.service import league_table_hooks, liveticker_hooks
@@ -288,12 +292,16 @@ def _extra_etag_parts(filters, include):
     parts = []
     if INCLUDE_TEAMS in include:
         # A team edit bumps Team.updated_at; a club rename bumps only
-        # Club.updated_at, and the teams map serves club_name.
+        # Club.updated_at, and the teams map serves club_name. Former-name
+        # history has its own updated_at, so history edits bump the ETag too.
         latest_team = scope_teams(filters).aggregate(
-            latest=Max("updated_at"), latest_club=Max("club__updated_at")
+            latest=Max("updated_at"),
+            latest_club=Max("club__updated_at"),
+            latest_history=Max("name_history__updated_at"),
         )
         parts.append(
             f"teams={latest_team['latest']}:clubs={latest_team['latest_club']}"
+            f":history={latest_team['latest_history']}"
         )
     if INCLUDE_STANDINGS in include:
         # Standings cover the whole league-season, not just the scope: a
@@ -415,7 +423,7 @@ def build_game_log(game, gameday_date=None, seq_by_row=None):
     def team_name(result):
         if result is None or result.team is None:
             return None
-        return result.team.name
+        return team_short_name_as_of(result.team, gameday_date)
 
     def team_id(result):
         return result.team_id if result is not None else None
@@ -533,7 +541,12 @@ def build_teams_map(filters):
     `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.
     """
-    teams = list(scope_teams(filters).select_related("club").order_by("pk"))
+    teams = list(
+        scope_teams(filters)
+        .select_related("club")
+        .prefetch_related("name_history")
+        .order_by("pk")
+    )
     displays = resolve_fan_displays(teams)
     return {
         str(team.pk): {
@@ -546,6 +559,7 @@ def build_teams_map(filters):
             "display_name": displays[team.pk].name,
             "display_badge": displays[team.pk].category,
             "display_suffix": displays[team.pk].suffix,
+            "former_names": former_name_entries(team),
         }
         for team in teams
     }
@@ -574,7 +588,7 @@ def build_snapshot_payload(filters, include):
         snapshot_gameday_queryset(filters)
         .select_related("season", "league")
         .prefetch_related(
-            "gameinfo_set__gameresult_set__team",
+            "gameinfo_set__gameresult_set__team__name_history",
             "gameinfo_set__teamlog_set",
             # has_designer_state only needs existence: one query for the
             # whole scope, without loading the state_data blobs.
@@ -602,7 +616,12 @@ def build_snapshot_payload(filters, include):
         if INCLUDE_GAMES in include or INCLUDE_LOGS in include:
             games = []
             for game in gameday.gameinfo_set.all():
-                game_data = dict(GameInfoSerializer(game).data)
+                game.gameday = gameday
+                game_data = dict(
+                    GameInfoSerializer(
+                        game, context={"gameday_date": gameday.date}
+                    ).data
+                )
                 if INCLUDE_LOGS in include:
                     game_data["log"] = build_game_log(
                         game, gameday.date, seqs_by_game.get(game.pk, {})

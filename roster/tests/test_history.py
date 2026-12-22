@@ -94,7 +94,7 @@ class TestPlayerlistHistoryView(TestCase):
         outsider = DBSetup().create_new_user("history-outsider", is_staff=False)
         self.client.force_login(outsider)
         url = reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.FORBIDDEN
 

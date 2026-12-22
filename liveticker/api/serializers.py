@@ -205,6 +205,10 @@ class LivetickerSerializer(Serializer):
     # hierarchy (#3267); internal to the query, not an output key itself.
     FAN_NAME_HOME = "fan_name_home"
     FAN_NAME_AWAY = "fan_name_away"
+    # Former names shown as a "formerly …" hint in current views (#3266);
+    # filled by the service after the game query.
+    FORMERLY_HOME = "formerly_home"
+    FORMERLY_AWAY = "formerly_away"
     RAW_DISPLAY_HOME = "raw_display_home"
     RAW_DISPLAY_AWAY = "raw_display_away"
     IS_SG_HOME = "is_sg_home"
@@ -360,6 +364,7 @@ class LivetickerSerializer(Serializer):
             full_team_name=obj[self.FULL_NAME_HOME],
             team_name=obj[self.NAME_HOME],
             display_name=obj.get(self.FAN_NAME_HOME),
+            formerly=obj.get(self.FORMERLY_HOME, ""),
             score=obj[self.SCORE_HOME],
             in_possession=obj[self.IN_POSSESSION],
             logo=obj[self.LOGO_HOME],
@@ -373,6 +378,7 @@ class LivetickerSerializer(Serializer):
             full_team_name=obj[self.FULL_NAME_AWAY],
             team_name=obj[self.NAME_AWAY],
             display_name=obj.get(self.FAN_NAME_AWAY),
+            formerly=obj.get(self.FORMERLY_AWAY, ""),
             score=obj[self.SCORE_AWAY],
             in_possession=obj[self.IN_POSSESSION],
             logo=obj[self.LOGO_AWAY],
@@ -392,11 +398,12 @@ class LivetickerSerializer(Serializer):
         logo: str | None,
         first_half: int | None,
         second_half: int | None,
+        formerly: str = "",
     ):
         logo_url = None
         if logo:
             logo_url = f"{settings.MEDIA_URL}{logo}"
-        return {
+        payload = {
             # Stable team id: the follow/calendar UI needs to address a team,
             # and names are neither unique nor stable enough.
             "id": team_id,
@@ -413,6 +420,9 @@ class LivetickerSerializer(Serializer):
             "fh": first_half,
             "sh": second_half,
         }
+        if formerly:
+            payload["formerly"] = formerly
+        return payload
 
 
 # --- fan push subscriptions (F2.1) ------------------------------------------

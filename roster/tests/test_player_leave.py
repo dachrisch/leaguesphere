@@ -81,7 +81,7 @@ class TestPlayerlistLeaveView(TestCase):
         outsider = DBSetup().create_new_user("leave-outsider", is_staff=False)
         self.client.force_login(outsider)
         url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             response = self.client.post(url, {"reason": "retired"})
         assert response.status_code == HTTPStatus.FORBIDDEN
         playerlist.refresh_from_db()
@@ -189,7 +189,7 @@ class TestPlayerlistReactivateView(TestCase):
         outsider = DBSetup().create_new_user("reactivate-outsider", is_staff=False)
         self.client.force_login(outsider)
         url = reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             response = self.client.post(url)
         assert response.status_code == HTTPStatus.FORBIDDEN
         playerlist.refresh_from_db()

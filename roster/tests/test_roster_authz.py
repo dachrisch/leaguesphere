@@ -53,9 +53,9 @@ class TestRosterAuthzOff(TestCase):
             assert roster_edit_allowed(self._request(team_user), playerlist) is True
 
         outsider = DBSetup().create_new_user("authz-outsider", is_staff=False)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert roster_read_allowed(self._request(outsider), playerlist) is False
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert roster_edit_allowed(self._request(outsider), playerlist) is False
 
     def test_roster_team_edit_returns_legacy_permission(self):
@@ -70,7 +70,7 @@ class TestRosterAuthzOff(TestCase):
             assert roster_team_edit_allowed(self._request(team_user), team) is True
 
         outsider = DBSetup().create_new_user("authz-team-outsider", is_staff=False)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert roster_team_edit_allowed(self._request(outsider), team) is False
 
     def test_transfer_release_returns_legacy_sending_team_check(self):
@@ -83,7 +83,7 @@ class TestRosterAuthzOff(TestCase):
             assert (
                 transfer_release_allowed(self._request(team_user), playerlist) is True
             )
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert (
                 transfer_release_allowed(self._request(outsider), playerlist) is False
             )
@@ -105,7 +105,7 @@ class TestRosterAuthzOff(TestCase):
             assert transfer_accept_allowed(self._request(team_user), team) is True
 
         non_staff = DBSetup().create_new_user("authz-accept-team", is_staff=False)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             assert transfer_accept_allowed(self._request(non_staff), team) is False
         with self.assertNumQueries(0):
             assert transfer_league_allowed(self._request(non_staff), team) is False

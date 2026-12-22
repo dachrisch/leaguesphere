@@ -222,6 +222,9 @@ msgstr "Team hinzugefügt"
 msgid "gamedays.models.club_history_action_team_removed"
 msgstr "Team entfernt"
 
+msgid "gamedays.models.club_history_action_renamed"
+msgstr "Umbenannt"
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Bitte auswählen"
 
@@ -459,6 +462,15 @@ msgstr "Team-Anmeldung"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team-Anmeldungen"
+
+msgid "gamedays.models.team_leave_rename_status_pending"
+msgstr "Offen"
+
+msgid "gamedays.models.team_leave_rename_status_approved"
+msgstr "Genehmigt"
+
+msgid "gamedays.models.team_leave_rename_status_rejected"
+msgstr "Abgelehnt"
 
 msgid "gamedays.season.create_action"
 msgstr "Saison anlegen"
@@ -739,6 +751,25 @@ msgstr "Dieses Team ist in dieser Liga und Saison nicht registriert."
 
 msgid "gamedays.applications.duplicate"
 msgstr "Dieses Team ist für diesen Spieltag bereits angemeldet."
+
+msgid "gamedays.team_name_history.invalid_window"
+msgstr "Ungültiger Gültigkeitszeitraum."
+
+msgid "gamedays.team_name_history.future_date"
+msgstr "Das wirksame Datum darf nicht in der Zukunft liegen."
+
+msgid "gamedays.team_name_history.missing_start"
+msgstr "Nur der älteste frühere Name darf ohne Startdatum sein."
+
+msgid "gamedays.team_name_history.window_gap_or_overlap"
+msgstr ""
+"Die Gültigkeitszeiträume müssen lückenlos und überschneidungsfrei sein."
+
+msgid "gamedays.team_name_history.effective_date_required"
+msgstr "Bitte ein wirksames Datum angeben."
+
+msgid "gamedays.team_name_history.effective_date_not_after_history"
+msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
 
 msgid "gamedays.applications.management_title"
 msgstr "Team-Anmeldung"

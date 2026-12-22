@@ -44,6 +44,7 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
                 "category",
                 "category_label",
                 "fan_name",
+                "former_names",
             ],
         ),
         (

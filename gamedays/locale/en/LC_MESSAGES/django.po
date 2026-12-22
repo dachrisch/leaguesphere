@@ -208,6 +208,9 @@ msgstr "Team added"
 msgid "gamedays.models.club_history_action_team_removed"
 msgstr "Team removed"
 
+msgid "gamedays.models.club_history_action_renamed"
+msgstr "Renamed"
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Please select"
 
@@ -443,6 +446,15 @@ msgstr "Team application"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team applications"
+
+msgid "gamedays.models.team_leave_rename_status_pending"
+msgstr "Pending"
+
+msgid "gamedays.models.team_leave_rename_status_approved"
+msgstr "Approved"
+
+msgid "gamedays.models.team_leave_rename_status_rejected"
+msgstr "Rejected"
 
 msgid "gamedays.season.create_action"
 msgstr "Create season"
@@ -715,6 +727,24 @@ msgstr "This team is not registered in this league and season."
 
 msgid "gamedays.applications.duplicate"
 msgstr "This team has already applied for this gameday."
+
+msgid "gamedays.team_name_history.invalid_window"
+msgstr "Invalid validity window."
+
+msgid "gamedays.team_name_history.future_date"
+msgstr "The effective date cannot be in the future."
+
+msgid "gamedays.team_name_history.missing_start"
+msgstr "Only the earliest former name may omit a start date."
+
+msgid "gamedays.team_name_history.window_gap_or_overlap"
+msgstr "Validity windows must be contiguous and non-overlapping."
+
+msgid "gamedays.team_name_history.effective_date_required"
+msgstr "Please provide an effective date."
+
+msgid "gamedays.team_name_history.effective_date_not_after_history"
+msgstr "The effective date must be after the last rename."
 
 msgid "gamedays.applications.management_title"
 msgstr "Team applications"

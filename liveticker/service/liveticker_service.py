@@ -12,6 +12,10 @@ from gameevents.models import GameEvent, GameState
 from gamedays.models import League, Gameday, Gameinfo, Gameresult, TeamLog
 from gamedays.service import league_table_hooks, roster_hooks
 from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.team_name_history import (
+    former_names_from_rows,
+    history_by_team_ids,
+)
 from gamedays.service.gameday_settings import SCHEDULED
 from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
 
@@ -85,6 +89,7 @@ class LivetickerService:
         self._update_next_games_with_teamlog(next_games_list)
         self._apply_player_names(next_games_list)
         self._apply_fan_display_names(next_games_list)
+        self._apply_formerly_names(next_games_list)
         # One reference instant per response: every tick and gameStarted
         # serializes against the same "now" for the UTC date resolution.
         return LivetickerSerializer(
@@ -187,6 +192,41 @@ class LivetickerService:
                 else game.get(LivetickerSerializer.FULL_NAME_AWAY)
                 or game.get(LivetickerSerializer.NAME_AWAY)
             )
+
+    def _apply_formerly_names(self, next_games_list):
+        """Attach the current-season "formerly …" hint, one query per feed."""
+        if not next_games_list:
+            return
+        team_ids = set()
+        for game in next_games_list:
+            for key in (LivetickerSerializer.ID_HOME, LivetickerSerializer.ID_AWAY):
+                if game.get(key) is not None:
+                    team_ids.add(int(game[key]))
+        histories = history_by_team_ids(sorted(team_ids))
+        sides = (
+            (
+                LivetickerSerializer.ID_HOME,
+                LivetickerSerializer.FULL_NAME_HOME,
+                LivetickerSerializer.NAME_HOME,
+                LivetickerSerializer.FORMERLY_HOME,
+            ),
+            (
+                LivetickerSerializer.ID_AWAY,
+                LivetickerSerializer.FULL_NAME_AWAY,
+                LivetickerSerializer.NAME_AWAY,
+                LivetickerSerializer.FORMERLY_AWAY,
+            ),
+        )
+        for game in next_games_list:
+            for id_key, full_key, name_key, target_key in sides:
+                team_id = game.get(id_key)
+                if team_id is None:
+                    game[target_key] = ""
+                    continue
+                current = game.get(full_key) or game.get(name_key) or ""
+                game[target_key] = ", ".join(
+                    former_names_from_rows(current, histories.get(int(team_id), []))
+                )
 
     def _apply_event_projection(self, next_games_list):
         """Take score/period from ``GameState`` for event-sourced live games.

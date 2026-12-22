@@ -3,6 +3,7 @@ from django.utils.functional import SimpleLazyObject
 from core.authz import decide
 from gamedays.models import Team
 from gamedays.permissions import authz_actor
+from gamedays.service.team_name_history import team_short_name_matches
 
 
 class UserRequestPermission:
@@ -38,7 +39,7 @@ class PermissionHelper:
             team,
             # a missing team has no name: getattr answers None for it
             legacy=lambda: request.user.is_staff
-            or getattr(team, "name", None) == request.user.username,
+            or team_short_name_matches(team, request.user.username),
         )
 
     @staticmethod
@@ -48,7 +49,7 @@ class PermissionHelper:
             user_request.is_staff = True
         try:
             team = Team.objects.get(pk=team_id)
-            user_request.is_user = team.name == request.user.username
+            user_request.is_user = team_short_name_matches(team, request.user.username)
         except Team.DoesNotExist:
             pass
         return user_request

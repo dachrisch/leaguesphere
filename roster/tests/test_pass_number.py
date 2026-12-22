@@ -464,7 +464,7 @@ class TestPassNumberViews(PassNumberFixture):
 
     def test_an_outsider_cannot_open_the_page(self):
         self.login(self.outsider)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             response = self.client.get(self.url)
         assert response.status_code == 403
 

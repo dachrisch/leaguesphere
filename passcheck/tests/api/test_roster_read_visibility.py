@@ -155,7 +155,7 @@ class TestVisibilityOff(_Case):
         pin_request_path_caches()
         client.get(url)
         pin_request_path_caches()
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = client.get(url)
         assert response.status_code == 200
 

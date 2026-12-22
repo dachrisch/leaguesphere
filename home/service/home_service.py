@@ -160,7 +160,9 @@ def _team_account(user):
     kernel's ``roster.read`` on that team (R2-5, area ``rosters``). R3-9 replaces
     the name match with the team manager grant.
     """
-    team = Team.objects.filter(name=user.username).first()
+    from gamedays.service.team_name_history import find_team_by_short_name
+
+    team = find_team_by_short_name(user.username)
     if team is None:
         return None
     if decide(user_actor(user), "roster.read", team, legacy=lambda: True):
