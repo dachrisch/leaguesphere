@@ -2,7 +2,7 @@ import { useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { GameLog, GameLogEvent, LogEntry } from "../api/types";
-import { t as translate } from "../i18n/translate";
+import { activeLocale, t as translate } from "../i18n/translate";
 import {
   MIDFIELD,
   driveText,
@@ -608,7 +608,7 @@ export function formatLogTime(iso: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return date.toLocaleTimeString("de-DE", {
+  return date.toLocaleTimeString(activeLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   });

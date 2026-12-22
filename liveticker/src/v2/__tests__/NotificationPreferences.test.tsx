@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "../../i18n/testConfig";
 import { NotificationPreferences } from "../components/NotificationPreferences";
 import {
   CONFIG_URL,
@@ -474,5 +475,29 @@ describe("NotificationPreferences", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Schließen" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the sheet in English", async () => {
+    await i18n.changeLanguage("en");
+    try {
+      stubFetch();
+      stubServiceWorker({ current: fakeSubscription() });
+      stubNotification("granted");
+
+      renderSheet();
+
+      expect(
+        screen.getByRole("dialog", { name: "Notifications" }),
+      ).toBeInTheDocument();
+      expect(await screen.findByText("When to notify?")).toBeInTheDocument();
+      expect(
+        screen.getByRole("checkbox", { name: "Final score" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Remove all notifications" }),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("de");
+    }
   });
 });

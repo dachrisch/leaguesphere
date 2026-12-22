@@ -3,6 +3,9 @@
  *
  * Adopting the generated vocabulary must not change a single visible string.
  */
+import { afterAll, describe, expect, it } from 'vitest';
+
+import i18n from '../../i18n/testConfig';
 import { EVENT_META, eventMeta } from '../eventTypes';
 
 const LABELS = {
@@ -38,9 +41,45 @@ describe('ticker labels', () => {
 });
 
 describe('eventMeta', () => {
+  afterAll(async () => {
+    await i18n.changeLanguage('de');
+  });
+
   it('translates the local labels and keeps the vocabulary labels', () => {
     expect(eventMeta('extra_point').label).toBe('Extrapunkt');
     expect(eventMeta('touchdown').label).toBe('Touchdown');
     expect(eventMeta('not-a-type').label).toBeNull();
+  });
+
+  it('renders every labeled type in English from the catalog', async () => {
+    await i18n.changeLanguage('en');
+
+    const expected = {
+      touchdown: 'Touchdown',
+      extra_point: 'Extra point',
+      overtime_score: 'Overtime',
+      safety: 'Safety',
+      turnover: 'Turnover',
+      interception: 'Interception',
+      first_down: 'First down',
+      penalty: 'Penalty',
+      clock: 'Clock',
+      timeout: 'Timeout',
+      pass: 'Pass',
+      pass_incomplete: 'Incomplete pass',
+      run: 'Run',
+      sack: 'Sack',
+      challenge: 'Challenge',
+      field_position: 'Field position',
+      period_start: 'Kickoff',
+      period_half: 'Halftime',
+      period_overtime: 'Overtime start',
+      period_end: 'End of game',
+    };
+
+    for (const [type, label] of Object.entries(expected)) {
+      expect(eventMeta(type).label).toBe(label);
+    }
+    expect(eventMeta('other').label).toBeNull();
   });
 });
