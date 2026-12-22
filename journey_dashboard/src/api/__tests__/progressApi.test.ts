@@ -135,16 +135,45 @@ describe('progressApi.list', () => {
     );
   });
 
-  it('passes league and season filters as query params', async () => {
+  it('passes league, season and club filters as query params', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ results: [], next: null }),
     });
 
-    await progressApi.list({ league: 'NRW', season: '2026' });
+    await progressApi.list({ league: 'NRW', season: '2026', club: 'club-one' });
 
     const calledUrl = mockFetch.mock.calls[0][0] as string;
     expect(calledUrl).toContain('league=NRW');
     expect(calledUrl).toContain('season=2026');
+    expect(calledUrl).toContain('club=club-one');
+  });
+
+  it('fetches club metrics without a club filter and with a selected club', async () => {
+    const payload = {
+      window: { start: '2026-12-15', end: '2027-01-05' },
+      clubs: [{ id: 1, name: 'Club One', slug: 'club-one' }],
+      club: null,
+    };
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => payload,
+    });
+
+    await progressApi.getClubMetrics();
+    const firstUrl = mockFetch.mock.calls[0][0] as string;
+    expect(firstUrl).toBe(`${window.location.origin}/api/journey/club-metrics/`);
+
+    await progressApi.getClubMetrics('club-one');
+    const secondUrl = mockFetch.mock.calls[1][0] as string;
+    expect(secondUrl).toContain('/api/journey/club-metrics/?club=club-one');
+  });
+
+  it('throws when the club metrics request fails', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'Not Found' });
+
+    await expect(progressApi.getClubMetrics('missing')).rejects.toThrow(
+      'Failed to fetch club metrics: Not Found',
+    );
   });
 });

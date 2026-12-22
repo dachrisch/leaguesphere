@@ -239,6 +239,56 @@
       "pending": "{{count}} Spiele anstehend",
       "stale": "Abgelaufen",
       "minutesUntil": "{{minutes}} Min bis zum Start"
+    },
+    "filters": {
+      "league": "Liga",
+      "leaguePlaceholder": "Liga filtern",
+      "season": "Saison",
+      "seasonPlaceholder": "Saison filtern",
+      "club": "Verein",
+      "allClubs": "Alle Vereine"
+    },
+    "clubMetrics": {
+      "title": "Vereinsübersicht",
+      "loading": "Lade Vereinskennzahlen...",
+      "error": "Vereinskennzahlen konnten nicht geladen werden.",
+      "empty": "Keine Vereine verfügbar.",
+      "selectClub": "Wähle einen Verein, um seine Kennzahlen zu sehen.",
+      "season": "Saison {{season}}",
+      "noSeason": "Keine Saison gefunden.",
+      "inWindow": {
+        "title": "21-Tage-Fenster",
+        "upcomingGamedays": "Anstehende Spieltage am Spielort",
+        "noUpcomingGamedays": "Keine anstehenden Spieltage am Spielort.",
+        "liveGames": "Spiele live",
+        "recentResults": "Letzte Ergebnisse",
+        "refereeCoverage": "Schiedsrichter-Abdeckung",
+        "coverage": "{{assigned}} / {{required}} Pflichtpositionen",
+        "fullyCovered": "Vollständig besetzt: {{count}} von {{games}}",
+        "coverageRate": "Abdeckung {{rate}}%",
+        "licenseCompliance": "Lizenzprüfung: {{compliant}} von {{checked}} Spielen konform"
+      },
+      "seasonAggregates": {
+        "title": "Saisonkennzahlen",
+        "categories": "Teams nach Kategorie",
+        "category": "Kategorie",
+        "teams": "Teams",
+        "players": "Spieler:innen",
+        "sideline": "Sideline",
+        "referees": "Schiedsrichter",
+        "gamesPlayed": "Spiele",
+        "wins": "Siege",
+        "losses": "Niederlagen",
+        "ties": "Unentschieden",
+        "pointsScored": "Erzielte Punkte",
+        "pointsConceded": "Gegentore"
+      },
+      "categories": {
+        "adults": "Herren",
+        "women": "Damen",
+        "youth": "Jugend",
+        "unknown": "Ohne Kategorie"
+      }
     }
   },
   "notification": {

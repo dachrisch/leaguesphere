@@ -239,6 +239,56 @@
       "pending": "{{count}} games pending",
       "stale": "Stale",
       "minutesUntil": "{{minutes}} min until start"
+    },
+    "filters": {
+      "league": "League",
+      "leaguePlaceholder": "Filter league",
+      "season": "Season",
+      "seasonPlaceholder": "Filter season",
+      "club": "Club",
+      "allClubs": "All clubs"
+    },
+    "clubMetrics": {
+      "title": "Club overview",
+      "loading": "Loading club metrics...",
+      "error": "Unable to load club metrics.",
+      "empty": "No clubs available.",
+      "selectClub": "Select a club to see its metrics.",
+      "season": "Season {{season}}",
+      "noSeason": "No season found.",
+      "inWindow": {
+        "title": "21-day window",
+        "upcomingGamedays": "Upcoming gamedays at the venue",
+        "noUpcomingGamedays": "No upcoming gamedays at the venue.",
+        "liveGames": "Live games",
+        "recentResults": "Recent results",
+        "refereeCoverage": "Referee coverage",
+        "coverage": "{{assigned}} / {{required}} required positions",
+        "fullyCovered": "Fully covered: {{count}} of {{games}}",
+        "coverageRate": "Coverage {{rate}}%",
+        "licenseCompliance": "License check: {{compliant}} of {{checked}} games compliant"
+      },
+      "seasonAggregates": {
+        "title": "Season aggregates",
+        "categories": "Teams by category",
+        "category": "Category",
+        "teams": "Teams",
+        "players": "Players",
+        "sideline": "Sideline",
+        "referees": "Referees",
+        "gamesPlayed": "Games played",
+        "wins": "Wins",
+        "losses": "Losses",
+        "ties": "Ties",
+        "pointsScored": "Points scored",
+        "pointsConceded": "Points conceded"
+      },
+      "categories": {
+        "adults": "Men",
+        "women": "Women",
+        "youth": "Youth",
+        "unknown": "Uncategorised"
+      }
     }
   },
   "notification": {

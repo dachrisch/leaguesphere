@@ -14,7 +14,13 @@ season via query params. There is **no Django app in this folder** (no `apps.py`
 
 ## Frontend (React — TypeScript)
 - Entry: `src/main.tsx` → `src/App.tsx`.
-- `src/api/` — calls to the journey progress API.
+- `src/api/` — calls to the journey progress API (`/api/game-progress/`) and the
+  club metrics API (`/api/journey/club-metrics/`).
+- `src/components/game-progress/` — the progress feed plus the league/season/club
+  filter bar (`GameProgressFilters.tsx`) and the selected club's metrics card
+  (`ClubMetricsCard.tsx`, fed by `hooks/useClubMetrics.ts` from
+  `GET /api/journey/club-metrics/`). The card shows the 21-day window metrics and
+  season aggregates, with loading/error/empty/select states.
 - `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
   Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
   self-vs-on-behalf splits, blocked reasons and an honest empty state),
