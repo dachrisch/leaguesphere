@@ -82,10 +82,10 @@ describe('GameOverview', () => {
   it('renders loading state initially', async () => {
     renderWithRouter();
     
-    expect(screen.getByText('loading...')).toBeInTheDocument();
+    expect(screen.getByText('Lade Spielübersicht ...')).toBeInTheDocument();
     
     await waitFor(() => {
-      expect(screen.queryByText('loading...')).not.toBeInTheDocument();
+      expect(screen.queryByText('Lade Spielübersicht ...')).not.toBeInTheDocument();
     });
   });
 

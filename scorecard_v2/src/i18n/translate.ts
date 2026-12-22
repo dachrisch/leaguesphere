@@ -1,5 +1,20 @@
 import { getI18n } from "react-i18next";
 
+/** Intl locales of the languages the app ships. */
+const LOCALES: Record<string, string> = {
+  de: "de-DE",
+  en: "en-GB",
+};
+
+/**
+ * The Intl locale of the active language: `de-DE` keeps the German output,
+ * `en-GB` keeps the European day-first date and the 24h clock.
+ */
+export function activeLocale(): string {
+  const language = (getI18n()?.language ?? "de").split("-")[0];
+  return LOCALES[language] ?? LOCALES.de;
+}
+
 /**
  * Translate outside React (session helpers, error mapping, pure functions).
  *

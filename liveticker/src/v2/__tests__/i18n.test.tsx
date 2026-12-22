@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../../i18n/testConfig";
+import { CalendarButton } from "../components/CalendarButton";
+import { GamedayNoticeBanner } from "../components/GamedayNoticeBanner";
 import { NoLive } from "../components/NoLive";
+import { ResultCardButton } from "../components/ResultCardButton";
 import { ShareButton } from "../components/ShareButton";
 import { TopBar } from "../components/TopBar";
 import { game } from "./fixture";
@@ -64,5 +67,56 @@ describe("liveticker renders in both languages", () => {
       delete (navigator as { share?: unknown }).share;
       await i18n.changeLanguage("de");
     }
+  });
+});
+
+describe("newly extracted v2 labels", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("de");
+  });
+
+  it("renders the calendar actions in English", async () => {
+    await i18n.changeLanguage("en");
+
+    render(<CalendarButton url="/liveticker/calendar/gameday/1.ics" />);
+
+    expect(
+      screen.getByRole("link", { name: "Subscribe to calendar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy link" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "In your phone calendar choose “Subscribe” and paste the link.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the result card actions in English", async () => {
+    await i18n.changeLanguage("en");
+
+    render(<ResultCardButton gameId={7} />);
+
+    expect(
+      screen.getByRole("button", { name: "Share result card" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open result card" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the notice kind in English", async () => {
+    await i18n.changeLanguage("en");
+
+    render(
+      <GamedayNoticeBanner
+        notice={{ kind: "cancel", message: "Cancelled by the host" }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("alert", { name: "Cancelled" }),
+    ).toBeInTheDocument();
   });
 });

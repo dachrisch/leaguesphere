@@ -56,13 +56,25 @@ export const EVENT_META: Record<BackendType, EventMeta> = {
   other: { code: "•", label: null },
 };
 
-// The labels that are not vocabulary labels are rendered from the catalog;
-// the literals in EVENT_META stay as the pre-init fallback.
-const LOCAL_LABEL_KEYS: Partial<Record<BackendType, string>> = {
+// Every labeled type renders from the catalog; the literals in EVENT_META
+// stay as the German/pre-init fallback.
+const EVENT_LABEL_KEYS: Partial<Record<BackendType, string>> = {
+  touchdown: "ui:event.touchdown",
   extra_point: "ui:event.extraPoint",
+  overtime_score: "ui:event.overtime",
   safety: "ui:event.safety",
   turnover: "ui:event.turnover",
+  interception: "ui:event.interception",
+  first_down: "ui:event.firstDown",
+  penalty: "ui:event.penalty",
+  clock: "ui:event.clock",
+  timeout: "ui:event.timeout",
+  pass: "ui:event.pass",
+  pass_incomplete: "ui:event.passIncomplete",
   run: "ui:event.run",
+  sack: "ui:event.sack",
+  challenge: "ui:event.challenge",
+  field_position: "ui:event.fieldPosition",
   period_start: "ui:event.periodStart",
   period_half: "ui:event.periodHalf",
   period_overtime: "ui:event.periodOvertime",
@@ -71,7 +83,7 @@ const LOCAL_LABEL_KEYS: Partial<Record<BackendType, string>> = {
 
 export function eventMeta(type: string): EventMeta {
   const meta = EVENT_META[type as BackendType] ?? EVENT_META.other;
-  const key = LOCAL_LABEL_KEYS[type as BackendType];
+  const key = EVENT_LABEL_KEYS[type as BackendType];
   if (!key) return meta;
   const i18n = getI18n();
   const label = i18n ? i18n.t(key) : meta.label; // pragma: no branch -- the catalog is filled; fallback covers pre-init

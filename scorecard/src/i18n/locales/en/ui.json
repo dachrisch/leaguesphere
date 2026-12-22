@@ -158,5 +158,10 @@
   },
   "turnover": {
     "hint": "Change of possession? Please click save."
+  },
+  "label": {
+    "language": "Language",
+    "german": "German",
+    "english": "English"
   }
 }

@@ -82,14 +82,69 @@
     "loadError": "Der Liveticker konnte nicht geladen werden."
   },
   "event": {
+    "touchdown": "Touchdown",
     "extraPoint": "Extrapunkt",
+    "overtime": "Overtime",
     "safety": "Safety",
     "turnover": "Ballabgabe",
+    "interception": "Interception",
+    "firstDown": "First Down",
+    "penalty": "Strafe",
+    "clock": "Spielzeit",
+    "timeout": "Auszeit",
+    "pass": "Pass",
+    "passIncomplete": "Pass unvollständig",
     "run": "Lauf",
+    "sack": "Sack",
+    "challenge": "Challenge",
+    "fieldPosition": "Feldposition",
     "periodStart": "Anpfiff",
     "periodHalf": "Halbzeit",
     "periodOvertime": "Overtime-Start",
     "periodEnd": "Spielende"
+  },
+  "calendar": {
+    "subscribe": "Kalender abonnieren",
+    "hint": "Im Handy-Kalender „Abonnieren“ wählen und den Link einfügen.",
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen"
+  },
+  "resultCard": {
+    "title": "Ergebnis-Karte · Liveticker",
+    "share": "Ergebnis-Karte teilen",
+    "open": "Karte öffnen",
+    "openAria": "Ergebnis-Karte öffnen"
+  },
+  "notice": {
+    "cancel": "Absage",
+    "info": "Hinweis"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "loading": "Lade Benachrichtigungen …",
+    "notConfigured": "Benachrichtigungen sind für den Ticker nicht eingerichtet.",
+    "iosInstall": "Zum Home-Bildschirm hinzufügen, dann Benachrichtigungen aktivieren.",
+    "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+    "teams": "Teams",
+    "blocked": "Benachrichtigungen sind im Browser blockiert. In den Website-Einstellungen erlauben und die Seite neu laden.",
+    "enable": "Benachrichtigungen aktivieren",
+    "following": "Gefolgt: {{teams}}",
+    "when": "Wann benachrichtigen?",
+    "removeAll": "Alle Benachrichtigungen entfernen",
+    "close": "Schließen",
+    "saved": "Gespeichert.",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "enabled": "Benachrichtigungen aktiviert.",
+    "enableFailed": "Benachrichtigungen konnten nicht aktiviert werden.",
+    "removed": "Benachrichtigungen entfernt.",
+    "removeFailed": "Benachrichtigungen konnten nicht entfernt werden.",
+    "unreachable": "Benachrichtigungen sind gerade nicht erreichbar. Seite neu laden.",
+    "preference": {
+      "kickoff": "Anstoß",
+      "touchdown": "Touchdown",
+      "final": "Endstand"
+    }
   },
   "v1": {
     "noGames": "Aktuell finden keine Spiele statt.",
