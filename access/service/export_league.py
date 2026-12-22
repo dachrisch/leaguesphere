@@ -155,14 +155,28 @@ def _by_scope(teams: bool) -> Callable[[object], Q]:
             # built here, not in SQL: MariaDB refuses to compare a concatenated
             # string with the column (mixed collations); one small query
             through = apps.get_model("gamedays", "SeasonLeagueTeam").teams.through
-            ids = {
-                row["team_id"]: row["team__club_id"]
-                for row in through.objects.filter(
-                    seasonleagueteam__league=league
-                ).values("team_id", "team__club_id")
-            }
+            rows = list(
+                through.objects.filter(seasonleagueteam__league=league).values(
+                    "team_id",
+                    "team__club_id",
+                    "team__is_sg",
+                    "team__sg_clubs__pk",
+                )
+            )
+            ids = {row["team_id"] for row in rows}
             found |= Q(scope_key__in=sorted(f"team:{pk}" for pk in ids))
-            club_ids = {club_id for club_id in ids.values() if club_id is not None}
+            club_ids = {
+                club_id
+                for row in rows
+                for club_id in (
+                    (
+                        row["team__sg_clubs__pk"]
+                        if row["team__is_sg"]
+                        else row["team__club_id"]
+                    ),
+                )
+                if club_id is not None
+            }
             if club_ids:
                 found |= Q(scope_key__in=sorted(f"club:{pk}" for pk in club_ids))
         return found

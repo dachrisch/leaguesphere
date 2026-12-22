@@ -1,14 +1,10 @@
 """Club referee reassignment (#3242).
 
-The single write path for moving an official to another team of the same club:
-both ids are checked against the club server-side (never trusted from the
-form), the local change and its ``ClubHistoryEntry`` commit together, and the
-history entry is the only audit log.
-
-SG seam (#3243): shared teams (Spielgemeinschaften) are not modeled yet. Until
-they are, a destination must be one of the club's own teams, enforced by
-``team_is_allowed_destination`` (the club page's destination list must follow
-the same rule); no fake SG model is introduced here.
+The single write path for moving an official to another team of the same club
+(including an SG team the club co-owns): both ids are checked against the club
+server-side (never trusted from the form), the local change and its
+``ClubHistoryEntry`` commit together, and the history entry is the only audit
+log. ``team_belongs_to_club`` is the shared ownership rule (#3243).
 """
 
 from dataclasses import dataclass
@@ -18,6 +14,7 @@ from django.db import transaction
 
 from gamedays.models import Team
 from gamedays.service.club_history_service import ClubHistoryService
+from gamedays.service.sg_service import team_belongs_to_club
 from officials.models import Official
 from officials.service.moodle.team_writeback import (
     NOOP,
@@ -40,8 +37,8 @@ class ReassignmentOutcome:
 
 
 def team_is_allowed_destination(team: Team, club) -> bool:
-    """Only the club's own teams until SG participation is modeled (#3243)."""
-    return team is not None and team.club_id == club.pk
+    """A club's own teams and the SG teams the club co-owns are destinations."""
+    return team_belongs_to_club(team, club)
 
 
 def reassign_club_referee(
@@ -53,7 +50,7 @@ def reassign_club_referee(
     destination outside the club. A same-team save is a no-op: no history row.
     """
     previous_team = official.team
-    if previous_team.club_id != club.pk:
+    if not team_belongs_to_club(previous_team, club):
         raise RefereeReassignmentRefused("official does not belong to this club")
     if not team_is_allowed_destination(destination_team, club):
         raise RefereeReassignmentRefused("team does not belong to this club")

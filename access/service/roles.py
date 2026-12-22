@@ -45,7 +45,7 @@ from access import policy
 from access.models import Grant, RoleAudit
 from access.models.grant import derive_and_validate, shared_account_ids
 from access.policy import DelegationError, check_grant, grants_for
-from access.predicates import club_league_ids, current_leagues
+from access.predicates import club_league_ids, current_leagues, team_club_ids
 from core.authz import Actor
 from gamedays.models import Club, League, SeasonLeagueTeam, Team
 from gamedays.service.season import current_season, teams_for
@@ -190,14 +190,20 @@ def prime_team_leagues(cache: dict, team_ids) -> None:
 
 
 def reaches_team(actor: Actor, team_id: int) -> bool:
-    """May the actor's ``people.manage`` act on this team under R66's season rule?"""
-    everywhere, leagues, teams, _clubs = _people_leagues(actor)
-    if not (everywhere or leagues or team_id in teams):
+    """May the actor's ``people.manage`` act on this team under R66's season rule?
+
+    A club-scoped ``people.manage`` reaches the club's own teams and the SG
+    teams the club co-owns.
+    """
+    everywhere, leagues, teams, clubs = _people_leagues(actor)
+    if not (everywhere or leagues or team_id in teams or clubs):
         return False  # no people.manage that could reach it: no query
     current = team_leagues(actor, team_id)
     if not current:
         return False
-    return everywhere or team_id in teams or bool(current & leagues)
+    if everywhere or team_id in teams or bool(current & leagues):
+        return True
+    return bool(clubs and (team_club_ids(actor, team_id) & clubs))
 
 
 def reaches_club(actor: Actor, club_id: int) -> bool:
@@ -535,4 +541,10 @@ def managed_scopes(
     clubs = (
         list(Club.objects.filter(pk__in=club_ids).order_by("name")) if club_ids else []
     )
+    if club_ids:
+        club_teams = Team.objects.filter(
+            Q(club_id__in=club_ids) | Q(is_sg=True, sg_clubs__pk__in=club_ids)
+        ).order_by("name")
+        known = {team.pk for team in teams}
+        teams = list(teams) + [team for team in club_teams if team.pk not in known]
     return leagues, teams, clubs

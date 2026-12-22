@@ -54,6 +54,8 @@ class ClubTeam:
     team: Team
     season_id: Optional[int]
     roster_url: str
+    is_sg: bool = False
+    member_clubs: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -230,7 +232,25 @@ def _games_played(team_ids, season: Optional[Season]) -> int:
     )
 
 
-def _team_entries(teams, season_by_team: Dict[int, int]) -> list[ClubTeam]:
+def _sg_member_names(teams) -> Dict[int, tuple]:
+    """SG team id -> member club names, one query, none without SG teams."""
+    sg_ids = [team.pk for team in teams if team.is_sg]
+    if not sg_ids:
+        return {}
+    names: Dict[int, list[str]] = {team_id: [] for team_id in sg_ids}
+    for team_id, name in (
+        Team.sg_clubs.through.objects.filter(team_id__in=sg_ids)
+        .select_related("club")
+        .order_by("club__name")
+        .values_list("team_id", "club__name")
+    ):
+        names[team_id].append(name)
+    return {team_id: tuple(values) for team_id, values in names.items()}
+
+
+def _team_entries(
+    teams, season_by_team: Dict[int, int], sg_member_names: Dict[int, tuple]
+) -> list[ClubTeam]:
     entries = []
     for team in teams:
         season_id = season_by_team.get(team.pk)
@@ -244,6 +264,8 @@ def _team_entries(teams, season_by_team: Dict[int, int]) -> list[ClubTeam]:
                 team=team,
                 season_id=season_id,
                 roster_url=reverse(roster, kwargs=kwargs),
+                is_sg=team.is_sg,
+                member_clubs=sg_member_names.get(team.pk, ()),
             )
         )
     return entries
@@ -258,7 +280,10 @@ def _club_referees(club, teams, request) -> Tuple[list[RefereeGroup], int]:
     team and a club manager on the club's teams see the unmasked names.
     """
     officials = list(
-        Official.objects.filter(team__club=club)
+        Official.objects.filter(
+            Q(team__club=club) | Q(team__is_sg=True, team__sg_clubs=club)
+        )
+        .distinct()
         .select_related("team")
         .order_by("team__description", "last_name", "first_name", "pk")
     )
@@ -300,8 +325,13 @@ def club_detail_context(
     club: Club, can_view_history: bool = False, request=None
 ) -> dict:
     """Everything the club page renders, with a flat number of queries."""
-    teams = list(Team.objects.filter(club=club).order_by("description"))
+    teams = list(
+        Team.objects.filter(Q(club=club) | Q(is_sg=True, sg_clubs=club))
+        .distinct()
+        .order_by("description")
+    )
     team_ids = [team.pk for team in teams]
+    sg_member_names = _sg_member_names(teams)
     season_by_team, club_season_id = _team_seasons(team_ids)
     club_season = (
         Season.objects.filter(pk=club_season_id).first() if club_season_id else None
@@ -322,9 +352,7 @@ def club_detail_context(
         ),
         "venue_address_lines": _venue_lines(club),
         "club_season": club_season,
-        "team_entries": _team_entries(teams, season_by_team),
-        # SG seam (#3243): until SG teams exist the destinations are the
-        # club's own teams, matching officials.service.club_referees.
+        "team_entries": _team_entries(teams, season_by_team, sg_member_names),
         "destination_teams": teams,
         "category_rows": _category_rows(teams_per_bucket, counts),
         "referee_groups": referee_groups,

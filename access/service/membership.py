@@ -159,6 +159,18 @@ def _rows(everything: bool, league_ids, slug, team_ids, club_ids=()):
         "team__club_id",
         "team__club__name",
     )
+    sg_club_rows = SeasonLeagueTeam.teams.through.objects.filter(
+        team__is_sg=True, team__sg_clubs__pk__in=club_ids
+    ).values_list(
+        "seasonleagueteam__league_id",
+        "seasonleagueteam__league__slug",
+        "seasonleagueteam__league__name",
+        "team_id",
+        "team__name",
+        "seasonleagueteam__season__slug",
+        "team__sg_clubs__pk",
+        "team__sg_clubs__name",
+    )
     plain_clubs = (
         Club.objects.filter(pk__in=club_ids)
         .filter(teams__isnull=True)
@@ -183,7 +195,11 @@ def _rows(everything: bool, league_ids, slug, team_ids, club_ids=()):
             "c_club_name",
         )
     )
-    return list(leagues.union(memberships, names, club_rows, plain_clubs, all=True))
+    return list(
+        leagues.union(
+            memberships, names, club_rows, sg_club_rows, plain_clubs, all=True
+        )
+    )
 
 
 def split(held: Iterable[Held]):
