@@ -5,15 +5,24 @@ Following TDD principles - these tests define the expected behavior
 before implementation.
 """
 
+from datetime import date
+
 from django.test import TestCase, Client
 from django.urls import reverse
 
-from gamedays.models import Gameday, Gameinfo, Gameresult, SeasonLeagueTeam
+from gamedays.models import (
+    Gameday,
+    Gameinfo,
+    Gameresult,
+    SeasonLeagueTeam,
+    TeamNameHistory,
+)
 from gamedays.tests.setup_factories.factories import GamedayFactory, TeamFactory
 from league_table.api.constants import (
     API_LEAGUE_TABLE_BY_LEAGUE,
     API_LEAGUE_TABLE_BY_SEASON,
 )
+from league_table.api.etag import standing_state_parts
 from league_table.models import LeagueRulesetTieBreak
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
@@ -182,3 +191,26 @@ class TestLeagueTableApiEtag(LeagueTableApiTestBase):
         result.save()
         response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(response.status_code, 200)
+
+    # query-assertion-exempt: ETag freshness contract
+    def test_etag_changes_when_team_name_history_changes(self):
+        etag = self.client.get(self.url_season)["ETag"]
+        TeamNameHistory.objects.create(
+            team=self.team_a,
+            description="Titans Old",
+            name="Titans Old",
+            valid_until=date(2030, 1, 1),
+        )
+        response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(response.status_code, 200)
+
+    # query-assertion-exempt: ETag freshness contract
+    def test_etag_changes_when_team_updated(self):
+        etag = self.client.get(self.url_season)["ETag"]
+        self.team_a.description = "Titans Renamed"
+        self.team_a.save()
+        response = self.client.get(self.url_season, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(response.status_code, 200)
+
+    def test_standing_state_parts_empty_configs(self):
+        self.assertEqual(standing_state_parts([]), {})
