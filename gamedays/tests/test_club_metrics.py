@@ -74,9 +74,15 @@ class ResolverTests(TestCase):
         cls.club = Club.objects.create(name="Augsburg Centurions")
 
     def test_resolve_club_handles_missing_blank_slug_id_and_unknown(self):
+        from gamedays.service.club_metrics import select_club
+
         with self.assertNumQueries(0):
             assert resolve_club(None) is None
             assert resolve_club("   ") is None
+            assert select_club([self.club], "") is None
+            assert select_club([self.club], "999999") is None
+            assert select_club([self.club], self.club.slug) == self.club
+            assert select_club([self.club], str(self.club.pk)) == self.club
         with self.assertNumQueries(1):
             assert resolve_club(self.club.slug).pk == self.club.pk
         with self.assertNumQueries(1):

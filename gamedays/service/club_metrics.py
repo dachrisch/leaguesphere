@@ -40,20 +40,39 @@ def safe_numeric_pk(raw) -> Optional[int]:
         return None
 
 
+def select_club(clubs, raw):
+    """Pick one club from ``clubs`` for a filter value (id or slug).
+
+    A numeric value that names a club id wins over a club whose slug happens
+    to be the same digits; otherwise the slug is matched. Both endpoints use
+    this rule so they can never resolve the same value differently.
+    """
+    text = str(raw).strip() if raw is not None else ""
+    if not text:
+        return None
+    numeric = safe_numeric_pk(text)
+    if numeric is not None:
+        for club in clubs:
+            if club.pk == numeric:
+                return club
+    for club in clubs:
+        if club.slug == text:
+            return club
+    return None
+
+
 def resolve_club(raw):
     """Resolve a club filter value (id or slug) to a ``Club``, or ``None``."""
     from gamedays.models import Club
 
-    if raw is None:
-        return None
-    text = str(raw).strip()
+    text = str(raw).strip() if raw is not None else ""
     if not text:
         return None
     condition = Q(slug=text)
     numeric = safe_numeric_pk(text)
     if numeric is not None:
         condition |= Q(pk=numeric)
-    return Club.objects.filter(condition).first()
+    return select_club(list(Club.objects.filter(condition)), raw)
 
 
 def category_bucket(category: str) -> str:

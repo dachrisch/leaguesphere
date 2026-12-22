@@ -123,6 +123,9 @@ def set_sg_clubs(team: Team, clubs, actor=None) -> list[Club]:
         added = [by_id[pk] for pk in sorted(after_ids - set(before))]
         removed = [before[pk] for pk in sorted(set(before) - after_ids)]
         team.sg_clubs.set(selected)
+        # Membership is an input to the public snapshot and progress-feed
+        # ETags (both read Team.updated_at); set() does not save the team.
+        team.save(update_fields=["updated_at"])
         for club in added:
             _record_membership(actor, "sg_member_added", club, team)
         for club in removed:

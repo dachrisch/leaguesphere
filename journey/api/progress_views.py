@@ -16,10 +16,18 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets, filters
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
+from core.authz.drf import CanPermission
 from core.etag import build_etag
-from gamedays.models import Club, Gameday, Gameinfo, Gameresult, Team
-from gamedays.permissions import authz_actor
+from gamedays.models import (
+    Club,
+    Gameday,
+    Gameinfo,
+    Gameresult,
+    League,
+    Season,
+    Team,
+)
 from gamedays.service.club_metrics import (
     club_team_queryset,
     resolve_club,
@@ -35,18 +43,30 @@ class GameProgressPagination(PageNumberPagination):
     max_page_size = 100
 
 
-def generate_game_progress_etag(request):
-    """ETag over the query (filters/page) plus the feed's state.
+def _name_state(model):
+    rows = model.objects.order_by("pk").values_list("pk", "name", "slug")
+    return "|".join(f"{pk}:{name}:{slug}" for pk, name, slug in rows)
 
-    Club/team edits can change which gamedays a club filter matches; gameday,
-    game and result edits change the serialized body (status, scores). Folding
-    all five aggregates in makes a stale 304 impossible without needing to
-    serialize the response in the etag callback.
+
+def generate_game_progress_etag(request):
+    """ETag over the query, the moving window and the feed's state.
+
+    League/Season have no updated_at, so their names are hashed; the window
+    bounds move with today; club/team edits change the club filter; gameday,
+    game and result edits change the serialized body (status, scores).
     """
-    parts = [request.GET.urlencode() or "all"]
+    today = timezone.now().date()
+    start_date = today - timedelta(days=7)
+    end_date = today + timedelta(days=14)
+    parts = [
+        request.GET.urlencode() or "all",
+        f"window:{start_date.isoformat()}:{end_date.isoformat()}",
+    ]
     for model in (Club, Team, Gameday, Gameinfo, Gameresult):
         aggregate = model.objects.aggregate(count=Count("pk"), latest=Max("updated_at"))
         parts.append(f"{aggregate['count']}:{aggregate['latest']}")
+    parts.append(_name_state(League))
+    parts.append(_name_state(Season))
     return build_etag("game-progress", *parts)
 
 
@@ -58,7 +78,7 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = GamedayProgressSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [CanPermission("analytics.read", legacy=IsAuthenticated)]
     pagination_class = GameProgressPagination
     filter_backends = [filters.OrderingFilter]
     # Default ordering surfaces the gamedays closest to "today" first (see
@@ -111,7 +131,7 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
                 date__gte=start_date,
                 date__lte=end_date,
             ),
-            authz_actor(self.request),
+            None,
             legacy_public=True,
         ).annotate(
             distance_from_today=Abs(

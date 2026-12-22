@@ -44,7 +44,7 @@ URL = "/api/journey/club-metrics/"
 
 # Filled in once the endpoint's fixed query budget is pinned; every query test
 # uses the same constant so scaling rows can never grow the count.
-EXPECTED_QUERIES = 18
+EXPECTED_QUERIES = 14
 
 
 def _team(name, description, *, club=None, category="", is_sg=False):
@@ -123,6 +123,7 @@ class ClubMetricsTestBase(TestCase):
 
     def setUp(self):
         self.client = APIClient()
+        self.client.force_authenticate(self.author)
         pin_request_path_caches()
 
     def get(self, params=None, **extra):
@@ -137,7 +138,9 @@ class ClubMetricsTestBase(TestCase):
 
 
 class ClubListAndResolutionTests(ClubMetricsTestBase):
-    def test_anonymous_can_read_the_club_list_without_selecting_a_club(self):
+    def test_anonymous_is_refused_and_authenticated_gets_the_club_list(self):
+        anonymous = APIClient()
+        assert anonymous.get(URL).status_code == 401
         response = self.get()
         assert response.status_code == 200
         payload = response.json()
@@ -173,9 +176,23 @@ class ClubListAndResolutionTests(ClubMetricsTestBase):
         with self.assertNumQueries(1):
             assert resolve_club(str(self.club.pk)).pk == self.club.pk
 
+    def test_numeric_slug_resolves_like_the_feed(self):
+        from gamedays.service.club_metrics import resolve_club
+        from journey.api.club_metrics import _find_club
+
+        zeta = Club.objects.create(pk=9001, name="Zeta Verein", slug="zeta")
+        Club.objects.create(name="Alpha Verein", slug="9001")
+        clubs = list(Club.objects.order_by("name"))
+        with self.assertNumQueries(0):
+            by_metrics = _find_club(clubs, "9001")
+        with self.assertNumQueries(1):
+            by_feed = resolve_club("9001")
+        assert by_metrics.pk == zeta.pk
+        assert by_feed.pk == zeta.pk
+
     def test_write_methods_are_not_allowed(self):
         self.client.force_authenticate(self.author)
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(1):
             response = self.client.post(URL, {"club": self.club.slug})
         assert response.status_code == 405
 
@@ -281,7 +298,7 @@ class InWindowMetricsTests(ClubMetricsTestBase):
             isHome=False,
         )
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(14):
             payload = self.metrics()
         in_window = payload["club"]["in_window"]
         assert in_window["live_games"] == 1
@@ -316,7 +333,7 @@ class InWindowMetricsTests(ClubMetricsTestBase):
         game.gameresult_set.create(team=self.adults, isHome=True, fh=7, sh=0, pa=0)
         game.gameresult_set.create(team=self.other_team, isHome=False)
 
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(10):
             payload = self.metrics()
         assert payload["club"]["in_window"]["live_games"] == 0
         assert payload["club"]["in_window"]["recent_results"] == 0
@@ -375,7 +392,7 @@ class InWindowMetricsTests(ClubMetricsTestBase):
             created_at=self.today - timedelta(days=30),
         )
 
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(18):
             coverage = self.metrics()["club"]["in_window"]["referee_coverage"]
         assert coverage["games"] == 1
         # Defaults (4 required) + one added required override = 5 required.
@@ -413,7 +430,7 @@ class InWindowMetricsTests(ClubMetricsTestBase):
             min_officials_per_game=1,
         )
 
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(18):
             coverage = self.metrics()["club"]["in_window"]["referee_coverage"]
         assert coverage["games"] == 1
         assert coverage["required_positions"] == 4
@@ -558,7 +575,7 @@ class SeasonAggregateTests(ClubMetricsTestBase):
         old_game.gameresult_set.create(team=self.adults, isHome=True, fh=7, sh=7, pa=0)
         old_game.gameresult_set.create(team=self.other_team, isHome=False)
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(14):
             aggregates = self.metrics()["club"]["season_aggregates"]
         assert aggregates["games_played"] == 4
         # own win + SG loss + intra-club win + intra-club loss
@@ -578,7 +595,7 @@ class SeasonAggregateTests(ClubMetricsTestBase):
             category=TeamCategory.ADULTS,
         )
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(6):
             payload = self.metrics(empty_club)
         club = payload["club"]
         assert club["season"] is None
@@ -592,7 +609,7 @@ class SeasonAggregateTests(ClubMetricsTestBase):
 
     def test_an_empty_club_renders_zeroed_metrics(self):
         empty_club = Club.objects.create(name="Leerer Verein", slug="leerer-verein")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(4):
             payload = self.metrics(empty_club)
         club = payload["club"]
         assert club["season"] is None
@@ -699,9 +716,14 @@ class QueryCountAndEtagTests(ClubMetricsTestBase):
         assert revalidated.status_code == 304
         assert revalidated["ETag"] == etag
 
-        # A club edit that does not change the response body still invalidates
-        # the cache (Club.updated_at is part of the ETag).
-        self.club.venue_city = "Neu-Ulm"
+        # A weak validator and a comma-separated list both match.
+        weak = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=f"W/{etag}")
+        assert weak.status_code == 304
+        listed = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=f'"x", {etag}')
+        assert listed.status_code == 304
+
+        # A club edit that changes the payload invalidates the cache.
+        self.club.name = "Augsburg Centurions Neu"
         self.club.save()
 
         changed = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=etag)
@@ -710,7 +732,7 @@ class QueryCountAndEtagTests(ClubMetricsTestBase):
 
     def test_etag_changes_on_team_edit(self):
         etag = self.get({"club": self.club.slug})["ETag"]
-        self.adults.description = "Augsburg Centurions Herren Neu"
+        self.adults.category = TeamCategory.WOMEN
         self.adults.save()
         changed = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=etag)
         assert changed.status_code == 200
@@ -728,17 +750,17 @@ class QueryCountAndEtagTests(ClubMetricsTestBase):
             scheduled=time(10, 0),
             field=1,
             officials=self.adults,
-            status=Gameinfo.STATUS_IN_PROGRESS,
+            status=Gameinfo.STATUS_COMPLETED,
         )
         home = game.gameresult_set.create(
             team=self.adults, isHome=True, fh=0, sh=0, pa=0
         )
         game.gameresult_set.create(team=self.other_team, isHome=False)
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(14):
             etag = self.get({"club": self.club.slug})["ETag"]
 
-        # Score edit on an existing result row.
+        # Score edit on an existing completed result changes the season points.
         home.fh = 7
         home.save()
         after_score = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=etag)
@@ -746,8 +768,8 @@ class QueryCountAndEtagTests(ClubMetricsTestBase):
         assert after_score["ETag"] != etag
 
         etag = after_score["ETag"]
-        # Status edit on an existing game row.
-        game.status = Gameinfo.STATUS_COMPLETED
+        # Status edit on an existing game row moves it out of the results.
+        game.status = Gameinfo.STATUS_IN_PROGRESS
         game.save()
         after_status = self.get({"club": self.club.slug}, HTTP_IF_NONE_MATCH=etag)
         assert after_status.status_code == 200

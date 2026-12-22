@@ -11,27 +11,24 @@ import json
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Count, Max
 from django.utils import timezone
+from django.utils.cache import get_conditional_response
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import status
 from rest_framework.exceptions import NotFound
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.authz.drf import CanPermission
 from core.etag import build_etag
 from gamedays.models import (
     Club,
     Gameinfo,
     Gameday,
     GameOfficial,
-    Gameresult,
     Season,
-    Team,
 )
-from gamedays.permissions import authz_actor
 from gamedays.service.club_metrics import (
     ADULTS,
     UNKNOWN,
@@ -39,8 +36,8 @@ from gamedays.service.club_metrics import (
     YOUTH,
     category_bucket,
     club_team_queryset,
-    safe_numeric_pk,
     season_aggregates,
+    select_club,
     venue_gameday_q,
 )
 from gamedays.service.draft_visibility import hide_drafts
@@ -54,6 +51,7 @@ from roster.service.club_roster_metrics import (
     category_roster_counts,
     team_seasons,
 )
+from .club_metrics_serializers import ClubMetricsResponseSerializer
 
 WINDOW_PAST_DAYS = 7
 WINDOW_FUTURE_DAYS = 14
@@ -69,18 +67,8 @@ def _window(today=None):
 
 
 def _find_club(clubs, raw):
-    text = str(raw).strip()
-    if not text:
-        return None
-    numeric = safe_numeric_pk(text)
-    if numeric is not None:
-        for club in clubs:
-            if club.pk == numeric:
-                return club
-    for club in clubs:
-        if club.slug == text:
-            return club
-    return None
+    """Compatibility wrapper over the shared resolver used by both endpoints."""
+    return select_club(clubs, raw)
 
 
 def _category_row(key, teams_per_bucket, counts):
@@ -105,7 +93,7 @@ def _category_rows(teams_per_bucket, counts):
     return rows
 
 
-def _upcoming_gamedays(club, start, end, actor):
+def _upcoming_gamedays(club, start, end):
     query = venue_gameday_q(club)
     if query is None:
         return []
@@ -114,7 +102,7 @@ def _upcoming_gamedays(club, start, end, actor):
         .select_related("league", "season")
         .order_by("date", "start", "pk")
     )
-    gamedays = hide_drafts(gamedays, actor, legacy_public=True)
+    gamedays = hide_drafts(gamedays, None, legacy_public=True)
     return [
         {
             "id": gameday.pk,
@@ -130,7 +118,7 @@ def _upcoming_gamedays(club, start, end, actor):
     ]
 
 
-def _in_window_games(team_ids, start, end, actor):
+def _in_window_games(team_ids, start, end):
     if not team_ids:
         return []
     games = Gameinfo.objects.filter(
@@ -138,7 +126,7 @@ def _in_window_games(team_ids, start, end, actor):
         gameday__date__gte=start,
         gameday__date__lte=end,
     )
-    games = hide_drafts(games, actor, "gameday__", legacy_public=True)
+    games = hide_drafts(games, None, "gameday__", legacy_public=True)
     return list(
         games.values(
             "id",
@@ -227,7 +215,7 @@ def _referee_coverage(games):
     }
 
 
-def _season_payload(club, teams, actor):
+def _season_payload(club, teams):
     team_ids = [team.pk for team in teams]
     _season_by_team, club_season_id = team_seasons(team_ids)
     club_season = (
@@ -241,7 +229,6 @@ def _season_payload(club, teams, actor):
     stats = season_aggregates(
         team_ids,
         club_season,
-        actor=actor,
         legacy_public=True,
         hide_draft_gamedays=True,
     )
@@ -259,15 +246,15 @@ def _season_payload(club, teams, actor):
     }
 
 
-def build_club_payload(club, actor, today=None):
+def build_club_payload(club, today=None):
     """The selected club's in-window and season metrics."""
     today = today or timezone.now().date()
     start, end = _window(today)
     teams = list(club_team_queryset(club))
     team_ids = [team.pk for team in teams]
-    season_payload = _season_payload(club, teams, actor)
-    upcoming = _upcoming_gamedays(club, today, end, actor)
-    games = _in_window_games(team_ids, start, end, actor)
+    season_payload = _season_payload(club, teams)
+    upcoming = _upcoming_gamedays(club, today, end)
+    games = _in_window_games(team_ids, start, end)
     live_games = sum(1 for game in games if game["status"] in LIVE_STATUSES)
     recent_results = sum(
         1
@@ -289,14 +276,6 @@ def build_club_payload(club, actor, today=None):
     }
 
 
-def _etag_state_parts():
-    parts = []
-    for model in (Club, Team, Gameday, Gameinfo, Gameresult):
-        aggregate = model.objects.aggregate(count=Count("pk"), latest=Max("updated_at"))
-        parts.append(f"{aggregate['count']}:{aggregate['latest']}")
-    return parts
-
-
 @extend_schema(
     parameters=[
         OpenApiParameter(
@@ -306,20 +285,19 @@ def _etag_state_parts():
             description="Club id or slug.",
         ),
     ],
-    responses=OpenApiTypes.OBJECT,
+    responses=ClubMetricsResponseSerializer,
 )
 class ClubMetricsView(APIView):
     """Read-only club selector list plus the selected club's metrics."""
 
-    permission_classes = [IsAuthenticatedOrReadOnly]
-    public_read = True
+    permission_classes = [CanPermission("analytics.read", legacy=IsAuthenticated)]
 
     def get(self, request):
         clubs = list(Club.objects.order_by("name"))
         raw_club = request.query_params.get("club")
         selected = None
         if raw_club not in (None, ""):
-            selected = _find_club(clubs, raw_club)
+            selected = select_club(clubs, raw_club)
             if selected is None:
                 raise NotFound()
 
@@ -329,19 +307,16 @@ class ClubMetricsView(APIView):
             "clubs": [
                 {"id": club.pk, "name": club.name, "slug": club.slug} for club in clubs
             ],
-            "club": (
-                build_club_payload(selected, authz_actor(request))
-                if selected is not None
-                else None
-            ),
+            "club": (build_club_payload(selected) if selected is not None else None),
         }
         etag = build_etag(
             "journey-club-metrics",
             request.GET.urlencode() or "all",
             json.dumps(payload, sort_keys=True, separators=(",", ":")),
-            *_etag_state_parts(),
         )
         headers = {"ETag": etag}
-        if request.headers.get("If-None-Match") == etag:
-            return Response(status=status.HTTP_304_NOT_MODIFIED, headers=headers)
+        conditional = get_conditional_response(request, etag=etag)
+        if conditional is not None:
+            conditional["ETag"] = etag
+            return conditional
         return Response(payload, headers=headers)

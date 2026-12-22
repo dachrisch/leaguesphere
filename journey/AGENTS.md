@@ -16,21 +16,28 @@ exposes the template view and read-only API, the frontend renders it. It reads g
 `Journey`, `JourneyEvent`.
 
 ## Key files
-- `progress_view.py` — `GameProgressPageView`, the **public** template view that hosts the SPA (no login mixin).
+- `progress_view.py` — `GameProgressPageView`, the signed-in template view that hosts the SPA
+  (`LoginRequiredMixin`; anonymous requests redirect to login).
 - `api/progress_views.py` — `GameProgressViewSet`, **read-only** denormalized feed.
+  Requires a signed-in user (`CanPermission("analytics.read", legacy=IsAuthenticated)`).
   Filters by `league`, `season` and `club` (id or slug: gamedays with a club team —
-  own or co-owned SG — or hosted at the club's venue); returns an ETag over the
-  query plus club/team/gameday/game/result state and answers `304` on `If-None-Match`.
+  own or co-owned SG — or hosted at the club's venue); an unknown/invalid `club`
+  returns an empty 200 feed. ETag folds the query, the moving window bounds, club/
+  team/gameday/game/result `Max(updated_at)` and League/Season name state; answers
+  `304` on `If-None-Match`.
 - `api/progress_serializers.py`, `api/progress_urls.py` — API serialization and routing.
 - `api/club_metrics.py` — `ClubMetricsView` (`GET /api/journey/club-metrics/?club=<id|slug>`),
-  read-only and public like the progress feed (`IsAuthenticatedOrReadOnly`). Returns the
-  club selector list plus the selected club's 21-day window metrics (venue gamedays,
-  live/recent games, referee coverage via `CrewPosition`/`officials_compliance_service`)
-  and season aggregates (categories/rosters via `roster.service.club_roster_metrics`,
-  referees via `officials.service.club_referees`, W/L/T and points via
+  read-only and signed-in like the progress feed. Returns the club selector list plus
+  the selected club's 21-day window metrics (venue gamedays, live/recent games,
+  referee coverage via `CrewPosition`/`officials_compliance_service`) and season
+  aggregates (categories/rosters via `roster.service.club_roster_metrics`, referees
+  via `officials.service.club_referees`, W/L/T and points via
   `gamedays.service.club_metrics`). Query-count flat, drafts hidden via `hide_drafts`,
-  ETag covers params, payload and club/team/gameday/game/result `Max(updated_at)`.
-  No player names, pass numbers or private data; no new event data or schema.
+  ETag hashes query params + the full payload (window, metrics, SG inputs) and uses
+  Django's conditional-response matching for weak/list `If-None-Match`. An unknown/
+  invalid `club` returns 404. Response contract in `api/club_metrics_serializers.py`
+  feeds `schema/openapi.yaml` and the generated `ls-client` types. No player names,
+  pass numbers or private data; no new event data or schema.
 - `api/creation_stats.py` — journey creation statistics.
 - `api/officials_selfservice_stats.py` — read-only, aggregate-only officials
   self-service stats (`GET /api/journey/officials-selfservice-stats/`), gated by
@@ -66,8 +73,12 @@ exposes the template view and read-only API, the frontend renders it. It reads g
 - The feed **must** stay query-count-flat: it uses `select_related('league','season')` and
   `prefetch_related('gameinfo_set', 'gameinfo_set__gameresult_set')`. Preserve this when editing
   the viewset — this endpoint is the canonical example of the pattern in root AGENTS.md.
-- The progress page and API are public reads (page has no login mixin; API uses
-  `IsAuthenticatedOrReadOnly`); drafts stay hidden through `hide_drafts(..., legacy_public=True)`.
+- Everything in this app requires a signed-in user: the progress page redirects anonymous
+  visitors to login, and both progress/club-metrics APIs refuse anonymous requests. Drafts
+  stay hidden through `hide_drafts(..., legacy_public=True)` (the body does not depend on the
+  actor, so the ETag needs no actor scope).
+- Unknown/invalid club filter decision: `club-metrics/` answers 404, the progress feed answers
+  an empty 200 list; both resolve a value with the same numeric-id-before-slug rule.
 - Club metrics reuse the shared helpers (`gamedays.service.club_metrics`,
   `roster.service.club_roster_metrics`, `officials.service.club_referees`) so the club page
   and the dashboard cannot drift; keep them query-flat and aggregate-only.

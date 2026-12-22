@@ -2386,6 +2386,54 @@ export interface components {
             overridden: boolean;
             message: string;
         };
+        ClubCategoryRow: {
+            key: string;
+            teams: number;
+            players: number;
+            sideline: number;
+        };
+        ClubInWindowMetrics: {
+            upcoming_gamedays: components["schemas"]["UpcomingVenueGameday"][];
+            live_games: number;
+            recent_results: number;
+            referee_coverage: components["schemas"]["RefereeCoverage"];
+        };
+        ClubMetricsClub: {
+            id: number;
+            name: string;
+            slug: string;
+            season: components["schemas"]["ClubSeason"] | null;
+            in_window: components["schemas"]["ClubInWindowMetrics"];
+            season_aggregates: components["schemas"]["ClubSeasonAggregates"];
+        };
+        ClubMetricsResponse: {
+            window: components["schemas"]["ClubMetricsWindow"];
+            clubs: components["schemas"]["ClubOption"][];
+            club: components["schemas"]["ClubMetricsClub"] | null;
+        };
+        ClubMetricsWindow: {
+            start: string;
+            end: string;
+        };
+        ClubOption: {
+            id: number;
+            name: string;
+            slug: string;
+        };
+        ClubSeason: {
+            id: number;
+            name: string;
+        };
+        ClubSeasonAggregates: {
+            categories: components["schemas"]["ClubCategoryRow"][];
+            referees: number;
+            games_played: number;
+            wins: number;
+            losses: number;
+            ties: number;
+            points_scored: number;
+            points_conceded: number;
+        };
         /**
          * @description One crew slot for the scorecard's preparation screen.
          *
@@ -2925,6 +2973,16 @@ export interface components {
         PushUnsubscribeRequest: {
             endpoint: string;
         };
+        RefereeCoverage: {
+            games: number;
+            required_positions: number;
+            assigned_positions: number;
+            fully_covered_games: number;
+            /** Format: double */
+            coverage_rate: number;
+            license_checked_games: number;
+            license_compliant_games: number;
+        };
         Register: {
             readonly id: number;
             /**
@@ -3244,6 +3302,16 @@ export interface components {
             /** Format: int64 */
             points?: number | null;
             pre_finished_override?: string | null;
+        };
+        UpcomingVenueGameday: {
+            id: number;
+            name: string;
+            date: string;
+            start: string;
+            league: number;
+            league_display: string;
+            season: number;
+            season_display: string;
         };
         User: {
             readonly id: number;
@@ -5235,9 +5303,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ClubMetricsResponse"];
                 };
             };
         };
@@ -6294,9 +6360,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ClubMetricsResponse"];
                 };
             };
         };
