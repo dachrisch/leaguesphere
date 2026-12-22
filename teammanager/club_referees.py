@@ -17,6 +17,7 @@ from officials.service.club_referees import (
     RefereeReassignmentRefused,
     reassign_club_referee,
 )
+from officials.service.moodle.team_writeback import DISABLED, FAILED, UNLINKED
 
 
 class ClubRefereeReassignView(LoginRequiredMixin, CanRequiredMixin, View):
@@ -75,7 +76,22 @@ class ClubRefereeReassignView(LoginRequiredMixin, CanRequiredMixin, View):
         except RefereeReassignmentRefused as error:
             raise PermissionDenied(REFUSED_DETAIL) from error
         if outcome.changed:
-            messages.success(request, _("teammanager.club_referees.saved"))
+            status = outcome.moodle.status
+            if status == DISABLED:
+                messages.success(
+                    request,
+                    _("teammanager.club_referees.saved_writeback_disabled"),
+                )
+            elif status == UNLINKED:
+                messages.warning(request, _("teammanager.club_referees.saved_unlinked"))
+            elif status == FAILED:
+                messages.warning(
+                    request,
+                    _("teammanager.club_referees.saved_moodle_failed %(error)s")
+                    % {"error": outcome.moodle.error},
+                )
+            else:
+                messages.success(request, _("teammanager.club_referees.saved_synced"))
         else:
             messages.info(request, _("teammanager.club_referees.unchanged"))
         return redirect("club-detail", slug=club.slug)

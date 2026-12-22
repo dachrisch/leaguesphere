@@ -4,10 +4,11 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import List
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 from zoneinfo import ZoneInfo
 
 import requests
+from requests import RequestException as RequestsRequestException
 from django.conf import settings
 from django.utils.translation import gettext, gettext as _
 
@@ -537,13 +538,50 @@ class MoodleApi:
         return payload
 
     def update_user(self, api_user: ApiUpdateUser):
-        self._send_request(
-            f"&wsfunction=core_user_update_users&users[0][id]={api_user.user_id}"
-            f"&users[0][customfields][0][type]=Lizenznummer"
-            f"&users[0][customfields][0][value]={api_user.license_number}"
-            f"&users[0][customfields][1][type]=Lizenzstufe"
-            f"&users[0][customfields][1][value]={api_user.license_name}"
+        # The licence report ignored Moodle error payloads before MAL-3242
+        # (it reports the participant either way); keep that behaviour so one
+        # rejected profile does not abort the whole thread-pooled report.
+        self._update_custom_fields(
+            api_user.user_id,
+            [
+                ("Lizenznummer", api_user.license_number),
+                ("Lizenzstufe", api_user.license_name),
+            ],
+            check_errors=False,
         )
+
+    def update_user_team(self, external_id, team_description, team_id):
+        """Write ``teamname``/``teamid`` and raise on a Moodle error payload."""
+        self._update_custom_fields(
+            external_id,
+            [("teamname", team_description), ("teamid", str(team_id))],
+        )
+
+    def _update_custom_fields(self, external_id, fields, *, check_errors=True):
+        params = [
+            ("wsfunction", "core_user_update_users"),
+            ("users[0][id]", str(external_id)),
+        ]
+        for index, (name, value) in enumerate(fields):
+            params.append((f"users[0][customfields][{index}][type]", name))
+            params.append((f"users[0][customfields][{index}][value]", str(value)))
+        # urlencode encodes spaces, umlauts and '&' in team descriptions safely.
+        query = f"&{urlencode(params)}"
+        if not check_errors:
+            return self._send_request(query)
+        return self._write(query)
+
+    def _write(self, additional_params):
+        """A write that fails loudly without repeating the token/URL."""
+        try:
+            payload = self._send_request(additional_params)
+        except (RequestsRequestException, ValueError) as error:
+            raise MoodleApiException(type(error).__name__) from None
+        if isinstance(payload, dict) and (
+            "exception" in payload or "errorcode" in payload
+        ):
+            raise MoodleApiException(payload.get("errorcode", "unknown"))
+        return payload
 
     @staticmethod
     def _data_has_wsfunction(data) -> bool:

@@ -20,7 +20,14 @@ from gamedays.models import (
     hash_application_token,
 )
 from gamedays.service import team_application_service as service
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from league_table.models import LeagueSeasonConfig
+
+
+@pytest.fixture(autouse=True)
+def _pin_request_path_caches(db):
+    """Pin middleware caches so request query counts do not depend on worker order."""
+    pin_request_path_caches()
 
 
 @pytest.fixture
