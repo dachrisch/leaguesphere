@@ -438,6 +438,18 @@ class TeamLeaveRenameValidationTest(TeamLeaveRenameServiceTestBase):
             self.create_request(new_description="D" * 256)
 
     # query-assertion-exempt: validation outcome
+    def test_rejects_a_proposal_that_changes_nothing(self):
+        with pytest.raises(ValidationError):
+            validate_team_leave_rename(
+                self.team,
+                reason="x",
+                effective_date=self.today,
+                new_name=self.team.name,
+                new_description=self.team.description,
+                new_display_name=self.team.display_name,
+            )
+
+    # query-assertion-exempt: validation outcome
     def test_rejects_taken_short_name(self):
         TeamFactory(name="Taken", description="Taken")
         with pytest.raises(ValidationError):
