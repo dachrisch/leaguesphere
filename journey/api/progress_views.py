@@ -1,12 +1,30 @@
 from datetime import timedelta
-from django.db.models import Prefetch, F, ExpressionWrapper, DurationField
+from django.db.models import (
+    Prefetch,
+    F,
+    ExpressionWrapper,
+    DurationField,
+    Max,
+    Q,
+    Count,
+)
 from django.db.models.functions import Abs
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import condition
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets, filters
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
-from gamedays.models import Gameday, Gameresult
+from core.etag import build_etag
+from gamedays.models import Club, Gameday, Gameinfo, Gameresult, Team
 from gamedays.permissions import authz_actor
+from gamedays.service.club_metrics import (
+    club_team_queryset,
+    resolve_club,
+    venue_gameday_q,
+)
 from gamedays.service.draft_visibility import hide_drafts
 from .progress_serializers import GamedayProgressSerializer
 
@@ -15,6 +33,21 @@ class GameProgressPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = "page_size"
     max_page_size = 100
+
+
+def generate_game_progress_etag(request):
+    """ETag over the query (filters/page) plus the feed's state.
+
+    Club/team edits can change which gamedays a club filter matches; gameday,
+    game and result edits change the serialized body (status, scores). Folding
+    all five aggregates in makes a stale 304 impossible without needing to
+    serialize the response in the etag callback.
+    """
+    parts = [request.GET.urlencode() or "all"]
+    for model in (Club, Team, Gameday, Gameinfo, Gameresult):
+        aggregate = model.objects.aggregate(count=Count("pk"), latest=Max("updated_at"))
+        parts.append(f"{aggregate['count']}:{aggregate['latest']}")
+    return build_etag("game-progress", *parts)
 
 
 class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
@@ -33,6 +66,32 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
     # and aren't pushed off the end by the lookback window.
     ordering = ["distance_from_today", "date"]
     ordering_fields = ["date", "name"]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "league",
+                OpenApiTypes.STR,
+                OpenApiParameter.QUERY,
+                description="Filter gamedays by league name (contains).",
+            ),
+            OpenApiParameter(
+                "season",
+                OpenApiTypes.STR,
+                OpenApiParameter.QUERY,
+                description="Filter gamedays by season name (contains).",
+            ),
+            OpenApiParameter(
+                "club",
+                OpenApiTypes.STR,
+                OpenApiParameter.QUERY,
+                description="Filter gamedays involving a club's teams or hosted at its venue (id or slug).",
+            ),
+        ]
+    )
+    @method_decorator(condition(etag_func=generate_game_progress_etag))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
         """
@@ -67,6 +126,19 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
         season = self.request.query_params.get("season")
         if season:
             queryset = queryset.filter(season__name__icontains=season)
+
+        club_raw = self.request.query_params.get("club")
+        if club_raw not in (None, ""):
+            club = resolve_club(club_raw)
+            if club is None:
+                queryset = queryset.none()
+            else:
+                team_pks = club_team_queryset(club).order_by().values("pk")
+                club_query = Q(gameinfo__gameresult__team_id__in=team_pks)
+                venue_query = venue_gameday_q(club)
+                if venue_query is not None:
+                    club_query |= venue_query
+                queryset = queryset.filter(club_query).distinct()
 
         home_results_prefetch = Prefetch(
             "gameinfo_set__gameresult_set",

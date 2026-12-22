@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from .api.club_metrics import ClubMetricsView
 from .views import JourneyEventViewSet, JourneyViewSet, JourneyDashboardView
 from .api.creation_stats import GameCreationStatsViewSet
 from .api.officials_selfservice_stats import OfficialsSelfServiceStatsView
@@ -25,6 +26,11 @@ urlpatterns = [
         "roster-management-stats/",
         RosterManagementStatsView.as_view(),
         name="journey-roster-management-stats",
+    ),
+    path(
+        "club-metrics/",
+        ClubMetricsView.as_view(),
+        name="journey-club-metrics",
     ),
     path("dashboard/", JourneyDashboardView.as_view(), name="journey-dashboard"),
 ]

@@ -38,9 +38,9 @@ class GameProgressViewSetFilterTests(TestCase):
     def test_league_and_season_filters_and_drafts_are_hidden(self):
         # warm the process-level caches (health probe, site config)
         self.client.get("/api/game-progress/")
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(8):
             unfiltered = self.client.get("/api/game-progress/")
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(8):
             filtered = self.client.get(
                 "/api/game-progress/",
                 {"league": "Progress", "season": "2026"},

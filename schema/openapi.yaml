@@ -926,6 +926,17 @@ paths:
         Returns gamedays within a configurable time window (-7 to +14 days from today)
         with all associated games and scores denormalized in the response.
       parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Filter gamedays involving a club's teams or hosted at its venue
+          (id or slug).
+      - in: query
+        name: league
+        schema:
+          type: string
+        description: Filter gamedays by league name (contains).
       - name: ordering
         required: false
         in: query
@@ -944,6 +955,11 @@ paths:
         description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
+      - in: query
+        name: season
+        schema:
+          type: string
+        description: Filter gamedays by season name (contains).
       tags:
       - game-progress
       security:
@@ -2426,6 +2442,30 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/journey/club-metrics/:
+    get:
+      operationId: journey_club_metrics_retrieve
+      description: Read-only club selector list plus the selected club's metrics.
+      parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Club id or slug.
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/journey/events/:
     get:
       operationId: journey_events_list
@@ -3643,6 +3683,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Team'
+          description: ''
+  /journeys/club-metrics/:
+    get:
+      operationId: journeys_club_metrics_retrieve
+      description: Read-only club selector list plus the selected club's metrics.
+      parameters:
+      - in: query
+        name: club
+        schema:
+          type: string
+        description: Club id or slug.
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /journeys/events/:
     get:

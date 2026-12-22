@@ -15,7 +15,6 @@ per kind of data, however many teams or roster rows the club has.
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
-from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -27,24 +26,27 @@ from core.serializer_utils import Obfuscator
 from gamedays.models import (
     Club,
     Gameday,
-    Gameinfo,
-    Gameresult,
     Season,
-    SeasonLeagueTeam,
     Team,
-    TeamCategory,
 )
-from officials.models import Official
+from gamedays.service.club_metrics import (
+    ADULTS,
+    UNKNOWN,
+    WOMEN,
+    YOUTH,
+    category_bucket,
+    club_team_queryset,
+    season_aggregates,
+    venue_gameday_q,
+)
+from officials.service.club_referees import club_referees_queryset
 from officials.service.name_masking import reveal_teams
 from roster.constants import ROSTER_LIST, ROSTER_LIST_FOR_SEASON
-from roster.models import Playerlist
-from roster.service.roster_season_service import RosterSeasonService
+from roster.service.club_roster_metrics import (
+    category_roster_counts,
+    team_seasons,
+)
 from teammanager.club_history import can_view_club_history
-
-ADULTS = "adults"
-WOMEN = "women"
-YOUTH = "youth"
-UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True)
@@ -84,72 +86,6 @@ class RefereeGroup:
 
     team: Team
     referees: list[ClubReferee]
-
-
-def _bucket(category: str) -> str:
-    """The page's category bucket: adults / women / youth / unknown.
-
-    ``Team.category`` is an exact class (U11 … U19); the page groups every
-    youth class together, like the issue's "adults / women / youth" wording.
-    """
-    if category == TeamCategory.WOMEN:
-        return WOMEN
-    if category == TeamCategory.ADULTS:
-        return ADULTS
-    if category:
-        return YOUTH
-    return UNKNOWN
-
-
-def _team_seasons(team_ids) -> Tuple[Dict[int, int], Optional[int]]:
-    """``(current season per team, newest season of the club)``, one query.
-
-    ``Season`` has no dates: a team's current season is the newest ``slug``
-    it holds a ``SeasonLeagueTeam`` row in, via
-    ``RosterSeasonService.newest_seasons`` (the same rule as
-    ``RosterSeasonService.current_season``). The club's season is the newest
-    of those, used for the aggregated metrics.
-    """
-    if not team_ids:
-        return {}, None
-    newest = RosterSeasonService.newest_seasons(
-        SeasonLeagueTeam.objects.filter(teams__id__in=team_ids).values_list(
-            "teams__id", "season_id", "season__slug"
-        )
-    )
-    season_by_team = {
-        team_id: season_id for team_id, (season_id, _slug) in newest.items()
-    }
-    club_season_id = (
-        max(newest.values(), key=lambda item: item[1])[0] if newest else None
-    )
-    return season_by_team, club_season_id
-
-
-def _category_counts(team_ids, season) -> Dict[str, Tuple[int, int]]:
-    """``bucket -> (players, sideline)`` of the season's roster, one query.
-
-    The rows are the roster's own season scope (``RosterSeasonService``), so
-    the numbers match what the roster page lists, not just the rows tagged
-    with the season.
-    """
-    counts: Dict[str, Tuple[int, int]] = {}
-    if season is None or not team_ids:
-        return counts
-    rows = (
-        Playerlist.objects.filter(team_id__in=team_ids)
-        .filter(RosterSeasonService.season_scope(season))
-        .values("team__category")
-        .annotate(
-            players=Count("id", filter=Q(sideline_role__isnull=True)),
-            sideline=Count("id", filter=Q(sideline_role__isnull=False)),
-        )
-    )
-    for row in rows:
-        key = _bucket(row["team__category"])
-        players, sideline = counts.get(key, (0, 0))
-        counts[key] = (players + row["players"], sideline + row["sideline"])
-    return counts
 
 
 def _category_rows(
@@ -200,36 +136,16 @@ def _venue_lines(club: Club) -> list[str]:
 
 
 def _hosted_gamedays(club: Club) -> int:
-    """Gamedays at the club's venue, one query.
-
-    ``Gameday.address`` is free text (there is no structured venue yet; the
-    venue map is #3245), so a gameday counts as hosted when its address names
-    the venue's street or its name. Drafts are not counted: the page is public
-    and a draft is not. A club without a venue has none.
-    """
-    terms = [term for term in (club.venue_street, club.venue_name) if term]
-    if not terms:
+    """Gamedays at the club's venue, one query (drafts not counted)."""
+    query = venue_gameday_q(club)
+    if query is None:
         return 0
-    query = Q()
-    for term in terms:
-        query |= Q(address__icontains=term)
     return Gameday.objects.filter(query).exclude(status=Gameday.STATUS_DRAFT).count()
 
 
 def _games_played(team_ids, season: Optional[Season]) -> int:
     """Completed games of the club's teams in the club's season, one query."""
-    if season is None or not team_ids:
-        return 0
-    return (
-        Gameresult.objects.filter(
-            team_id__in=team_ids,
-            gameinfo__gameday__season_id=season.pk,
-            gameinfo__status=Gameinfo.STATUS_COMPLETED,
-        )
-        .values("gameinfo_id")
-        .distinct()
-        .count()
-    )
+    return season_aggregates(team_ids, season)["games_played"]
 
 
 def _sg_member_names(teams) -> Dict[int, tuple]:
@@ -280,10 +196,7 @@ def _club_referees(club, teams, request) -> Tuple[list[RefereeGroup], int]:
     team and a club manager on the club's teams see the unmasked names.
     """
     officials = list(
-        Official.objects.filter(
-            Q(team__club=club) | Q(team__is_sg=True, team__sg_clubs=club)
-        )
-        .distinct()
+        club_referees_queryset(club)
         .select_related("team")
         .order_by("team__description", "last_name", "first_name", "pk")
     )
@@ -325,21 +238,17 @@ def club_detail_context(
     club: Club, can_view_history: bool = False, request=None
 ) -> dict:
     """Everything the club page renders, with a flat number of queries."""
-    teams = list(
-        Team.objects.filter(Q(club=club) | Q(is_sg=True, sg_clubs=club))
-        .distinct()
-        .order_by("description")
-    )
+    teams = list(club_team_queryset(club))
     team_ids = [team.pk for team in teams]
     sg_member_names = _sg_member_names(teams)
-    season_by_team, club_season_id = _team_seasons(team_ids)
+    season_by_team, club_season_id = team_seasons(team_ids)
     club_season = (
         Season.objects.filter(pk=club_season_id).first() if club_season_id else None
     )
-    counts = _category_counts(team_ids, club_season)
+    counts = category_roster_counts(team_ids, club_season)
     teams_per_bucket: Dict[str, int] = {}
     for team in teams:
-        key = _bucket(team.category)
+        key = category_bucket(team.category)
         teams_per_bucket[key] = teams_per_bucket.get(key, 0) + 1
     referee_groups, referee_count = _club_referees(club, teams, request)
     return {

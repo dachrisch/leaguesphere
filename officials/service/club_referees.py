@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 
 from gamedays.models import Team
 from gamedays.service.club_history_service import ClubHistoryService
@@ -34,6 +35,18 @@ class ReassignmentOutcome:
     previous_team: Team
     new_team: Team
     moodle: MoodleTeamSyncResult
+
+
+def club_referees_queryset(club):
+    """Officials assigned to the club's own or co-owned SG teams."""
+    return Official.objects.filter(
+        Q(team__club=club) | Q(team__is_sg=True, team__sg_clubs=club)
+    ).distinct()
+
+
+def club_referee_count(club) -> int:
+    """The club's referee count, one aggregate query."""
+    return club_referees_queryset(club).count()
 
 
 def team_is_allowed_destination(team: Team, club) -> bool:

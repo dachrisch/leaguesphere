@@ -1256,6 +1256,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey/club-metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only club selector list plus the selected club's metrics. */
+        get: operations["journey_club_metrics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey/events/": {
         parameters: {
             query?: never;
@@ -2060,6 +2077,23 @@ export interface paths {
          *     names/logos and lets the generator search without scraping HTML.
          */
         get: operations["teams_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/journeys/club-metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only club selector list plus the selected club's metrics. */
+        get: operations["journeys_club_metrics_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3904,12 +3938,18 @@ export interface operations {
     game_progress_list: {
         parameters: {
             query?: {
+                /** @description Filter gamedays involving a club's teams or hosted at its venue (id or slug). */
+                club?: string;
+                /** @description Filter gamedays by league name (contains). */
+                league?: string;
                 /** @description Feld, das zum Sortieren der Ergebnisse verwendet werden soll. */
                 ordering?: string;
                 /** @description Eine Seitenzahl in der paginierten Ergebnismenge. */
                 page?: number;
                 /** @description Anzahl der pro Seite zurückzugebenden Ergebnisse. */
                 page_size?: number;
+                /** @description Filter gamedays by season name (contains). */
+                season?: string;
             };
             header?: never;
             path?: never;
@@ -5178,6 +5218,30 @@ export interface operations {
             };
         };
     };
+    journey_club_metrics_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Club id or slug. */
+                club?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     journey_events_list: {
         parameters: {
             query?: never;
@@ -6209,6 +6273,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    journeys_club_metrics_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Club id or slug. */
+                club?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
