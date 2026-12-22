@@ -40,7 +40,9 @@ def _login(page: Page, live_server_url: str) -> str:
     page.fill('input[name="password"]', password)
 
     with page.expect_response("**/accounts/auth/login/") as response_info:
-        page.click('button:has-text("Login")')
+        # The submit label is translated ("Login"/"Anmelden"), so target the
+        # form's submit button instead of its text.
+        page.click('form button[type="submit"]')
 
     token = response_info.value.json().get("token")
     assert token is not None
