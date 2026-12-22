@@ -166,6 +166,27 @@ msgstr "New application link created."
 msgid "Spieltage"
 msgstr "Gamedays"
 
+msgid "gamedays.models.team_category_adults"
+msgstr "Men"
+
+msgid "gamedays.models.team_category_women"
+msgstr "Women"
+
+msgid "gamedays.models.team_category_u11"
+msgstr "U11"
+
+msgid "gamedays.models.team_category_u13"
+msgstr "U13"
+
+msgid "gamedays.models.team_category_u15"
+msgstr "U15"
+
+msgid "gamedays.models.team_category_u17"
+msgstr "U17"
+
+msgid "gamedays.models.team_category_u19"
+msgstr "U19"
+
 msgid "gamedays.models.club_history_action_created"
 msgstr "Created"
 
@@ -351,27 +372,6 @@ msgstr "Create gameday"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
-msgid "gamedays.models.team_category_adults"
-msgstr "Men"
-
-msgid "gamedays.models.team_category_women"
-msgstr "Women"
-
-msgid "gamedays.models.team_category_u11"
-msgstr "U11"
-
-msgid "gamedays.models.team_category_u13"
-msgstr "U13"
-
-msgid "gamedays.models.team_category_u15"
-msgstr "U15"
-
-msgid "gamedays.models.team_category_u17"
-msgstr "U17"
-
-msgid "gamedays.models.team_category_u19"
-msgstr "U19"
-
 msgid "gamedays.models.club_logo"
 msgstr "Club logo"
 
@@ -501,6 +501,31 @@ msgid "gamedays.results.event_log_failed"
 msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
+
+msgid "gamedays.sg.club_required"
+msgstr "A member club of the Spielgemeinschaft is invalid."
+
+msgid "gamedays.sg.club_count"
+msgstr ""
+"A Spielgemeinschaft needs %(min)s to %(max)s distinct member clubs "
+"(selected: %(count)s)."
+
+msgid "gamedays.models.team_sg_has_no_single_club"
+msgstr "A Spielgemeinschaft has no single club."
+
+msgid "gamedays.models.team_sg_club_count"
+msgstr ""
+"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: %"
+"(count)s)."
+
+msgid "gamedays.sg.non_sg_members_forbidden"
+msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
+
+msgid "gamedays.sg.sg_has_no_single_club"
+msgstr "A Spielgemeinschaft has no single club."
+
+msgid "gamedays.sg.team_must_be_saved"
+msgstr "The team must be saved before configuring its Spielgemeinschaft."
 
 msgid "gamedays.models.stage_category_preliminary"
 msgstr "Preliminary"

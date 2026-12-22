@@ -11,6 +11,7 @@ One query per call, batched over all requested ids: the classifier quotes many
 transfers in one pass and the query count must not grow with the rows.
 """
 
+from core.roster_port import ClubGroups
 from gamedays.models import Team
 from passcheck.models import EligibilityRule
 
@@ -41,12 +42,26 @@ def group_by_club(team_ids, club_by_team):
 
 class PasscheckClubReader:
     def club_groups(self, team_ids):
-        """Team id -> the smallest team id of its club group."""
+        """Team id -> the smallest team id of its club group.
+
+        An SG membership is never a Verein group: an SG team is always its own
+        group and its member clubs keep their separate groups. ``Team.club`` is
+        the only source of the group key.
+        """
         ids = set(team_ids)
-        club_by_team = dict(
-            Team.objects.filter(pk__in=ids).values_list("pk", "club_id")
+        rows = list(
+            Team.objects.filter(pk__in=ids).values_list(
+                "pk", "club_id", "is_sg", "sg_clubs__pk"
+            )
         )
-        return group_by_club(ids, club_by_team)
+        club_by_team = {
+            pk: None if is_sg else club_id for pk, club_id, is_sg, _club in rows
+        }
+        sg_clubs = {}
+        for pk, _club, is_sg, sg_club_id in rows:
+            if is_sg and sg_club_id is not None:
+                sg_clubs.setdefault(pk, set()).add(sg_club_id)
+        return ClubGroups(group_by_club(ids, club_by_team), club_by_team, sg_clubs)
 
     def upward_pairs(self, from_league_ids, to_league_ids):
         """``(lower, higher)`` league pairs a rule allows: eligible_in -> league."""

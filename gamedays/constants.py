@@ -1,4 +1,23 @@
+from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+
+class TeamCategory(models.TextChoices):
+    """The age/gender class of a team, shown as the badge next to its club.
+
+    ``Team.description`` stays the full, unique team name (it is the Moodle
+    matching key); the category is the structured part a fan-facing surface
+    may show next to the club name.
+    """
+
+    ADULTS = "adults", _("gamedays.models.team_category_adults")
+    WOMEN = "women", _("gamedays.models.team_category_women")
+    YOUTH_U11 = "u11", _("gamedays.models.team_category_u11")
+    YOUTH_U13 = "u13", _("gamedays.models.team_category_u13")
+    YOUTH_U15 = "u15", _("gamedays.models.team_category_u15")
+    YOUTH_U17 = "u17", _("gamedays.models.team_category_u17")
+    YOUTH_U19 = "u19", _("gamedays.models.team_category_u19")
+
 
 CLUB_HISTORY_ACTIONS = [
     ("created", _("gamedays.models.club_history_action_created")),

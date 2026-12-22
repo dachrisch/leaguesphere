@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
-from gamedays.constants import CLUB_HISTORY_ACTIONS
+from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 from gamedays.validators import validate_club_homepage
 
@@ -68,23 +68,6 @@ class Association(models.Model):
 
     def __str__(self):
         return f"{self.pk}: {self.abbr} - {self.name}"
-
-
-class TeamCategory(models.TextChoices):
-    """The age/gender class of a team, shown as the badge next to its club.
-
-    ``Team.description`` stays the full, unique team name (it is the Moodle
-    matching key); the category is the structured part a fan-facing surface
-    may show next to the club name.
-    """
-
-    ADULTS = "adults", _("gamedays.models.team_category_adults")
-    WOMEN = "women", _("gamedays.models.team_category_women")
-    YOUTH_U11 = "u11", _("gamedays.models.team_category_u11")
-    YOUTH_U13 = "u13", _("gamedays.models.team_category_u13")
-    YOUTH_U15 = "u15", _("gamedays.models.team_category_u15")
-    YOUTH_U17 = "u17", _("gamedays.models.team_category_u17")
-    YOUTH_U19 = "u19", _("gamedays.models.team_category_u19")
 
 
 class Club(BumpUpdatedAtOnSaveMixin, models.Model):
@@ -177,6 +160,9 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
         blank=True,
         related_name="teams",
     )
+    is_sg = models.BooleanField(default=False)
+    # SG member clubs: public co-ownership, never a single Verein group for §59.
+    sg_clubs = models.ManyToManyField(Club, related_name="sg_teams", blank=True)
     category = models.CharField(
         max_length=20,
         choices=TeamCategory.choices,
@@ -195,7 +181,7 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
     @property
     def club_name(self) -> str:
         """The club's name, or the full team description while unassigned."""
-        return self.club.name if self.club_id else self.description
+        return self.description if self.is_sg or not self.club_id else self.club.name
 
     @property
     def category_badge(self) -> str:
@@ -210,16 +196,30 @@ class Team(BumpUpdatedAtOnSaveMixin, models.Model):
 
     @property
     def display_logo(self):
-        """The team's own logo, falling back to the club's (fan surfaces)."""
+        """The team's own logo, falling back to the club's; an SG never falls back."""
         if self.logo:
             return self.logo
+        if self.is_sg:
+            return None
         if self.club_id:
             return self.club.logo or None
         return None
 
+    def clean(self):
+        super().clean()
+        from gamedays.service.sg_service import validate_team_model
+
+        validate_team_model(self)
+
     class Meta:
         verbose_name = _("Team")
         verbose_name_plural = _("Teams")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(is_sg=False) | models.Q(club__isnull=True),
+                name="gamedays_team_sg_has_no_single_club",
+            ),
+        ]
 
 
 class SeasonLeagueTeam(models.Model):

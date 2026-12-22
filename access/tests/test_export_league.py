@@ -107,12 +107,12 @@ REPO = Path(__file__).resolve().parents[2]
 MATRIX = REPO / "scripts" / "tenancy_matrix.txt"
 # one query per exported model, one per plain M2M prefetch (SeasonLeagueTeam.teams,
 # LeagueSeasonConfig.exclude_gamedays and .leagues_for_league_points,
-# TeamRelationship.additional_teams, EligibilityRule.eligible_in) and the
+# TeamRelationship.additional_teams, EligibilityRule.eligible_in, Team.sg_clubs) and the
 # transaction's savepoint pair, plus one per referenced global model (Person);
 # rows stream in chunks of CHUNK (2000), so a
 # prefetch runs once per chunk: bounded by rows / 2000, constant below that
 QUERIES = (
-    len(EXPORTED) + 5 + 3 + len(REFERENCED) + 2
+    len(EXPORTED) + 6 + 3 + len(REFERENCED) + 2
 )  # + RoleAudit's and DenialAudit's team ids; TeamRelationship has two auto M2Ms
 
 
