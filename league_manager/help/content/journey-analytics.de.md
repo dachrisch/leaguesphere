@@ -11,7 +11,7 @@ Der Bereich **Analytics** zeigt, wie LeagueSphere systemweit genutzt wird und wi
 
 ## Spiel-Fortschritt und Vereinskennzahlen
 
-Unter `/gamedays/progress/` zeigt das Dashboard die Spieltage der nächsten 21 Tage (7 Tage zurück, 14 Tage voraus) und lässt sich nach **Liga**, **Saison** und **Verein** filtern. Mit einem gewählten Verein erscheint die **Vereinsübersicht**:
+Unter `/gamedays/progress/` zeigt das Dashboard nach der Anmeldung die Spieltage der nächsten 21 Tage (7 Tage zurück, 14 Tage voraus) und lässt sich nach **Liga**, **Saison** und **Verein** filtern. Mit einem gewählten Verein erscheint die **Vereinsübersicht**:
 
 - **21-Tage-Fenster**: anstehende Spieltage am Spielort, laufende Spiele, letzte Ergebnisse und die Schiedsrichter-Abdeckung der Vereins- und SG-Spiele (besetzte Pflichtpositionen, vollständig besetzte Spiele, Lizenzprüfung).
 - **Saisonkennzahlen**: Teams, Spieler:innen und Sideline-Personal nach Kategorie, Schiedsrichter sowie Spiele, Siege/Niederlagen/Unentschieden und Punkte über alle Teams des Vereins. Spielgemeinschaften zählen bei allen Mitgliedsvereinen mit.

@@ -5,6 +5,7 @@ import styles from './styles.module.css';
 
 interface GameProgressFiltersProps {
   clubs: ClubOption[];
+  clubsLoading?: boolean;
   league: string;
   season: string;
   club: string;
@@ -15,6 +16,7 @@ interface GameProgressFiltersProps {
 
 const GameProgressFilters: React.FC<GameProgressFiltersProps> = ({
   clubs,
+  clubsLoading = false,
   league,
   season,
   club,
@@ -23,6 +25,7 @@ const GameProgressFilters: React.FC<GameProgressFiltersProps> = ({
   onClubChange,
 }) => {
   const { t } = useTypedTranslation(['ui']);
+  const hasClubs = clubs.length > 0;
 
   return (
     <div className={styles.filters} role="search">
@@ -48,9 +51,18 @@ const GameProgressFilters: React.FC<GameProgressFiltersProps> = ({
         <span className={styles.filterLabel}>{t('ui:gameProgress.filters.club')}</span>
         <select
           value={club}
+          disabled={!hasClubs}
           onChange={(event) => onClubChange(event.target.value)}
         >
-          <option value="">{t('ui:gameProgress.filters.allClubs')}</option>
+          {hasClubs ? (
+            <option value="">{t('ui:gameProgress.filters.allClubs')}</option>
+          ) : (
+            <option value={club}>
+              {clubsLoading
+                ? t('ui:gameProgress.filters.loadingClubs')
+                : t('ui:gameProgress.filters.noClubs')}
+            </option>
+          )}
           {clubs.map((option) => (
             <option key={option.id} value={option.slug}>
               {option.name}

@@ -246,7 +246,9 @@
       "season": "Saison",
       "seasonPlaceholder": "Saison filtern",
       "club": "Verein",
-      "allClubs": "Alle Vereine"
+      "allClubs": "Alle Vereine",
+      "loadingClubs": "Vereine werden geladen...",
+      "noClubs": "Keine Vereine verfügbar"
     },
     "clubMetrics": {
       "title": "Vereinsübersicht",

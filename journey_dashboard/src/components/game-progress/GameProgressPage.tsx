@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTypedTranslation } from '../../i18n/useTypedTranslation';
+import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { useGameProgress } from './hooks/useGameProgress';
 import { useClubMetrics } from './hooks/useClubMetrics';
 import GameProgressFilters from './GameProgressFilters';
@@ -7,15 +8,19 @@ import ClubMetricsCard from './ClubMetricsCard';
 import GamedayCard from './GamedayCard';
 import styles from './styles.module.css';
 
+const FILTER_DEBOUNCE_MS = 300;
+
 const GameProgressPage: React.FC = () => {
   const { t } = useTypedTranslation(['ui']);
-  const [league, setLeague] = useState('');
-  const [season, setSeason] = useState('');
+  const [leagueInput, setLeagueInput] = useState('');
+  const [seasonInput, setSeasonInput] = useState('');
   const [club, setClub] = useState('');
+  const league = useDebouncedValue(leagueInput, FILTER_DEBOUNCE_MS).trim();
+  const season = useDebouncedValue(seasonInput, FILTER_DEBOUNCE_MS).trim();
   const filters = useMemo(
     () => ({
-      league: league.trim() || undefined,
-      season: season.trim() || undefined,
+      league: league || undefined,
+      season: season || undefined,
       club: club || undefined,
     }),
     [league, season, club],
@@ -113,11 +118,12 @@ const GameProgressPage: React.FC = () => {
       <div className={styles.content}>
         <GameProgressFilters
           clubs={clubs}
-          league={league}
-          season={season}
+          clubsLoading={clubMetrics.loading}
+          league={leagueInput}
+          season={seasonInput}
           club={club}
-          onLeagueChange={setLeague}
-          onSeasonChange={setSeason}
+          onLeagueChange={setLeagueInput}
+          onSeasonChange={setSeasonInput}
           onClubChange={setClub}
         />
         <ClubMetricsCard

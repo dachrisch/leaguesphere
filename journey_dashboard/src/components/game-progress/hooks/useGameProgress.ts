@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { progressApi, type ProgressApiParams } from '../../../api/progressApi';
 import type { GamedayProgress, GamedayWithStats, GamedayStats, GameProgressState } from '../../../types/progressTypes';
 import { GameStatus, LIVE_STATUSES } from '../../../types/progressTypes';
@@ -154,10 +154,14 @@ export function useGameProgress(
     todayGamedayCount: 0,
   });
 
+  const requestId = useRef(0);
   const fetchGamedays = useCallback(async () => {
+    const id = requestId.current + 1;
+    requestId.current = id;
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
       const gamedays = await progressApi.list(filters);
+      if (requestId.current !== id) return;
       const categorized = categorizeGamedays(gamedays);
       setState({
         loading: false,
@@ -166,6 +170,7 @@ export function useGameProgress(
         ...categorized,
       });
     } catch (err) {
+      if (requestId.current !== id) return;
       setState((prev) => ({
         ...prev,
         loading: false,
@@ -176,6 +181,9 @@ export function useGameProgress(
 
   useEffect(() => {
     fetchGamedays();
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchGamedays]);
 
   return { ...state, refetch: fetchGamedays };

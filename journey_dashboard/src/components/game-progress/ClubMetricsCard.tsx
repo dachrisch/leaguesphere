@@ -23,7 +23,7 @@ const Stat: React.FC<{ label: string; value: string | number; testId?: string }>
 const ClubMetricsCard: React.FC<ClubMetricsCardProps> = ({ data, loading, error }) => {
   const { t } = useTypedTranslation(['ui']);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <section className={styles.clubMetrics} data-testid="club-metrics-loading">
         <h2 className={styles.clubMetricsTitle}>{t('ui:gameProgress.clubMetrics.title')}</h2>

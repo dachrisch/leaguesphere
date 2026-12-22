@@ -11,7 +11,7 @@ The **Analytics** area shows how LeagueSphere is used system-wide and how ready 
 
 ## Game progress and club metrics
 
-At `/gamedays/progress/` the dashboard shows gamedays in the next 21 days (7 days back, 14 days ahead) and can be filtered by **league**, **season** and **club**. With a club selected, the **club overview** appears:
+At `/gamedays/progress/`, after signing in, the dashboard shows gamedays in the next 21 days (7 days back, 14 days ahead) and can be filtered by **league**, **season** and **club**. With a club selected, the **club overview** appears:
 
 - **21-day window**: upcoming gamedays at the venue, live games, recent results and referee coverage of the club's and SG's games (filled required positions, fully covered games, license check).
 - **Season aggregates**: teams, players and sideline personnel by category, referees, and games, wins/losses/ties and points across all club teams. Spielgemeinschaften count for every member club.

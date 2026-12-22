@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import GameProgressPage from '../GameProgressPage';
 import { useGameProgress } from '../hooks/useGameProgress';
 import { useClubMetrics } from '../hooks/useClubMetrics';
@@ -22,6 +22,8 @@ vi.mock('../../../i18n/useTypedTranslation', () => ({
       if (key === 'ui:gameProgress.filters.season') return 'Season';
       if (key === 'ui:gameProgress.filters.club') return 'Club';
       if (key === 'ui:gameProgress.filters.allClubs') return 'All clubs';
+      if (key === 'ui:gameProgress.filters.loadingClubs') return 'Loading clubs...';
+      if (key === 'ui:gameProgress.filters.noClubs') return 'No clubs available';
       if (key === 'ui:gameProgress.filters.leaguePlaceholder') return 'Filter league';
       if (key === 'ui:gameProgress.filters.seasonPlaceholder') return 'Filter season';
       if (key === 'ui:gameProgress.clubMetrics.title') return 'Club overview';
@@ -135,29 +137,69 @@ describe('GameProgressPage', () => {
     expect(screen.getByText('No games found')).toBeDefined();
   });
 
-  it('renders the club selector and updates feed and metrics filters', () => {
+  it('renders the club selector and debounces feed text filters', () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(useGameProgress).mockReturnValue({
+        ...baseState,
+        gamedays: [{ id: 1 }] as unknown as GameProgressState['gamedays'],
+        live: [{ id: 1, name: 'Today' }] as unknown as GameProgressState['live'],
+        refetch: vi.fn(),
+      });
+
+      render(<GameProgressPage />);
+
+      fireEvent.change(screen.getByLabelText('League'), { target: { value: 'Nord' } });
+      fireEvent.change(screen.getByLabelText('Season'), { target: { value: '2026' } });
+      fireEvent.change(screen.getByLabelText('Club'), {
+        target: { value: 'augsburg-centurions' },
+      });
+
+      expect(useClubMetrics).toHaveBeenLastCalledWith('augsburg-centurions');
+      expect(useGameProgress).toHaveBeenLastCalledWith({
+        league: undefined,
+        season: undefined,
+        club: 'augsburg-centurions',
+      });
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(useGameProgress).toHaveBeenLastCalledWith({
+        league: 'Nord',
+        season: '2026',
+        club: 'augsburg-centurions',
+      });
+      expect(screen.getByRole('option', { name: 'Augsburg Centurions' })).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows loading and unavailable options when the club list is missing', () => {
     vi.mocked(useGameProgress).mockReturnValue({
       ...baseState,
       gamedays: [{ id: 1 }] as unknown as GameProgressState['gamedays'],
       live: [{ id: 1, name: 'Today' }] as unknown as GameProgressState['live'],
       refetch: vi.fn(),
     });
-
-    render(<GameProgressPage />);
-
-    fireEvent.change(screen.getByLabelText('League'), { target: { value: 'Nord' } });
-    fireEvent.change(screen.getByLabelText('Season'), { target: { value: '2026' } });
-    fireEvent.change(screen.getByLabelText('Club'), {
-      target: { value: 'augsburg-centurions' },
+    vi.mocked(useClubMetrics).mockReturnValue({
+      data: null,
+      loading: true,
+      error: null,
     });
+    const { rerender } = render(<GameProgressPage />);
+    expect(screen.getByLabelText('Club')).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Loading clubs...' })).toBeDefined();
 
-    expect(useGameProgress).toHaveBeenLastCalledWith({
-      league: 'Nord',
-      season: '2026',
-      club: 'augsburg-centurions',
+    vi.mocked(useClubMetrics).mockReturnValue({
+      data: null,
+      loading: false,
+      error: new Error('offline'),
     });
-    expect(useClubMetrics).toHaveBeenLastCalledWith('augsburg-centurions');
-    expect(screen.getByRole('option', { name: 'Augsburg Centurions' })).toBeDefined();
+    rerender(<GameProgressPage />);
+    expect(screen.getByRole('option', { name: 'No clubs available' })).toBeDefined();
   });
 
   it('renders the club metrics card when a club is selected', () => {

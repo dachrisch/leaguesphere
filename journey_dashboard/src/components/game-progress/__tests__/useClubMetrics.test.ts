@@ -59,12 +59,15 @@ describe('useClubMetrics', () => {
         resolveRequest = resolve;
       }),
     );
-    const { unmount } = renderHook(() => useClubMetrics('club-one'));
+    const { result, unmount } = renderHook(() => useClubMetrics('club-one'));
+    const initial = result.current;
     unmount();
     resolveRequest(response);
     await Promise.resolve();
     await Promise.resolve();
-    expect(progressApi.getClubMetrics).toHaveBeenCalled();
+    expect(result.current).toEqual(initial);
+    expect(result.current.data).toBeNull();
+    expect(result.current.loading).toBe(true);
   });
 
   it('does not update state after unmounting while the request rejects', async () => {
@@ -74,11 +77,42 @@ describe('useClubMetrics', () => {
         rejectRequest = reject;
       }),
     );
-    const { unmount } = renderHook(() => useClubMetrics('club-one'));
+    const { result, unmount } = renderHook(() => useClubMetrics('club-one'));
+    const initial = result.current;
     unmount();
     rejectRequest(new Error('offline'));
     await Promise.resolve();
     await Promise.resolve();
-    expect(progressApi.getClubMetrics).toHaveBeenCalled();
+    expect(result.current).toEqual(initial);
+    expect(result.current.error).toBeNull();
+    expect(result.current.loading).toBe(true);
+  });
+
+  it('ignores an older club response that arrives after a newer selection', async () => {
+    let resolveFirst: (value: ClubMetricsResponse) => void = () => {};
+    let resolveSecond: (value: ClubMetricsResponse) => void = () => {};
+    vi.mocked(progressApi.getClubMetrics)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+    const { result, rerender } = renderHook(
+      ({ club }: { club?: string }) => useClubMetrics(club),
+      { initialProps: { club: 'club-one' as string | undefined } },
+    );
+    rerender({ club: 'club-two' });
+    const second = { ...response, clubs: [{ id: 2, name: 'Club Two', slug: 'club-two' }] };
+    resolveSecond(second);
+    await waitFor(() => expect(result.current.data).toEqual(second));
+    resolveFirst(response);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(result.current.data).toEqual(second);
   });
 });

@@ -32,79 +32,33 @@ export interface GamedayProgress {
   games: GameInfo[];
 }
 
-export interface ClubOption {
-  id: number;
-  name: string;
-  slug: string;
-}
+import type {
+  ClubCategoryRow as ApiClubCategoryRow,
+  ClubInWindowMetrics,
+  ClubMetricsClub,
+  ClubMetricsResponse as ApiClubMetricsResponse,
+  ClubMetricsWindow,
+  ClubOption,
+  ClubSeasonAggregates,
+  RefereeCoverage,
+  UpcomingVenueGameday,
+} from 'ls-client';
 
-export interface ClubMetricsWindow {
-  start: string;
-  end: string;
-}
+export type {
+  ClubInWindowMetrics,
+  ClubMetricsClub,
+  ClubMetricsWindow,
+  ClubOption,
+  ClubSeasonAggregates,
+  RefereeCoverage,
+  UpcomingVenueGameday,
+};
 
-export interface UpcomingVenueGameday {
-  id: number;
-  name: string;
-  date: string;
-  start: string;
-  league: number;
-  league_display: string;
-  season: number;
-  season_display: string;
-}
-
-export interface RefereeCoverage {
-  games: number;
-  required_positions: number;
-  assigned_positions: number;
-  fully_covered_games: number;
-  coverage_rate: number;
-  license_checked_games: number;
-  license_compliant_games: number;
-}
-
-export interface ClubInWindowMetrics {
-  upcoming_gamedays: UpcomingVenueGameday[];
-  live_games: number;
-  recent_results: number;
-  referee_coverage: RefereeCoverage;
-}
+export type ClubMetricsResponse = ApiClubMetricsResponse;
 
 export type ClubCategoryKey = 'adults' | 'women' | 'youth' | 'unknown';
 
-export interface ClubCategoryRow {
-  key: ClubCategoryKey;
-  teams: number;
-  players: number;
-  sideline: number;
-}
-
-export interface ClubSeasonAggregates {
-  categories: ClubCategoryRow[];
-  referees: number;
-  games_played: number;
-  wins: number;
-  losses: number;
-  ties: number;
-  points_scored: number;
-  points_conceded: number;
-}
-
-export interface ClubMetricsClub {
-  id: number;
-  name: string;
-  slug: string;
-  season: { id: number; name: string } | null;
-  in_window: ClubInWindowMetrics;
-  season_aggregates: ClubSeasonAggregates;
-}
-
-export interface ClubMetricsResponse {
-  window: ClubMetricsWindow;
-  clubs: ClubOption[];
-  club: ClubMetricsClub | null;
-}
+export type ClubCategoryRow = ApiClubCategoryRow & { key: ClubCategoryKey };
 
 export interface GamedayStats {
   total: number;

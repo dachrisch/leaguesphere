@@ -69,6 +69,14 @@ describe('ClubMetricsCard', () => {
     expect(screen.getByTestId('club-metrics-loading')).toBeInTheDocument();
   });
 
+  it('keeps the existing card visible while a refetch is loading', () => {
+    render(<ClubMetricsCard data={response()} loading={true} error={null} />);
+    expect(screen.getByTestId('club-metrics-card')).toHaveTextContent(
+      'Augsburg Centurions',
+    );
+    expect(screen.queryByTestId('club-metrics-loading')).not.toBeInTheDocument();
+  });
+
   it('shows an error state with role alert', () => {
     render(
       <ClubMetricsCard data={null} loading={false} error={new Error('offline')} />,
