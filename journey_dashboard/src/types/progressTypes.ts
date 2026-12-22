@@ -16,6 +16,8 @@ export interface GameInfo {
   gameStarted: string | null;
   gameFinished: string | null;
   gameresult: GameResult | null;
+  home_display?: string | null;
+  away_display?: string | null;
 }
 
 export interface GamedayProgress {

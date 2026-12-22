@@ -1,4 +1,5 @@
 import type { Game } from "../types";
+import { teamDisplayName } from "../format";
 import { EventList } from "./EventList";
 import { FollowTeamButton } from "./FollowTeamButton";
 import { ResultCardButton } from "./ResultCardButton";
@@ -19,8 +20,8 @@ export function GameDetail({
   highlighted,
 }: GameDetailProps) {
   const headingId = `game-heading-${game.gameId}`;
-  const home = game.home.name || game.home.full_name;
-  const away = game.away.name || game.away.full_name;
+  const home = teamDisplayName(game.home);
+  const away = teamDisplayName(game.away);
 
   return (
     <section
@@ -35,8 +36,8 @@ export function GameDetail({
       <ResultCardButton gameId={game.gameId} />
       <FollowTeamButton
         teams={[
-          { id: game.home.id, name: game.home.name || game.home.full_name },
-          { id: game.away.id, name: game.away.name || game.away.full_name },
+          { id: game.home.id, name: teamDisplayName(game.home) },
+          { id: game.away.id, name: teamDisplayName(game.away) },
         ]}
       />
       <EventList

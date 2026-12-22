@@ -29,11 +29,11 @@ export function LiveCard({
         <span className="text-muted small">{game.status}</span>
       </div>
       <div className="d-flex justify-content-between align-items-center">
-        <span className="fw-semibold">{game.home.name}</span>
+        <span className="fw-semibold">{game.home.display_name || game.home.name}</span>
         <span className="share-live__numbers fs-5">
           {game.home.score} : {game.away.score}
         </span>
-        <span className="fw-semibold text-end">{game.away.name}</span>
+        <span className="fw-semibold text-end">{game.away.display_name || game.away.name}</span>
       </div>
       {game.ticks.length > 0 && (
         <ul className="list-unstyled small mt-3 mb-0 border-top pt-2">

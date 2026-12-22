@@ -69,7 +69,7 @@ export function teamLogosFrom(
     if (logo === "") {
       continue;
     }
-    for (const label of [entry.name, entry.description]) {
+    for (const label of [entry.name, entry.description, entry.fan_name]) {
       const key = teamKey(label);
       if (key !== "") {
         logos.set(key, logo);

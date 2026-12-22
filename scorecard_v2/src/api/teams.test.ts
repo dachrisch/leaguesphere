@@ -90,6 +90,24 @@ describe("teamLogosFrom", () => {
     expect(logos.get(teamKey("Renegades"))).toBe(RENEGADES_LOGO);
   });
 
+  it("also maps the resolved fan display name to the logo", () => {
+    const logos = teamLogosFrom([
+      {
+        id: 7,
+        name: "SV BVB 49 e.V.",
+        description: "SV BVB 49 e.V. Herren",
+        logo: RENEGADES_LOGO,
+        club: 2,
+        club_name: "Lichtenberg Lions",
+        category: "adults",
+        category_label: "Herren",
+        fan_name: "Lichtenberg Lions",
+      },
+    ]);
+
+    expect(logos.get(teamKey("Lichtenberg Lions"))).toBe(RENEGADES_LOGO);
+  });
+
   it("leaves a team without a logo out of the map", () => {
     const logos = teamLogosFrom(TEAMS);
 

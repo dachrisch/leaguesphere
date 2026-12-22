@@ -67,7 +67,7 @@ const ClubMetricsCard: React.FC<ClubMetricsCardProps> = ({ data, loading, error 
   return (
     <section className={styles.clubMetrics} data-testid="club-metrics-card">
       <div className={styles.clubMetricsHeader}>
-        <h2 className={styles.clubMetricsTitle}>{club.name}</h2>
+        <h2 className={styles.clubMetricsTitle}>{club.display_name || club.name}</h2>
         <span className={styles.clubMetricsSeason} data-testid="club-metrics-season">
           {club.season
             ? t('ui:gameProgress.clubMetrics.season', { season: club.season.name })

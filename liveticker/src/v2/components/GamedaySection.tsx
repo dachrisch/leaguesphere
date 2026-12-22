@@ -6,6 +6,7 @@ import {
   formatBerlinDate,
   halftimeLabel,
   statusLabel,
+  teamDisplayName,
 } from "../format";
 import {
   isDelayed,
@@ -34,7 +35,7 @@ interface GamedaySectionProps {
   highlighted?: ReadonlySet<string>;
 }
 
-const teamName = (team: Team): string => team.name || team.full_name;
+const teamName = (team: Team): string => teamDisplayName(team);
 
 function GamedayCard({
   group,

@@ -209,7 +209,7 @@ export function App() {
                     setQuery('');
                   }}
                 >
-                  {team.name} ({team.description})
+                  {team.fan_name || team.name} ({team.description})
                 </button>
               </li>
             ))}
@@ -219,7 +219,7 @@ export function App() {
           <ul className="share-gen__selected">
             {selected.map((team) => (
               <li key={team.id} className="badge text-bg-light d-inline-flex align-items-center gap-2">
-                <span>{team.name}</span>
+                <span>{team.fan_name || team.name}</span>
                 <button
                   type="button"
                   className="btn-close"

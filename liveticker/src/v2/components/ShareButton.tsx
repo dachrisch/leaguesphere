@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
+import { teamDisplayName } from "../format";
 import { tickerPath } from "../urlState";
 
 interface ShareButtonProps {
@@ -42,8 +43,8 @@ export function ShareButton({ game = null, variant = "text" }: ShareButtonProps)
 
   const title = game
     ? t("ui:share.title", {
-        home: game.home.name || game.home.full_name,
-        away: game.away.name || game.away.full_name,
+        home: teamDisplayName(game.home),
+        away: teamDisplayName(game.away),
       })
     : t("ui:topbar.default");
 

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Game } from "../types";
 import { tickIdentity } from "../context/LivetickerContext";
 import { eventDetail, eventMeta } from "../eventTypes";
-import { formatClock } from "../format";
+import { formatClock, teamDisplayName } from "../format";
 
 interface EventListProps {
   game: Game;
@@ -35,8 +35,8 @@ export function EventList({
   const eventsId = `events-${game.gameId}`;
   const keys = tickKeys(game.ticks);
   const teamFor = (side: "home" | "away" | null): string | null => {
-    if (side === "home") return game.home.name;
-    if (side === "away") return game.away.name;
+    if (side === "home") return teamDisplayName(game.home);
+    if (side === "away") return teamDisplayName(game.away);
     return null;
   };
 

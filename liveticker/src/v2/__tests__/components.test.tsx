@@ -140,6 +140,21 @@ describe("Scoreboard", () => {
     expect(screen.queryByText("DE")).not.toBeInTheDocument();
   });
 
+  it("prefers the resolved fan display name on the scoreboard", () => {
+    render(
+      <Scoreboard
+        game={{
+          ...game,
+          home: { ...game.home, name: "Oma", display_name: "Lichtenberg Lions" },
+          away: { ...game.away, name: "NR", display_name: "Nürnberg Renegades" },
+        }}
+      />,
+    );
+    expect(screen.getAllByText("Lichtenberg Lions").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Nürnberg Renegades").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Oma")).not.toBeInTheDocument();
+  });
+
   it("falls back to the full name and shows a missing half as a dash", () => {
     render(
       <Scoreboard
