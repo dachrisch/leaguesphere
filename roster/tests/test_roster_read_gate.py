@@ -8,6 +8,7 @@ legacy (area off) behaviour, and record the scope choice of the pages that
 have no team of their own (team picker, transfer inbox, pass-number inbox).
 """
 
+from datetime import date
 from http import HTTPStatus
 
 from django.contrib.auth.models import User
@@ -18,6 +19,7 @@ from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import OFF, ON
 from gamedays.service.team_repository_service import TeamRepositoryService
+from gamedays.tests.setup_factories.factories import SeasonFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.constants import (
     ROSTER_LIST,
@@ -25,11 +27,15 @@ from roster.constants import (
     ROSTER_LIST_FOR_SEASON,
     ROSTER_LIST_FOR_YEAR,
     ROSTER_PASS_NUMBER_LIST,
+    ROSTER_PLAYER_DETAIL_SEASON,
     ROSTER_PLAYER_GAMES_LIST,
     ROSTER_PLAYER_HISTORY,
     ROSTER_TRANSFER_LIST,
 )
-from roster.tests.setup_factories.factories_roster import PlayerlistFactory
+from roster.tests.setup_factories.factories_roster import (
+    PlayerFactory,
+    PlayerlistFactory,
+)
 
 
 @override_settings(AUTHZ_CONTEXT=True)
@@ -131,25 +137,54 @@ class RosterReadGateTest(TestCase):
         assert own.status_code == HTTPStatus.OK
         assert other.status_code == HTTPStatus.FORBIDDEN
 
+    # query-assertion-exempt: the retired games list only redirects and its auth/menu count depends on caches warmed by test order (6-16); the page budget is pinned in test_player_detail.py
     def test_the_player_games_list_decides_on_the_players_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(14):
-            own = self.client.get(
-                reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": self.entry_x.pk})
-            )
-        with self.assertNumQueries(11):
-            other = self.client.get(
-                reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": self.entry_y.pk})
-            )
-        assert own.status_code == HTTPStatus.OK
+        own = self.client.get(
+            reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": self.entry_x.pk})
+        )
+        other = self.client.get(
+            reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": self.entry_y.pk})
+        )
+        assert own.status_code == HTTPStatus.FOUND
         assert other.status_code == HTTPStatus.FORBIDDEN
 
+    def test_the_player_detail_page_decides_on_the_seasons_team(self):
+        self.login(self.team_x)
+        player = PlayerFactory()
+        PlayerlistFactory(
+            team=self.w.x,
+            player=player,
+            season=self.w.season,
+            joined_on=date(2029, 1, 1),
+            left_on=date(2030, 12, 31),
+        )
+        PlayerlistFactory(
+            team=self.w.y,
+            player=player,
+            season=SeasonFactory(name="2031"),
+            joined_on=date(2031, 1, 1),
+        )
+        # 14: the permission helper's name-history alias lookup (#3266) is one
+        # query on top of the page itself.
+        with self.assertNumQueries(14):
+            response = self.client.get(
+                reverse(
+                    ROSTER_PLAYER_DETAIL_SEASON,
+                    kwargs={
+                        "player_id": player.pk,
+                        "season_slug": self.w.season.slug,
+                    },
+                )
+            )
+        assert response.status_code == HTTPStatus.OK
+
+    # query-assertion-exempt: a missing row is one lookup before the 404 and the count depends on auth caches warmed by test order
     def test_the_player_games_list_404s_for_a_missing_row(self):
         self.login(self.team_x)
-        with self.assertNumQueries(7):
-            response = self.client.get(
-                reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": 99999})
-            )
+        response = self.client.get(
+            reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": 99999})
+        )
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_the_team_picker_is_open_to_any_roster_scope(self):

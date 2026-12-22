@@ -58,6 +58,7 @@ class RosterRowSerializer(ObfuscatorSerializer):
     has_youth_pass = BooleanField(source=HAS_YOUTH_PASS_C)
     has_pending_change = SerializerMethodField()
     has_approved_transfer = SerializerMethodField()
+    player_id = SerializerMethodField()
     sex = IntegerField(source=SEX_C)
     gamedays_counter = SerializerMethodField()
     isSelected = BooleanField(source="is_selected")
@@ -96,3 +97,7 @@ class RosterRowSerializer(ObfuscatorSerializer):
 
     def get_has_approved_transfer(self, obj: dict) -> bool:
         return bool(obj.get("has_approved_transfer", False))
+
+    def get_player_id(self, obj: dict):
+        """The person id the player page is keyed on (``None`` if not read)."""
+        return obj.get("player_id")

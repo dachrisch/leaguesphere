@@ -33,6 +33,34 @@ dann das Team.
 Ohne Trikotnummer taucht ein Eintrag im Roster-Check der Startseite als offener
 Punkt auf.
 
+## Spieler-Details und Statistik
+
+Ein Klick auf den Namen einer Person im Roster öffnet ihre Detailseite. Sie
+gehört zur Person, nicht zu einem einzelnen Kader-Eintrag: nach einem Transfer
+bleiben alle Teams und Spiele unter derselben Adresse erreichbar.
+
+1. Oben stehen die **Saisons**, in denen die Person einen Eintrag oder ein Spiel
+   hat; die Saison ist Teil der Adresse und lässt sich dort umschalten.
+2. Der Kopf zeigt, was auch die Roster-Zeile zeigt: Team, Trikotnummer,
+   Passnummer, **A**/**J**-Kennzeichnungen, Eintritts- und Austrittsdatum sowie die
+   Spieltage je Liga. Gäste sehen unkenntlich gemachte Namen und keine
+   Passnummer.
+3. Darunter stehen die **Statistik** der Saison und je Spiel eine Zeile mit
+   Datum, Spieltag, Gegner, Heim/Gast, Ergebnis und den eigenen Zahlen.
+   Touchdowns, Extrapunkte, Safeties, Interceptions und First Downs zählen wie in
+   der Liga-Statistik; Pass-, Lauf- und Fangzahlen kommen aus den strukturierten
+   Einträgen der Scorecard v2. Es gibt keine Bewertungsnote.
+4. Spiele ohne erfasste Ereignisse bleiben in der Liste und sind als
+   **keine Ereignisse** markiert; die Statistik nennt, für wie viele Spiele
+   Ereignisse vorliegen. Alte Spiele ohne Passcheck-Bestätigung sind nicht
+   zuordenbar - die Zahlen fehlen dort bewusst statt geraten zu werden.
+5. Ist eine Trikotnummer am Spieltag doppelt vergeben, werden die betroffenen
+   Ereignisse nicht gezählt; ein Hinweis **Datenqualität** nennt Spieltag, Team
+   und Nummer.
+
+Die Zahlen entstehen nur, wenn die Trikotnummer am Spieltag über den Passcheck
+bestätigt wurde - die Trikotnummer aus dem Saison-Kader zählt nicht.
+
 ## Neue Saison
 
 Hat eine Saison noch keine Spieler:innen, bietet der Roster **Spieler aus

@@ -130,7 +130,7 @@
                         {% endif %}
                         <td>{% if player.jersey_number is None %}-{% else %}{{player.jersey_number}}{% endif %}</td>
                         <td>
-                            {{player.first_name}}
+                            <a href="{% if season %}{% url 'roster-player-detail-season' player_id=player.player_id season_slug=season.slug %}{% else %}{% url 'roster-player-detail' player_id=player.player_id %}{% endif %}">{{player.first_name}}</a>
                             {% if player.has_pending_change %}
                             <span class="badge bg-warning text-dark" title="Offener Änderungsantrag">Änderung offen</span>
                             {% endif %}
@@ -153,7 +153,7 @@
                             </details>
                             {% endif %}
                         </td>
-                        <td>{{player.last_name}}</td>
+                        <td><a href="{% if season %}{% url 'roster-player-detail-season' player_id=player.player_id season_slug=season.slug %}{% else %}{% url 'roster-player-detail' player_id=player.player_id %}{% endif %}">{{player.last_name}}</a></td>
                         {% if is_user_or_staff %}
                         <td>{{player.pass_number}}</td>
                         <td>
@@ -168,7 +168,7 @@
                         {% for league in all_leagues %}
                         {% with field_name=league.gamedays__league %}
                         <td>
-                            <a href="{% url 'roster-player-games-list' pk=player.id %}">
+                            <a href="{% if season %}{% url 'roster-player-detail-season' player_id=player.player_id season_slug=season.slug %}{% else %}{% url 'roster-player-detail' player_id=player.player_id %}{% endif %}">
                                 {{ player.gamedays_counter|get_item:field_name }}
                             </a>
                         </td>

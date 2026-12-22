@@ -1,0 +1,445 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Kader"
+msgstr "Kader"
+
+msgid "Sperre angepasst."
+msgstr "Sperre angepasst."
+
+msgid "Sperre aufgehoben."
+msgstr "Sperre aufgehoben."
+
+msgid "Sperre verhängt."
+msgstr "Sperre verhängt."
+
+msgid "Grund"
+msgstr "Grund"
+
+msgid "A – Ausländerkennzeichnung"
+msgstr "A – Ausländerkennzeichnung"
+
+msgid "J – Jugendpass"
+msgstr "J – Jugendpass"
+
+msgid "Sideline-Rolle (Trainer, Physio, ...)"
+msgstr "Sideline-Rolle (Trainer, Physio, ...)"
+
+msgid "Dieses Feld darf nicht leer sein."
+msgstr "Dieses Feld darf nicht leer sein."
+
+msgid "Begründung für die Liga"
+msgstr "Begründung für die Liga"
+
+msgid ""
+"Optional: kurze Begründung für die Änderung an Passnummer oder "
+"Kennzeichnungen."
+msgstr ""
+"Optional: kurze Begründung für die Änderung an Passnummer oder "
+"Kennzeichnungen."
+
+msgid "Für diesen Spieler ist bereits ein Änderungsantrag offen."
+msgstr "Für diesen Spieler ist bereits ein Änderungsantrag offen."
+
+msgid "Härtefall-Begründung (§60b)"
+msgstr "Härtefall-Begründung (§60b)"
+
+msgid "Nach dem Wechselschluss erforderlich, um den Transfer zu genehmigen."
+msgstr "Nach dem Wechselschluss erforderlich, um den Transfer zu genehmigen."
+
+msgid ""
+"Hiermit bestätige ich, dass mein Landesverband über den Transfer informiert "
+"ist"
+msgstr ""
+"Hiermit bestätige ich, dass mein Landesverband über den Transfer informiert "
+"ist"
+
+msgid "Dieser Spieler hat das Team bereits verlassen."
+msgstr "Dieser Spieler hat das Team bereits verlassen."
+
+msgid "Es ist bereits ein Transfer offen."
+msgstr "Es ist bereits ein Transfer offen."
+
+msgid "Bitte bestätige, dass der Landesverband informiert ist."
+msgstr "Bitte bestätige, dass der Landesverband informiert ist."
+
+msgid "Es ist kein offener Transfer vorhanden."
+msgstr "Es ist kein offener Transfer vorhanden."
+
+msgid ""
+"Nach dem Wechselschluss ist eine Härtefall-Begründung erforderlich (§60b)."
+msgstr ""
+"Nach dem Wechselschluss ist eine Härtefall-Begründung erforderlich (§60b)."
+
+msgid "Sperre bis"
+msgstr "Sperre bis"
+
+msgid "Begründung (erforderlich)"
+msgstr "Begründung (erforderlich)"
+
+msgid "Sperre ab"
+msgstr "Sperre ab"
+
+msgid "Regelbezug"
+msgstr "Regelbezug"
+
+msgid "Optional, z. B. §147."
+msgstr "Optional, z. B. §147."
+
+msgid "Die Sperre kann nicht vor ihrem Beginn enden."
+msgstr "Die Sperre kann nicht vor ihrem Beginn enden."
+
+msgid "Neue Passnummer"
+msgstr "Neue Passnummer"
+
+msgid "Passnummer"
+msgstr "Passnummer"
+
+msgid "Notiz"
+msgstr "Notiz"
+
+msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
+msgstr "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
+
+msgid "Genehmigen"
+msgstr "Genehmigen"
+
+msgid "Ablehnen"
+msgstr "Ablehnen"
+
+msgid "Bitte mindestens einen neuen Spieler auswählen."
+msgstr "Bitte mindestens einen neuen Spieler auswählen."
+
+#, python-format
+msgid "%(created)s Spieler importiert."
+msgstr "%(created)s Spieler importiert."
+
+msgid ""
+"A-Kennzeichnung auf dem Spielberichtsbogen (§68, §98; Ausnahmen nach §68 Nr. "
+"3 und 4 werden durch Nichtsetzen abgebildet)."
+msgstr ""
+"A-Kennzeichnung auf dem Spielberichtsbogen (§68, §98; Ausnahmen nach §68 Nr. "
+"3 und 4 werden durch Nichtsetzen abgebildet)."
+
+msgid ""
+"Jugendpass-Kennzeichnung für ein Erwachsenenteam (§16, §98); wird nicht aus "
+"dem Geburtsjahr abgeleitet."
+msgstr ""
+"Jugendpass-Kennzeichnung für ein Erwachsenenteam (§16, §98); wird nicht aus "
+"dem Geburtsjahr abgeleitet."
+
+msgid "Spieler"
+msgstr "Spieler"
+
+msgid "Änderung gespeichert."
+msgstr "Änderung gespeichert."
+
+msgid "Änderungsantrag gestellt."
+msgstr "Änderungsantrag gestellt."
+
+msgid "Antrag entschieden."
+msgstr "Antrag entschieden."
+
+msgid "Import"
+msgstr "Import"
+
+#, python-brace-format
+msgid "Transfer initialisiert: {player}"
+msgstr "Transfer initialisiert: {player}"
+
+#, python-brace-format
+msgid ""
+"Der Transfer von {player} aus {current_team} zu {new_team} wurde "
+"initialisiert und wartet auf die Genehmigung durch die Liga."
+msgstr ""
+"Der Transfer von {player} aus {current_team} zu {new_team} wurde "
+"initialisiert und wartet auf die Genehmigung durch die Liga."
+
+msgid "genehmigt"
+msgstr "genehmigt"
+
+msgid "abgelehnt"
+msgstr "abgelehnt"
+
+#, python-brace-format
+msgid "Transfer {status}: {player}"
+msgstr "Transfer {status}: {player}"
+
+#, python-brace-format
+msgid ""
+"Der Transfer von {player} aus {current_team} zu {new_team} wurde {status}."
+msgstr ""
+"Der Transfer von {player} aus {current_team} zu {new_team} wurde {status}."
+
+#, python-brace-format
+msgid "Passnummer {number}"
+msgstr "Passnummer {number}"
+
+#, python-brace-format
+msgid "Trikotnummer {number}"
+msgstr "Trikotnummer {number}"
+
+#, python-brace-format
+msgid "A-Kennzeichnung {value}"
+msgstr "A-Kennzeichnung {value}"
+
+msgid "ja"
+msgstr "ja"
+
+msgid "nein"
+msgstr "nein"
+
+#, python-brace-format
+msgid "Jugendpass {value}"
+msgstr "Jugendpass {value}"
+
+#, python-brace-format
+msgid "Passnummer beantragt: {player}"
+msgstr "Passnummer beantragt: {player}"
+
+#, python-brace-format
+msgid "Trikotnummer beantragt: {player}"
+msgstr "Trikotnummer beantragt: {player}"
+
+#, python-brace-format
+msgid "Kennzeichnungen beantragt: {player}"
+msgstr "Kennzeichnungen beantragt: {player}"
+
+#, python-brace-format
+msgid "Änderung beantragt: {player}"
+msgstr "Änderung beantragt: {player}"
+
+#, python-brace-format
+msgid ""
+"Für {player} ({team}) wurde eine Änderung beantragt: {changes}. Bitte im "
+"Kader entscheiden."
+msgstr ""
+"Für {player} ({team}) wurde eine Änderung beantragt: {changes}. Bitte im "
+"Kader entscheiden."
+
+#, python-brace-format
+msgid "Änderung {outcome}: {player}"
+msgstr "Änderung {outcome}: {player}"
+
+#, python-brace-format
+msgid ""
+"Die Liga hat die Änderung für {player} ({team}) {outcome}: {changes}. "
+"Entscheidung durch {actor}."
+msgstr ""
+"Die Liga hat die Änderung für {player} ({team}) {outcome}: {changes}. "
+"Entscheidung durch {actor}."
+
+msgid "Für diesen Spieler ist bereits eine Passnummer beantragt."
+msgstr "Für diesen Spieler ist bereits eine Passnummer beantragt."
+
+msgid "Dieser Antrag wurde bereits entschieden."
+msgstr "Dieser Antrag wurde bereits entschieden."
+
+msgid "Die Passnummer ist bereits gesetzt."
+msgstr "Die Passnummer ist bereits gesetzt."
+
+msgid "Die Änderung entspricht dem aktuellen Stand."
+msgstr "Die Änderung entspricht dem aktuellen Stand."
+
+msgid "roster.player_detail.yards"
+msgstr "Yards"
+
+msgid "roster.player_detail.stat_points"
+msgstr "Punkte"
+
+msgid "roster.player_detail.stat_touchdowns"
+msgstr "Touchdowns"
+
+msgid "roster.player_detail.stat_pat1"
+msgstr "1-Punkt"
+
+msgid "roster.player_detail.stat_pat2"
+msgstr "2-Punkte"
+
+msgid "roster.player_detail.stat_pat_missed"
+msgstr "Versuche daneben"
+
+msgid "roster.player_detail.stat_safeties"
+msgstr "Safeties"
+
+msgid "roster.player_detail.stat_interceptions"
+msgstr "Interceptions"
+
+msgid "roster.player_detail.stat_first_downs"
+msgstr "First Downs"
+
+msgid "roster.player_detail.stat_passing"
+msgstr "Passen"
+
+msgid "roster.player_detail.stat_pass_touchdowns"
+msgstr "Pass-Touchdowns"
+
+msgid "roster.player_detail.stat_interceptions_thrown"
+msgstr "Interceptions geworfen"
+
+msgid "roster.player_detail.stat_rushing"
+msgstr "Laufen"
+
+msgid "roster.player_detail.stat_rush_touchdowns"
+msgstr "Lauf-Touchdowns"
+
+msgid "roster.player_detail.stat_receiving"
+msgstr "Fangen"
+
+msgid "roster.player_detail.stat_receiving_touchdowns"
+msgstr "Fang-Touchdowns"
+
+msgid "roster.player_detail.stat_sacks_taken"
+msgstr "Sacks erlitten"
+
+msgid "roster.player_detail.stat_tackles"
+msgstr "Tackles"
+
+msgid "roster.player_detail.stat_deflections"
+msgstr "Abgewehrte Pässe"
+
+#, python-brace-format
+msgid "Gesperrt ({rule}), Ende offen."
+msgstr "Gesperrt ({rule}), Ende offen."
+
+msgid "Sperre"
+msgstr "Sperre"
+
+#, python-brace-format
+msgid "Gesperrt bis {end} ({rule})."
+msgstr "Gesperrt bis {end} ({rule})."
+
+#, python-brace-format
+msgid ""
+"Gesperrt bis {end} ({rule}). Erster spielberechtigter Spieltag: {first}."
+msgstr ""
+"Gesperrt bis {end} ({rule}). Erster spielberechtigter Spieltag: {first}."
+
+msgid "SG-Leihe: kein Transfer (§59)."
+msgstr "SG-Leihe: kein Transfer (§59)."
+
+msgid "Vereinsinterner Aufstieg: kein Transfer (§59)."
+msgstr "Vereinsinterner Aufstieg: kein Transfer (§59)."
+
+msgid "Gleicher Verein, aber abwärts oder gleiche Liga: Transfer (§59)."
+msgstr "Gleicher Verein, aber abwärts oder gleiche Liga: Transfer (§59)."
+
+msgid "Anderer Verein: Transfer (§59)."
+msgstr "Anderer Verein: Transfer (§59)."
+
+msgid "Keine Saison: keine Sperre."
+msgstr "Keine Saison: keine Sperre."
+
+msgid "Saison noch nicht gestartet."
+msgstr "Saison noch nicht gestartet."
+
+msgid "Keine frühere Spielberechtigung in dieser Saison."
+msgstr "Keine frühere Spielberechtigung in dieser Saison."
+
+#, python-brace-format
+msgid ""
+"Der Wechselschluss war am {deadline}: ein Transfer ist nur als Härtefall "
+"möglich (§60b)."
+msgstr ""
+"Der Wechselschluss war am {deadline}: ein Transfer ist nur als Härtefall "
+"möglich (§60b)."
+
+msgid "roster.player_detail.team"
+msgstr "Team"
+
+msgid "roster.player_detail.jersey"
+msgstr "Trikotnummer"
+
+msgid "roster.player_detail.pass_number"
+msgstr "Passnummer"
+
+msgid "roster.player_detail.markers"
+msgstr "Kennzeichnungen"
+
+msgid "roster.player_detail.joined"
+msgstr "Im Kader seit"
+
+msgid "roster.player_detail.left"
+msgstr "Ausgeschieden am"
+
+msgid "roster.player_detail.season"
+msgstr "Saison"
+
+msgid "roster.player_detail.statistics"
+msgstr "Statistik"
+
+#, python-format
+msgid "roster.player_detail.coverage %(recorded)s %(total)s"
+msgstr "%(recorded)s von %(total)s Spielen mit erfassten Ereignissen"
+
+msgid "roster.player_detail.no_statistics"
+msgstr "Noch keine auswertbaren Ereignisse in dieser Saison."
+
+msgid "roster.player_detail.quality_title"
+msgstr "Datenqualität"
+
+#, python-format
+msgid ""
+"roster.player_detail.quality_note %(gameday)s %(team)s %(jersey)s %(count)s"
+msgstr ""
+"%(count)s Ereignisse nicht zugeordnet: Trikotnummer %(jersey)s ist am "
+"Spieltag %(gameday)s beim Team %(team)s doppelt vergeben."
+
+msgid "roster.player_detail.games"
+msgstr "Spiele"
+
+msgid "roster.player_detail.no_games"
+msgstr "Keine Spiele in dieser Saison."
+
+msgid "roster.player_detail.column_date"
+msgstr "Datum"
+
+msgid "roster.player_detail.column_gameday"
+msgstr "Spieltag"
+
+msgid "roster.player_detail.column_team"
+msgstr "Team"
+
+msgid "roster.player_detail.column_opponent"
+msgstr "Gegner"
+
+msgid "roster.player_detail.column_home"
+msgstr "H/G"
+
+msgid "roster.player_detail.column_result"
+msgstr "Ergebnis"
+
+msgid "roster.player_detail.column_numbers"
+msgstr "Zahlen"
+
+msgid "roster.player_detail.column_data"
+msgstr "Daten"
+
+msgid "roster.player_detail.status_recorded"
+msgstr "erfasst"
+
+msgid "roster.player_detail.status_legacy"
+msgstr "Scorecard v1 – nicht zuordenbar"
+
+msgid "roster.player_detail.status_no_events"
+msgstr "keine Ereignisse"
+
+msgid "roster.player_detail.status_no_game"
+msgstr "kein Spiel"
