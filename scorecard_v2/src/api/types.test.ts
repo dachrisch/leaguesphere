@@ -35,6 +35,7 @@ const TEAM: TeamDirectoryEntry = {
   category: '',
   category_label: '',
   fan_name: 'WAL',
+  former_names: [],
 };
 
 const USER: CurrentUser = { id: 5, username: 'coach' };
@@ -64,6 +65,7 @@ describe('scorecard v2 wire types', () => {
       'club_name',
       'description',
       'fan_name',
+      'former_names',
       'id',
       'logo',
       'name',
