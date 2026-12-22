@@ -1,6 +1,6 @@
 import datetime
 
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
@@ -119,6 +119,14 @@ class LeagueStatisticsTest(TestCase):
         self._log(gameinfo, PAT2, value=0)
         self._log(gameinfo, TOUCHDOWN, isDeleted=True)
         self._log(gameinfo, TOUCHDOWN, player=None)
+        TeamLogFactory(
+            gameinfo=gameinfo,
+            team=None,
+            player=7,
+            event=TOUCHDOWN,
+            sequence=1,
+            half=1,
+        )
         self._log(gameinfo, "Spielzeit")
 
         with self.assertNumQueries(7):
@@ -165,10 +173,13 @@ class LeagueStatisticsTest(TestCase):
 
     def test_team_points_and_allowed_come_from_finished_results(self):
         gameday = self._gameday()
-        self._game(gameday, score=(14, 7))
+        finished = self._game(gameday, score=(14, 7))
+        self._log(finished, INTERCEPTION)
         self._game(gameday, score=(6, 20))
         running = self._game(gameday, score=(50, 50), status="2. Halbzeit")
         self._log(running, TOUCHDOWN)
+        for _ in range(3):
+            self._log(running, INTERCEPTION)
 
         with self.assertNumQueries(7):
             statistics = self._compute()
@@ -177,6 +188,11 @@ class LeagueStatisticsTest(TestCase):
             (team.team, team.games, team.points, team.allowed)
             for team in statistics.teams
         ] == [("Away Team", 2, 27, 20), ("Home Team", 2, 20, 27)]
+        home = statistics.teams[1]
+        assert (home.interceptions, home.touchdowns) == (1, 0)
+        assert home.interceptions_per_game == 0.5
+        [player] = statistics.players
+        assert (player.interceptions, player.touchdowns) == (4, 1)
 
     def test_team_names_are_the_historical_names_of_the_season(self):
         self._game(self._gameday())
@@ -231,6 +247,54 @@ class LeagueStatisticsTest(TestCase):
             ("Home Team", "Jane Doe"),
         ]
         assert statistics.show_names is True
+
+    def _two_seasons_with_one_player(self, first_shows, second_shows):
+        first = self._gameday()
+        second = GamedayFactory(
+            date=datetime.date(YEAR, 6, 1),
+            season=SeasonFactory(name="second"),
+            league=self.league,
+        )
+        player = Player.objects.create(
+            person=PersonFactory(first_name="Jane", last_name="Doe"),
+            pass_number="1",
+        )
+        entry = Playerlist.objects.create(team=self.home, player=player)
+        for gameday, shows in ((first, first_shows), (second, second_shows)):
+            self._log(self._game(gameday), TOUCHDOWN)
+            PlayerlistGameday.objects.create(
+                playerlist=entry, gameday=gameday, gameday_jersey=7
+            )
+            LeagueSeasonConfigFactory(
+                league=self.league,
+                season=gameday.season,
+                ruleset=None,
+                show_player_names_in_season_statistics=shows,
+            )
+
+    def test_one_player_is_one_row_across_two_seasons_of_a_year(self):
+        self._two_seasons_with_one_player(True, True)
+
+        with self.assertNumQueries(10):
+            statistics = self._compute()
+
+        assert [(p.label, p.points) for p in statistics.players] == [("Jane Doe", 12)]
+
+    def test_each_seasons_name_setting_is_honoured(self):
+        for first_shows, second_shows in ((True, False), (False, True)):
+            with self.subTest(first=first_shows, second=second_shows):
+                savepoint = transaction.savepoint()
+                self._two_seasons_with_one_player(first_shows, second_shows)
+
+                with self.assertNumQueries(9):
+                    statistics = self._compute()
+
+                assert sorted((p.label, p.points) for p in statistics.players) == [
+                    ("#7", 6),
+                    ("Jane Doe", 6),
+                ]
+                assert statistics.show_names is True
+                transaction.savepoint_rollback(savepoint)
 
     def test_no_logs_gives_empty_players_but_teams(self):
         self._game(self._gameday())

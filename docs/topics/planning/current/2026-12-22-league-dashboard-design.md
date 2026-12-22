@@ -61,6 +61,12 @@ past gamedays, season so far, teams.
 - Teams rank per game played (total shown small); players rank by totals only.
 - Team points scored and allowed come from finished game results, so they match
   the standings. The old page counted logged events, so numbers can differ.
+- Team event counts (TD, extra points, interceptions, safeties) use finished
+  games only, like the games they are divided by. Player totals count all logs,
+  including running games.
+- When one year spans several `Season` records, each season's setting decides
+  whether its players are named. If the settings differ, a player appears once
+  by name and once by jersey number.
 - Player names appear only when the league setting allows it, else jersey numbers.
 - Team names are the historical names of that season, as in the standings.
 

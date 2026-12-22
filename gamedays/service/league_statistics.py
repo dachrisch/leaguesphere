@@ -1,8 +1,8 @@
 """Player and team statistics of a league season.
 
 One calculation serves the league dashboard and the statistics page. Player
-numbers come from the game log; team games, points and points allowed come from
-finished game results, so they match the standings.
+numbers come from the game log. Team numbers come from finished games only, so
+they match the standings and every per-game value has the same games behind it.
 """
 
 from __future__ import annotations
@@ -122,10 +122,7 @@ def top_teams(
 def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStatistics:
     """Statistics of the year's visible, counted gamedays of the league."""
     season = season_record(league_name, year, actor)
-    config = (
-        league_table_hooks.season_config(league_name, season.name) if season else None
-    )
-    settings = league_table_hooks.season_statistic_settings(config) if config else {}
+    settings = _statistic_settings(league_name, season.name) if season else {}
     show_names = league_table_hooks.show_player_names(settings)
     top_n = league_table_hooks.top_n_player(settings)
     if season is None:
@@ -140,7 +137,14 @@ def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStati
         .exclude(event__in=[PAT1, PAT2], value=0)
         .exclude(player__isnull=True)
         .exclude(team__isnull=True)
-        .values("gameinfo__gameday_id", "team_id", "player", "event")
+        .values(
+            "gameinfo__gameday_id",
+            "gameinfo__gameday__season__name",
+            "gameinfo__status",
+            "team_id",
+            "player",
+            "event",
+        )
     )
     results = list(
         Gameresult.objects.filter(
@@ -150,13 +154,28 @@ def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStati
         ).values("team_id", "fh", "sh", "pa")
     )
     names = _team_names({row["team_id"] for row in logs + results}, season)
-    player_names = _player_names(season.name) if show_names and logs else {}
+    named_seasons = [
+        name
+        for name in sorted({log["gameinfo__gameday__season__name"] for log in logs})
+        if (
+            show_names
+            if name == season.name
+            else league_table_hooks.show_player_names(
+                _statistic_settings(league_name, name)
+            )
+        )
+    ]
     return LeagueStatistics(
-        players=_player_stats(logs, names, player_names),
+        players=_player_stats(logs, names, _player_names(named_seasons)),
         teams=_team_stats(logs, results, names),
         top_n=top_n,
-        show_names=show_names,
+        show_names=show_names or bool(named_seasons),
     )
+
+
+def _statistic_settings(league_name: str, season_name: str) -> dict:
+    config = league_table_hooks.season_config(league_name, season_name)
+    return league_table_hooks.season_statistic_settings(config) if config else {}
 
 
 def _team_names(team_ids: set[int], season) -> dict[int, str]:
@@ -172,15 +191,15 @@ def _team_names(team_ids: set[int], season) -> dict[int, str]:
     }
 
 
-def _player_names(season_name: str) -> dict[tuple[int, int, int], str]:
-    """``{(gameday_id, team_id, jersey): name}`` from the season's rosters."""
-    frame = roster_hooks.season_player_jersey_names(season_name)
-    return {
-        (row["gameday_id"], row["team_id"], row["gameday_jersey"]): (
-            f"{row['first_name']} {row['last_name']}"
-        )
-        for row in frame.to_dict("records")
-    }
+def _player_names(season_names: list[str]) -> dict[tuple[int, int, int], str]:
+    """``{(gameday_id, team_id, jersey): name}`` from those seasons' rosters."""
+    names = {}
+    for season_name in season_names:
+        frame = roster_hooks.season_player_jersey_names(season_name)
+        for row in frame.to_dict("records"):
+            key = (row["gameday_id"], row["team_id"], row["gameday_jersey"])
+            names[key] = f"{row['first_name']} {row['last_name']}"
+    return names
 
 
 def _event_fields(events: Counter) -> dict[str, int]:
@@ -219,7 +238,8 @@ def _player_stats(logs, team_names, player_names) -> list[PlayerStat]:
 def _team_stats(logs, results, team_names) -> list[TeamStat]:
     events_by_team = {team_id: Counter() for team_id in team_names}
     for log in logs:
-        events_by_team[log["team_id"]][log["event"]] += 1
+        if log["gameinfo__status"] == Gameinfo.STATUS_COMPLETED:
+            events_by_team[log["team_id"]][log["event"]] += 1
     games, points, allowed = Counter(), Counter(), Counter()
     for result in results:
         team_id = result["team_id"]
