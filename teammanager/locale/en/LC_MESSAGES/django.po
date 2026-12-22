@@ -369,9 +369,11 @@ msgstr "Location"
 msgid "teammanager.show_teams.add"
 msgstr "add +"
 
+#, python-format
 msgid "teammanager.team_leave_rename.detail_title %(name)s"
 msgstr "Request: %(name)s"
 
+#, python-format
 msgid "teammanager.team_leave_rename.detail_heading %(name)s"
 msgstr "Leave club and rename: %(name)s"
 
@@ -447,9 +449,11 @@ msgstr "Reject"
 msgid "teammanager.team_leave_rename.back_to_list"
 msgstr "Back to list"
 
+#, python-format
 msgid "teammanager.team_leave_rename.title %(name)s"
 msgstr "Leave club and rename: %(name)s"
 
+#, python-format
 msgid "teammanager.team_leave_rename.heading %(name)s"
 msgstr "Leave club and rename: %(name)s"
 
