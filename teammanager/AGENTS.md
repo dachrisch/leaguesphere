@@ -13,7 +13,9 @@ primary human-facing entry point for team data that scheduling and scoring then 
 
 ## Key files
 - `views.py` — the CRUD views (imports `gamedays.models`), including `ClubForm`
-  and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`).
+  and `ClubEditView` for the server-rendered club profile edit (`club_edit.html`):
+  club `display_name` plus the `display_name` of the club's own teams (foreign ids
+  ignored; SG teams read-only and audited through `ClubHistoryService`, #3267).
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
   computed metrics, the club's own and co-owned SG teams and referees grouped by team
   (names follow `officials.read_unmasked`, flat query count; SG rows carry the SG badge

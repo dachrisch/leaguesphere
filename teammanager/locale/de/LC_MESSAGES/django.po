@@ -33,6 +33,9 @@ msgstr "Ohne Kategorie"
 msgid "teammanager.club_history.field_name"
 msgstr "Name"
 
+msgid "teammanager.club_history.field_display_name"
+msgstr "Anzeigename"
+
 msgid "teammanager.club_history.field_slug"
 msgstr "Slug"
 
@@ -207,6 +210,28 @@ msgstr "Verein bearbeiten: %(name)s"
 msgid "teammanager.club_edit.heading %(name)s"
 msgstr "Verein %(name)s bearbeiten"
 
+msgid "teammanager.club_edit.teams_heading"
+msgstr "Fan-Anzeigenamen der Teams"
+
+msgid "teammanager.club_edit.teams_help"
+msgstr "Diese Namen erscheinen für Fans in Liveticker, Spielplan und Widget. Die vollständige Teambeschreibung bleibt für Verwaltung und Passcheck unverändert."
+
+msgid "teammanager.club_edit.team_column"
+msgstr "Team"
+
+#, python-format
+msgid "teammanager.club_edit.team_display_label %(team)s"
+msgstr "Anzeigename für %(team)s"
+
+msgid "teammanager.club_edit.no_teams"
+msgstr "Keine eigenen Teams."
+
+msgid "teammanager.club_edit.sg_teams_heading"
+msgstr "Spielgemeinschaften (nur lesbar)"
+
+msgid "teammanager.club_edit.sg_teams_help"
+msgstr "SG-Teams gehören mehreren Vereinen; ihr Name wird nicht von einem einzelnen Verein geändert."
+
 msgid "teammanager.club_edit.submit"
 msgstr "Speichern"
 
@@ -356,6 +381,9 @@ msgstr "Player %(number)s"
 
 msgid "teammanager.club_edit.audit_note"
 msgstr "Vereinsprofil bearbeitet"
+
+msgid "teammanager.club_edit.team_audit_note"
+msgstr "Team-Anzeigename bearbeitet"
 
 msgid "teammanager.club_edit.saved"
 msgstr "Vereinsprofil gespeichert."

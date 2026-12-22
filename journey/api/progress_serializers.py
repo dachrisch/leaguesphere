@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from gamedays.models import Gameday, Gameinfo, Gameresult
+from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.utils import utc_time_as_iso
 
 
@@ -16,6 +17,8 @@ class GameinfoProgressSerializer(serializers.ModelSerializer):
     """Serializes individual game within a gameday."""
 
     gameresult = serializers.SerializerMethodField()
+    home_display = serializers.SerializerMethodField()
+    away_display = serializers.SerializerMethodField()
 
     class Meta:
         model = Gameinfo
@@ -27,6 +30,8 @@ class GameinfoProgressSerializer(serializers.ModelSerializer):
             "gameStarted",
             "gameFinished",
             "gameresult",
+            "home_display",
+            "away_display",
         ]
         read_only_fields = fields
 
@@ -47,6 +52,38 @@ class GameinfoProgressSerializer(serializers.ModelSerializer):
             if result.isHome:
                 return GameResultProgressSerializer(result).data
         return None
+
+    def _team_result(self, obj, is_home: bool):
+        for result in obj.gameresult_set.all():
+            if bool(result.isHome) is is_home:
+                return result
+        return None
+
+    def _display_name(self, obj, is_home: bool):
+        home = self._team_result(obj, True)
+        away = self._team_result(obj, False)
+        target = home if is_home else away
+        team = getattr(target, "team", None)
+        if team is None:
+            return None
+        displays = resolve_fan_displays(
+            [
+                result.team
+                for result in (home, away)
+                if getattr(result, "team", None) is not None
+            ]
+        )
+        return (
+            displays[team.pk].full_name
+            if team.pk in displays
+            else team.fan_display_name
+        )
+
+    def get_home_display(self, obj) -> str | None:
+        return self._display_name(obj, True)
+
+    def get_away_display(self, obj) -> str | None:
+        return self._display_name(obj, False)
 
 
 class GamedayProgressSerializer(serializers.ModelSerializer):

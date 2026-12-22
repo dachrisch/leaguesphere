@@ -1,5 +1,6 @@
 import logging
 from abc import ABC, abstractmethod
+from types import SimpleNamespace
 
 import pandas as pd
 from django.utils.html import escape, format_html
@@ -22,6 +23,7 @@ from gamedays.models import (
     TeamLog,
     GameSetup,
 )
+from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.gameday_settings import (
     ID_AWAY,
     SCHEDULED,
@@ -67,17 +69,36 @@ def _category_label(value):
     return dict(TeamCategory.choices).get(_text_or_empty(value), "")
 
 
-def _fan_side(club, category, description):
-    """Fan-facing ``(name, badge)`` for one side of a game.
+def _row_team(row):
+    """A lightweight team object for the shared fan-display resolver."""
+    club_id = row["team__club_id"]
+    if club_id is None or pd.isna(club_id):
+        club = None
+        club_id = None
+    else:
+        club = SimpleNamespace(
+            name=_text_or_empty(row["team__club__name"]),
+            display_name=_text_or_empty(row["team__club__display_name"]),
+        )
+    is_sg = row["team__is_sg"]
+    return SimpleNamespace(
+        pk=row["team"],
+        description=_text_or_empty(row["team__description"]),
+        display_name=_text_or_empty(row["team__display_name"]),
+        is_sg=bool(is_sg) if not pd.isna(is_sg) else False,
+        club_id=club_id,
+        club=club,
+        category=_text_or_empty(row["team__category"]),
+    )
 
-    Club plus badge only when both are known. Without a badge the full
-    description is the only way to tell two teams of one club apart (the
-    rollout assigns no category); without a club the description already
-    carries the class, so a badge would duplicate it.
-    """
-    if club and category:
-        return club, category
-    return description, ""
+
+def _fan_side(team, display):
+    if team is None or display is None:
+        return "", ""
+    name = display.name
+    if display.suffix:
+        name = f"{name} {display.suffix}"
+    return name, display.badge
 
 
 TABLE_HEADERS = {
@@ -412,7 +433,11 @@ class GamedayGameService:
             .values(
                 "team__description",
                 "team",
+                "team__display_name",
                 "team__club__name",
+                "team__club__display_name",
+                "team__club_id",
+                "team__is_sg",
                 "team__category",
                 "isHome",
             )
@@ -433,12 +458,12 @@ class GamedayGameService:
 
         self.home_team_name = "Home Team"
         self.home_team_id = 0
-        # Fan-facing display of the team: club plus category badge. Empty when
-        # the row has no club/category, so the template falls back to the name.
+        self._home_team_display = None
         self.home_team_club = ""
         self.home_team_category = ""
         self.away_team_name = "Away Team"
         self.away_team_id = 0
+        self._away_team_display = None
         self.away_team_club = ""
         self.away_team_category = ""
 
@@ -453,12 +478,16 @@ class GamedayGameService:
                 home_row = home_rows.iloc[0]
                 self.home_team_id = home_row["team"]
                 self.home_team_name = home_row["team__description"]
-                self.home_team_club = _text_or_empty(home_row["team__club__name"])
+                self.home_team_club = _text_or_empty(
+                    home_row["team__club__display_name"]
+                ) or _text_or_empty(home_row["team__club__name"])
                 self.home_team_category = _category_label(home_row["team__category"])
                 if pd.isna(self.home_team_name) or self.home_team_name is None:
                     self.home_team_name = placeholder_service.get_placeholder(
                         pk, is_home=True
                     )
+                else:
+                    self._home_team_display = _row_team(home_row)
             else:
                 self.home_team_name = placeholder_service.get_placeholder(
                     pk, is_home=True
@@ -468,12 +497,16 @@ class GamedayGameService:
                 away_row = away_rows.iloc[0]
                 self.away_team_id = away_row["team"]
                 self.away_team_name = away_row["team__description"]
-                self.away_team_club = _text_or_empty(away_row["team__club__name"])
+                self.away_team_club = _text_or_empty(
+                    away_row["team__club__display_name"]
+                ) or _text_or_empty(away_row["team__club__name"])
                 self.away_team_category = _category_label(away_row["team__category"])
                 if pd.isna(self.away_team_name) or self.away_team_name is None:
                     self.away_team_name = placeholder_service.get_placeholder(
                         pk, is_home=False
                     )
+                else:
+                    self._away_team_display = _row_team(away_row)
             else:
                 self.away_team_name = placeholder_service.get_placeholder(
                     pk, is_home=False
@@ -498,13 +531,31 @@ class GamedayGameService:
 
     @property
     def fan_display(self):
-        """Club-plus-badge display for the public game page, per side."""
+        """Resolved fan display for the public game page, per side."""
+        teams = [
+            team
+            for team in (self._home_team_display, self._away_team_display)
+            if team is not None
+        ]
+        displays = resolve_fan_displays(teams) if teams else {}
         home_name, home_badge = _fan_side(
-            self.home_team_club, self.home_team_category, self.home_team_name
+            self._home_team_display,
+            displays.get(
+                getattr(self._home_team_display, "pk", None),
+                None,
+            ),
         )
         away_name, away_badge = _fan_side(
-            self.away_team_club, self.away_team_category, self.away_team_name
+            self._away_team_display,
+            displays.get(
+                getattr(self._away_team_display, "pk", None),
+                None,
+            ),
         )
+        if self._home_team_display is None:
+            home_name = self.home_team_name
+        if self._away_team_display is None:
+            away_name = self.away_team_name
         return {
             "home_club": home_name,
             "home_category": home_badge,

@@ -55,6 +55,7 @@ from gamedays.models import (
     TeamLog,
 )
 from gamedays.serializers.game_results import GameInfoSerializer
+from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.gamelog import gameday_ref_now, serialize_events
 from gamedays.service.model_helper import TeamLogHelper
 from gamedays.service import league_table_hooks, liveticker_hooks
@@ -495,35 +496,45 @@ def build_game_log(game, gameday_date=None, seq_by_row=None):
 def team_logo_path(team):
     """Site-relative logo URL, or None when unset or the file is gone.
 
-    Uploads live on container disk (MEDIA_ROOT); a lost volume, a deleted
-    file or a stale DB row must never hand a dead URL to third-party embeds.
+    Uses the shared fan logo rule: a team's own logo, then the club's logo;
+    an SG never falls back to a member club's logo. Uploads live on container
+    disk (MEDIA_ROOT); a lost volume, a deleted file or a stale DB row must
+    never hand a dead URL to third-party embeds.
     """
-    if not team.logo:
+    logo = team.display_logo
+    if not logo:
         return None
     try:
-        if team.logo.storage.exists(team.logo.name):
-            return team.logo.url
+        if logo.storage.exists(logo.name):
+            return logo.url
     except Exception:  # noqa: BLE001 - storage failure must never 500 the dump
         logger.exception("team logo storage check failed for team %s", team.pk)
         return None
-    logger.warning("team logo file missing for team %s: %s", team.pk, team.logo.name)
+    logger.warning("team logo file missing for team %s: %s", team.pk, logo.name)
     return None
 
 
 def build_teams_map(filters):
-    """{"<team id>": {name, description, logo, club, club_name, category}}
-    for every team in scope.
+    """{"<team id>": {name, description, logo, club, club_name, category,
+    display_name, display_badge, display_suffix}} for every team in scope.
 
     `description` stays the full team name (the Moodle key and the management
-    surfaces' label); `club_name` and the raw `category` are the fan-facing
-    display pair. The label is deliberately not cached here: the snapshot is
-    cached and keyed without a language, so a translated label would leak from
-    the first request's language into every later one. Clients translate the
-    raw category themselves.
+    surfaces' label). `club_name` follows the club brand hierarchy (#3267);
+    `category`, `display_badge` and `display_suffix` are raw, language-neutral
+    values: the snapshot is cached and keyed without a language, so
+    translated labels are the client's job.
+
+    `display_name` is the resolved base (Team.display_name -> Club.display_name
+    -> Club.name, or the team description for SG/clubless teams);
+    `display_badge` is the raw category when its badge disambiguates or is the
+    normal club-team badge, and `display_suffix` is the deterministic Roman
+    suffix when two teams still collide.
 
     `logo` is site-relative here so the cached payload is host-independent;
     the view makes it absolute per request.
     """
+    teams = list(scope_teams(filters).select_related("club").order_by("pk"))
+    displays = resolve_fan_displays(teams)
     return {
         str(team.pk): {
             "name": team.name,
@@ -532,8 +543,11 @@ def build_teams_map(filters):
             "club": team.club_id,
             "club_name": team.club_name,
             "category": team.category,
+            "display_name": displays[team.pk].name,
+            "display_badge": displays[team.pk].category,
+            "display_suffix": displays[team.pk].suffix,
         }
-        for team in scope_teams(filters).select_related("club").order_by("pk")
+        for team in teams
     }
 
 

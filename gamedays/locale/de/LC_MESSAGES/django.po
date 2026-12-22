@@ -373,6 +373,9 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
+msgid "gamedays.models.club_display_name_help"
+msgstr "Markenname für Fans (ohne Rechtssuffix); leer = rechtlicher Vereinsname."
+
 msgid "gamedays.models.club_logo"
 msgstr "Vereinslogo"
 
@@ -381,6 +384,9 @@ msgstr "Verein"
 
 msgid "Clubs"
 msgstr "Vereine"
+
+msgid "gamedays.models.team_display_name_help"
+msgstr "Optionaler Markenname für Fans; leer = Marke des Vereins."
 
 msgid "gamedays.models.team_logo"
 msgstr "Logo"
@@ -468,6 +474,9 @@ msgstr "Die Teamauswahl für %(league)s konnte nicht gespeichert werden."
 msgid "gamedays.season.teams_saved"
 msgstr "Teams für %(league)s gespeichert."
 
+msgid "gamedays.models.display_name_too_long"
+msgstr "Anzeigename darf höchstens %(max)s Zeichen lang sein."
+
 msgid "gamedays.publish.already_published"
 msgstr "Gameday is already published or completed."
 
@@ -503,6 +512,12 @@ msgid "gamedays.results.event_log_failed"
 msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
+
+msgid "gamedays.service.display_name_team_unsaved"
+msgstr "Team muss gespeichert sein, bevor der Anzeigename bearbeitet werden kann."
+
+msgid "gamedays.service.display_name_club_required"
+msgstr "Ohne Verein kann kein Anzeigename protokolliert werden."
 
 msgid "gamedays.sg.club_required"
 msgstr "Ein Mitgliedsverein der Spielgemeinschaft ist ungültig."

@@ -24,6 +24,7 @@ from django.db.models import Max
 
 from gamedays.models import Gameinfo, Gameresult, Team, TeamLog
 from gamedays.service.draft_visibility import hide_drafts
+from gamedays.service.fan_display import resolve_fan_displays
 
 CARD_WIDTH = 1200
 CARD_HEIGHT = 630
@@ -96,8 +97,8 @@ def result_card_state(game_id: int, user) -> ResultCardState:
         latest=Max("updated_at")
     )["latest"]
     latest_team = Team.objects.filter(gameresult__gameinfo=game).aggregate(
-        latest=Max("updated_at")
-    )["latest"]
+        latest=Max("updated_at"), latest_club=Max("club__updated_at")
+    )
     versions = [
         version
         for version in (
@@ -105,7 +106,8 @@ def result_card_state(game_id: int, user) -> ResultCardState:
             game.gameday.updated_at,
             latest_result,
             latest_event,
-            latest_team,
+            latest_team["latest"],
+            latest_team["latest_club"],
         )
         if version is not None
     ]
@@ -130,12 +132,14 @@ def _total(result) -> int | None:
     return (result.fh or 0) + (result.sh or 0)
 
 
-def _team_name(result) -> str:
+def _team_name(result, displays=None) -> str:
     if result is None or result.team is None:
         # Unresolved bracket slot: the ticker shows a designer placeholder
         # name, the card stays neutral rather than leaking one.
         return "TBD"
-    return result.team.name
+    if displays is not None and result.team_id in displays:
+        return displays[result.team_id].full_name
+    return result.team.fan_display_name
 
 
 def game_status(game: Gameinfo) -> str:
@@ -158,12 +162,15 @@ def game_status(game: Gameinfo) -> str:
 
 def card_from_game(game: Gameinfo) -> ResultCard:
     """Project one game onto the card's whitelisted fields."""
-    results = list(game.gameresult_set.select_related("team"))
+    results = list(game.gameresult_set.select_related("team", "team__club"))
     home = next((r for r in results if r.isHome), None)
     away = next((r for r in results if not r.isHome), None)
+    displays = resolve_fan_displays(
+        [r.team for r in (home, away) if r is not None and r.team is not None]
+    )
     return ResultCard(
-        home=_team_name(home),
-        away=_team_name(away),
+        home=_team_name(home, displays),
+        away=_team_name(away, displays),
         home_score=_total(home),
         away_score=_total(away),
         status=game_status(game),

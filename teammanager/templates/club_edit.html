@@ -13,6 +13,55 @@
         <form method="post" enctype="multipart/form-data" class="mt-3">
             {% csrf_token %}
             {{ form.as_p }}
+            <h2 class="h4">{% translate "teammanager.club_edit.teams_heading" %}</h2>
+            <p class="text-muted small">{% translate "teammanager.club_edit.teams_help" %}</p>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.club_edit.team_column" %}</th>
+                        <th scope="col">{% translate "teammanager.club_history.field_display_name" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in team_entries %}
+                        <tr>
+                            <td>
+                                {{ entry.team.description }}
+                                {% if entry.team.category_badge %}
+                                    <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <label class="visually-hidden" for="{{ entry.input_name }}">
+                                    {% blocktranslate with team=entry.team.description %}teammanager.club_edit.team_display_label {{ team }}{% endblocktranslate %}
+                                </label>
+                                <input class="form-control{% if entry.error %} is-invalid{% endif %}"
+                                       id="{{ entry.input_name }}"
+                                       maxlength="255"
+                                       name="{{ entry.input_name }}"
+                                       type="text"
+                                       value="{{ entry.value }}">
+                                {% if entry.error %}
+                                    <div class="invalid-feedback d-block">{{ entry.error }}</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-muted">{% translate "teammanager.club_edit.no_teams" %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if sg_teams %}
+                <h2 class="h5">{% translate "teammanager.club_edit.sg_teams_heading" %}</h2>
+                <p class="text-muted small">{% translate "teammanager.club_edit.sg_teams_help" %}</p>
+                <ul class="list-group mb-3">
+                    {% for team in sg_teams %}
+                        <li class="list-group-item">{{ team.fan_display_name }} <small class="text-muted">({{ team.description }})</small></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
             <div class="d-grid gap-2">
                 <button class="btn btn-primary" type="submit">{% translate "teammanager.club_edit.submit" %}</button>
                 <a class="btn btn-outline-danger" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>

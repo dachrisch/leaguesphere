@@ -1,6 +1,4 @@
-import json
 from copy import copy
-from datetime import datetime, timedelta
 
 import pandas as pd
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -8,7 +6,6 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
-from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject, cached_property
@@ -28,6 +25,7 @@ from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
+from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,
     LEAGUE_GAMEDAY_LIST_AND_YEAR,
@@ -37,7 +35,6 @@ from .constants import (
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
     LEAGUE_TOURNAMENT_DETAIL,
-    LEAGUE_GAMEDAY_GAME_DETAIL,
     LEAGUE_SEASON_CREATE,
     LEAGUE_SEASON_UPDATE,
     LEAGUE_SEASON_LEAGUE_COPY,
@@ -57,7 +54,6 @@ from .forms import (
 from .models import (
     Gameday,
     Gameinfo,
-    Gameresult,
     League,
     ResourceUrl,
     Tournament,
@@ -542,96 +538,8 @@ class GamedayGameDetailView(DetailView):
         )
         return context
 
-    # Games have no stored duration; used to derive an estimated endDate for
-    # the JSON-LD payload (matches ScheduleManager.DEFAULT_GAME_LENGTH).
-    DEFAULT_EVENT_DURATION_MINUTES = 70
-
     def _build_sports_event_ld(self, gameinfo: Gameinfo, info: dict) -> str:
-        """SportsEvent JSON-LD so AI agents (and Google's Events rich result) can
-        cite location, teams, status and score."""
-        gameday = gameinfo.gameday
-        event_status = (
-            "https://schema.org/EventPassed"
-            if gameinfo.status == Gameinfo.STATUS_COMPLETED
-            else "https://schema.org/EventScheduled"
-        )
-        scores = {}
-        for result in Gameresult.objects.filter(gameinfo=gameinfo).select_related(
-            "team"
-        ):
-            if result.team is None:
-                continue
-            side = "homeTeam" if result.isHome else "awayTeam"
-            scores[side] = {
-                "@type": "SportsTeam",
-                "name": result.team.description,
-                "score": (result.fh or 0) + (result.sh or 0),
-            }
-
-        start = datetime.combine(gameday.date, gameinfo.scheduled)
-        end = start + timedelta(minutes=self.DEFAULT_EVENT_DURATION_MINUTES)
-        game_url = self.request.build_absolute_uri(
-            reverse(
-                LEAGUE_GAMEDAY_GAME_DETAIL,
-                kwargs={"gameday_pk": gameday.pk, "pk": gameinfo.pk},
-            )
-        )
-
-        payload = {
-            "@context": "https://schema.org",
-            "@type": "SportsEvent",
-            "name": f"{info['home_team']} vs. {info['away_team']}",
-            "description": _("gamedays.views.sports_event_description")
-            % {
-                "home": info["home_team"],
-                "away": info["away_team"],
-                "league": gameday.league.name,
-                "date": gameday.date.strftime("%d.%m.%Y"),
-            },
-            "sport": "American Flag Football",
-            "eventStatus": event_status,
-            "startDate": f"{start.date().isoformat()}T{start.strftime('%H:%M')}:00Z",
-            "endDate": f"{end.date().isoformat()}T{end.strftime('%H:%M')}:00Z",
-            "organizer": {
-                "@type": "Organization",
-                "name": gameday.league.name,
-            },
-            "offers": {
-                "@type": "Offer",
-                "url": game_url,
-                "price": "0",
-                "priceCurrency": "EUR",
-                "availability": "https://schema.org/InStock",
-            },
-            "image": self.request.build_absolute_uri(
-                static("teammanager/icons/football-og.jpg")
-            ),
-            "speakable": {
-                "@type": "SpeakableSpecification",
-                "cssSelector": ["h1"],
-            },
-        }
-        if gameday.address:
-            payload["location"] = {
-                "@type": "Place",
-                "name": gameday.name,
-                "address": gameday.address,
-            }
-        payload.update(
-            {
-                side: team
-                for side, team in scores.items()
-                if side in ("homeTeam", "awayTeam")
-            }
-        )
-        payload["performer"] = [
-            {"@type": "SportsTeam", "name": team["name"]} for team in scores.values()
-        ]
-        # Embedded raw in a <script> tag, so a name containing "</script>"
-        # would close it early. Escape what json_script() escapes.
-        return json.dumps(payload).translate(
-            {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
-        )
+        return build_sports_event_ld(self.request, gameinfo, info)
 
 
 class GameinfoWizard(StaffGamedayPageMixin, SessionWizardView):

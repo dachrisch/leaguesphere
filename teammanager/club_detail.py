@@ -39,6 +39,7 @@ from gamedays.service.club_metrics import (
     season_aggregates,
     venue_gameday_q,
 )
+from gamedays.service.fan_display import resolve_fan_displays
 from officials.service.club_referees import club_referees_queryset
 from officials.service.name_masking import reveal_teams
 from roster.constants import ROSTER_LIST, ROSTER_LIST_FOR_SEASON
@@ -58,6 +59,7 @@ class ClubTeam:
     roster_url: str
     is_sg: bool = False
     member_clubs: tuple = ()
+    display_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -167,6 +169,7 @@ def _sg_member_names(teams) -> Dict[int, tuple]:
 def _team_entries(
     teams, season_by_team: Dict[int, int], sg_member_names: Dict[int, tuple]
 ) -> list[ClubTeam]:
+    displays = resolve_fan_displays(teams)
     entries = []
     for team in teams:
         season_id = season_by_team.get(team.pk)
@@ -175,6 +178,13 @@ def _team_entries(
         else:
             roster = ROSTER_LIST_FOR_SEASON
             kwargs = {"pk": team.pk, "season_id": season_id}
+        display = displays.get(team.pk)
+        if display is None:
+            display_name = team.fan_display_name
+        else:
+            display_name = display.name
+            if display.suffix:
+                display_name = f"{display_name} {display.suffix}"
         entries.append(
             ClubTeam(
                 team=team,
@@ -182,6 +192,7 @@ def _team_entries(
                 roster_url=reverse(roster, kwargs=kwargs),
                 is_sg=team.is_sg,
                 member_clubs=sg_member_names.get(team.pk, ()),
+                display_name=display_name,
             )
         )
     return entries

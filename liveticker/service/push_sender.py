@@ -36,6 +36,7 @@ import requests
 from core.url_service import UrlService
 from gameevents.service.vocabulary import TOUCHDOWN
 from gamedays.models import Gameday, Gameinfo, Gameresult, TeamLog
+from gamedays.service.fan_display import resolve_fan_displays
 from liveticker.constants import LIVETICKER_V2_GAME, LIVETICKER_V2_GAMEDAY
 from liveticker.models import PushOutbox, PushSubscription
 from liveticker.service.push_endpoint import validate_push_endpoint
@@ -251,14 +252,28 @@ def payload_for(row: PushOutbox) -> dict:
             ),
         )
     results = list(
-        Gameresult.objects.filter(gameinfo_id=row.game_id).select_related("team")
+        Gameresult.objects.filter(gameinfo_id=row.game_id).select_related(
+            "team", "team__club"
+        )
     )
     home = next((r for r in results if r.isHome), None)
     away = next((r for r in results if not r.isHome), None)
+    teams = [r.team for r in (home, away) if r is not None and r.team is not None]
+    displays = resolve_fan_displays(teams)
+    home_name = (
+        displays[home.team_id].full_name
+        if home is not None and home.team_id in displays
+        else "TBD"
+    )
+    away_name = (
+        displays[away.team_id].full_name
+        if away is not None and away.team_id in displays
+        else "TBD"
+    )
     return milestone_payload(
         row.kind,
-        home.team.name if home and home.team else "TBD",
-        away.team.name if away and away.team else "TBD",
+        home_name,
+        away_name,
         _score(home),
         _score(away),
         row.gameday.name if row.gameday else "",

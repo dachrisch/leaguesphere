@@ -29,9 +29,21 @@ Moodle sync: if the referee is linked to Moodle (`external_id`), LeagueSphere wr
 
 ## Editing a club
 
-Authorised users see the **Edit club** link (`/club/<slug>/edit/`) on the club page: name, homepage, club address, venue, association and logo are edited there. The homepage must be an `http` or `https` URL; other schemes are refused. Every successful change appears in the history afterwards.
+Authorised users see the **Edit club** link (`/club/<slug>/edit/`) on the club page: name, **display name**, homepage, club address, venue, association and logo, plus the **display names of the club's own teams**, are edited there. The homepage must be an `http` or `https` URL; other schemes are refused. Every successful change appears in the history afterwards.
 
-The **club manager** of the club, league admins of a league in which a club team plays, and staff may edit. Guests, regular accounts and managers of other clubs do not see the link and are refused on direct access.
+The **club manager** of the club, league admins of a league in which a club team plays, and staff may edit. Guests, regular accounts and managers of other clubs do not see the link and are refused on direct access. Spielgemeinschaften appear read-only on the edit page: their name belongs to all member clubs and one club cannot change it alone.
+
+## Fan-facing display names
+
+Fans see a **brand** in the liveticker, schedule, widget, result card, calendar and notifications instead of the full team description. The resolution is deliberately simple and deterministic:
+
+1. the **team's display name**, when set (e.g. "Lichtenberg Lions" or "Lichtenberg Lions II"),
+2. otherwise the **club's display name** without legal suffix (e.g. "Nürnberg Renegades" instead of "Nürnberg Renegades e.V."),
+3. otherwise the **legal club name**.
+
+Spielgemeinschaften and teams without a club always keep their own name and never fall back to a member club. A club team with a category (men, women, U13, …) shows it as a badge (e.g. "Augsburg Centurions" + **U13**). When two teams in the same view or game resolve to the same name, a category or a unique Roman suffix (II, III, …) is appended automatically. Brands are never guessed from free-text names; they are edited only through the optional display names.
+
+The **club page** keeps the legal club name as its heading and lists teams with their fan brands and the Spielgemeinschaft structure. Management surfaces (passcheck, roster, team management) continue to show the full, unique `Team.description`; it also remains the Moodle matching key.
 
 ## Change history
 

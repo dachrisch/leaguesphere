@@ -29,6 +29,7 @@ from gamedays.models import (
     GameOfficial,
     Season,
 )
+from gamedays.service.fan_display import club_brand
 from gamedays.service.club_metrics import (
     ADULTS,
     UNKNOWN,
@@ -265,6 +266,7 @@ def build_club_payload(club, today=None):
     return {
         "id": club.pk,
         "name": club.name,
+        "display_name": club_brand(club),
         "slug": club.slug,
         **season_payload,
         "in_window": {
@@ -305,7 +307,13 @@ class ClubMetricsView(APIView):
         payload = {
             "window": {"start": start.isoformat(), "end": end.isoformat()},
             "clubs": [
-                {"id": club.pk, "name": club.name, "slug": club.slug} for club in clubs
+                {
+                    "id": club.pk,
+                    "name": club.name,
+                    "display_name": club_brand(club),
+                    "slug": club.slug,
+                }
+                for club in clubs
             ],
             "club": (build_club_payload(selected) if selected is not None else None),
         }

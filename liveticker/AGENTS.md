@@ -17,7 +17,9 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
 - `models.py` — fan-push tables (F2): `PushSubscription` (endpoint + keys + switches,
   deliberately no user/IP/UA), `PushSubscriptionTeam` and the transactional
   `PushOutbox` the sender drains. The endpoint/keys are a capability: never logged.
-- `service/liveticker_service.py` — assembles the live feed (start here).
+- `service/liveticker_service.py` — assembles the live feed (start here); its team
+  envelope carries the additive resolved `display_name` from `gamedays.service.fan_display`
+  (#3267), also used by the calendar, result card and push payloads.
 - `service/calendar.py` — the ICS subscription feeds: RFC 5545 rendering (escaping,
   folding, Berlin → UTC times, sport-JSON period length) and the published-only
   team/league/gameday scopes with their ETag aggregate.

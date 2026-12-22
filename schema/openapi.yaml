@@ -4262,6 +4262,8 @@ components:
           type: integer
         name:
           type: string
+        display_name:
+          type: string
         slug:
           type: string
         season:
@@ -4273,6 +4275,7 @@ components:
         season_aggregates:
           $ref: '#/components/schemas/ClubSeasonAggregates'
       required:
+      - display_name
       - id
       - in_window
       - name
@@ -4313,9 +4316,12 @@ components:
           type: integer
         name:
           type: string
+        display_name:
+          type: string
         slug:
           type: string
       required:
+      - display_name
       - id
       - name
       - slug
@@ -4998,11 +5004,21 @@ components:
           nullable: true
           description: Return the home team gameresult if it exists.
           readOnly: true
+        home_display:
+          type: string
+          nullable: true
+          readOnly: true
+        away_display:
+          type: string
+          nullable: true
+          readOnly: true
       required:
+      - away_display
       - field
       - gameFinished
       - gameStarted
       - gameresult
+      - home_display
       - id
       - scheduled
       - status

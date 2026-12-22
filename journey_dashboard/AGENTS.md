@@ -16,7 +16,9 @@ season and club via query params; both the page and APIs require a signed-in use
 ## Frontend (React — TypeScript)
 - Entry: `src/main.tsx` → `src/App.tsx`.
 - `src/api/` — calls to the journey progress API (`/api/game-progress/`) and the
-  club metrics API (`/api/journey/club-metrics/`).
+  club metrics API (`/api/journey/club-metrics/`). Club options and the selected
+  club use the additive `display_name` fan brand (falling back to the legal
+  `name`, #3267); game progress rows carry additive `home_display`/`away_display`.
 - `src/components/game-progress/` — the progress feed plus the league/season/club
   filter bar (`GameProgressFilters.tsx`, text filters debounced 300 ms) and the
   selected club's metrics card (`ClubMetricsCard.tsx`, fed by `hooks/useClubMetrics.ts`

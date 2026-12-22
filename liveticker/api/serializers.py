@@ -198,6 +198,22 @@ class LivetickerSerializer(Serializer):
     FULL_NAME_HOME = "full_name_home"
     NAME_AWAY = "name_away"
     FULL_NAME_AWAY = "full_name_away"
+    # Fan-facing resolved label, filled by the service from the shared
+    # hierarchy (#3267); internal to the query, not an output key itself.
+    FAN_NAME_HOME = "fan_name_home"
+    FAN_NAME_AWAY = "fan_name_away"
+    RAW_DISPLAY_HOME = "raw_display_home"
+    RAW_DISPLAY_AWAY = "raw_display_away"
+    IS_SG_HOME = "is_sg_home"
+    IS_SG_AWAY = "is_sg_away"
+    CLUB_HOME = "club_home"
+    CLUB_AWAY = "club_away"
+    CLUB_DISPLAY_HOME = "club_display_home"
+    CLUB_DISPLAY_AWAY = "club_display_away"
+    CLUB_NAME_HOME = "club_name_home"
+    CLUB_NAME_AWAY = "club_name_away"
+    CATEGORY_HOME = "category_home"
+    CATEGORY_AWAY = "category_away"
     SCORE_HOME = "score_home"
     SCORE_AWAY = "score_away"
     IN_POSSESSION = "in_possession"
@@ -220,7 +236,22 @@ class LivetickerSerializer(Serializer):
     # and it rides the same single game query instead of a second one.
     LEAGUE_ID = "gameday__league_id"
     SEASON_ID = "gameday__season_id"
-    INTERNAL_VALUE_FIELDS = [LEAGUE_ID, SEASON_ID]
+    INTERNAL_VALUE_FIELDS = [
+        LEAGUE_ID,
+        SEASON_ID,
+        RAW_DISPLAY_HOME,
+        RAW_DISPLAY_AWAY,
+        IS_SG_HOME,
+        IS_SG_AWAY,
+        CLUB_HOME,
+        CLUB_AWAY,
+        CLUB_DISPLAY_HOME,
+        CLUB_DISPLAY_AWAY,
+        CLUB_NAME_HOME,
+        CLUB_NAME_AWAY,
+        CATEGORY_HOME,
+        CATEGORY_AWAY,
+    ]
     ALL_VALUE_FIELDS = [
         "status",
         "standing",
@@ -325,6 +356,7 @@ class LivetickerSerializer(Serializer):
             team_id=obj[self.ID_HOME],
             full_team_name=obj[self.FULL_NAME_HOME],
             team_name=obj[self.NAME_HOME],
+            display_name=obj.get(self.FAN_NAME_HOME),
             score=obj[self.SCORE_HOME],
             in_possession=obj[self.IN_POSSESSION],
             logo=obj[self.LOGO_HOME],
@@ -337,6 +369,7 @@ class LivetickerSerializer(Serializer):
             team_id=obj[self.ID_AWAY],
             full_team_name=obj[self.FULL_NAME_AWAY],
             team_name=obj[self.NAME_AWAY],
+            display_name=obj.get(self.FAN_NAME_AWAY),
             score=obj[self.SCORE_AWAY],
             in_possession=obj[self.IN_POSSESSION],
             logo=obj[self.LOGO_AWAY],
@@ -350,6 +383,7 @@ class LivetickerSerializer(Serializer):
         team_id,
         full_team_name,
         team_name: str,
+        display_name: str | None,
         score: int,
         in_possession: str,
         logo: str | None,
@@ -365,9 +399,11 @@ class LivetickerSerializer(Serializer):
             "id": team_id,
             # ``name`` is the team's short name (Team.name, e.g. "Wall");
             # ``full_name`` keeps the long description for clients that want
-            # the former display string.
+            # the former display string. ``display_name`` is the resolved
+            # fan-facing hierarchy label (#3267).
             "name": team_name,
             "full_name": full_team_name,
+            "display_name": display_name or team_name,
             "score": score,
             "isInPossession": team_name == in_possession,
             "logo": logo_url,

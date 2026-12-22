@@ -40,6 +40,15 @@ This is where the real logic lives — read it before changing behavior:
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 - `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
   for the append-only `ClubHistoryEntry` audit trail (#3252).
+- `fan_display.py` / `fan_display_service.py` — **single source of truth** for fan-facing
+  display names (#3267): `Team.display_name -> Club.display_name -> Club.name`, with
+  description fallback for SG/clubless teams and deterministic category-badge/Roman-suffix
+  disambiguation in a view or game. `update_team_display_name` validates, bumps
+  `updated_at` and writes `ClubHistoryService.record` for the club (or every member club
+  for an SG); management surfaces keep the full unique `Team.description`.
+  `fan_display_games.py` annotates game-list rows, `sports_event_ld.py` builds the public
+  JSON-LD, and `model_mixins.py` hosts `BumpUpdatedAtOnSaveMixin` (which also normalizes
+  `display_name` on save).
 - `sg_service.py` — Spielgemeinschaft (SG) validation: `is_sg` teams are co-owned by
   2–5 member clubs via `Team.sg_clubs` (no single `Team.club`); `set_sg_clubs` is
   the only supported membership write path, enforcing the range and auditing each

@@ -58,6 +58,23 @@ def test_team_payload_carries_the_club_display(client, teams):
 
 
 # query-assertion-exempt: payload contract; the directory endpoint's cost is not under test here
+def test_team_payload_follows_the_fan_display_hierarchy(client, teams):
+    club = Club.objects.create(name="SV BVB 49 e.V.", display_name="Lichtenberg Lions")
+    teams[0].club = club
+    teams[0].category = TeamCategory.YOUTH_U13
+    teams[0].save()
+    response = client.get("/api/teams/", {"search": "Renegades"})
+    item = response.json()["results"][0]
+    assert item["club_name"] == "Lichtenberg Lions"
+    assert item["fan_name"] == "Lichtenberg Lions U13"
+
+    teams[0].display_name = "Lichtenberg Lions II"
+    teams[0].save()
+    item = client.get("/api/teams/", {"search": "Renegades"}).json()["results"][0]
+    assert item["fan_name"] == "Lichtenberg Lions II"
+
+
+# query-assertion-exempt: payload contract; the directory endpoint's cost is not under test here
 def test_team_payload_falls_back_to_description_without_club(client, teams):
     response = client.get("/api/teams/", {"search": "Erl"})
     item = response.json()["results"][0]

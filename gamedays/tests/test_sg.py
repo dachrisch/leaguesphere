@@ -48,7 +48,7 @@ class TestSGModel(TestCase):
 
         # query-assertion-exempt: RBAC decision matrix outcome; query budgets are pinned in predicate and policy tests
         assert team.club_name == "SG Alpha"
-        assert team.fan_display_name == "SG Alpha Herren"
+        assert team.fan_display_name == "SG Alpha"
         assert team.display_logo is None
         team.logo = "teammanager/logos/sg.png"
         assert team.display_logo.name == "teammanager/logos/sg.png"
