@@ -8,6 +8,7 @@ standings come through the hooks.
 from __future__ import annotations
 
 import datetime
+import logging
 from dataclasses import dataclass
 
 from django.db.models import Count, Q
@@ -30,6 +31,8 @@ from gamedays.service.wrapper.gameinfo_wrapper import (
     STATUS_FIRST_HALF,
     STATUS_HALFTIME,
 )
+
+logger = logging.getLogger(__name__)
 
 LIVE_STATUSES = (STATUS_FIRST_HALF, STATUS_HALFTIME)
 
@@ -216,7 +219,12 @@ def _standings(config) -> list[Group]:
     # A config loses its ruleset when that is deleted; no table can be ranked.
     if config is None or config.ruleset_id is None:
         return []
-    [table] = league_table_hooks.build_standings([config])
+    try:
+        [table] = league_table_hooks.build_standings([config])
+    except ValueError:
+        # E.g. a ruleset without tie-break steps: the page stays, the table goes.
+        logger.exception("standings of league season config %s failed", config.pk)
+        return []
     groups: dict[str, list[dict]] = {}
     for row in table["rows"]:
         groups.setdefault(row["group"], []).append(row)

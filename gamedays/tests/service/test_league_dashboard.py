@@ -299,6 +299,20 @@ class LeagueDashboardTest(TestCase):
         with self.assertNumQueries(18):
             assert self._build().standings == []
 
+    def test_ruleset_without_tie_break_steps_leaves_standings_empty(self):
+        self._roster(self.home, self.away)
+        config = self._config()
+        LeagueRulesetTieBreak.objects.filter(ruleset=config.ruleset).delete()
+        self._game(self._gameday(month=5, day=1))
+
+        with self.assertLogs("gamedays.service.league_dashboard", "ERROR") as logs:
+            with self.assertNumQueries(19):
+                dashboard = self._build()
+
+        assert dashboard.standings == []
+        assert dashboard.gameday_count == 1
+        assert "ValueError" in logs.output[0]
+
     def test_live_games_are_attached_to_their_gameday(self):
         live = self._gameday(name="Live")
         running = self._game(live, status="1. Halbzeit", score=(6, 0))
