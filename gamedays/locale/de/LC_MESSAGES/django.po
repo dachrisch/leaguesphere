@@ -19,10 +19,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "gamedays.api.client_id_uuid"
-msgstr "must be a UUID"
+msgstr "muss eine UUID sein"
 
 msgid "gamedays.api.game_not_found"
-msgstr "No game found for gameId %(id)s"
+msgstr "Kein Spiel gefunden für gameId %(id)s"
 
 msgid "gamedays.api.halftime_not_allowed"
 msgstr "Dieser Spielstatus erlaubt keine Halbzeit."
@@ -34,101 +34,115 @@ msgid "gamedays.api.lock_release_denied"
 msgstr "Nur die Turnierleitung kann die Gerätesperre aufheben."
 
 msgid "gamedays.api.game_setup_not_found"
-msgstr "No game setup found for gameId %(id)s"
+msgstr "Keine Spielkonfiguration gefunden für gameId %(id)s"
 
 msgid "gamedays.api.game_is_event_sourced"
-msgstr "this game is event-sourced; use /api/game/<id>/events"
+msgstr ""
+"Dieses Spiel wird über Ereignisse geführt; bitte /api/game/<id>/events "
+"verwenden"
 
 msgid "gamedays.api.create_team_logs_game_not_found"
-msgstr "Could not create team logs ... gameId %(id)s not found"
+msgstr "Team-Logs konnten nicht erstellt werden … gameId %(id)s nicht gefunden"
 
 msgid "gamedays.api.create_team_logs_team_not_found"
-msgstr "Could not create team logs ... team %(team)s not found"
+msgstr "Team-Logs konnten nicht erstellt werden … Team %(team)s nicht gefunden"
 
 msgid "gamedays.api.send_exactly_one_identifier"
 msgstr ""
-"Send exactly one of 'sequence' (whole play) or 'team_log_id' (one row)."
+"Genau einen der Parameter 'sequence' (ganzer Spielzug) oder 'team_log_id' "
+"(eine Zeile) senden."
 
 msgid "gamedays.api.delete_team_logs_game_not_found"
-msgstr "Could not delete team logs ... gameId %(id)s not found"
+msgstr "Team-Logs konnten nicht gelöscht werden … gameId %(id)s nicht gefunden"
 
 msgid "gamedays.api.team_log_id_integer"
-msgstr "must be an integer"
+msgstr "muss eine Ganzzahl sein"
 
 msgid "gamedays.api.delete_team_log_not_found"
-msgstr "Could not delete team log %(team_log_id)s of game %(game_id)s"
+msgstr ""
+"Team-Log %(team_log_id)s von Spiel %(game_id)s konnte nicht gelöscht werden"
 
 msgid "gamedays.api.delete_game_log_entry_denied"
-msgstr "You do not have permission to delete this game log entry."
+msgstr "Sie haben keine Berechtigung, diesen Eintrag im Spiel-Log zu löschen."
 
 msgid "gamedays.api.game_start_not_allowed"
 msgstr "Dieser Spielstatus erlaubt keinen Spielstart."
 
 msgid "gamedays.api.score_half_invalid"
-msgstr "The result cannot be recorded: half must be 1 or 2."
+msgstr "Ergebnis kann nicht gespeichert werden: Halbzeit muss 1 oder 2 sein."
 
 msgid "gamedays.api.score_non_negative"
 msgstr ""
-"The result cannot be recorded: each team's score must be a non-negative "
-"number."
+"Ergebnis kann nicht gespeichert werden: Der Punktestand jedes Teams muss "
+"eine nicht-negative Zahl sein."
 
 msgid "gamedays.api.score_below_first_half"
 msgstr ""
-"The result cannot be recorded: the total cannot be below the first-half "
-"score."
+"Ergebnis kann nicht gespeichert werden: Der Gesamtstand darf nicht unter dem "
+"Halbzeitstand liegen."
 
 msgid "gamedays.api.score_incomplete_result"
 msgstr ""
-"The result cannot be recorded: the game has no complete home/away result."
+"Ergebnis kann nicht gespeichert werden: Für das Spiel liegt kein "
+"vollständiges Heim-/Auswärtsergebnis vor."
 
 msgid "gamedays.api.result_event_log_failed"
 msgstr ""
-"The result cannot be recorded in this game's event log. Please contact an "
-"administrator."
+"Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. Bitte "
+"an eine Administration wenden."
 
 msgid "gamedays.api.team_must_be_one_of"
-msgstr "must be one of the game's teams (%(home)s, %(away)s)"
+msgstr "muss eines der Teams des Spiels sein (%(home)s, %(away)s)"
 
 msgid "gamedays.api.gameday_published_cannot_delete"
-msgstr "Published gamedays cannot be deleted. Please unlock the gameday first."
+msgstr ""
+"Veröffentlichte Spieltage können nicht gelöscht werden. Bitte den Spieltag "
+"zuerst entsperren."
 
 msgid "gamedays.api.gameday_unlock_with_results"
 msgstr ""
-"Cannot unlock: this gameday already has entered game results. Unlocking "
-"would allow the schedule to be regenerated and delete them. Clear the "
-"results first if you really need to unlock."
+"Entsperren nicht möglich: Für diesen Spieltag sind bereits Spielergebnisse "
+"eingetragen. Beim Entsperren könnte der Spielplan neu erzeugt und die "
+"Ergebnisse gelöscht werden. Löschen Sie zuerst die Ergebnisse, wenn Sie "
+"wirklich entsperren müssen."
 
 msgid "gamedays.api.designer_state_locked"
 msgstr ""
-"Designer state can only be edited while the gameday is in draft status."
+"Der Designer-Stand kann nur bearbeitet werden, solange der Spieltag im "
+"Entwurf ist."
 
 msgid "gamedays.api.permission_denied"
-msgstr "You do not have permission to perform this action."
+msgstr "Sie haben keine Berechtigung für diese Aktion."
 
 msgid "gamedays.api.gameday_already_migrated"
 msgstr ""
-"This gameday already has a Designer state; it has already been migrated."
+"Dieser Spieltag hat bereits einen Designer-Stand; die Migration ist schon "
+"erfolgt."
 
 msgid "gamedays.api.migration_plan_failed"
-msgstr "The migration plan could not be built from this gameday's schedule."
+msgstr ""
+"Der Migrationsplan konnte aus dem Spielplan dieses Spieltags nicht erstellt "
+"werden."
 
 msgid "gamedays.api.schedule_get_parameter_required"
-msgstr "Please use parameter - get "
+msgstr "Bitte Parameter 'get' verwenden"
 
 msgid "gamedays.api.gameday_not_found"
-msgstr "Gameday not found"
+msgstr "Spieltag nicht gefunden"
 
 msgid "gamedays.api.gameday_must_be_draft"
-msgstr "Gameday must be in DRAFT status"
+msgstr "Spieltag muss im Entwurfsstatus sein"
 
 msgid "gamedays.api.auto_assign_failed"
-msgstr "Unable to auto-assign officials for this gameday."
+msgstr ""
+"Es konnten keine Offiziellen für diesen Spieltag automatisch zugewiesen "
+"werden."
 
 msgid "gamedays.api.no_officials_found"
-msgstr "No officials found for gameId %(id)s"
+msgstr "Keine Offiziellen gefunden für gameId %(id)s"
 
 msgid "gamedays.api.game_not_found_error"
-msgstr "Game not found"
+msgstr "Spiel nicht gefunden"
 
 msgid "gamedays.api.device_lock"
 msgstr "Dieses Spiel läuft auf einem anderen Gerät."
@@ -137,19 +151,19 @@ msgid "gamedays.api.game_finished"
 msgstr "Dieses Spiel ist beendet."
 
 msgid "gamedays.api.events_non_empty_list"
-msgstr "must be a non-empty list of event objects"
+msgstr "muss eine nicht-leere Liste von Ereignis-Objekten sein"
 
 msgid "gamedays.api.event_entry_object"
-msgstr "each entry must be an object"
+msgstr "jeder Eintrag muss ein Objekt sein"
 
 msgid "gamedays.api.event_entry_name"
-msgstr "each entry must have a non-empty 'name'"
+msgstr "jeder Eintrag muss einen nicht-leeren 'name' haben"
 
 msgid "gamedays.api.challenge_text_max_length"
-msgstr "a challenge text may be at most %(max)s characters"
+msgstr "Ein Challenge-Text darf höchstens %(max)s Zeichen lang sein"
 
 msgid "gamedays.api.half_invalid"
-msgstr "must be 1 or 2"
+msgstr "muss 1 oder 2 sein"
 
 msgid "gamedays.applications.withdrawn_message"
 msgstr "Anmeldung zurückgezogen."
@@ -482,14 +496,156 @@ msgstr ""
 "Cannot publish: this gameday's progression is invalid. Fix the highlighted "
 "games first."
 
+msgid "DFFL-Punkte"
+msgstr "DFFL-Punkte"
+
+msgid "Gruppe"
+msgstr "Gruppe"
+
+msgid "Punkte"
+msgstr "Punkte"
+
+msgid "PF"
+msgstr "PF"
+
+msgid "PA"
+msgstr "PA"
+
+msgid "+/-"
+msgstr "+/-"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Feld"
+msgstr "Feld"
+
+msgid "Heim"
+msgstr "Heim"
+
+msgid "Pkt"
+msgstr "Pkt"
+
+msgid "Gast"
+msgstr "Gast"
+
+msgid "Officials"
+msgstr "Officials"
+
+msgid "Platz"
+msgstr "Platz"
+
+msgid "Runde"
+msgstr "Runde"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Rückblick"
+msgstr "Rückblick"
+
+msgid "gamedays.event.pat1"
+msgstr "1-Extra-Punkt"
+
+msgid "gamedays.event.pat2"
+msgstr "2-Extra-Punkte"
+
+msgid "gamedays.event.penalty"
+msgstr "Strafe"
+
+msgid "gamedays.event.clock"
+msgstr "Spielzeit"
+
+msgid "gamedays.event.timeout"
+msgstr "Auszeit"
+
+msgid "gamedays.event.game_start"
+msgstr "Spiel gestartet"
+
+msgid "gamedays.event.second_half_start"
+msgstr "2. Halbzeit gestartet"
+
+msgid "gamedays.event.overtime_start"
+msgstr "Overtime startet"
+
+msgid "gamedays.event.game_end"
+msgstr "Spiel beendet"
+
+msgid "gamedays.event.pass_incomplete"
+msgstr "Pass unvollständig"
+
+msgid "gamedays.event.field_position"
+msgstr "Feldposition"
+
+msgid "Geplant"
+msgstr "Geplant"
+
+msgid "1. Halbzeit"
+msgstr "1. Halbzeit"
+
+msgid "2. Halbzeit"
+msgstr "2. Halbzeit"
+
+msgid "beendet"
+msgstr "beendet"
+
+msgid "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+msgstr "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
+
+msgid "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+msgstr "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
+
+msgid "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+
+msgid "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+
+msgid ""
+"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie "
+"den Support."
+msgstr ""
+"Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie "
+"den Support."
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s"
+msgstr ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s"
+
+#, python-format
+msgid ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s. Bitte kontaktieren Sie den Support."
+msgstr ""
+"Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
+"Gefunden: %(actual)s. Bitte kontaktieren Sie den Support."
+
+msgid "Zum Spiel"
+msgstr "Zum Spiel"
+
+msgid "Leider gibt es keine Daten."
+msgstr "Leider gibt es keine Daten."
+
+msgid "Spielstand"
+msgstr "Spielstand"
+
+msgid "Endstand"
+msgstr "Endstand"
+
 msgid "gamedays.api.jersey_not_in_passcheck_selection"
 msgstr ""
-"Jersey %(jersey)s is not in the confirmed passcheck roster of %(team)s."
+"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von %"
+"(team)s."
 
 msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
 msgstr ""
-"Jersey %(jersey)s appears more than once in the confirmed passcheck roster "
-"of %(team)s - the player is ambiguous. Please fix the passcheck."
+"Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von %"
+"(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
+"korrigieren."
 
 msgid "gamedays.results.non_negative_score"
 msgstr ""
@@ -1225,16 +1381,16 @@ msgid "gamedays.gameinfos.reset_schedule"
 msgstr "Reset Spielplan"
 
 msgid "gamedays.login.legend"
-msgstr "Log In"
+msgstr "Anmelden"
 
 msgid "gamedays.login.submit"
-msgstr "Login"
+msgstr "Anmelden"
 
 msgid "gamedays.login.demo_credentials"
-msgstr "🎮 Demo Credentials"
+msgstr "🎮 Demo-Zugangsdaten"
 
 msgid "gamedays.login.demo_hint"
-msgstr "Try logging in with one of these demo accounts:"
+msgstr "Melden Sie sich mit einem dieser Demo-Konten an:"
 
 msgid "gamedays.login.role_admin"
 msgstr "Admin"
@@ -1249,19 +1405,19 @@ msgid "gamedays.login.role_user"
 msgstr "User"
 
 msgid "gamedays.login.demo_learn_more"
-msgstr "Learn more about the demo"
+msgstr "Mehr über die Demo erfahren"
 
 msgid "gamedays.login.need_account"
-msgstr "Need An Account?"
+msgstr "Noch kein Konto?"
 
 msgid "gamedays.login.sign_up"
-msgstr "Sign Up Now"
+msgstr "Jetzt registrieren"
 
 msgid "gamedays.logout.heading"
-msgstr "You have been logged out"
+msgstr "Sie wurden abgemeldet"
 
 msgid "gamedays.logout.login_again"
-msgstr "Log In Again"
+msgstr "Erneut anmelden"
 
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Nur http- und https-URLs sind erlaubt."

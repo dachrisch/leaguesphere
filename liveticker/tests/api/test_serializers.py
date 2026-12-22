@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 
 from django.conf import settings
+from django.utils import translation
 
 from gameevents.service.legacy import LEGACY_EVENTS
 from liveticker.api.serializers import (
@@ -133,6 +134,11 @@ class TestTeamlogSerializer:
             instance=teamlog_entries, home_team=None, many=True
         )
         assert serializer.data[0]["text"] == "Ballabgabe"
+        with translation.override("en"):
+            english = TeamlogSerializer(
+                instance=teamlog_entries, home_team=None, many=True
+            )
+            assert english.data[0]["text"] == "Turnover"
 
     def test_is_home_or_way_in_possession(self):
         teamlog_entries = [
@@ -304,6 +310,26 @@ class TestTeamlogSerializerMissedTry:
     def test_a_converted_try_is_unchanged(self):
         assert self.text_for("1-Extra-Punkt", 3, None, 1) == "1-Extra-Punkt: #3"
         assert self.text_for("2-Extra-Punkte", 7, None, 2) == "2-Extra-Punkte: #7"
+
+    def test_the_miss_label_follows_the_active_language(self):
+        with translation.override("en"):
+            assert (
+                self.text_for("1-Extra-Punkt", 3, "nicht verwandelt · Deflection #2", 0)
+                == "1-Extra-Punkt: #3 - not converted · Deflection #2"
+            )
+            assert (
+                self.text_for("2-Extra-Punkte", None, None, 0)
+                == "2-Extra-Punkte - not converted"
+            )
+            assert (
+                self.text_for("1-Extra-Punkt", None, "Tackle #2", 0)
+                == "1-Extra-Punkt - not converted · Tackle #2"
+            )
+        # The stored prefix stays German data; the German label repeats it.
+        assert (
+            self.text_for("1-Extra-Punkt", 3, "nicht verwandelt · Deflection #2", 0)
+            == "1-Extra-Punkt: #3 - nicht verwandelt · Deflection #2"
+        )
 
 
 class TestLivetickerSerializer:

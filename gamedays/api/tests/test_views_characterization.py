@@ -338,7 +338,7 @@ class TestDesignerStateCharacterization:
             )
 
         assert response.status_code == HTTPStatus.FORBIDDEN
-        assert "only be edited while the gameday is in draft status" in (
+        assert "nur bearbeitet werden, solange der Spieltag im Entwurf ist" in (
             response.data["detail"]
         )
 
@@ -368,7 +368,7 @@ class TestMigrationPlanCharacterization:
             )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert "already been migrated" in response.data["detail"]
+        assert "die Migration ist schon erfolgt" in response.data["detail"]
 
 
 @pytest.mark.django_db
@@ -397,7 +397,7 @@ class TestQuerysetAndScheduleBranches:
             )
 
         assert response.status_code == HTTPStatus.OK
-        assert response.data["error"] == "Please use parameter - get "
+        assert response.data["error"] == "Bitte Parameter 'get' verwenden"
 
 
 @pytest.mark.django_db

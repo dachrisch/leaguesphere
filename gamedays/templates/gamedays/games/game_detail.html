@@ -51,7 +51,7 @@
                 <div class="col"><b>{% translate "gamedays.common.field" %}:</b> {{ object.field }}</div>
             </div>
             <div class="row mb-1">
-                <div class="col"><b>{% translate "gamedays.common.status" %}:</b> {{ object.status }}</div>
+                <div class="col"><b>{% translate "gamedays.common.status" %}:</b> {{ info.status }}</div>
             </div>
             <div class="row mb-1">
                 <div class="col"><b>{% translate "gamedays.common.officials" %}:</b> {{ object.officials.description }}</div>
@@ -70,7 +70,7 @@
 
     <div aria-labelledby="headingFinal" class="collapse show" id="collapseFinal">
         <div class="card-body">
-            {% if "Ereignisdaten für dieses Spiel" in info.events_table %}
+            {% if info.events_table_error %}
                 <div class="alert alert-warning" role="alert">
                     <strong>{% translate "gamedays.common.warning" %}:</strong> {{ info.events_table | safe }}
                 </div>

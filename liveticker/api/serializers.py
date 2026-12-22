@@ -140,13 +140,16 @@ class TeamlogSerializer(Serializer):
         if obj.get(TeamlogSerializer.EVENT) not in _TRY_EVENTS:
             return None
         detail = (obj.get(TeamlogSerializer.INPUT) or "").strip()
+        # The stored prefix is data and stays German; only the rendered label
+        # is translated (the de catalog repeats it).
+        label = gettext("nicht verwandelt")
         if obj.get(TeamlogSerializer.VALUE) != 0 and not detail.startswith(_MISSED_TRY):
             return None
         if detail == "":
-            return _MISSED_TRY
+            return label
         if detail.startswith(_MISSED_TRY):
-            return detail
-        return f"{_MISSED_TRY} · {detail}"
+            return label + detail[len(_MISSED_TRY) :]
+        return f"{label} · {detail}"
 
     def get_type(self, obj: dict):
         return EVENT_TYPE_BY_NAME.get(obj[self.EVENT], "other")
@@ -169,7 +172,7 @@ class TeamlogSerializer(Serializer):
         if obj[self.EVENT] in _EVENTS_WITH_INPUT and obj[self.INPUT]:
             text = f"{text} - {obj[self.INPUT]}"
         if TURNOVER == obj[self.EVENT]:
-            text = "Ballabgabe"
+            text = gettext("Ballabgabe")
         return text
 
     def get_team(self, obj: dict):
