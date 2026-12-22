@@ -26,6 +26,7 @@ CLUB_HISTORY_PAGE_SIZE = 50
 
 CLUB_HISTORY_FIELD_LABELS = {
     "name": _("teammanager.club_history.field_name"),
+    "display_name": _("teammanager.club_history.field_display_name"),
     "slug": _("teammanager.club_history.field_slug"),
     "logo": _("teammanager.club_history.field_logo"),
     "homepage": _("teammanager.club_history.field_homepage"),

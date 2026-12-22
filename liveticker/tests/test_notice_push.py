@@ -32,8 +32,8 @@ class NoticePushFixture(TestCase):
         cls.gameday = GamedayFactory(
             status=Gameday.STATUS_PUBLISHED, name="Spieltag am Waldrand"
         )
-        cls.home = TeamFactory(name="BBS")
-        cls.away = TeamFactory(name="VAN")
+        cls.home = TeamFactory(name="BBS", description="BBS")
+        cls.away = TeamFactory(name="VAN", description="VAN")
         cls.game = GameinfoFactory(
             gameday=cls.gameday,
             scheduled=dt.time(15, 0),

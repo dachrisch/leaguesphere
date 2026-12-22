@@ -6,6 +6,7 @@ from rest_framework import serializers
 class ClubOptionSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    display_name = serializers.CharField()
     slug = serializers.CharField()
 
 
@@ -68,6 +69,7 @@ class ClubSeasonSerializer(serializers.Serializer):
 class ClubMetricsClubSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    display_name = serializers.CharField()
     slug = serializers.CharField()
     season = ClubSeasonSerializer(allow_null=True)
     in_window = ClubInWindowMetricsSerializer()

@@ -8,6 +8,7 @@ from uuid import uuid4
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils.translation import override
 from django_webtest import WebTest
 from rest_framework.reverse import reverse
 from rest_framework.test import APITestCase
@@ -26,7 +27,11 @@ from gamedays.constants import (
 )
 from gamedays.models import Gameinfo, Gameresult, GameOfficial, GameSetup, TeamLog, Team
 from gamedays.tests.setup_factories.db_setup import DBSetup
-from gamedays.tests.setup_factories.factories import PersonFactory, TeamFactory
+from gamedays.tests.setup_factories.factories import (
+    ClubFactory,
+    PersonFactory,
+    TeamFactory,
+)
 from officials.tests.setup_factories.factories_officials import (
     OfficialFactory,
     OfficialLicenseFactory,
@@ -1729,6 +1734,38 @@ class TestGamesToWhistlePasscheck(WebTest):
         rows = {row["id"]: row for row in self._whistle_rows()}
 
         assert rows[placeholder.pk]["passcheck"] is False
+
+    # query-assertion-exempt: additive display contract; the list query budget is covered by the API tests
+    def test_games_to_whistle_carries_additive_fan_display_names(self):
+        club = ClubFactory(name="SV BVB 49 e.V.", display_name="Lichtenberg Lions")
+        self.home.club = club
+        self.home.display_name = "Lichtenberg Lions"
+        self.home.category = "adults"
+        self.home.save()
+        self.away.display_name = "Nürnberg Renegades"
+        self.away.category = "adults"
+        self.away.save()
+
+        rows = {row["id"]: row for row in self._whistle_rows()}
+        row = rows[self.game.pk]
+
+        assert row["home"] == self.home.description
+        assert row["away"] == self.away.description
+        with override("de"):
+            rows = {row["id"]: row for row in self._whistle_rows()}
+            row = rows[self.game.pk]
+            assert row["home_display"] == "Lichtenberg Lions"
+            assert row["away_display"] == "Nürnberg Renegades"
+
+    # query-assertion-exempt: additive display no-op contract, not a query budget
+    def test_annotate_fan_display_on_an_empty_list_is_a_noop(self):
+        from gamedays.service.fan_display_games import annotate_games_fan_display
+
+        games = []
+
+        annotate_games_fan_display(games)
+
+        assert games == []
 
     def test_passcheck_annotation_costs_two_queries(self):
         games = [

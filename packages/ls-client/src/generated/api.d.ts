@@ -2401,6 +2401,7 @@ export interface components {
         ClubMetricsClub: {
             id: number;
             name: string;
+            display_name: string;
             slug: string;
             season: components["schemas"]["ClubSeason"] | null;
             in_window: components["schemas"]["ClubInWindowMetrics"];
@@ -2418,6 +2419,7 @@ export interface components {
         ClubOption: {
             id: number;
             name: string;
+            display_name: string;
             slug: string;
         };
         ClubSeason: {
@@ -2697,6 +2699,8 @@ export interface components {
             readonly gameresult: {
                 [key: string]: unknown;
             } | null;
+            readonly home_display: string | null;
+            readonly away_display: string | null;
         };
         GameinfoRequest: {
             status?: string;

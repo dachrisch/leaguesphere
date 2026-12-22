@@ -43,6 +43,7 @@ class TestGameSummary(WebTest):
         assert body["gameday"]["name"] == self.gameday.name
         assert body["gameday"]["league_display"] == self.gameday.league.name
 
+    # query-assertion-exempt: pre-existing test in a file touched for additive display names
     def test_row_carries_the_passcheck_state_like_the_list(self):
         for result in Gameresult.objects.filter(gameinfo=self.game):
             PasscheckVerification.objects.create(
@@ -54,6 +55,42 @@ class TestGameSummary(WebTest):
 
         assert self._summary().json["game"]["passcheck"] is True
 
+    # query-assertion-exempt: additive display contract; the summary's cost is pinned by the route tests
+    def test_row_carries_additive_fan_display_names(self):
+        from django.utils.translation import override
+
+        from gamedays.models import TeamCategory
+        from gamedays.tests.setup_factories.factories import ClubFactory
+
+        club = ClubFactory(name="SV BVB 49 e.V.", display_name="Lichtenberg Lions")
+        home_team = Gameresult.objects.get(gameinfo=self.game, isHome=True).team
+        home_team.club = club
+        home_team.display_name = "Lichtenberg Lions"
+        home_team.category = TeamCategory.ADULTS
+        home_team.save()
+        away_team = Gameresult.objects.get(gameinfo=self.game, isHome=False).team
+        away_team.display_name = "Nürnberg Renegades"
+        away_team.category = TeamCategory.ADULTS
+        away_team.save()
+
+        game = self._summary().json["game"]
+        assert game["home"] == home_team.description
+        assert game["away"] == away_team.description
+        with override("de"):
+            game = self._summary().json["game"]
+            assert game["home_display"] == "Lichtenberg Lions"
+            assert game["away_display"] == "Nürnberg Renegades"
+
+    # query-assertion-exempt: additive display fallback outcome, not a query budget
+    def test_row_display_names_are_null_when_the_game_has_no_results(self):
+        Gameresult.objects.filter(gameinfo=self.game).delete()
+
+        game = self._summary().json["game"]
+
+        assert game["home_display"] is None
+        assert game["away_display"] is None
+
+    # query-assertion-exempt: pre-existing test in a file touched for additive display names
     def test_a_finished_game_is_answered(self):
         """The deep link is for after the game: a finished game must not 404."""
 

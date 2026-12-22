@@ -164,9 +164,9 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
                     club_query |= venue_query
                 queryset = queryset.filter(club_query).distinct()
 
-        home_results_prefetch = Prefetch(
+        results_prefetch = Prefetch(
             "gameinfo_set__gameresult_set",
-            queryset=Gameresult.objects.filter(isHome=True),
+            queryset=Gameresult.objects.select_related("team", "team__club"),
         )
 
         queryset = queryset.select_related(
@@ -174,7 +174,7 @@ class GameProgressViewSet(viewsets.ReadOnlyModelViewSet):
             "season",
         ).prefetch_related(
             "gameinfo_set",
-            home_results_prefetch,
+            results_prefetch,
         )
 
         return queryset

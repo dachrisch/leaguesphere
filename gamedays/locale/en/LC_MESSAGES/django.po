@@ -372,6 +372,9 @@ msgstr "Create gameday"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
+msgid "gamedays.models.club_display_name_help"
+msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."
+
 msgid "gamedays.models.club_logo"
 msgstr "Club logo"
 
@@ -380,6 +383,9 @@ msgstr "Club"
 
 msgid "Clubs"
 msgstr "Clubs"
+
+msgid "gamedays.models.team_display_name_help"
+msgstr "Optional fan-facing brand; empty = club brand."
 
 msgid "gamedays.models.team_logo"
 msgstr "Logo"
@@ -466,6 +472,15 @@ msgstr "The team selection for %(league)s could not be saved."
 msgid "gamedays.season.teams_saved"
 msgstr "Teams for %(league)s saved."
 
+msgid "gamedays.models.display_name_too_long"
+msgstr "Display name must be at most %(max)s characters."
+
+msgid "gamedays.service.display_name_team_unsaved"
+msgstr "Team must be saved before editing its display name."
+
+msgid "gamedays.service.display_name_club_required"
+msgstr "A display name cannot be audited without a club."
+
 msgid "gamedays.publish.already_published"
 msgstr "Gameday is already published or completed."
 
@@ -526,6 +541,9 @@ msgstr "A Spielgemeinschaft has no single club."
 
 msgid "gamedays.sg.team_must_be_saved"
 msgstr "The team must be saved before configuring its Spielgemeinschaft."
+
+msgid "gamedays.views.sports_event_description"
+msgstr "%(home)s vs. %(away)s – %(league)s, played on %(date)s."
 
 msgid "gamedays.models.stage_category_preliminary"
 msgstr "Preliminary"
@@ -1259,9 +1277,6 @@ msgstr "Update gameday"
 
 msgid "gamedays.views.split_score_warning"
 msgstr "The split of points per half may be incorrect."
-
-msgid "gamedays.views.sports_event_description"
-msgstr "%(home)s vs. %(away)s – %(league)s, played on %(date)s."
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Create schedule"

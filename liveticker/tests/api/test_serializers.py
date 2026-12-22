@@ -327,6 +327,8 @@ class TestLivetickerSerializer:
             "teamlog",
             "full_name_home",
             "full_name_away",
+            "fan_name_home",
+            "fan_name_away",
             "gameday",
             "gameday_name",
             "gameday_address",
@@ -356,8 +358,10 @@ class TestLivetickerSerializer:
             "id_away": 2,
             "name_home": "home",
             "full_name_home": "home team",
+            "fan_name_home": None,
             "name_away": "away",
             "full_name_away": "away team",
+            "fan_name_away": None,
             "score_home": 7,
             "score_away": 25,
             "in_possession": "home",
@@ -405,6 +409,7 @@ class TestLivetickerSerializer:
                 "id": 1,
                 "name": "home",
                 "full_name": "home team",
+                "display_name": "home",
                 "score": 7,
                 "isInPossession": True,
                 "logo": None,
@@ -415,6 +420,7 @@ class TestLivetickerSerializer:
                 "id": 2,
                 "name": "away",
                 "full_name": "away team",
+                "display_name": "away",
                 "score": 25,
                 "isInPossession": False,
                 "logo": None,
@@ -471,6 +477,22 @@ class TestLivetickerSerializer:
         assert serializer.data[0]["home"]["full_name"] == "Walldorf Wanderers"
         assert serializer.data[0]["away"]["name"] == "Firecats"
         assert serializer.data[0]["away"]["full_name"] == "Düsseldorf Firecats"
+
+    def test_resolved_fan_display_name_wins_over_the_short_name(self):
+        liveticker_entries = [
+            TestLivetickerSerializer.create_some_liveticker(
+                name_home="Oma",
+                full_name_home="SV BVB 49 e.V. Herren",
+                fan_name_home="Lichtenberg Lions",
+                name_away="Ren",
+                full_name_away="Nürnberg Renegades e.V. Herren",
+                fan_name_away="Nürnberg Renegades",
+            )
+        ]
+        serializer = LivetickerSerializer(instance=liveticker_entries, many=True)
+        assert serializer.data[0]["home"]["display_name"] == "Lichtenberg Lions"
+        assert serializer.data[0]["away"]["display_name"] == "Nürnberg Renegades"
+        assert serializer.data[0]["home"]["name"] == "Oma"
 
     def test_game_with_game_started_time(self):
         ref_now = datetime(2022, 1, 7, 12, 0, 0, tzinfo=UTC)

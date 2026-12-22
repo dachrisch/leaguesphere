@@ -20,6 +20,7 @@ from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for, can_required, refusal
 from gamedays.service.club_history_service import ClubHistoryService
+from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.service.roster_visibility import visible_team_ids
 from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
@@ -47,6 +48,7 @@ class Teamform(forms.ModelForm):
 
 CLUB_FORM_FIELDS = (
     "name",
+    "display_name",
     "homepage",
     "street",
     "postal_code",
@@ -62,6 +64,7 @@ CLUB_FORM_FIELDS = (
 )
 _CLUB_FIELD_LABELS = {
     "name": _lazy("teammanager.club_history.field_name"),
+    "display_name": _lazy("teammanager.club_history.field_display_name"),
     "logo": _lazy("teammanager.club_history.field_logo"),
     "homepage": _lazy("teammanager.club_history.field_homepage"),
     "street": _lazy("teammanager.club_history.field_street"),
@@ -110,6 +113,69 @@ def _club_changes(before: dict, after: dict) -> dict:
     }
 
 
+_TEAM_DISPLAY_FIELD = forms.CharField(max_length=255, required=False, strip=True)
+
+
+def _team_display_input_name(team) -> str:
+    return f"team_{team.pk}_display_name"
+
+
+def _own_teams(club):
+    return list(club.teams.order_by("description", "pk"))
+
+
+def _sg_teams(club):
+    return list(
+        gamedays.models.Team.objects.filter(is_sg=True, sg_clubs=club)
+        .distinct()
+        .order_by("description", "pk")
+    )
+
+
+def _editable_teams(club):
+    """Own teams plus SG teams this club participates in (#3267)."""
+    own = _own_teams(club)
+    own_ids = {team.pk for team in own}
+    teams = own + [team for team in _sg_teams(club) if team.pk not in own_ids]
+    return sorted(
+        teams, key=lambda team: ((team.description or "").casefold(), team.pk or 0)
+    )
+
+
+def _club_team_entries(teams, data=None):
+    """The club's editable teams with their validated display-name state.
+
+    Own teams (``Team.club == club``) and SG teams this club participates in
+    are editable by the club manager; foreign team ids in POST are ignored
+    because they are never looked up.
+    """
+    entries = []
+    for team in teams:
+        input_name = _team_display_input_name(team)
+        raw = (
+            data.get(input_name, team.display_name or "")
+            if data is not None
+            else (team.display_name or "")
+        )
+        cleaned = raw
+        error = None
+        if data is not None:
+            try:
+                cleaned = _TEAM_DISPLAY_FIELD.clean(raw)
+            except forms.ValidationError as exc:
+                error = exc
+        entries.append(
+            {
+                "team": team,
+                "input_name": input_name,
+                "value": raw,
+                "cleaned": cleaned if error is None else (team.display_name or ""),
+                "error": error,
+            }
+        )
+    return entries
+
+
 class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
     """Server-rendered club profile edit at ``/club/<slug>/edit/``."""
 
@@ -140,10 +206,20 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             legacy=lambda: bool(self.request.user.is_staff),
         )
 
+    def _context(self, club, form, team_entries):
+        return {
+            "club": club,
+            "form": form,
+            "team_entries": team_entries,
+        }
+
     def get(self, request, *args, **kwargs):
         club = self.get_can_object()
+        team_entries = _club_team_entries(_editable_teams(club))
         return render(
-            request, self.template_name, {"club": club, "form": ClubForm(instance=club)}
+            request,
+            self.template_name,
+            self._context(club, ClubForm(instance=club), team_entries),
         )
 
     def post(self, request, *args, **kwargs):
@@ -152,20 +228,39 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             raise PermissionDenied(REFUSED_DETAIL)
         before = _club_snapshot(club)
         form = ClubForm(request.POST, request.FILES, instance=club)
-        if form.is_valid():
+        team_entries = _club_team_entries(_editable_teams(club), request.POST)
+        team_errors = any(entry["error"] is not None for entry in team_entries)
+        if form.is_valid() and not team_errors:
+            team_changes = [
+                (entry["team"], entry["cleaned"])
+                for entry in team_entries
+                if entry["cleaned"] != (entry["team"].display_name or "")
+            ]
             with transaction.atomic():
                 saved = form.save()
                 changes = _club_changes(before, _club_snapshot(saved))
-                ClubHistoryService.record(
-                    actor=request.user,
-                    action="updated",
-                    club=saved,
-                    changes=changes,
-                    note=_("teammanager.club_edit.audit_note"),
-                )
+                if changes or not team_changes:
+                    ClubHistoryService.record(
+                        actor=request.user,
+                        action="updated",
+                        club=saved,
+                        changes=changes,
+                        note=_("teammanager.club_edit.audit_note"),
+                    )
+                for team, value in team_changes:
+                    update_team_display_name(
+                        team,
+                        value,
+                        actor=request.user,
+                        note=_("teammanager.club_edit.team_audit_note"),
+                    )
             messages.success(request, _("teammanager.club_edit.saved"))
             return redirect("club-detail", slug=saved.slug)
-        return render(request, self.template_name, {"club": club, "form": form})
+        return render(
+            request,
+            self.template_name,
+            self._context(club, form, team_entries),
+        )
 
 
 class Userform(forms.ModelForm):

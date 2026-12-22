@@ -33,6 +33,9 @@ msgstr "No category"
 msgid "teammanager.club_history.field_name"
 msgstr "Name"
 
+msgid "teammanager.club_history.field_display_name"
+msgstr "Display name"
+
 msgid "teammanager.club_history.field_slug"
 msgstr "Slug"
 
@@ -205,6 +208,24 @@ msgstr "Edit %(name)s"
 msgid "teammanager.club_edit.heading %(name)s"
 msgstr "Edit %(name)s"
 
+msgid "teammanager.club_edit.teams_heading"
+msgstr "Fan-facing team display names"
+
+msgid "teammanager.club_edit.teams_help"
+msgstr ""
+"These names appear to fans in the liveticker, schedule and widget. The full "
+"team description stays unchanged for management and passcheck."
+
+msgid "teammanager.club_edit.team_column"
+msgstr "Team"
+
+#, python-format
+msgid "teammanager.club_edit.team_display_label %(team)s"
+msgstr "Display name for %(team)s"
+
+msgid "teammanager.club_edit.no_teams"
+msgstr "No own teams."
+
 msgid "teammanager.club_edit.submit"
 msgstr "Save"
 
@@ -354,6 +375,9 @@ msgstr "Player %(number)s"
 
 msgid "teammanager.club_edit.audit_note"
 msgstr "Club profile edited"
+
+msgid "teammanager.club_edit.team_audit_note"
+msgstr "Team display name edited"
 
 msgid "teammanager.club_edit.saved"
 msgstr "Club profile saved."

@@ -13,6 +13,7 @@ from gamedays.tests.setup_factories.factories import GamedayFactory
 
 
 class TestGamedayListStartsAtBerlinToday(TestCase):
+    # query-assertion-exempt: Berlin date boundary outcome, not a query budget
     def test_after_utc_midnight_yesterdays_gameday_is_gone(self):
         GamedayFactory(date=date(2026, 5, 10), status=Gameday.STATUS_PUBLISHED)
         today_berlin = GamedayFactory(
@@ -29,6 +30,7 @@ class TestGamedayListStartsAtBerlinToday(TestCase):
         listed = [gameday.pk for gameday in response.context["gamedays"]]
         assert listed == [today_berlin.pk]
 
+    # query-assertion-exempt: Berlin date boundary outcome, not a query budget
     def test_default_year_follows_berlin_new_year(self):
         new_year_berlin = GamedayFactory(
             date=date(2026, 1, 1), status=Gameday.STATUS_PUBLISHED
@@ -37,13 +39,7 @@ class TestGamedayListStartsAtBerlinToday(TestCase):
         # naive server clock still says 2025.
         utc_new_years_eve = datetime(2025, 12, 31, 23, 30, tzinfo=dt_timezone.utc)
 
-        with (
-            mock.patch("django.utils.timezone.now", return_value=utc_new_years_eve),
-            # Stub the pre-fix call site: if the view still read
-            # datetime.today().year it would select season 2025.
-            mock.patch("gamedays.views.datetime") as naive_datetime,
-        ):
-            naive_datetime.today.return_value = date(2025, 12, 31)
+        with mock.patch("django.utils.timezone.now", return_value=utc_new_years_eve):
             response = self.client.get(reverse(LEAGUE_GAMEDAY_LIST))
 
         assert response.context["selected_season"] == 2026

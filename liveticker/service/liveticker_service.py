@@ -1,5 +1,6 @@
 import logging
 from collections import defaultdict
+from types import SimpleNamespace
 from typing import List
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.utils import timezone
 from gameevents.models import GameEvent, GameState
 from gamedays.models import League, Gameday, Gameinfo, Gameresult, TeamLog
 from gamedays.service import league_table_hooks, roster_hooks
+from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.gameday_settings import SCHEDULED
 from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
 
@@ -82,11 +84,109 @@ class LivetickerService:
         self._apply_event_projection(next_games_list)
         self._update_next_games_with_teamlog(next_games_list)
         self._apply_player_names(next_games_list)
+        self._apply_fan_display_names(next_games_list)
         # One reference instant per response: every tick and gameStarted
         # serializes against the same "now" for the UTC date resolution.
         return LivetickerSerializer(
             instance=next_games_list, many=True, ref_now=timezone.now()
         ).data
+
+    @staticmethod
+    def _fan_team(row, side):
+        team_id = row.get(
+            LivetickerSerializer.ID_HOME
+            if side == "home"
+            else LivetickerSerializer.ID_AWAY
+        )
+        if team_id is None:
+            return None
+        club_id = row.get(
+            LivetickerSerializer.CLUB_HOME
+            if side == "home"
+            else LivetickerSerializer.CLUB_AWAY
+        )
+        if club_id is None:
+            club = None
+        else:
+            club = SimpleNamespace(
+                name=row.get(
+                    LivetickerSerializer.CLUB_NAME_HOME
+                    if side == "home"
+                    else LivetickerSerializer.CLUB_NAME_AWAY
+                )
+                or "",
+                display_name=row.get(
+                    LivetickerSerializer.CLUB_DISPLAY_HOME
+                    if side == "home"
+                    else LivetickerSerializer.CLUB_DISPLAY_AWAY
+                )
+                or "",
+            )
+        return SimpleNamespace(
+            pk=team_id,
+            description=row.get(
+                LivetickerSerializer.FULL_NAME_HOME
+                if side == "home"
+                else LivetickerSerializer.FULL_NAME_AWAY
+            )
+            or row.get(
+                LivetickerSerializer.NAME_HOME
+                if side == "home"
+                else LivetickerSerializer.NAME_AWAY
+            )
+            or "",
+            display_name=row.get(
+                LivetickerSerializer.RAW_DISPLAY_HOME
+                if side == "home"
+                else LivetickerSerializer.RAW_DISPLAY_AWAY
+            )
+            or "",
+            is_sg=bool(
+                row.get(
+                    LivetickerSerializer.IS_SG_HOME
+                    if side == "home"
+                    else LivetickerSerializer.IS_SG_AWAY
+                )
+            ),
+            club_id=club_id,
+            club=club,
+            category=row.get(
+                LivetickerSerializer.CATEGORY_HOME
+                if side == "home"
+                else LivetickerSerializer.CATEGORY_AWAY
+            )
+            or "",
+        )
+
+    def _apply_fan_display_names(self, next_games_list):
+        """Resolve fan labels across the response through the shared hierarchy."""
+        if not next_games_list:
+            return
+        teams = []
+        by_game = {}
+        for game in next_games_list:
+            home = self._fan_team(game, "home")
+            away = self._fan_team(game, "away")
+            by_game[id(game)] = (home, away)
+            if home is not None:
+                teams.append(home)
+            if away is not None:
+                teams.append(away)
+        displays = resolve_fan_displays(teams)
+        for game in next_games_list:
+            home, away = by_game[id(game)]
+            game[LivetickerSerializer.FAN_NAME_HOME] = (
+                displays[home.pk].full_name
+                if home is not None and home.pk in displays
+                else game.get(LivetickerSerializer.FULL_NAME_HOME)
+                or game.get(LivetickerSerializer.NAME_HOME)
+            )
+            game[LivetickerSerializer.FAN_NAME_AWAY] = (
+                displays[away.pk].full_name
+                if away is not None and away.pk in displays
+                else game.get(LivetickerSerializer.FULL_NAME_AWAY)
+                or game.get(LivetickerSerializer.NAME_AWAY)
+            )
 
     def _apply_event_projection(self, next_games_list):
         """Take score/period from ``GameState`` for event-sourced live games.
@@ -283,6 +383,42 @@ class LivetickerService:
                 ),
                 full_name_away=self._get_gameresult_team_subquery(
                     is_home=False, team_column="team__description"
+                ),
+                raw_display_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__display_name"
+                ),
+                raw_display_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__display_name"
+                ),
+                is_sg_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__is_sg"
+                ),
+                is_sg_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__is_sg"
+                ),
+                club_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__club_id"
+                ),
+                club_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__club_id"
+                ),
+                club_display_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__club__display_name"
+                ),
+                club_display_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__club__display_name"
+                ),
+                club_name_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__club__name"
+                ),
+                club_name_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__club__name"
+                ),
+                category_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__category"
+                ),
+                category_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__category"
                 ),
                 score_home=self._get_gameresult_score_subquery(is_home=True),
                 score_away=self._get_gameresult_score_subquery(is_home=False),

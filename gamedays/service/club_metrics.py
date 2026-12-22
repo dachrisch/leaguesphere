@@ -94,6 +94,7 @@ def club_team_queryset(club):
     """The club's own teams plus SG teams the club co-owns (distinct)."""
     return (
         Team.objects.filter(Q(club=club) | Q(is_sg=True, sg_clubs=club))
+        .select_related("club")
         .distinct()
         .order_by("description")
     )
