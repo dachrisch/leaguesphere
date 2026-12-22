@@ -62,6 +62,32 @@ def team_club_id(obj: Any) -> Optional[int]:
     return obj.club_id if isinstance(obj, Team) else None
 
 
+def team_club_ids(actor: Actor, team_id: int, team: Any = None) -> FrozenSet[int]:
+    """Every club a team belongs to: its ``Team.club`` or its SG member clubs.
+
+    An SG team is co-owned by 2-5 clubs and has no single ``Team.club``. The
+    answer is cached once per actor/request; a provided non-SG Team instance
+    needs no query, keeping the existing club checks' query count unchanged.
+    """
+    key = ("team_club_ids", int(team_id))
+    cached = actor.cache.get(key)
+    if cached is not None:
+        return cached
+    if isinstance(team, Team) and not team.is_sg:
+        ids = frozenset({team.club_id}) if team.club_id is not None else frozenset()
+    else:
+        ids = frozenset(
+            value
+            for club_id, is_sg, sg_club_id in Team.objects.filter(
+                pk=team_id
+            ).values_list("club_id", "is_sg", "sg_clubs__pk")
+            for value in (sg_club_id if is_sg else club_id,)
+            if value is not None
+        )
+    actor.cache[key] = ids
+    return ids
+
+
 def officiating_team(game: Any) -> Optional[int]:
     """The id of the team that officiates a game."""
     return game.officials_id if isinstance(game, Gameinfo) else None
@@ -78,9 +104,12 @@ def club_league_ids(actor: Actor, club_id: int) -> FrozenSet[int]:
     leagues = actor.cache.get(key)
     if leagues is None:
         rows = list(
-            SeasonLeagueTeam.objects.filter(teams__club_id=club_id).values_list(
-                "teams__pk", "season__slug", "league_id"
+            SeasonLeagueTeam.objects.filter(
+                Q(teams__club_id=club_id)
+                | Q(teams__is_sg=True, teams__sg_clubs__pk=club_id)
             )
+            .distinct()
+            .values_list("teams__pk", "season__slug", "league_id")
         )
         newest_by_team: dict = {}
         for team_id, slug, _league_id in rows:

@@ -40,13 +40,14 @@ from access.service.rollout import modes_for
 from core.authz import OFF, ON, decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import actor_for
-from gamedays.models import Gameinfo, League, SeasonLeagueTeam, Team
+from gamedays.models import Club, Gameinfo, League, SeasonLeagueTeam, Team
 from gamedays.service.season import (
     current_league_ids,
     current_season,
     teams_currently_in,
     teams_for,
 )
+from gamedays.service.sg_service import SGError, set_sg_clubs, validate_sg_clubs
 from league_table.forms import (
     LeagueSeasonConfigForm,
     OverrideOfficialGamedaySettingForm,
@@ -604,7 +605,12 @@ class SeasonLeagueTeamAdmin(TenantModelAdmin):
 
 
 class TeamAdminForm(forms.ModelForm):
-    """Create/rename a team; on create it enters the league's current season."""
+    """Create/rename a team; on create it enters the league's current season.
+
+    A Spielgemeinschaft is marked explicitly (``is_sg``) and names 2-5 member
+    clubs in ``sg_clubs``; its ``Team.club`` stays unset and its logo never
+    falls back to a single member club's logo.
+    """
 
     league = forms.ModelChoiceField(
         queryset=League.objects.none(),
@@ -613,10 +619,22 @@ class TeamAdminForm(forms.ModelForm):
             "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
         ),
     )
+    sg_clubs = forms.ModelMultipleChoiceField(
+        queryset=Club.objects.none(),
+        required=False,
+        label=gettext_lazy("access.admin.sg_clubs"),
+    )
 
     class Meta:
         model = Team
-        fields = ("name", "description", "location", "logo")
+        fields = (
+            "name",
+            "description",
+            "location",
+            "logo",
+            "is_sg",
+            "sg_clubs",
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -625,6 +643,24 @@ class TeamAdminForm(forms.ModelForm):
             raise forms.ValidationError(
                 f"{league.name} hat keine Saison mit einer Teamzuordnung; "
                 "das Team kann nicht zugeordnet werden."
+            )
+        is_sg = cleaned.get("is_sg")
+        clubs = list(cleaned.get("sg_clubs") or ())
+        if is_sg:
+            if self.instance.pk and self.instance.club_id is not None:
+                self.add_error(
+                    "is_sg",
+                    gettext_lazy("access.admin.sg_team_has_club"),
+                )
+            else:
+                try:
+                    validate_sg_clubs(clubs)
+                except SGError as error:
+                    self.add_error("sg_clubs", error)
+        elif clubs:
+            self.add_error(
+                "sg_clubs",
+                gettext_lazy("access.admin.sg_clubs_require_sg"),
             )
         return cleaned
 
@@ -666,6 +702,16 @@ class TeamAdmin(TenantModelAdmin):
                     pk__in=league_ids
                 ).order_by("name")
                 self.fields["league"].required = self.instance.pk is None
+                club_filter = Q(teams__seasonleagueteam__league_id__in=league_ids)
+                if self.instance.pk:
+                    # keep the SG's current member clubs editable even when one
+                    # no longer has a team in an editable league
+                    club_filter |= Q(
+                        pk__in=self.instance.sg_clubs.values_list("pk", flat=True)
+                    )
+                self.fields["sg_clubs"].queryset = (
+                    Club.objects.filter(club_filter).distinct().order_by("name")
+                )
                 if self.instance.pk:
                     # renaming never moves a team between leagues (D40/D31)
                     self.fields.pop("league", None)
@@ -684,6 +730,9 @@ class TeamAdmin(TenantModelAdmin):
     def save_model(self, request, obj, form, change):
         self.guard(request, obj, form, change)
         super().save_model(request, obj, form, change)
+        clubs = list(form.cleaned_data.get("sg_clubs") or ())
+        if obj.is_sg or clubs or change:
+            set_sg_clubs(obj, clubs, actor=request.user)
         if change:
             return
         league = form.cleaned_data["league"]

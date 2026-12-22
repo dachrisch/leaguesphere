@@ -68,21 +68,38 @@ _ACTIONS = (
         PLATFORM,
     ),
     # the field
-    _a("game.score", "Spiel werten", "Score a game", LEAGUE, TEAM),
+    _a("game.score", "Spiel werten", "Score a game", LEAGUE, CLUB, TEAM),
     _a(
         "game.assign_officials",
         "Schiedsrichter eines Spiels setzen",
         "Set a game's officials",
         LEAGUE,
+        CLUB,
         TEAM,
     ),
     _a("game.release_lock", "Gerätesperre lösen", "Release device lock", LEAGUE),
     # rosters and pass check
-    _a("roster.read", "Kader ansehen", "View roster", LEAGUE, TEAM),
-    _a("roster.edit", "Kader bearbeiten", "Edit roster", LEAGUE, TEAM),
-    _a("transfer.approve", "Transfer bestätigen", "Approve transfer", LEAGUE, TEAM),
-    _a("passcheck.read", "Passkontrolle ansehen", "View pass check", LEAGUE, TEAM),
-    _a("passcheck.run", "Passkontrolle durchführen", "Run pass check", LEAGUE, TEAM),
+    _a("roster.read", "Kader ansehen", "View roster", LEAGUE, CLUB, TEAM),
+    _a("roster.edit", "Kader bearbeiten", "Edit roster", LEAGUE, CLUB, TEAM),
+    _a(
+        "transfer.approve",
+        "Transfer bestätigen",
+        "Approve transfer",
+        LEAGUE,
+        CLUB,
+        TEAM,
+    ),
+    _a(
+        "passcheck.read", "Passkontrolle ansehen", "View pass check", LEAGUE, CLUB, TEAM
+    ),
+    _a(
+        "passcheck.run",
+        "Passkontrolle durchführen",
+        "Run pass check",
+        LEAGUE,
+        CLUB,
+        TEAM,
+    ),
     # officials
     _a("officials.assign", "Schiedsrichter einteilen", "Assign officials", LEAGUE),
     _a(
@@ -174,7 +191,7 @@ _TEAM_MANAGER = frozenset(
 # D42: a shared team account (username == the team's name) holds what a team
 # manager holds except handing out grants: anyone with the password could.
 _TEAM_ACCOUNT = _TEAM_MANAGER - {"people.manage"}
-_CLUB_MANAGER = frozenset({"club.manage", "officials.read_unmasked", "people.manage"})
+_CLUB_MANAGER = _TEAM_MANAGER | frozenset({"club.manage"})
 _SCOREKEEPER = frozenset(
     {"game.score", "game.assign_officials", "passcheck.read", "passcheck.run"}
 )

@@ -33,7 +33,7 @@ from django.utils.translation import gettext as _
 from access import actions as catalogue
 from access.models import AccessRequest, Grant
 from access.policy import DelegationError, Held, grants_for
-from access.predicates import club_league_ids
+from access.predicates import club_league_ids, team_club_ids
 from access.service import roles
 from access.service.roles import RoleError
 from access.service.rollout import modes_for
@@ -259,7 +259,8 @@ def approvers_for(t: Target, requester_id: Optional[int] = None) -> List:
     lookup = Actor()  # no user: only its cache, shared with every candidate
     if t.team is not None:
         leagues = roles.team_leagues(lookup, t.team.pk)
-        own = Q(team=t.team) | Q(league_id__in=leagues)
+        clubs = team_club_ids(lookup, t.team.pk, t.team)
+        own = Q(team=t.team) | Q(league_id__in=leagues) | Q(club_id__in=clubs)
     elif t.club is not None:
         leagues = club_league_ids(lookup, t.club.pk)
         own = Q(club=t.club) | Q(league_id__in=leagues)

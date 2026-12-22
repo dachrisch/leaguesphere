@@ -191,6 +191,9 @@ msgstr "Reassign"
 msgid "teammanager.club_detail.no_referees"
 msgstr "No referees yet"
 
+msgid "teammanager.club_detail.sg_badge"
+msgstr "SG"
+
 msgid "teammanager.club_detail.no_teams"
 msgstr "No teams yet"
 

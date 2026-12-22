@@ -157,8 +157,8 @@ HELP_TOPICS = [
         group="spielbetrieb",
         title={"de": "Vereine", "en": "Clubs"},
         summary={
-            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen, alle Teams und die Schiedsrichter des Vereins; der Vereinsmanager, Liga-Admins und Staff sehen den Änderungsverlauf, bearbeiten die Vereinsdaten und ordnen Schiedsrichter innerhalb des Vereins um.",
-            "en": "The public club page: profile, venue, key figures, all teams and the club's referees; the club manager, league admins and staff can open the change history, edit club data and reassign referees within the club.",
+            "de": "Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen, alle Teams, Spielgemeinschaften und die Schiedsrichter des Vereins; der Vereinsmanager, Liga-Admins und Staff sehen den Änderungsverlauf, bearbeiten die Vereinsdaten und ordnen Schiedsrichter innerhalb des Vereins oder seiner Spielgemeinschaften um.",
+            "en": "The public club page: profile, venue, key figures, all teams, Spielgemeinschaften and the club's referees; the club manager, league admins and staff can open the change history, edit club data and reassign referees within the club or its Spielgemeinschaften.",
         },
         icon="bi-shield",
         order=35,

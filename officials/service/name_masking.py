@@ -32,7 +32,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from core.authz import OFF, ON, SHADOW, Actor, mode_for, scopes_for, shadow_compare
-from gamedays.models import Gameday, Gameinfo, Gameresult
+from gamedays.models import Gameday, Gameinfo, Gameresult, Team
 from gamedays.service.season import current_league_ids_by_team
 from officials.models import Official, OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import is_valid_on
@@ -201,27 +201,53 @@ def _team_mode(modes: Dict[int, str], league_ids: FrozenSet[int]) -> str:
 
 
 def kernel_reveals_teams(
-    actor: Actor, teams: Sequence, leagues: Dict[int, FrozenSet[int]]
+    actor: Actor,
+    teams: Sequence,
+    leagues: Dict[int, FrozenSet[int]],
+    sg_clubs_by_team: Optional[Dict[int, FrozenSet[int]]] = None,
 ) -> Dict[int, bool]:
     """``can(actor, ACTION, team)`` for many teams with flat queries.
 
     Mirrors ``access.policy._club_rule``: a club grant of
-    ``officials.read_unmasked`` reaches the club's teams, a team grant its
-    team, a league grant a team playing in that league in its newest season.
+    ``officials.read_unmasked`` reaches the club's teams and the SG teams the
+    club co-owns, a team grant its team, a league grant a team playing in that
+    league in its newest season.
     """
     if actor.is_anonymous:
         return {team.pk: False for team in teams}
     scopes = scopes_for(actor, ACTION)
     if scopes.platform:
         return {team.pk: True for team in teams}
+    sg_clubs_by_team = sg_clubs_by_team or {}
+
+    def club_ids_of(team):
+        if team.is_sg:
+            return sg_clubs_by_team.get(team.pk, frozenset())
+        return frozenset({team.club_id}) if team.club_id is not None else frozenset()
+
     return {
         team.pk: (
             team.pk in scopes.team_ids
-            or (team.club_id is not None and team.club_id in scopes.club_ids)
+            or bool(club_ids_of(team) & scopes.club_ids)
             or bool(leagues.get(team.pk, frozenset()) & scopes.league_ids)
         )
         for team in teams
     }
+
+
+def _sg_clubs_by_team(teams: Sequence) -> Optional[Dict[int, FrozenSet[int]]]:
+    """SG team id -> member club ids, one query only when an SG is present."""
+    sg_ids = [team.pk for team in teams if team.is_sg]
+    if not sg_ids:
+        return None
+    mapping: Dict[int, set] = {team_id: set() for team_id in sg_ids}
+    for team_id, club_id in Team.objects.filter(pk__in=sg_ids).values_list(
+        "pk", "sg_clubs__pk"
+    ):
+        mapping.setdefault(team_id, set()).add(club_id)
+    for clubs in mapping.values():
+        clubs.discard(None)
+    return {team_id: frozenset(clubs) for team_id, clubs in mapping.items()}
 
 
 def reveal_teams(actor: Actor, teams: Sequence, legacy: Callable) -> Dict[int, bool]:
@@ -247,7 +273,9 @@ def reveal_teams(actor: Actor, teams: Sequence, legacy: Callable) -> Dict[int, b
     kernel: Dict[int, bool] = {}
     if any(mode in (ON, SHADOW) for mode in team_modes.values()):
         try:
-            kernel = kernel_reveals_teams(actor, teams, leagues)
+            kernel = kernel_reveals_teams(
+                actor, teams, leagues, _sg_clubs_by_team(teams)
+            )
         except Exception:
             if ON in team_modes.values():
                 raise

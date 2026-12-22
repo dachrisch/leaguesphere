@@ -16,7 +16,7 @@ This is the source of truth for the shared domain objects. Other apps depend on 
 
 ## Key models (`models.py`)
 `Season`, `League`, `Association`, `Club` (+ `TeamCategory`), `ClubHistoryEntry`, `Team` (`Team.club`,
-`Team.category`), `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
+`Team.category`, `Team.is_sg`/`Team.sg_clubs` for Spielgemeinschaften, #3243), `SeasonLeagueTeam`, `Gameday`, `Gameinfo`,
 `Gameresult`, `GameOfficial`, `GameSetup`, `TeamLog`, `UserProfile`, `Person`,
 `Permissions`/`UserPermissions`, `Achievement`/`PlayerAchievement`,
 `GamedayDesignerState`. **Team lives here, not in teammanager.**
@@ -40,6 +40,12 @@ This is where the real logic lives — read it before changing behavior:
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 - `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
   for the append-only `ClubHistoryEntry` audit trail (#3252).
+- `sg_service.py` — Spielgemeinschaft (SG) validation: `is_sg` teams are co-owned by
+  2–5 member clubs via `Team.sg_clubs` (no single `Team.club`); `set_sg_clubs` is
+  the only supported membership write path, enforcing the range and auditing each
+  added/removed member club (`sg_member_added`/`sg_member_removed`) through
+  `ClubHistoryService.record`. `team_belongs_to_club` covers own and co-owned SG
+  teams; SG membership never merges clubs for §59.
 
 ## API (`api/`)
 `api/game_views.py`, `api/gameday_views.py`, `api/result_views.py`, `api/serializers.py`,

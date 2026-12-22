@@ -35,6 +35,11 @@ GAME_ACTIONS = frozenset(
 TEAM_OBJECT_ACTIONS = frozenset(
     {"roster.read", "roster.edit", "transfer.approve", "people.manage"}
 )
+# Actions a club-scoped grant reaches on a team the club owns or co-owns in
+# an SG (on top of the Club object itself).
+CLUB_TEAM_ACTIONS = TEAM_OBJECT_ACTIONS | frozenset(
+    {"officials.read_unmasked", "passcheck.read", "passcheck.run"}
+)
 # Referees signed up for the gameday (D30). `game.assign_officials` is theirs
 # too: the scorecard writes the crew on "Spiel starten".
 REFEREE_ACTIONS = frozenset(
@@ -192,12 +197,16 @@ def _team_rule(
 def _club_rule(actor: Actor, action: str, club_id: int, obj: Any, league: Any) -> bool:
     """Does a club-scoped grant of ``club_id`` reach ``obj`` for ``action``?
 
-    ``officials.read_unmasked`` also reaches the club's teams (a club
-    manager reads the club's referee names); every other club action stays on
-    the Club object itself, so ``club.manage`` never widens to a team.
+    A club-scoped grant reaches the club itself and any team the club belongs
+    to: its own ``Team.club`` teams and the SG teams it co-owns. On a team only
+    roster/passcheck/role actions and ``officials.read_unmasked`` are widened
+    this way; ``club.manage`` stays on the Club object itself.
     """
-    if action == "officials.read_unmasked" and predicates.team_of(obj) is not None:
-        if predicates.team_club_id(obj) != club_id:
+    team_id = predicates.team_of(obj)
+    if team_id is not None:
+        if action not in CLUB_TEAM_ACTIONS:
+            return False
+        if club_id not in predicates.team_club_ids(actor, team_id, obj):
             return False
     elif predicates.club_of(obj) != club_id:
         return False
@@ -293,6 +302,8 @@ def _covers(
             return held.league_id in predicates.club_league_ids(actor, club_id)
         return held.league_id == league_id
     if held.scope == catalogue.CLUB:
+        if team_id is not None:
+            return held.club_id in predicates.team_club_ids(actor, team_id)
         return club_id is not None and held.club_id == club_id
     return team_id is not None and held.team_id == team_id
 

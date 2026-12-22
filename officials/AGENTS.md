@@ -62,10 +62,11 @@ are rejected by the shared resolver instead of being stored blank.
 - `official_profile.py` — shared official-profile-URL helper, used by both `moodle/moodle_service.py`
   and matchreport's `model_wrapper.py`.
 - `club_referees.py` — club-scoped referee reassignment: validates both the official's
-  current team and the destination team against the same club, saves locally + one
+  current team and the destination team against the same club (own teams and co-owned
+  SG teams, #3243 via `team_belongs_to_club`), saves locally + one
   `ClubHistoryEntry` (`referee_reassigned`) in one transaction, then triggers the
   Moodle team write-back. The SG-participation seam is
-  `team_is_allowed_destination` (#3243).
+  `team_is_allowed_destination`.
 - `moodle/team_writeback.py` — writes `teamname`/`teamid` via `core_user_update_users`
   behind `MOODLE_TEAM_WRITEBACK_ENABLED` (default off); unlinked officials are flagged,
   failures are returned/logged without URL or token, and LeagueSphere is authoritative

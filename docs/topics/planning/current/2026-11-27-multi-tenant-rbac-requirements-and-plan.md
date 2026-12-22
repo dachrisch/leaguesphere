@@ -271,7 +271,7 @@ organisation tier above federations. `PUBLIC` is the absence of a role, not a ro
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| **R32** | **Changed (D11, D17, #3264):** `REFEREE` and `PLAYER` are derived roles, not rows. The stored roles become **presets** (`SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `CLUB_MANAGER` for a club's profile/history/roles, `TEAM_MANAGER`, plus the new `SCOREKEEPER`), and single actions can be granted too (R66, R67); this deviation from the thesis is recorded in an ADR. Roles SHALL be exactly `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `CLUB_MANAGER`, `TEAM_MANAGER`, `REFEREE`, `PLAYER`. Adding a new role SHALL require an update to this matrix and an ADR, not a one-off group name. | `UserRole.Role` review; role-set diff against thesis §4.1 |
+| **R32** | **Changed (D11, D17, #3264):** `REFEREE` and `PLAYER` are derived roles, not rows. The stored roles become **presets** (`SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `CLUB_MANAGER` for a club's profile/history/roles and its own and co-owned SG teams (#3243), `TEAM_MANAGER`, plus the new `SCOREKEEPER`), and single actions can be granted too (R66, R67); this deviation from the thesis is recorded in an ADR. Roles SHALL be exactly `SYSTEM_ADMIN`, `LEAGUE_ADMIN`, `CLUB_MANAGER`, `TEAM_MANAGER`, `REFEREE`, `PLAYER`. Adding a new role SHALL require an update to this matrix and an ADR, not a one-off group name. | `UserRole.Role` review; role-set diff against thesis §4.1 |
 | **R33** | **Changed (review §2.5):** verified by a test that lists the allowed `permission_required` call sites. Django's per-model permissions (`gamedays.change_gameday`) SHALL **not** be used for tenant authorization. They are global and cannot express "admin of league A"; they MAY be mirrored for the Django admin only. | `rg permission_required` returns only admin/project uses; authorization tests use `UserRole` |
 | **R34** | Authorization SHALL short-circuit **public-read** actions first (published data only, R15) and then be a two-step check for everything else: **tenant membership with role** (row scope), then **object ownership/relationship** (object scope). A role check that ignores the object SHALL fail review. | Permission matrix tests per role × resource × action, including anonymous published/unpublished cases |
 | **R35** | **Changed (D16):** the kernel takes an actor (`user` + `official_id`), not a user: `can(actor, action, obj=None, league=None)`. Effective permissions SHALL be computed by one kernel (`access.policy.can(user, action, tenant, obj=None)`), so API, HTML views, admin and frontend guards cannot drift. | One test suite; `rg "is_staff"` count only in the kernel and deprecated paths |
@@ -325,15 +325,16 @@ action can also be granted on its own (R66, R67).
 | Grant and revoke presets/actions (`people.manage`, R66) | – | – | o (own team: co-TM, SCOREKEEPER) | – | ✓ (own league) | ✓ | – | – |
 | Officials department: license check, Moodle report, officials import (`officials.manage`) | – | – | – | – | o (import into own league) | ✓ | – | ✓ |
 
-**Club scope (#3264, #3242).** `CLUB_MANAGER` (scope `club:<id>`) holds `club.manage`, `officials.read_unmasked` (for the club's teams only; the action is also grantable at club scope) and `people.manage` for one club only. `LEAGUE_ADMIN` also holds `club.manage` in its league, so a league admin may examine or edit a club whose team is in its league and appoint that club's `CLUB_MANAGER` through the ordinary R66 delegation rule. Club profiles remain public; history and edits (including referee reassignment) need the club's manager, a league admin of one of its current leagues, or legacy staff while the area is off. Referee names on the public club page stay masked under the existing `officials.read_unmasked` rules.
+**Club scope (#3264, #3242, #3243).** `CLUB_MANAGER` (scope `club:<id>`) holds `club.manage`, `officials.read_unmasked` (for the club's teams only; the action is also grantable at club scope), `people.manage`, and the team actions of `TEAM_MANAGER` (`roster.read/edit`, `transfer.approve`, `passcheck.read/run`, `game.score`, `game.assign_officials`, `officials.read_unmasked`, `people.manage`) for one club only, reaching the club's own teams and every Spielgemeinschaft (SG) team the club co-owns (#3243). `LEAGUE_ADMIN` also holds `club.manage` in its league, so a league admin may examine or edit a club whose team is in its league and appoint that club's `CLUB_MANAGER` through the ordinary R66 delegation rule. Club profiles remain public; history and edits (including referee reassignment) need the club's manager, a league admin of one of its current leagues, or legacy staff while the area is off. Referee names on the public club page stay masked under the existing `officials.read_unmasked` rules.
 
 | Resource / action | PUBLIC | CLUB_MANAGER |
 |---|---|---|
 | Read the public club profile | V | V |
 | Edit club profile/logo, read club history/audit (`club.manage`) | - | o (own club) |
-| Reassign a club's referee to another team of the club (`club.manage`; destination must belong to the club until SG teams land in #3243) | - | o (own club) |
-| See the club's referee names unmasked (`officials.read_unmasked` on the club's teams) | - | o (own club) |
-| Grant/revoke roles in the club (`people.manage`, R66) | - | o (own club: co-managers, single actions) |
+| Reassign a club's referee to another team of the club or of an SG the club co-owns (`club.manage`, #3243) | - | o (own club) |
+| See the club's referee names unmasked (`officials.read_unmasked` on the club's teams, including co-owned SG teams) | - | o (own club) |
+| Manage rosters/pass check/roles/referee names of the club's own teams and co-owned SG teams (#3243) | - | o (own club) |
+| Grant/revoke roles in the club (`people.manage`, R66), including team managers for co-owned SG teams | - | o (own club: co-managers, single actions) |
 
 ### 3.5 Phased migration
 

@@ -52,6 +52,15 @@ msgstr "League"
 msgid "Das Team wird der aktuellen Saison dieser Liga zugeordnet."
 msgstr "The team is assigned to this league's current season."
 
+msgid "access.admin.sg_clubs"
+msgstr "SG member clubs"
+
+msgid "access.admin.sg_team_has_club"
+msgstr "A team with a club cannot become a Spielgemeinschaft."
+
+msgid "access.admin.sg_clubs_require_sg"
+msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
+
 msgid "access.invitations.not_allowed"
 msgstr "Not allowed: you cannot grant this role here."
 

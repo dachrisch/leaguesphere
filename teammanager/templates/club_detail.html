@@ -142,7 +142,15 @@
 <ul class="list-group">
     {% for entry in team_entries %}
         <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a href="{{ entry.roster_url }}">{{ entry.team.description }}</a>
+            <span>
+                <a href="{{ entry.roster_url }}">{{ entry.team.description }}</a>
+                {% if entry.is_sg %}
+                    <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
+                    {% if entry.member_clubs %}
+                        <small class="text-muted ms-1">{{ entry.member_clubs|join:", " }}</small>
+                    {% endif %}
+                {% endif %}
+            </span>
             {% if entry.team.category_badge %}
                 <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
             {% endif %}
