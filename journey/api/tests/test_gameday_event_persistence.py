@@ -1,6 +1,7 @@
 """Gameday event persistence tests (moved from journey/tests.py)."""
 
 from django.contrib.auth.models import User
+from django.utils import timezone
 from knox.models import AuthToken
 from rest_framework.test import APITestCase
 

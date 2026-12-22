@@ -27,7 +27,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 
 URL = "/api/game-progress/"
 # Filled in once the view's fixed query budget is pinned (ETag state + feed).
-EXPECTED_QUERIES = 13
+EXPECTED_QUERIES = 14
 
 
 def _team(name, description, *, club=None, category="", is_sg=False):
@@ -139,36 +139,36 @@ class GameProgressClubFilterTests(TestCase):
         return [row["name"] for row in response.json()["results"]]
 
     def test_club_filter_matches_team_games_sg_membership_and_venue(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             names = self.names({"club": self.club.slug})
         assert names == ["Team Game Day", "SG Day", "Venue Day"]
 
     def test_club_filter_by_id_and_other_club_do_not_leak_non_member_sg(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             other_names = self.names({"club": self.other_club.pk})
         assert other_names == ["Team Game Day", "SG Day", "Other Day"]
         outsider = Club.objects.create(name="Outsider", slug="outsider")
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             assert self.names({"club": outsider.slug}) == []
 
     def test_unknown_or_malformed_club_returns_empty_200(self):
         for raw in ("no-such-club", "999999", "²"):
-            with self.assertNumQueries(9):
+            with self.assertNumQueries(10):
                 assert self.names({"club": raw}) == []
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             assert self.names({"club": "   "}) == []
 
     def test_club_filter_combines_with_league_and_season(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             combined = self.names(
                 {"club": self.club.slug, "league": "Club", "season": "2026"}
             )
         assert combined == ["Team Game Day", "SG Day", "Venue Day"]
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             assert self.names({"club": self.club.slug, "league": "No Match"}) == []
 
     def test_draft_gamedays_stay_hidden_for_club_filter(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             names = self.names({"club": self.club.slug})
         assert "Draft Day" not in names
 
@@ -198,7 +198,7 @@ class GameProgressClubFilterTests(TestCase):
             self.client.get(URL, {"club": self.club.slug})
 
     def test_etag_returns_304_and_changes_on_score_status_and_filter(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             first = self.client.get(URL, {"club": self.club.slug})
         assert first.status_code == 200
         etag = first["ETag"]
@@ -239,7 +239,7 @@ class GameProgressClubFilterTests(TestCase):
         )
 
     def test_etag_changes_on_team_and_club_edits(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             etag = self.client.get(URL, {"club": self.club.slug})["ETag"]
         self.team.description = "Club One Herren Neu"
         self.team.save()
@@ -259,7 +259,7 @@ class GameProgressClubFilterTests(TestCase):
         assert after_club["ETag"] != etag
 
     def test_etag_changes_when_window_rolls_over(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             first = self.client.get(URL)
         etag = first["ETag"]
         later = timezone.now() + timedelta(days=15)
@@ -268,7 +268,7 @@ class GameProgressClubFilterTests(TestCase):
         assert again.status_code == 200
 
     def test_etag_changes_on_league_and_season_rename(self):
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             etag = self.client.get(URL)["ETag"]
         self.league.name = "Club League Neu"
         self.league.save()
@@ -284,7 +284,7 @@ class GameProgressClubFilterTests(TestCase):
         assert after_season["ETag"] != etag
 
     def test_etag_changes_when_sg_membership_changes_club_filter(self):
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             etag = self.client.get(URL, {"club": self.club.slug})["ETag"]
         outsider = Club.objects.create(name="Outsider", slug="outsider")
         set_sg_clubs(self.sg, [self.other_club, outsider], actor=None)

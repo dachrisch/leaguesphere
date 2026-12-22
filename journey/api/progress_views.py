@@ -65,6 +65,10 @@ def generate_game_progress_etag(request):
     for model in (Club, Team, Gameday, Gameinfo, Gameresult):
         aggregate = model.objects.aggregate(count=Count("pk"), latest=Max("updated_at"))
         parts.append(f"{aggregate['count']}:{aggregate['latest']}")
+    sg_memberships = Team.sg_clubs.through.objects.aggregate(
+        count=Count("pk"), latest=Max("id")
+    )
+    parts.append(f"sg:{sg_memberships['count']}:{sg_memberships['latest']}")
     parts.append(_name_state(League))
     parts.append(_name_state(Season))
     return build_etag("game-progress", *parts)

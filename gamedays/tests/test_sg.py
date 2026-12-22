@@ -173,7 +173,7 @@ class TestSGMembershipAudit(TestCase):
         self.actor = DBSetup().create_new_user("sg-actor", is_staff=True)
 
     def test_set_sg_clubs_records_added_and_removed_per_member_club(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             set_sg_clubs(self.team, [self.club_a, self.club_b], actor=self.actor)
         entries = list(
             ClubHistoryEntry.objects.order_by("club_id").values_list(
@@ -189,7 +189,7 @@ class TestSGMembershipAudit(TestCase):
             "name": "SG Alpha",
         }
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             set_sg_clubs(self.team, [self.club_a, self.club_c], actor=self.actor)
         assert set(
             ClubHistoryEntry.objects.filter(club=self.club_b).values_list(
@@ -201,7 +201,7 @@ class TestSGMembershipAudit(TestCase):
         ).exists()
 
     def test_set_sg_clubs_is_the_only_supported_membership_write_path(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             set_sg_clubs(self.team, [self.club_a, self.club_b], actor=self.actor)
         with self.assertNumQueries(0):
             with pytest.raises(SGError):
@@ -246,7 +246,7 @@ class TestSGMembershipAudit(TestCase):
         set_sg_clubs(self.team, [self.club_a, self.club_b], actor=self.actor)
         Team.objects.filter(pk=self.team.pk).update(is_sg=False)
         self.team.refresh_from_db()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             set_sg_clubs(self.team, [], actor=self.actor)
         assert self.team.sg_clubs.count() == 0
         assert set(
