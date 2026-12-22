@@ -19,6 +19,11 @@
                 </td>
                 <td style="vertical-align: middle">
                     {{ team.name }}
+                    {% if team.former_names %}
+                        <small class="text-muted d-block">
+                            {% translate "teammanager.team_leave_rename.formerly" %} {{ team.former_names|join:", " }}
+                        </small>
+                    {% endif %}
                 </td>
                 <td style="vertical-align: middle">
                     {{ team.division.region }}

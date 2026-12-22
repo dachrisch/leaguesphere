@@ -23,6 +23,12 @@ primary human-facing entry point for team data that scheduling and scoring then 
   and member-club list, #3243).
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
+- `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):
+  `team/<id>/leave-rename/` (club manager of the current club or SG member, or
+  Liga-Admin), `team-leave/` list and `team-leave/<pk>/` detail/approve/reject
+  (only Liga-Admin `team.manage` at league scope). Every GET/POST rechecks
+  permissions server-side, rejects forged ids, renders validation errors and the
+  per-official Moodle sync outcome (unlinked officials flagged).
 - `club_referees.py` — the club-manager referee reassignment view
   (`/club/<slug>/referees/reassign/`, `club.manage` on the club, ownership of official
   and destination team rechecked server-side; SG seam lives in
@@ -41,6 +47,8 @@ Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLcon
 `teammanager/club_logos`, every save audited through `ClubHistoryService`) and its
 referee reassignment POST `club/<slug>/referees/reassign/` (`club-referee-reassign`,
 `club.manage` on the club, audited through `ClubHistoryService`).
+Team leave/rename workflow (#3266): `team/<id>/leave-rename/` (`team-leave-rename-create`),
+`team-leave/` (`team-leave-rename-list`) and `team-leave/<pk>/` (`team-leave-rename-detail`).
 
 ## Conventions & gotchas
 - **Do not add domain models here** — teams/persons are defined in gamedays; add fields there.

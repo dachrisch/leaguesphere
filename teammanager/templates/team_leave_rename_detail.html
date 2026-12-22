@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktranslate with name=leave_request.team.description %}teammanager.team_leave_rename.detail_title {{ name }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    <div class="media-body">
+        <h1>{% blocktranslate with name=leave_request.team.description %}teammanager.team_leave_rename.detail_heading {{ name }}{% endblocktranslate %}</h1>
+        <p>
+            <span class="badge {% if leave_request.status == 'approved' %}bg-success{% elif leave_request.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ leave_request.get_status_display }}
+            </span>
+        </p>
+        {% if error %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+        <dl class="row">
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.team" %}</dt>
+            <dd class="col-sm-9"><a href="{% url 'teamdetail' team_id=leave_request.team.pk %}">{{ leave_request.team.description }}</a></dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.source_club" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.source_club.name|default:"—" }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.destination_club" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.destination_label|default:"—" }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.form_new_name" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.new_name }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.form_new_description" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.new_description }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.form_new_display_name" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.new_display_name|default:"—" }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.form_effective_date" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.effective_date|date:"d.m.Y" }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.form_reason" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.reason }}</dd>
+            <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.requested_by" %}</dt>
+            <dd class="col-sm-9">{{ leave_request.requested_by.username|default:"—" }} — {{ leave_request.requested_at|date:"d.m.Y H:i" }}</dd>
+            {% if leave_request.decided_by %}
+                <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.decided_by" %}</dt>
+                <dd class="col-sm-9">{{ leave_request.decided_by.username }} — {{ leave_request.decided_at|date:"d.m.Y H:i" }}</dd>
+            {% endif %}
+            {% if leave_request.decision_note %}
+                <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.decision_note" %}</dt>
+                <dd class="col-sm-9">{{ leave_request.decision_note }}</dd>
+            {% endif %}
+        </dl>
+
+        {% if moodle_results %}
+            <h2 class="h4">{% translate "teammanager.team_leave_rename.moodle_heading" %}</h2>
+            <table class="table table-sm">
+                <thead>
+                <tr>
+                    <th scope="col">{% translate "teammanager.team_leave_rename.moodle_official" %}</th>
+                    <th scope="col">{% translate "teammanager.team_leave_rename.moodle_status" %}</th>
+                    <th scope="col">{% translate "teammanager.team_leave_rename.moodle_error" %}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in moodle_results %}
+                    <tr>
+                        <td>{{ row.name|default:"—" }}</td>
+                        <td>
+                            {% if not row.external_id %}
+                                <span class="badge bg-warning text-dark">{% translate "teammanager.team_leave_rename.moodle_unlinked" %}</span>
+                            {% elif row.status == "synced" %}
+                                <span class="badge bg-success">{% translate "teammanager.team_leave_rename.moodle_synced" %}</span>
+                            {% elif row.status == "disabled" %}
+                                <span class="badge bg-secondary">{% translate "teammanager.team_leave_rename.moodle_disabled" %}</span>
+                            {% else %}
+                                <span class="badge bg-danger">{% translate "teammanager.team_leave_rename.moodle_failed" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.error|default:"" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if can_decide and leave_request.status == "pending" %}
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h2 class="h5">{% translate "teammanager.team_leave_rename.decision_heading" %}</h2>
+                    <form method="post" class="mt-2"
+                          onsubmit="return confirm('{% translate "teammanager.team_leave_rename.confirm_decision"|escapejs %}');">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label" for="id_note">{% translate "teammanager.team_leave_rename.decision_note" %}</label>
+                            <textarea class="form-control" id="id_note" name="note" rows="2"></textarea>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" type="submit" name="action" value="approve">{% translate "teammanager.team_leave_rename.approve" %}</button>
+                            <button class="btn btn-outline-danger" type="submit" name="action" value="reject">{% translate "teammanager.team_leave_rename.reject" %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        <p class="mt-3">
+            <a href="{% url 'team-leave-rename-list' %}">{% translate "teammanager.team_leave_rename.back_to_list" %}</a>
+        </p>
+    </div>
+</article>
+{% endblock %}

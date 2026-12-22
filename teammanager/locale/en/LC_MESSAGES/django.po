@@ -84,6 +84,18 @@ msgstr "Team"
 msgid "teammanager.club_history.field_category"
 msgstr "Category"
 
+msgid "teammanager.club_history.field_description"
+msgstr "Team name"
+
+msgid "teammanager.club_history.field_short_name"
+msgstr "Short name"
+
+msgid "teammanager.club_history.field_effective_date"
+msgstr "Effective date"
+
+msgid "teammanager.club_history.field_reason"
+msgstr "Reason"
+
 msgid "teammanager.club_referees.saved_writeback_disabled"
 msgstr "Referee assignment saved (Moodle sync disabled)."
 
@@ -100,8 +112,23 @@ msgstr "Referee assignment saved and synced with Moodle."
 msgid "teammanager.club_referees.unchanged"
 msgstr "Referee is already assigned to this team."
 
+msgid "teammanager.team_leave_rename.request_created"
+msgstr "Request submitted."
+
+msgid "teammanager.team_leave_rename.approved_with_warnings"
+msgstr "Request approved; check Moodle sync."
+
+msgid "teammanager.team_leave_rename.approved"
+msgstr "Request approved."
+
+msgid "teammanager.team_leave_rename.rejected"
+msgstr "Request rejected."
+
 msgid "teammanager.team_detail.club_link"
 msgstr "Club:"
+
+msgid "teammanager.team_leave_rename.formerly"
+msgstr "formerly"
 
 msgid "teammanager.team_detail.column_first_name"
 msgstr "First name"
@@ -123,6 +150,9 @@ msgstr "Edit"
 
 msgid "teammanager.team_detail.delete_member"
 msgstr "Delete"
+
+msgid "teammanager.team_leave_rename.open_workflow"
+msgstr "Leave club / rename"
 
 msgid "teammanager.team_detail.add_csv"
 msgstr "+add .csv"
@@ -338,6 +368,148 @@ msgstr "Location"
 
 msgid "teammanager.show_teams.add"
 msgstr "add +"
+
+msgid "teammanager.team_leave_rename.detail_title %(name)s"
+msgstr "Request: %(name)s"
+
+msgid "teammanager.team_leave_rename.detail_heading %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_leave_rename.team"
+msgstr "Team"
+
+msgid "teammanager.team_leave_rename.source_club"
+msgstr "Current club"
+
+msgid "teammanager.team_leave_rename.destination_club"
+msgstr "Destination club"
+
+msgid "teammanager.team_leave_rename.form_new_name"
+msgstr "Short name"
+
+msgid "teammanager.team_leave_rename.form_new_description"
+msgstr "Team name"
+
+msgid "teammanager.team_leave_rename.form_new_display_name"
+msgstr "Display name (optional)"
+
+msgid "teammanager.team_leave_rename.form_effective_date"
+msgstr "Effective date"
+
+msgid "teammanager.team_leave_rename.form_reason"
+msgstr "Reason"
+
+msgid "teammanager.team_leave_rename.requested_by"
+msgstr "Requested by"
+
+msgid "teammanager.team_leave_rename.decided_by"
+msgstr "Decided by"
+
+msgid "teammanager.team_leave_rename.decision_note"
+msgstr "Decision note"
+
+msgid "teammanager.team_leave_rename.moodle_heading"
+msgstr "Moodle sync"
+
+msgid "teammanager.team_leave_rename.moodle_official"
+msgstr "Official"
+
+msgid "teammanager.team_leave_rename.moodle_status"
+msgstr "Status"
+
+msgid "teammanager.team_leave_rename.moodle_error"
+msgstr "Error"
+
+msgid "teammanager.team_leave_rename.moodle_unlinked"
+msgstr "Not linked to Moodle"
+
+msgid "teammanager.team_leave_rename.moodle_synced"
+msgstr "Synced"
+
+msgid "teammanager.team_leave_rename.moodle_disabled"
+msgstr "Write-back disabled"
+
+msgid "teammanager.team_leave_rename.moodle_failed"
+msgstr "Failed"
+
+msgid "teammanager.team_leave_rename.decision_heading"
+msgstr "Decision"
+
+msgid "teammanager.team_leave_rename.confirm_decision"
+msgstr "Really decide this request?"
+
+msgid "teammanager.team_leave_rename.approve"
+msgstr "Approve"
+
+msgid "teammanager.team_leave_rename.reject"
+msgstr "Reject"
+
+msgid "teammanager.team_leave_rename.back_to_list"
+msgstr "Back to list"
+
+msgid "teammanager.team_leave_rename.title %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_leave_rename.heading %(name)s"
+msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_leave_rename.current_club"
+msgstr "Current club"
+
+msgid "teammanager.team_leave_rename.sg_club_list"
+msgstr "SG member clubs"
+
+msgid "teammanager.team_leave_rename.sg_notice"
+msgstr ""
+"Spielgemeinschaften have no single club. A club change is not possible here; "
+"a pure rename is recorded on all member clubs."
+
+msgid "teammanager.team_leave_rename.identity_heading"
+msgstr "New identity"
+
+msgid "teammanager.team_leave_rename.club_heading"
+msgstr "Club change"
+
+msgid "teammanager.team_leave_rename.club_help"
+msgstr ""
+"Choose an existing destination club or create a new one. Leave empty for a "
+"rename only."
+
+msgid "teammanager.team_leave_rename.new_club_heading"
+msgstr "Create a new club"
+
+msgid "teammanager.team_leave_rename.reason_heading"
+msgstr "Reason and effective date"
+
+msgid "teammanager.team_leave_rename.submit"
+msgstr "Submit request"
+
+msgid "teammanager.team_leave_rename.cancel"
+msgstr "Cancel"
+
+msgid "teammanager.team_leave_rename.list_title"
+msgstr "Team change requests"
+
+msgid "teammanager.team_leave_rename.list_heading"
+msgstr "Leave club and rename"
+
+msgid "teammanager.team_leave_rename.status_pending"
+msgstr "Pending"
+
+msgid "teammanager.team_leave_rename.status_approved"
+msgstr "Approved"
+
+msgid "teammanager.team_leave_rename.status_rejected"
+msgstr "Rejected"
+
+msgid "teammanager.team_leave_rename.status_all"
+msgstr "All"
+
+msgid "teammanager.team_leave_rename.status_column"
+msgstr "Status"
+
+msgid "teammanager.team_leave_rename.empty"
+msgstr "No requests."
 
 msgid "teammanager.upload_csv.title"
 msgstr "Upload CSV"

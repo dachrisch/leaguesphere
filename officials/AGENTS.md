@@ -79,6 +79,9 @@ are rejected by the shared resolver instead of being stored blank.
   sign-ups into `MoodleCourseSignup` (staff page `moodle-courses/sync/`). Rows
   hold only the Moodle user id and course data and are matched to
   `Official.external_id` when read.
+  Team matching resolves current `Team.description` first and former-name
+  aliases second (#3266); the `sync_team_rename` hook writes a renamed team's
+  new description to linked officials and flags unlinked ones.
 - `association_resolution.py` — shared resolver for the free-text association
   values of external games (exact abbreviation → alias map → case-insensitive
   name). Used by the migration, the import and the self-service forms; five
