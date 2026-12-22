@@ -1,4 +1,93 @@
+{% load i18n %}
 {% comment %}
-Placeholder for Task 6.
+Task 6. Side by side from lg, tabs below. Without any statistics this block
+shows the one note for team and player statistics alike.
 Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists of TeamStat, at most 3), has_statistics, statistics_url.
 {% endcomment %}
+{% if has_statistics %}
+    <section aria-labelledby="team-stats-heading">
+        <div class="d-flex justify-content-between align-items-baseline gap-3 mb-2">
+            <h2 class="h5 mb-0" id="team-stats-heading">{% translate "gamedays.statistics.team_stats" %}</h2>
+            <a href="{{ statistics_url }}" class="text-nowrap">{% translate "gamedays.dashboard.all_statistics" %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <ul class="nav nav-tabs d-lg-none mb-2 flex-nowrap overflow-x-auto overflow-y-hidden text-nowrap" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-2 active" id="team-stats-points-tab" data-bs-toggle="tab"
+                        data-bs-target="#team-stats-points" type="button" role="tab"
+                        aria-controls="team-stats-points" aria-selected="true">
+                    {% translate "gamedays.statistics.tab_scores" %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-2" id="team-stats-interceptions-tab" data-bs-toggle="tab"
+                        data-bs-target="#team-stats-interceptions" type="button" role="tab"
+                        aria-controls="team-stats-interceptions" aria-selected="false">
+                    {% translate "gamedays.statistics.tab_interceptions" %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-2" id="team-stats-allowed-tab" data-bs-toggle="tab"
+                        data-bs-target="#team-stats-allowed" type="button" role="tab"
+                        aria-controls="team-stats-allowed" aria-selected="false">
+                    {% translate "gamedays.dashboard.tab_allowed" %}
+                </button>
+            </li>
+        </ul>
+        <div class="row g-0 g-lg-3 tab-content">
+            <div class="col-12 col-lg-4 tab-pane d-lg-block active" id="team-stats-points"
+                 role="tabpanel" aria-labelledby="team-stats-points-tab">
+                <div class="card h-100">
+                    <div class="card-header d-none d-lg-block">
+                        <h3 class="h6 mb-0">{% translate "gamedays.dashboard.most_points" %}</h3>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for team in top_scoring_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.points_per_game total=team.points %}
+                        {% empty %}
+                            <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4 tab-pane d-lg-block" id="team-stats-interceptions"
+                 role="tabpanel" aria-labelledby="team-stats-interceptions-tab">
+                <div class="card h-100">
+                    <div class="card-header d-none d-lg-block">
+                        <h3 class="h6 mb-0">{% translate "gamedays.dashboard.most_interceptions" %}</h3>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for team in top_intercepting_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.interceptions_per_game total=team.interceptions %}
+                        {% empty %}
+                            <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4 tab-pane d-lg-block" id="team-stats-allowed"
+                 role="tabpanel" aria-labelledby="team-stats-allowed-tab">
+                <div class="card h-100">
+                    <div class="card-header d-none d-lg-block">
+                        <h3 class="h6 mb-0">{% translate "gamedays.dashboard.fewest_allowed" %}</h3>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for team in fewest_allowed_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.allowed_per_game total=team.allowed %}
+                        {% empty %}
+                            <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+{% else %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="h5 mb-0">{% translate "gamedays.statistics.heading" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="text-body-secondary mb-0">{% translate "gamedays.statistics.not_available" %}</p>
+        </div>
+    </div>
+{% endif %}

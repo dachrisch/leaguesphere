@@ -1,0 +1,9 @@
+{% load i18n %}
+<li class="list-group-item d-flex align-items-center gap-3">
+    <span class="text-body-secondary">{{ rank }}</span>
+    <span class="flex-grow-1 text-break{% if rank == 1 %} fw-bold{% endif %}">{{ team.team }}</span>
+    <span class="text-end text-nowrap lh-sm">
+        <span class="d-block fs-4 fw-bold">{{ per_game|floatformat:1 }}</span>
+        <span class="d-block small text-body-secondary">{% blocktranslate %}gamedays.dashboard.stat_total {{ total }}{% endblocktranslate %}</span>
+    </span>
+</li>

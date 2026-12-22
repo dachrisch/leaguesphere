@@ -1,0 +1,11 @@
+<li class="list-group-item d-flex align-items-center gap-3">
+    <span class="text-body-secondary">{{ rank }}</span>
+    <span class="flex-grow-1 text-break lh-sm">
+        <span class="d-block{% if rank == 1 %} fw-bold{% endif %}">{{ player.label }}</span>
+        <span class="d-block small text-body-secondary">{{ player.team }}</span>
+    </span>
+    <span class="text-end text-nowrap lh-sm">
+        <span class="d-block fs-4 fw-bold">{{ value }}</span>
+        <span class="d-block small text-body-secondary">{{ unit }}</span>
+    </span>
+</li>

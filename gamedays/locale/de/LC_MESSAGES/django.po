@@ -918,6 +918,29 @@ msgstr "Saisons, Ligen und Teams verwalten"
 msgid "gamedays.list.seasons"
 msgstr "Saisons"
 
+msgid "gamedays.statistics.player_stats"
+msgstr "Spieler Statistiken"
+
+msgid "gamedays.dashboard.all_statistics"
+msgstr "Alle Statistiken"
+
+msgid "gamedays.dashboard.tab_scorers"
+msgstr "Scorer"
+
+msgid "gamedays.dashboard.top_scorers"
+msgstr "Top-Scorer"
+
+msgid "gamedays.dashboard.unit_points"
+msgid_plural "gamedays.dashboard.unit_points_plural"
+msgstr[0] "Punkt"
+msgstr[1] "Punkte"
+
+msgid "gamedays.dashboard.no_entries"
+msgstr "Noch keine Daten."
+
+msgid "gamedays.dashboard.most_interceptions"
+msgstr "Meiste Interceptions"
+
 msgid "gamedays.dashboard.season_so_far"
 msgstr "Bisherige Saison"
 
@@ -968,6 +991,28 @@ msgstr "Siegquotient"
 
 msgid "gamedays.dashboard.quotient_short"
 msgstr "SQ"
+
+#, python-format
+msgid "gamedays.dashboard.stat_total %(total)s"
+msgstr "%(total)s gesamt"
+
+msgid "gamedays.statistics.team_stats"
+msgstr "Team Statistiken"
+
+msgid "gamedays.dashboard.tab_allowed"
+msgstr "Kassierte Punkte"
+
+msgid "gamedays.dashboard.most_points"
+msgstr "Meiste Punkte erzielt"
+
+msgid "gamedays.dashboard.fewest_allowed"
+msgstr "Wenigste Punkte kassiert"
+
+msgid "gamedays.statistics.heading"
+msgstr "Statistiken"
+
+msgid "gamedays.statistics.not_available"
+msgstr "Statistiken sind nach den ersten Spielen der Liga verfügbar."
 
 msgid "gamedays.dashboard.teams"
 msgstr "Teams"
@@ -1464,29 +1509,17 @@ msgstr "%(league)s %(season)s Statistiken"
 msgid "gamedays.statistics.og_description %(league)s %(season)s"
 msgstr "Spieler und Teamstatistiken für die %(league)s %(season)s"
 
-msgid "gamedays.statistics.heading"
-msgstr "Statistiken"
-
 msgid "gamedays.statistics.players"
 msgstr "Spieler"
 
 msgid "gamedays.statistics.teams"
 msgstr "Teams"
 
-msgid "gamedays.statistics.player_stats"
-msgstr "Spieler Statistiken"
-
 msgid "gamedays.statistics.col_player"
 msgstr "Spieler"
 
 msgid "gamedays.statistics.col_team"
 msgstr "Team"
-
-msgid "gamedays.statistics.not_available"
-msgstr "Statistiken sind nach den ersten Spielen der Liga verfügbar."
-
-msgid "gamedays.statistics.team_stats"
-msgstr "Team Statistiken"
 
 msgid "gamedays.statistics.col_games"
 msgstr "Spiele"
