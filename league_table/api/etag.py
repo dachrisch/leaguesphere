@@ -1,6 +1,6 @@
 from django.db.models import Max, Q, Sum
 
-from gamedays.models import Gameresult
+from gamedays.models import Gameresult, Team
 from core.etag import build_etag
 from league_table.models import LeagueSeasonConfig, TeamPointAdjustments
 
@@ -9,9 +9,10 @@ def standing_state_parts(configs):
     """Freshness parts per config: {config.pk: (config.pk, latest, sums...)}.
 
     Must change whenever a standing could change: a new, removed or edited
-    game result for the league+season, or a manual point adjustment. Result
+    game result for the league+season, a manual point adjustment, or a team
+    edit/former-name history change for a team in the league-season. Result
     value sums are included so in-place score edits invalidate the etag, not
-    just new rows. Two grouped aggregate queries regardless of how many
+    just new rows. Three grouped aggregate queries regardless of how many
     configs are passed (the snapshot's include=standings covers several).
     """
     configs = list(configs)
@@ -19,10 +20,15 @@ def standing_state_parts(configs):
         return {}
 
     pair_filter = Q()
+    team_filter = Q()
     for config in configs:
         pair_filter |= Q(
             gameinfo__gameday__league_id=config.league_id,
             gameinfo__gameday__season_id=config.season_id,
+        )
+        team_filter |= Q(
+            seasonleagueteam__league_id=config.league_id,
+            seasonleagueteam__season_id=config.season_id,
         )
     results_by_pair = {
         (row["gameinfo__gameday__league"], row["gameinfo__gameday__season"]): row
@@ -45,11 +51,22 @@ def standing_state_parts(configs):
         .annotate(latest=Max("pk"), sum_points=Sum("sum_points"))
         .order_by()
     }
+    teams_by_pair = {
+        (row["seasonleagueteam__league_id"], row["seasonleagueteam__season_id"]): row
+        for row in Team.objects.filter(team_filter)
+        .values("seasonleagueteam__league_id", "seasonleagueteam__season_id")
+        .annotate(
+            latest_team=Max("updated_at"),
+            latest_history=Max("name_history__updated_at"),
+        )
+        .order_by()
+    }
 
     parts = {}
     for config in configs:
         results = results_by_pair.get((config.league_id, config.season_id), {})
         adjustment = adjustments_by_config.get(config.pk, {})
+        team_state = teams_by_pair.get((config.league_id, config.season_id), {})
         parts[config.pk] = (
             config.pk,
             results.get("latest"),
@@ -58,6 +75,8 @@ def standing_state_parts(configs):
             results.get("sum_pa"),
             adjustment.get("latest"),
             adjustment.get("sum_points"),
+            team_state.get("latest_team"),
+            team_state.get("latest_history"),
         )
     return parts
 
