@@ -64,8 +64,8 @@ manually and tick **Use manual coordinates** (`venue_coordinate_override`).
 
 - `GET /venues/map/` — anonymous server-rendered Django page (Leaflet +
   `leaflet.markercluster` from CDN, OpenStreetMap tiles and attribution).
-  Filters are server-rendered options; the initial payload is embedded and
-  filter changes refresh markers/coverage through the JSON endpoint.
+  Filters are server-rendered options; markers and coverage load from the
+  JSON endpoint on page load and refresh whenever a filter changes.
 - `GET /api/venues/map/` — read-only, query-flat JSON with `markers` and
   `coverage`. Query parameters: `league` (id or slug), `season` (id or slug),
   `association` (id or abbr) and `category` (`adults`, `women`, `youth`).

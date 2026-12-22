@@ -99,13 +99,16 @@ class VenueMapPageTests(TestCase):
         assert "Map Club" in content
         assert "Partial Map Club" in content
         assert "No Venue Map Club" in content
-        assert reverse("club-detail", kwargs={"slug": "map-club"}) in content
+        assert reverse("api-venue-map") in content
         assert "venues/venue_map.js" in content
         assert "Missing coordinates" in content or "Koordinaten fehlen" in content
         assert "Missing venue" in content or "Spielort fehlt" in content
-        assert "Map Next" in content
         payload = response.context["initial_payload"]
         assert [row["club"]["slug"] for row in payload["markers"]] == ["map-club"]
+        assert payload["markers"][0]["club"]["url"] == reverse(
+            "club-detail", kwargs={"slug": "map-club"}
+        )
+        assert payload["markers"][0]["next_gameday"]["name"] == "Map Next"
         assert {row["club"]["slug"] for row in payload["coverage"]} == {
             "partial-map-club",
             "no-venue-map-club",

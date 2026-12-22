@@ -144,7 +144,7 @@ A dedicated feature for viewing live game progress across a 21-day window (7 day
 
 ### Public venue map (#3245)
 A no-login map of every club venue on OpenStreetMap (Leaflet + markercluster from CDN):
-- **Page**: `/venues/map/` in `gamedays/venue_map.py` — server-rendered filters (league, season, association, category) + embedded initial payload; JS refreshes via the JSON endpoint.
+- **Page**: `/venues/map/` in `gamedays/venue_map.py` — server-rendered filters (league, season, association, category) and coverage list; the map JS loads markers and coverage from the JSON endpoint on page load and on every filter change.
 - **API**: `GET /api/venues/map/` in `gamedays/api/venue_map.py` — read-only, query-flat, ETag'd markers + coverage list (clubs missing a venue/coordinates). Draft gamedays are hidden; no player data is exposed.
 - **Data**: `Club` stores venue coordinates (`venue_latitude`/`venue_longitude`, `venue_coordinate_override`, `venue_geocoded_address`); `Club.save()` geocodes through Nominatim (rate-limited, identifying UA, disabled in tests) and `Gameday.venue` optionally points at the club venue with the legacy free-text address fallback. See `docs/topics/features/venue-map/overview.md`.
 

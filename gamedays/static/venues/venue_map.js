@@ -141,11 +141,7 @@
     if (!mapElement || typeof L === "undefined") {
       return;
     }
-    var initial = readJson("venue-map-initial");
     var labels = readJson("venue-map-labels") || {};
-    if (!initial) {
-      return;
-    }
 
     var map = L.map(mapElement).setView([51.1657, 10.4515], 6);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -241,7 +237,7 @@
         load();
       });
     }
-    render(initial);
+    load();
   }
 
   if (document.readyState === "loading") {
