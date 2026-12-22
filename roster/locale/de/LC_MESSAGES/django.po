@@ -332,6 +332,9 @@ msgid ""
 msgstr ""
 "Gesperrt bis {end} ({rule}). Erster spielberechtigter Spieltag: {first}."
 
+msgid "SG-Leihe: kein Transfer (§59)."
+msgstr "SG-Leihe: kein Transfer (§59)."
+
 msgid "Vereinsinterner Aufstieg: kein Transfer (§59)."
 msgstr "Vereinsinterner Aufstieg: kein Transfer (§59)."
 
