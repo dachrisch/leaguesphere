@@ -1,11 +1,19 @@
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 
+from league_manager.navigation import build_nav_catalogue
 from league_manager.utils.utils import get_menu_items
 import league_manager
 
 
 def global_menu(request):
     return {"menu_items": get_menu_items(request)}
+
+
+def nav_catalogue(request):
+    """Expose the navigation catalogue lazily: a template that never renders
+    the header must not build the menus."""
+    return {"nav_catalogue": SimpleLazyObject(lambda: build_nav_catalogue(request))}
 
 
 def version_number(request):

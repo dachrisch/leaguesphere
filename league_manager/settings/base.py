@@ -140,6 +140,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "league_manager.context_processors.global_menu",
+                "league_manager.context_processors.nav_catalogue",
                 "league_manager.context_processors.version_number",
                 "league_manager.context_processors.pages_links",
                 "league_manager.context_processors.demo_mode",

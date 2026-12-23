@@ -17,6 +17,7 @@ to `0024`. Gaps do not imply missing decisions.
 | [0031](0031-rbac-grant-model.md) | RBAC Grant Model: Presets, Single Actions and Derived Roles | Accepted (stub, completed in R1-2/R1-3) |
 | [0032](0032-i18n-strategy.md) | Internationalization Strategy | Accepted |
 | [0033](0033-i18n-catalog-keys.md) | Internationalization Catalog Keys | Accepted |
+| [0034](0034-navigation-catalogue-and-omnisearch.md) | Navigation Catalogue and Omnisearch | Accepted |
 
 The index is checked by `scripts/check_adr_index.py` (always-on in the
 `scope_coverage` job): every `adr/*.md` must have an allowed Status and be

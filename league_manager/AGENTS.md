@@ -20,7 +20,13 @@ here and applies globally.
   they are env-specific.**
 - `urls.py` — root URL dispatcher; `include()`s each app. Add a new app's routes here.
 - `middleware/` — custom request/response middleware.
-- `context_processors.py` — variables injected into every template.
+- `context_processors.py` — variables injected into every template; `nav_catalogue`
+  exposes the shared navigation catalogue lazily.
+- `navigation.py` — the shared navigation catalogue (`build_nav_catalogue`) for the
+  "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
+  `get_menu_items` with stable ids and account entries.
+- `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
+  assets and brand CSS variables/fonts (loaded by `templates/base.html`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor. Helpers shared by apps
