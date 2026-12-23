@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from roster.service import gamedays_hooks as hooks
+from roster.tests.setup_factories.factories_roster import PlayerlistGamedayFactory
 
 
 def _jersey_rows():
@@ -48,6 +49,29 @@ def test_jersey_players_reads_the_given_gamedays_only():
         objects.filter.return_value.values_list.return_value = [(1, 2, 7, 3, "F", "L")]
         assert hooks.jersey_players([1]) == [(1, 2, 7, 3, "F", "L")]
     objects.filter.assert_called_once_with(gameday_id__in=[1])
+
+
+@pytest.mark.django_db
+def test_jersey_players_returns_the_real_roster_rows_of_the_gameday(
+    django_assert_num_queries,
+):
+    participation = PlayerlistGamedayFactory(gameday_jersey=7)
+    PlayerlistGamedayFactory()
+
+    with django_assert_num_queries(1):
+        rows = hooks.jersey_players([participation.gameday_id])
+
+    player = participation.playerlist.player
+    assert rows == [
+        (
+            participation.gameday_id,
+            participation.playerlist.team_id,
+            7,
+            player.pk,
+            player.person.first_name,
+            player.person.last_name,
+        )
+    ]
 
 
 def test_roster_rows_filters_by_join_and_leave_dates():

@@ -73,6 +73,10 @@ past gamedays, season so far, teams.
 - The dashboard lists are cut at three rows, even when a tie crosses third place
   (the name decides).
 - Team names are the historical names of that season, as in the standings.
+  Accepted limitation: when one year spans several `Season` records, every name
+  resolves at the latest visible gameday's season (the one the standings use), so
+  an earlier season of the same year can show a later name. A per-season split
+  would show one team under two names in one year.
 
 ## Statistics page
 Season drop-down and back link; Bootstrap tabs Players / Teams. Players: tabs

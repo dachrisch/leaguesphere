@@ -40,8 +40,16 @@ class LeagueSeasonTest(TestCase):
         # MariaDB returns ties in any order, so the order must name the key.
         with self.assertNumQueries(0):
             queryset = league_season.season_gamedays(LEAGUE, 2025, Actor())
-
         assert queryset.query.order_by == ("date", "name", "pk")
+
+        first = _gameday(datetime.date(2025, 5, 1), name="Spieltag")
+        second = _gameday(datetime.date(2025, 5, 1), name="Spieltag")
+
+        with self.assertNumQueries(1):
+            result = list(queryset)
+
+        assert result == [first, second]
+        assert [gameday.pk for gameday in result] == sorted([first.pk, second.pk])
 
     def test_final_and_relegation_gamedays_are_not_counted(self):
         regular = _gameday(datetime.date(2025, 5, 1))
