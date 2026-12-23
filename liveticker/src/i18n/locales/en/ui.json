@@ -49,6 +49,12 @@
     "showLess": "Show less",
     "showAll": "All {{count}} events"
   },
+  "tabs": {
+    "log": "Log",
+    "stats": "Stats",
+    "schedule": "Schedule",
+    "statsComingSoon": "Stats coming soon."
+  },
   "gameday": {
     "aria": "Gameday",
     "date": "Date",

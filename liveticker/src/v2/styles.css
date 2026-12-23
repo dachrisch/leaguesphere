@@ -742,6 +742,41 @@
   }
 }
 
+/* ---- game detail tabs --------------------------------------------------- */
+
+.lt-tabs {
+  margin-top: 10px;
+}
+
+.lt-tabs-list {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--lt-line);
+}
+
+.lt-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 10px 6px;
+  color: var(--lt-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.lt-tab:hover {
+  color: var(--lt-head);
+}
+
+.lt-tab[aria-selected="true"] {
+  border-bottom-color: var(--lt-home);
+  color: var(--lt-head);
+}
+
 /* ---- events ------------------------------------------------------------ */
 
 .lt-events-card {

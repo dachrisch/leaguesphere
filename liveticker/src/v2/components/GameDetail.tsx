@@ -1,7 +1,7 @@
 import type { Game } from "../types";
 import { teamDisplayName } from "../format";
-import { EventList } from "./EventList";
 import { FollowTeamButton } from "./FollowTeamButton";
+import { GameTabs } from "./GameTabs";
 import { ResultCardButton } from "./ResultCardButton";
 import { Scoreboard } from "./Scoreboard";
 
@@ -40,7 +40,7 @@ export function GameDetail({
           { id: game.away.id, name: teamDisplayName(game.away) },
         ]}
       />
-      <EventList
+      <GameTabs
         game={game}
         allExpanded={allExpanded}
         onToggleAll={onToggleAll}

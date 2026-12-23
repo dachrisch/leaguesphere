@@ -49,6 +49,12 @@
     "showLess": "Weniger anzeigen",
     "showAll": "Alle {{count}} Ereignisse"
   },
+  "tabs": {
+    "log": "Verlauf",
+    "stats": "Statistik",
+    "schedule": "Spielplan",
+    "statsComingSoon": "Statistik folgt."
+  },
   "gameday": {
     "aria": "Spieltag",
     "date": "Datum",

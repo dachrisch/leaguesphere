@@ -1,0 +1,78 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { GameTabs } from "../components/GameTabs";
+import { game } from "./fixture";
+
+describe("GameTabs", () => {
+  it("shows Verlauf by default and switches to Statistik on click", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    expect(screen.getByRole("tab", { name: /Verlauf/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    expect(screen.getByRole("tab", { name: /Statistik/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: /Verlauf/i })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.queryByText(game.ticks[0].text)).not.toBeInTheDocument();
+  });
+
+  it("renders a tablist with three tabs and the correct ARIA wiring", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    const tablist = screen.getByRole("tablist");
+    expect(tablist).toBeInTheDocument();
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(3);
+
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toBeInTheDocument();
+  });
+
+  it("renders today's EventList in the Verlauf tab with the same props", () => {
+    const toggle = vi.fn();
+    render(
+      <GameTabs
+        game={{ ...game, tick_count: 9 }}
+        allExpanded={false}
+        onToggleAll={toggle}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Alle 9 Ereignisse" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(toggle).toHaveBeenCalled();
+  });
+
+  it("shows a stub placeholder for the Statistik tab", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(
+      /Statistik folgt/i,
+    );
+  });
+
+  it("switches to the Spielplan tab, which is a stub for now", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Spielplan/i }));
+
+    expect(screen.getByRole("tab", { name: /Spielplan/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+});
