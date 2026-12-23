@@ -24,6 +24,7 @@ from gameevents.service.vocabulary import (
     CLOCK,
     FIELD_POSITION,
     FIRST_DOWN,
+    INTERCEPTION,
     OVERTIME_START,
     PASS,
     PASS_INCOMPLETE,
@@ -53,6 +54,7 @@ _EVENTS_WITH_INPUT = frozenset(
         FIRST_DOWN,
         CHALLENGE,
         FIELD_POSITION,
+        INTERCEPTION,
     }
 )
 
@@ -122,6 +124,7 @@ class TeamlogSerializer(Serializer):
     type = SerializerMethodField()
     team = SerializerMethodField()
     time = SerializerMethodField()
+    value = SerializerMethodField()
 
     def __init__(self, home_team, ref_now=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -187,6 +190,9 @@ class TeamlogSerializer(Serializer):
         # created_time is the UTC instant of the tick, emitted as a
         # self-describing UTC ISO timestamp.
         return utc_time_as_iso(obj[self.CREATED_TIME], ref_now=self.ref_now)
+
+    def get_value(self, obj: dict):
+        return obj[self.VALUE]
 
 
 class LivetickerSerializer(Serializer):
