@@ -49,7 +49,7 @@ export const EVENT_META: Record<BackendType, EventMeta> = {
   sack: { code: "SK", label: labelOf("sack") },
   challenge: { code: "CH", label: labelOf("challenge") },
   field_position: { code: "FP", label: labelOf("field_position") },
-  period_start: { code: "AN", label: "Anpfiff" },
+  period_start: { code: "AN", label: "Kick-Off" },
   period_half: { code: "HZ", label: "Halbzeit" },
   period_overtime: { code: "OZ", label: "Overtime-Start" },
   period_end: { code: "EN", label: "Spielende" },

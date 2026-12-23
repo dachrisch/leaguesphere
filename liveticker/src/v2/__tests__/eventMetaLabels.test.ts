@@ -25,7 +25,7 @@ const LABELS = {
   sack: 'Sack',
   challenge: 'Challenge',
   field_position: 'Feldposition',
-  period_start: 'Anpfiff',
+  period_start: 'Kick-Off',
   period_half: 'Halbzeit',
   period_overtime: 'Overtime-Start',
   period_end: 'Spielende',
@@ -49,6 +49,12 @@ describe('eventMeta', () => {
     expect(eventMeta('extra_point').label).toBe('Extrapunkt');
     expect(eventMeta('touchdown').label).toBe('Touchdown');
     expect(eventMeta('not-a-type').label).toBeNull();
+  });
+
+  it('renders the kick-off label in German from the catalog', async () => {
+    await i18n.changeLanguage('de');
+
+    expect(eventMeta('period_start').label).toBe('Kick-Off');
   });
 
   it('renders every labeled type in English from the catalog', async () => {

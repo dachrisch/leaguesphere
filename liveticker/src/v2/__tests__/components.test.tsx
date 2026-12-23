@@ -322,7 +322,7 @@ describe("EventList", () => {
         }}
       />,
     );
-    expect(screen.getByText("Anpfiff")).toBeInTheDocument();
+    expect(screen.getByText("Kick-Off")).toBeInTheDocument();
     expect(screen.queryByText("Walldorf Wanderers")).not.toBeInTheDocument();
   });
 });
