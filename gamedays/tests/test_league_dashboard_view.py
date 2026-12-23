@@ -394,15 +394,15 @@ class LeagueDashboardViewTest(TestCase):
         assert context["statistics"].teams
         assert context["show_all"] is True
         assert context["has_statistics"] is True
-        assert [t.team for t in context["top_scoring_teams"]] == [
-            "Home Wolves",
-            "Away Bears",
+        assert [(r, t.team) for r, t in context["top_scoring_teams"]] == [
+            (1, "Home Wolves"),
+            (2, "Away Bears"),
         ]
-        assert [t.team for t in context["fewest_allowed_teams"]] == [
-            "Home Wolves",
-            "Away Bears",
+        assert [(r, t.team) for r, t in context["fewest_allowed_teams"]] == [
+            (1, "Home Wolves"),
+            (2, "Away Bears"),
         ]
-        assert len(context["top_intercepting_teams"]) == 2
+        assert context["top_intercepting_teams"] == []
         assert [(r, p.label) for r, p in context["top_scorers"]] == [(1, "#7")]
         assert context["top_interceptors"] == []
         assert context["statistics_url"] == reverse(

@@ -160,3 +160,12 @@
         {% translate "gamedays.statistics.note_scope" %}
     </p>
 {% endblock content %}
+
+{% block extra_js %}
+    {# The dashboard's team block links here with #teams. #}
+    <script>
+        if (window.location.hash === '#teams') {
+            bootstrap.Tab.getOrCreateInstance(document.getElementById('teams-tab')).show();
+        }
+    </script>
+{% endblock %}
