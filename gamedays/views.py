@@ -118,6 +118,20 @@ def _can_manage_seasons(request) -> bool:
     return menu_can(request, "league.configure", legacy=lambda: request.user.is_staff)
 
 
+def _league_filter_options(year: int, actor, selected: str) -> list[str]:
+    """The year's league names, keeping ``selected`` even without gamedays.
+
+    Like the season drop-down, which re-adds the selected year, an older-year
+    page of a league with no gamedays in that year must still show (and mark)
+    the league the URL selected.
+    """
+    leagues = list(league_names(year, actor))
+    if selected not in leagues:
+        leagues.append(selected)
+        leagues.sort()
+    return leagues
+
+
 def _leaderboards(statistics) -> dict:
     """The dashboard's statistics lists, three rows each."""
     lists = {
@@ -223,7 +237,7 @@ class GamedayListView(View):
                 "years": dashboard.years,
                 "season_url_name": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
                 # ``utils/league_filter.html``
-                "leagues": league_names(year, actor),
+                "leagues": _league_filter_options(year, actor, league),
                 "selected_league": league,
                 "selected_season": year,
                 "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,

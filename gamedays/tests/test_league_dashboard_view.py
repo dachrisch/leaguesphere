@@ -117,7 +117,7 @@ class LeagueDashboardViewTest(TestCase):
         )
 
     def test_unknown_league_is_200_with_placeholders(self):
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(15):
             response = self._get(self._url(league="nope"))
 
         assert response.status_code == 200
@@ -125,6 +125,21 @@ class LeagueDashboardViewTest(TestCase):
         assert "– – –" in text
         assert "0 teams · 0 gamedays" in text
         assert "No gamedays yet." in text
+
+    def test_league_without_gamedays_in_the_year_stays_selected_in_the_drop_down(
+        self,
+    ):
+        # The league has gamedays this year, none in the older year.
+        self._gameday()
+
+        with self.assertNumQueries(11):
+            response = self._get(self._url(year=YEAR - 1))
+
+        assert response.status_code == 200
+        assert list(response.context["leagues"]) == [LEAGUE]
+        # The filter is not dropped: the button names and the menu lists it.
+        self.assertContains(response, "League: Test_League (A)")
+        self.assertContains(response, f'href="{self._url(YEAR - 1)}"')
 
     def test_og_title_names_season_and_league(self):
         self._gameday()
@@ -301,7 +316,8 @@ class LeagueDashboardViewTest(TestCase):
             response = self._get(self._url(year=99999))
 
         assert response.status_code == 200
-        assert list(response.context["leagues"]) == []
+        # league_names returns nothing for that year; the URL's league stays.
+        assert list(response.context["leagues"]) == [LEAGUE]
 
     def test_an_older_year_without_gamedays_does_not_redirect(self):
         self._gameday(year=YEAR - 1)
