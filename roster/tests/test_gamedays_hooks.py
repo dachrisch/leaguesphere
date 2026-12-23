@@ -34,16 +34,6 @@ def test_player_jersey_names_empty_and_populated():
         assert frame["team_id"].iloc[0] == 2
 
 
-@pytest.mark.django_db
-@pytest.mark.query_assertion_exempt("formats mocked rows; no real database read")
-def test_season_player_jersey_names():
-    with patch("roster.service.gamedays_hooks.PlayerlistGameday.objects") as objects:
-        objects.filter.return_value.values.return_value = []
-        assert hooks.season_player_jersey_names("S").empty
-        objects.filter.return_value.values.return_value = _jersey_rows()
-        assert len(hooks.season_player_jersey_names("S")) == 1
-
-
 def test_jersey_players_reads_the_given_gamedays_only():
     with patch("roster.service.gamedays_hooks.PlayerlistGameday.objects") as objects:
         objects.filter.return_value.values_list.return_value = [(1, 2, 7, 3, "F", "L")]
@@ -93,10 +83,9 @@ def test_roster_rows_filters_by_join_and_leave_dates():
 def test_register_registers_only_the_roster_hooks():
     with patch("roster.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 4
+    assert register.call_count == 3
     assert {call.args[0] for call in register.call_args_list} == {
         "player_jersey_names",
-        "season_player_jersey_names",
         "jersey_players",
         "roster_rows",
     }

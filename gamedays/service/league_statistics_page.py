@@ -74,7 +74,12 @@ _PLAYER_TABS = (
         "extra-points",
         _("gamedays.statistics.tab_extra_points"),
         "extra_points",
-        [Column(_ONE_XP, "one_xp"), Column(_TWO_XP, "two_xp")],
+        [
+            # The sum the tab is ranked by.
+            Column(_("gamedays.statistics.col_xp"), "extra_points"),
+            Column(_ONE_XP, "one_xp"),
+            Column(_TWO_XP, "two_xp"),
+        ],
     ),
     (
         "interceptions",

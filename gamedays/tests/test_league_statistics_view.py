@@ -31,6 +31,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonFactory,
     TeamFactory,
     TeamLogFactory,
+    UserFactory,
 )
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
@@ -122,7 +123,8 @@ class LeagueStatisticsViewTest(TestCase):
         ]
         assert [c.value for c in points.rows[0].cells] == [11, 1, 2, 1, 1, 1]
         assert [c.value for c in touchdowns.rows[0].cells] == [1]
-        assert [c.value for c in extra.rows[0].cells] == [1, 1]
+        assert extra.columns[0].attr == "extra_points"
+        assert [c.value for c in extra.rows[0].cells] == [2, 1, 1]
         assert [c.value for c in interceptions.rows[0].cells] == [1]
         assert [c.value for c in safeties.rows[0].cells] == [1]
 
@@ -145,8 +147,18 @@ class LeagueStatisticsViewTest(TestCase):
 
     def test_team_row_shows_points_per_game_and_allowed(self):
         gameday = self._gameday()
-        self._game(gameday, score=(14, 7))
+        first = self._game(gameday, score=(14, 7))
         self._game(gameday, score=(21, 30))
+        # A different number in every column, so that none can swap unnoticed.
+        for event, count in (
+            (TOUCHDOWN, 3),
+            (PAT1, 4),
+            (PAT2, 5),
+            (INTERCEPTION, 6),
+            (SAFETY_2, 8),
+        ):
+            for _ in range(count):
+                self._log(first, event)
 
         with self.assertNumQueries(11):
             response = self._get()
@@ -158,10 +170,21 @@ class LeagueStatisticsViewTest(TestCase):
         content = " ".join(response.content.decode().split())
         row = content[content.index(">Home Team</th>") :]
         row = row[: row.index("</tr>")]
-        assert ">35 " in row
-        assert "17.5" in row
-        assert ">37</td>" in row
-        self.assertContains(response, "d-none d-md-table-cell")
+        cells = [
+            " ".join(re.sub(r"<[^>]+>", " ", cell).split())
+            for cell in re.findall(r"<td[^>]*>(.*?)</td>", row)
+        ]
+        assert cells == [
+            "2",
+            "35 &Oslash; 17.5",
+            "17.5",
+            "3",
+            "4",
+            "5",
+            "6",
+            "8",
+            "37",
+        ]
 
     def test_no_logs_gives_notes_for_players_and_teams_still_listed(self):
         self._game(self._gameday())
@@ -173,7 +196,7 @@ class LeagueStatisticsViewTest(TestCase):
         self.assertContains(response, "Home Team")
 
     def test_league_without_games_is_200(self):
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         self.assertContains(response, NOT_AVAILABLE, count=len(TABS) + 1)
@@ -208,11 +231,21 @@ class LeagueStatisticsViewTest(TestCase):
         self._game(self._gameday(status=Gameday.STATUS_DRAFT))
         self._game(self._gameday(year=YEAR - 1))
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         self.assertNotContains(response, "Home Team")
         assert response.context["years"] == [YEAR - 1]
+
+    def test_staff_see_the_numbers_of_a_draft(self):
+        self._game(self._gameday(status=Gameday.STATUS_DRAFT))
+        self.client.force_login(UserFactory(is_staff=True))
+
+        with self.assertNumQueries(14):
+            response = self._get()
+
+        self.assertContains(response, "Home Team")
+        assert response.context["years"] == [YEAR]
 
     def _entry(self, year):
         return f'<a class="dropdown-item" href="{self._url(year)}">{year}</a>'
@@ -244,7 +277,7 @@ class LeagueStatisticsViewTest(TestCase):
     def test_a_year_without_gamedays_stays_selected(self):
         self._game(self._gameday(year=YEAR - 1))
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         self.assertContains(response, self._active(YEAR), html=True)

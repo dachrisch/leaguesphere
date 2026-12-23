@@ -328,7 +328,10 @@ class TestGamedayGameDetailView(TestCase):
                     },
                 )
             )
-        resp = self.client.get(reverse(LEAGUE_GAMEDAY_DETAIL, args=[00]))
+        assert resp.status_code == HTTPStatus.NOT_FOUND
+        cache.clear()
+        with self.assertNumQueries(4):
+            resp = self.client.get(reverse(LEAGUE_GAMEDAY_DETAIL, args=[00]))
         assert resp.status_code == HTTPStatus.NOT_FOUND
 
     def test_detail_view_with_gameday_game_no_team_log(self):
