@@ -104,6 +104,10 @@ endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints 
 
 ## Routes (`urls.py`)
 `gamedays/` and `gamedays/<year>/` (gameday list), `gamedays/<year>/<league>/` (league dashboard) and `.../statistics`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;
+view in `gamedays/venue_map.py`, template `gamedays/templates/venues/map.html`, static
+`gamedays/static/venues/venue_map.js`; #3245). Its JSON endpoint is `/api/venues/map/`
+(`api-venue-map`).
 Team applications (#3251): `gameday/<pk>/apply/` (signed-in team manager),
 `gameday/apply/<token>/` (public shareable link) and `gameday/<pk>/applications/`
 (organizer's FIFO list + link management).
