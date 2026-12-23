@@ -91,6 +91,64 @@
         {% endif %}
     </div>
 
+    {% if user.is_authenticated %}
+    <div class="ls-account" data-account-menu hidden id="account-nav">
+        {% if access %}
+        <div class="ls-account__section">
+            <a class="ls-account__item" href="{{ access.my_url }}" id="access-nav">
+                <span>{{ my_accesses_label }}</span>
+                <i aria-hidden="true" class="bi bi-person-badge"></i>
+            </a>
+            {% if access.inbox_url %}
+            <a class="ls-account__item" href="{{ access.inbox_url }}">
+                <span>{{ requests_label }}</span>
+                {% if access.count %}
+                <span class="ls-account__count">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
+                {% endif %}
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% if switcher %}
+        {% comment %}
+        League switcher (R6-2): only with AUTHZ_CONTEXT on, for a user with
+        more than one league, one of which has an area *on*. Each entry is a
+        POST form (CSRF): a link cannot switch the league.
+        {% endcomment %}
+        <div class="ls-account__section ls-league-switcher" data-testid="league-switcher">
+            <p class="ls-account__heading">
+                <i aria-hidden="true" class="bi bi-trophy"></i>{{ switcher.active_name|default:choose_league }}
+                <span class="visually-hidden">{{ switch_league }}</span>
+            </p>
+            <ul class="ls-league-switcher__list">
+                {% for league in switcher.leagues %}
+                <li>
+                    <form action="{% url 'switch-league' %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="league" value="{{ league.slug }}">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="ls-account__item{% if league.active %} active{% endif %}" type="submit"{% if league.active %} aria-current="true"{% endif %}>
+                            {% if league.active %}<i aria-hidden="true" class="bi bi-check2"></i>{% endif %}{{ league.name }}
+                        </button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div class="ls-account__section ls-account__section--language">
+            {% include "includes/language_switcher.html" %}
+        </div>
+        <form action="{% url 'logout' %}" class="ls-account__section ls-account__logout" id="logout-form" method="post">
+            {% csrf_token %}
+            <button class="ls-account__item" type="submit">
+                <span>{{ logout_label }}</span>
+                <i aria-hidden="true" class="bi bi-box-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
     <div aria-label="{{ all_areas }}" class="ls-panel" data-panel hidden id="ls-all-areas-panel" role="dialog">
         <div class="ls-panel__inner">
             <div class="ls-panel__top">
@@ -180,63 +238,6 @@
         <div class="ls-mobile-search__slot" data-mobile-search-mount></div>
     </div>
 
-    {% if user.is_authenticated %}
-    <div class="ls-account" data-account-menu hidden id="account-nav">
-        {% if access %}
-        <div class="ls-account__section">
-            <a class="ls-account__item" href="{{ access.my_url }}" id="access-nav">
-                <span>{{ my_accesses_label }}</span>
-                <i aria-hidden="true" class="bi bi-person-badge"></i>
-            </a>
-            {% if access.inbox_url %}
-            <a class="ls-account__item" href="{{ access.inbox_url }}">
-                <span>{{ requests_label }}</span>
-                {% if access.count %}
-                <span class="ls-account__count">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
-                {% endif %}
-            </a>
-            {% endif %}
-        </div>
-        {% endif %}
-        {% if switcher %}
-        {% comment %}
-        League switcher (R6-2): only with AUTHZ_CONTEXT on, for a user with
-        more than one league, one of which has an area *on*. Each entry is a
-        POST form (CSRF): a link cannot switch the league.
-        {% endcomment %}
-        <div class="ls-account__section ls-league-switcher" data-testid="league-switcher">
-            <p class="ls-account__heading">
-                <i aria-hidden="true" class="bi bi-trophy"></i>{{ switcher.active_name|default:choose_league }}
-                <span class="visually-hidden">{{ switch_league }}</span>
-            </p>
-            <ul class="ls-league-switcher__list">
-                {% for league in switcher.leagues %}
-                <li>
-                    <form action="{% url 'switch-league' %}" method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="league" value="{{ league.slug }}">
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button class="ls-account__item{% if league.active %} active{% endif %}" type="submit"{% if league.active %} aria-current="true"{% endif %}>
-                            {% if league.active %}<i aria-hidden="true" class="bi bi-check2"></i>{% endif %}{{ league.name }}
-                        </button>
-                    </form>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
-        <div class="ls-account__section ls-account__section--language">
-            {% include "includes/language_switcher.html" %}
-        </div>
-        <form action="{% url 'logout' %}" class="ls-account__section ls-account__logout" id="logout-form" method="post">
-            {% csrf_token %}
-            <button class="ls-account__item" type="submit">
-                <span>{{ logout_label }}</span>
-                <i aria-hidden="true" class="bi bi-box-arrow-right"></i>
-            </button>
-        </form>
-    </div>
-    {% endif %}
     <script defer src="{% static 'league_manager/js/live_nav.js' %}"></script>
     <script defer src="{% static 'league_manager/js/site_header.js' %}"></script>
 </header>
