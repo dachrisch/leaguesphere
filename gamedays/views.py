@@ -130,9 +130,7 @@ def _leaderboards(statistics) -> dict:
     intercepting = [team for team in statistics.teams if team.interceptions > 0]
     lists = {
         "top_scoring_teams": _ranked_teams(statistics.teams, "points_per_game"),
-        "top_intercepting_teams": _ranked_teams(
-            intercepting, "interceptions_per_game"
-        ),
+        "top_intercepting_teams": _ranked_teams(intercepting, "interceptions_per_game"),
         "fewest_allowed_teams": _ranked_teams(
             statistics.teams, "allowed_per_game", ascending=True
         ),
