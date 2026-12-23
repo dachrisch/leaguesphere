@@ -185,6 +185,41 @@ class LeagueDashboardViewTest(TestCase):
         content = response.content.decode().split("</header>", 1)[-1]
         assert content.count(f'href="{gameday_ticker_url(today)}"') == 1
 
+    def test_two_gamedays_live_at_once_both_show_their_scores(self):
+        first = self._gameday(name="Live North")
+        self._game(first, status="1. Halbzeit", score=(18, 12))
+        second = self._gameday(name="Live South")
+        self._game(second, status="2. Halbzeit", score=(6, 0))
+
+        with self.assertNumQueries(28):
+            response = self._get()
+
+        plain = " ".join(strip_tags(response.content.decode()).split())
+        assert "Live North" in plain
+        assert "Live South" in plain
+        assert "Field 1: Home Wolves 18 : 12 Away Bears" in plain
+        assert "Field 1: Home Wolves 6 : 0 Away Bears" in plain
+        assert response.content.decode().count("gb gb--live") == 2
+
+    def test_header_offers_the_league_calendar_subscription(self):
+        gameday = self._gameday(month=9, day=1)
+
+        with self.assertNumQueries(16):
+            response = self._get()
+
+        feed = f"/liveticker/calendar/league/{gameday.league_id}.ics"
+        self.assertContains(response, f'href="webcal://')
+        self.assertContains(response, f'{feed}"')
+        self.assertContains(response, f'data-calendar-url="http')
+        self.assertContains(response, "Subscribe in calendar")
+        self.assertContains(response, "Copy link")
+
+    def test_unknown_league_has_no_calendar_subscription(self):
+        with self.assertNumQueries(16):
+            response = self._get(self._url(league="nope"))
+
+        assert "webcal:" not in response.content.decode()
+
     def test_a_running_game_without_results_has_no_score_line(self):
         today = self._gameday(name="Live Day")
         GameinfoFactory(gameday=today, status="1. Halbzeit", field=1)

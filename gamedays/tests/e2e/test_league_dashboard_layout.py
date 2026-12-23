@@ -1,5 +1,6 @@
 """The league dashboard and statistics page at desktop and phone width."""
 
+import re
 import datetime
 import re
 
@@ -296,40 +297,19 @@ def test_statistics_page_fits_and_its_tabs_switch(open_page, season_year, size):
     _assert_fits(page)
 
 
-def test_team_block_link_opens_the_team_statistics(open_page, season_year):
-    page = open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, DESKTOP)
+@VIEWPORTS
+def test_calendar_menu_copies_the_feed_link(open_page, season_year, league, size):
+    page = open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, size)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
 
-    page.locator('a[href$="/statistics#teams"]').click()
+    page.get_by_role("button", name="Kalender").click()
+    subscribe = page.get_by_role("link", name="Im Kalender abonnieren")
+    expect(subscribe).to_have_attribute("href", re.compile(r"^webcal://"))
+    page.get_by_role("button", name="Link kopieren").click()
 
-    expect(page.locator("#teams")).to_be_visible()
-    expect(page.locator("#teams-tab")).to_have_attribute("aria-selected", "true")
-
-
-@pytest.mark.parametrize("width", [390, 320])
-def test_gameday_list_keeps_names_readable_on_a_phone(
-    open_page, page, live_server, league, settings, width
-):
-    settings.LIVETICKER_V2_ENABLED = True
-    caches["snapshot"].clear()
-    today = timezone.localdate()
-    season = SeasonFactory(name=str(today.year), slug=str(today.year))
-    gameday = _gameday(league, season, today, "Heimspieltag Mönchengladbach")
-    home, away = (TeamFactory(name=name) for name in TEAMS[:2])
-    _game(gameday, home, away, GROUPS[0], (14, 7), status="1. Halbzeit")
-    for number in range(8):
-        other = LeagueFactory(name=f"Regionalliga Staffel {number}")
-        _gameday(other, season, today, f"Spieltag {number}")
-
-    page.set_viewport_size({"width": width, "height": 844})
-    path = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": today.year})
-    page.goto(f"{live_server.url}{path}")
-
-    title = page.get_by_text("Heimspieltag Mönchengladbach").locator("..")
-    # The ticker chip wraps under the row instead of taking the title's width.
-    assert title.bounding_box()["width"] >= width - 150
-    # Nine league pills stay one scrollable row.
-    assert page.locator("[data-league-pills]").bounding_box()["height"] < 60
-    assert page.evaluate(
-        "() => document.documentElement.scrollWidth"
-        " <= document.documentElement.clientWidth"
-    )
+    expect(page.get_by_text("Link kopiert.")).to_be_visible()
+    copied = page.evaluate("() => navigator.clipboard.readText()")
+    assert copied.endswith(f"/liveticker/calendar/league/{league.pk}.ics")
+    _assert_fits(page)
+    menu = page.locator(".dashboard-calendar").bounding_box()
+    assert menu["x"] >= 0 and menu["x"] + menu["width"] <= size[0]

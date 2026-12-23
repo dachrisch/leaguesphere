@@ -40,6 +40,10 @@ Wählst du eine Liga, siehst du die ganze Saison auf einer Seite:
 Über die Saison-Auswahl wechselst du das Kalenderjahr. Hat das laufende Jahr noch
 keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen.
 
+Über **Kalender** abonnierst du alle Spiele der Liga. **Im Kalender
+abonnieren** öffnet deine Kalender-App. Klappt das nicht, nutze **Link
+kopieren** und füge den Link dort unter „Abonnieren“ ein.
+
 ## Liga-Statistiken
 
 Der Link **Alle Statistiken** führt zur Statistik-Seite der Liga mit den Reitern

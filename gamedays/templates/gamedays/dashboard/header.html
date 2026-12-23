@@ -24,6 +24,9 @@
                 {% include "utils/league_filter.html" with url_pattern=league_year_url_pattern %}
             </div>
             {% include "gamedays/partials/season_select.html" %}
+            {% if dashboard.calendar_url %}
+                {% include "gamedays/dashboard/calendar.html" %}
+            {% endif %}
         </div>
     </div>
 </div>

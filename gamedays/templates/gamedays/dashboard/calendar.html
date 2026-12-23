@@ -1,0 +1,32 @@
+{% load i18n %}
+<div class="dropdown">
+    <button class="btn btn-outline-primary dropdown-toggle" type="button"
+            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <i class="bi bi-calendar-plus" aria-hidden="true"></i> {% translate "gamedays.dashboard.calendar" %}
+    </button>
+    <div class="dropdown-menu dropdown-menu-end dashboard-calendar">
+        <a class="dropdown-item" href="{{ dashboard.webcal_url }}">{% translate "gamedays.dashboard.calendar_subscribe" %}</a>
+        <button class="dropdown-item" type="button" data-calendar-url="{{ dashboard.calendar_url }}"
+                data-copied="{% translate 'gamedays.dashboard.calendar_copied' %}"
+                data-failed="{% translate 'gamedays.dashboard.calendar_copy_failed' %}">
+            {% translate "gamedays.dashboard.calendar_copy" %}
+        </button>
+        <p class="dropdown-item-text small text-body-secondary mb-0">{% translate "gamedays.dashboard.calendar_hint" %}</p>
+        <p class="dropdown-item-text small mb-0 text-break" role="status" aria-live="polite"></p>
+    </div>
+</div>
+<script>
+    document.querySelector("[data-calendar-url]").addEventListener("click", (event) => {
+        const button = event.currentTarget;
+        const status = button.parentElement.querySelector("[role=status]");
+        const show = (text) => { status.textContent = text; };
+        // Without a clipboard, show the link so it can be copied by hand.
+        const failed = () => show(`${button.dataset.failed} ${button.dataset.calendarUrl}`);
+        if (!navigator.clipboard) {
+            failed();
+            return;
+        }
+        navigator.clipboard.writeText(button.dataset.calendarUrl)
+            .then(() => show(button.dataset.copied), failed);
+    });
+</script>

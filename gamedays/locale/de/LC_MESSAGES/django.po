@@ -891,14 +891,25 @@ msgstr "Bitte ein wirksames Datum angeben."
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
 
-msgid "gamedays.venue_map.category_adults"
-msgstr "Herren"
+msgid "gamedays.dashboard.calendar"
+msgstr "Kalender"
 
-msgid "gamedays.venue_map.category_women"
-msgstr "Damen"
+msgid "gamedays.dashboard.calendar_subscribe"
+msgstr "Im Kalender abonnieren"
 
-msgid "gamedays.venue_map.category_youth"
-msgstr "Jugend"
+msgid "gamedays.dashboard.calendar_copied"
+msgstr "Link kopiert."
+
+msgid "gamedays.dashboard.calendar_copy_failed"
+msgstr "Kopieren nicht möglich. Der Link:"
+
+msgid "gamedays.dashboard.calendar_copy"
+msgstr "Link kopieren"
+
+msgid "gamedays.dashboard.calendar_hint"
+msgstr ""
+"Alle Spiele der Liga. Im Handy-Kalender „Abonnieren“ wählen und den Link "
+"einfügen."
 
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"
@@ -932,7 +943,7 @@ msgid "gamedays.dashboard.results"
 msgstr "Ergebnisse"
 
 msgid "gamedays.statistics.player_stats"
-msgstr "Spieler Statistiken"
+msgstr "Spielerstatistiken"
 
 msgid "gamedays.dashboard.all_statistics"
 msgstr "Alle Statistiken"
@@ -1013,7 +1024,7 @@ msgid "gamedays.dashboard.stat_total %(total)s"
 msgstr "%(total)s gesamt"
 
 msgid "gamedays.statistics.team_stats"
-msgstr "Team Statistiken"
+msgstr "Teamstatistiken"
 
 msgid "gamedays.dashboard.tab_allowed"
 msgstr "Kassierte Punkte"
@@ -1282,7 +1293,7 @@ msgstr "Defense Plays"
 
 msgid "gamedays.detail.player_stats_prefix"
 msgstr ""
-"Die Spieler Statistiken summiert die Anzahl aller Events eines Spielers. Die "
+"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
 "aufgeführten"
 
 msgid "gamedays.detail.player_stats_names"

@@ -865,14 +865,25 @@ msgstr "Please provide an effective date."
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "The effective date must be after the last rename."
 
-msgid "gamedays.venue_map.category_adults"
-msgstr "Men"
+msgid "gamedays.dashboard.calendar"
+msgstr "Calendar"
 
-msgid "gamedays.venue_map.category_women"
-msgstr "Women"
+msgid "gamedays.dashboard.calendar_subscribe"
+msgstr "Subscribe in calendar"
 
-msgid "gamedays.venue_map.category_youth"
-msgstr "Youth"
+msgid "gamedays.dashboard.calendar_copied"
+msgstr "Link copied."
+
+msgid "gamedays.dashboard.calendar_copy_failed"
+msgstr "Could not copy. The link:"
+
+msgid "gamedays.dashboard.calendar_copy"
+msgstr "Copy link"
+
+msgid "gamedays.dashboard.calendar_hint"
+msgstr ""
+"All games of the league. In your phone calendar choose \"Subscribe\" and "
+"paste the link."
 
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"

@@ -42,6 +42,13 @@ def gameday_ticker_url(gameday):
     )
 
 
+def league_calendar_url(league_id):
+    """The league's public calendar feed (ICS)."""
+    return UrlService.build_absolute_url(
+        LIVETICKER_CALENDAR_LEAGUE, {"league_id": league_id}
+    )
+
+
 urlpatterns = [
     path("", LivetickerView.as_view(), name=LIVETICKER_HOME),
     path("status/", liveticker_status, name=LIVETICKER_STATUS),
