@@ -23,7 +23,7 @@ from formtools.wizard.views import SessionWizardView
 from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
-from gamedays.service import detail_context, league_table_hooks, liveticker_hooks
+from gamedays.service import detail_context, liveticker_hooks
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,

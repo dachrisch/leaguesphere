@@ -10,7 +10,7 @@ from django.utils import translation
 class LeagueStatisticsTemplateTest(SimpleTestCase):
     """The statistics page renders German by default and English from the catalog."""
 
-    def render(self, language):
+    def render(self, language, show_names=False):
         tab = SimpleNamespace(key="points", title="", columns=[], rows=[])
         with translation.override(language):
             return render_to_string(
@@ -21,7 +21,7 @@ class LeagueStatisticsTemplateTest(SimpleTestCase):
                     "years": [2026],
                     "player_tabs": [tab],
                     "teams": [],
-                    "show_names": False,
+                    "show_names": show_names,
                     "season_url_name": "league-gameday-statistics",
                     "league_url_name": "league-gameday-list-and-year-and-league",
                 },
@@ -49,6 +49,20 @@ class LeagueStatisticsTemplateTest(SimpleTestCase):
         )
         assert "Spieler erscheinen mit Trikotnummer" in german
         assert "Players appear by jersey number" in english
+
+    def test_named_players_note_renders_in_both_languages(self):
+        german = self.render("de", show_names=True)
+        english = self.render("en", show_names=True)
+
+        assert (
+            "Spielernamen stammen aus den Passchecks der einzelnen Spieltage; "
+            "ohne Eintrag erscheint die Trikotnummer." in german
+        )
+        assert (
+            "Player names come from the passchecks of the individual gamedays; "
+            "without an entry the jersey number is shown." in english
+        )
+        assert "Spieler erscheinen mit Trikotnummer" not in german
 
 
 class LeagueSetupTemplateTest(SimpleTestCase):

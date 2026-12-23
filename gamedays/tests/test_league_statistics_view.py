@@ -130,9 +130,13 @@ class LeagueStatisticsViewTest(TestCase):
 
     def test_players_are_cut_at_the_configured_top_n(self):
         gameinfo = self._game(self._gameday())
-        self._log(gameinfo, TOUCHDOWN, player=1, value=6)
-        self._log(gameinfo, TOUCHDOWN, player=1, value=6)
-        self._log(gameinfo, TOUCHDOWN, player=2, value=6)
+        for player, times in ((1, 2), (2, 1)):
+            for _ in range(times):
+                self._log(gameinfo, TOUCHDOWN, player=player, value=6)
+                self._log(gameinfo, PAT1, player=player, value=1)
+                self._log(gameinfo, PAT2, player=player, value=2)
+                self._log(gameinfo, INTERCEPTION, player=player, value=0)
+                self._log(gameinfo, SAFETY_2, player=player, value=2)
         LeagueSeasonConfigFactory(
             league=self.league,
             season=self.season,
@@ -142,8 +146,11 @@ class LeagueStatisticsViewTest(TestCase):
         with self.assertNumQueries(11):
             response = self._get()
 
-        rows = response.context["player_tabs"][0].rows
-        assert [(row.rank, row.player.label) for row in rows] == [(1, "#1")]
+        # The top N applies to every player tab, not only to points.
+        for tab in response.context["player_tabs"]:
+            assert [(row.rank, row.player.label) for row in tab.rows] == [
+                (1, "#1")
+            ], tab.key
 
     def test_team_row_shows_points_per_game_and_allowed(self):
         gameday = self._gameday()
