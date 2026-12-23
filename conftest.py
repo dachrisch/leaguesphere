@@ -88,6 +88,14 @@ def _isolate_snapshot_cache():
     atexit.register(shutil.rmtree, location, ignore_errors=True)
 
 
+@pytest.fixture(autouse=True)
+def disable_venue_geocoding(monkeypatch):
+    """No test may reach Nominatim; geocoding tests override this locally."""
+    from django.conf import settings
+
+    monkeypatch.setattr(settings, "VENUE_GEOCODING_ENABLED", False)
+
+
 def pytest_configure(config):
     """Isolate shared caches and register custom markers."""
     _isolate_snapshot_cache()
