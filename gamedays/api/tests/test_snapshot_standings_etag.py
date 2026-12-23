@@ -52,6 +52,7 @@ class SnapshotStandingsNameHistoryEtagTest(APITestCase):
             season=self.season,
             status=Gameday.STATUS_PUBLISHED,
         )
+        self.gameday = gameday
         game = GameinfoFactory(
             gameday=gameday,
             officials=self.home,
@@ -101,6 +102,19 @@ class SnapshotStandingsNameHistoryEtagTest(APITestCase):
             name="Bridged Old",
             valid_until=date(2030, 1, 1),
         )
+        fresh = self.client.get(
+            SNAPSHOT_URL, self.params, HTTP_IF_NONE_MATCH=first["ETag"]
+        )
+        assert fresh.status_code == status.HTTP_200_OK
+
+    # query-assertion-exempt: snapshot ETag freshness contract
+    def test_gameday_status_flip_changes_standings_etag(self):
+        first = self.client.get(SNAPSHOT_URL, self.params)
+        assert first.status_code == status.HTTP_200_OK
+        # A draft gameday no longer ranks, so the served table changes even
+        # though no result row was touched.
+        self.gameday.status = Gameday.STATUS_DRAFT
+        self.gameday.save(update_fields=["status"])
         fresh = self.client.get(
             SNAPSHOT_URL, self.params, HTTP_IF_NONE_MATCH=first["ETag"]
         )

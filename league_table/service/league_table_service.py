@@ -3,7 +3,7 @@ from typing import Any
 import pandas as pd
 from django.db.models import QuerySet, F
 
-from gamedays.models import Gameresult, SeasonLeagueTeam
+from gamedays.models import Gameday, Gameresult, SeasonLeagueTeam
 from gamedays.service.season import current_season
 from gamedays.service.team_name_history import (
     former_names_from_rows,
@@ -75,6 +75,9 @@ class LeagueTableService:
                     gameinfo__gameday__league=self.league_season_config.league,
                     gameinfo__status="beendet",
                 )
+                # A draft gameday is not public, so its finished games must not
+                # rank (they would leak through the public table and dashboard).
+                .exclude(gameinfo__gameday__status=Gameday.STATUS_DRAFT)
                 # .exclude(gameinfo__gameday__gte=627)
                 .exclude(
                     gameinfo__gameday__in=league_config.excluded_gameday_ids

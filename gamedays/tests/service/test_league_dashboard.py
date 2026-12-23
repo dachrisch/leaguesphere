@@ -8,7 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from core.authz import Actor
-from gamedays.models import Gameday, Gameinfo, Season, TeamNameHistory
+from gamedays.models import Gameday, Gameinfo, League, Season, TeamNameHistory
 from gamedays.service.league_dashboard import Group, TeamChip, build_dashboard
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
@@ -390,6 +390,57 @@ class LeagueDashboardTest(TestCase):
         assert dashboard.standings == []
         assert dashboard.gameday_count == 1
         assert "ValueError" in logs.output[0]
+
+    def test_unexpected_ranking_errors_leave_the_page(self):
+        self._roster(self.home, self.away)
+        self._config()
+        self._game(self._gameday(month=5, day=1))
+
+        with (
+            patch(
+                "gamedays.service.league_dashboard.league_table_hooks.build_standings",
+                side_effect=KeyError("boom"),
+            ),
+            self.assertLogs("gamedays.service.league_dashboard", "ERROR") as logs,
+            self.assertNumQueries(8),
+        ):
+            dashboard = self._build()
+
+        assert dashboard.standings == []
+        assert "KeyError" in logs.output[0]
+
+    def test_a_draft_gamedays_finished_game_does_not_rank(self):
+        self._roster(self.home, self.away)
+        self._config()
+        self._game(self._gameday(month=5, day=1, status=Gameday.STATUS_DRAFT))
+
+        with self.assertNumQueries(21):
+            dashboard = self._build()
+
+        assert dashboard.standings == []
+
+    def test_a_published_gamedays_finished_game_ranks(self):
+        self._roster(self.home, self.away)
+        self._config()
+        self._game(self._gameday(month=5, day=1))
+
+        with self.assertNumQueries(20):
+            dashboard = self._build()
+
+        assert [group.name for group in dashboard.standings] == ["Gruppe 1"]
+
+    def test_team_chips_use_the_same_league_as_the_standings(self):
+        # League names are not unique: a same-named league must not add teams.
+        other = League.objects.create(name=LEAGUE, slug="other-league")
+        self._roster(self.home)
+        SeasonLeagueTeamFactory(season=self.season, league=other, teams=[self.away])
+        self._config()
+        self._gameday(month=5, day=1)
+
+        with self.assertNumQueries(20):
+            dashboard = self._build()
+
+        assert [chip.name for chip in dashboard.teams] == ["Home Wolves"]
 
     def test_live_games_are_attached_to_their_gameday(self):
         live = self._gameday(name="Live")

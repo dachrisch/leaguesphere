@@ -113,7 +113,7 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
     counted_gamedays = [gameday for gameday in gamedays if gameday.pk in counted_ids]
     season, league_ids = season_and_league_ids(league_name, year, actor)
     config = _config(league_ids, season)
-    teams = _team_chips(league_name, season, gamedays) if season else []
+    teams = _team_chips(league_ids, season, gamedays) if season else []
     today = timezone.localdate()
     if gamedays:
         league_slug = gamedays[-1].league.slug
@@ -186,12 +186,17 @@ def _today_rows(gamedays) -> list[GamedayRow]:
     return [_row(g, statuses.get(g.pk), running.get(g.pk)) for g in gamedays]
 
 
-def _team_chips(league_name: str, season: Season, gamedays) -> list[TeamChip]:
-    """The assigned teams, else the teams playing on the gamedays."""
+def _team_chips(league_ids: list[int], season: Season, gamedays) -> list[TeamChip]:
+    """The assigned teams, else the teams playing on the gamedays.
+
+    ``league_ids`` is the same set the config and the standings use: league
+    names are not unique, so filtering by name could show another league's
+    teams next to its table.
+    """
     teams = list(
         Team.objects.filter(
             seasonleagueteam__season=season,
-            seasonleagueteam__league__name=league_name,
+            seasonleagueteam__league_id__in=league_ids,
         )
         .distinct()
         # ``display_logo`` falls back to the club's logo.
@@ -245,8 +250,9 @@ def _standings(config) -> list[Group]:
         return []
     try:
         [table] = league_table_hooks.build_standings([config])
-    except ValueError:
-        # E.g. a ruleset without tie-break steps: the page stays, the table goes.
+    except Exception:  # a tile may never take the whole page down
+        # E.g. a ruleset without tie-break steps or an unexpected ranking
+        # error: the page stays, the table goes.
         logger.exception("standings of league season config %s failed", config.pk)
         return []
     groups: dict[str, list[dict]] = {}

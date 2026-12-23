@@ -1,6 +1,6 @@
 from django.db.models import Max, Q, Sum
 
-from gamedays.models import Gameresult, Team
+from gamedays.models import Gameday, Gameresult, Team
 from core.etag import build_etag
 from league_table.models import LeagueSeasonConfig, TeamPointAdjustments
 
@@ -24,7 +24,8 @@ def standing_state_parts(configs):
     """Freshness parts per config: {config.pk: (config.pk, latest, sums...)}.
 
     Must change whenever a standing could change: a new, removed or edited
-    game result for the league+season, a manual point adjustment, or a team
+    game result for the league+season, a gameday status flip (draft no longer
+    ranks), a manual point adjustment, or a team
     edit/former-name history change for a team the standing aggregates. Team
     freshness follows the same league-points bridge set as
     ``LeagueTableService.get_standing`` (``leagues_for_league_points``), so a
@@ -54,9 +55,14 @@ def standing_state_parts(configs):
     results_by_pair = {
         (row["gameinfo__gameday__league"], row["gameinfo__gameday__season"]): row
         for row in Gameresult.objects.filter(pair_filter, gameinfo__status="beendet")
+        # Same draft rule as get_standing: a draft's results do not rank.
+        .exclude(gameinfo__gameday__status=Gameday.STATUS_DRAFT)
         .values("gameinfo__gameday__league", "gameinfo__gameday__season")
         .annotate(
             latest=Max("pk"),
+            # A status flip (draft -> published) changes the served table
+            # without touching a result row, so the gameday write stamp counts.
+            latest_gameday=Max("gameinfo__gameday__updated_at"),
             sum_fh=Sum("fh"),
             sum_sh=Sum("sh"),
             sum_pa=Sum("pa"),
@@ -118,6 +124,7 @@ def standing_state_parts(configs):
             results.get("sum_fh"),
             results.get("sum_sh"),
             results.get("sum_pa"),
+            results.get("latest_gameday"),
             adjustment.get("latest"),
             adjustment.get("sum_points"),
             latest_team,
