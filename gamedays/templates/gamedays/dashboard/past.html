@@ -11,6 +11,8 @@ Context: dashboard.past (GamedayRow, newest first), show_all.
                 <a href="?showAllGames=true#past-gamedays">
                     {% blocktranslate with total=dashboard.past|length %}gamedays.dashboard.show_all_past {{ total }}{% endblocktranslate %} <span aria-hidden="true">→</span>
                 </a>
+            {% elif show_all and dashboard.past|length > 3 %}
+                <a href="?#past-gamedays">{% translate "gamedays.dashboard.show_fewer_past" %}</a>
             {% endif %}
         </div>
         <div class="row row-cols-1 row-cols-lg-3 g-0">

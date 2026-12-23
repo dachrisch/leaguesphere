@@ -15,10 +15,13 @@
 </div>
 
 <div class="d-flex gap-2 mb-3 flex-wrap">
-    {% for league_name in leagues %}
-        <a class="btn btn-outline-primary rounded-pill"
-           href="{% url league_year_url_pattern season=selected_season league=league_name %}">{{ league_name }}</a>
-    {% endfor %}
+    {# Phones scroll the pills in one row, so they do not push the list down. #}
+    <div class="d-flex flex-nowrap flex-md-wrap gap-2 overflow-auto text-nowrap mw-100" data-league-pills>
+        {% for league_name in leagues %}
+            <a class="btn btn-outline-primary rounded-pill flex-shrink-0"
+               href="{% url league_year_url_pattern season=selected_season league=league_name %}">{{ league_name }}</a>
+        {% endfor %}
+    </div>
     <div class="d-flex flex-wrap gap-2 ms-auto align-items-center">
         {% if can_manage_seasons %}
             <a class="btn btn-outline-secondary btn-sm"
@@ -54,11 +57,12 @@
                 {% blocktranslate count counter=gameday.game_count asvar games %}gamedays.dashboard.game_count {{ counter }}{% plural %}gamedays.dashboard.game_count_plural {{ counter }}{% endblocktranslate %}
                 {% if gameday.today_status %}
                     {# The ticker chip is a link of its own, so it sits beside the row's link. #}
-                    <div class="list-group-item d-flex align-items-center p-0 pe-3">
-                        <div class="list-group list-group-flush flex-grow-1 rounded-0">
+                    {# On a narrow screen the chip wraps under the row instead of squeezing it. #}
+                    <div class="list-group-item d-flex flex-wrap align-items-center p-0">
+                        <div class="list-group list-group-flush rounded-0" style="flex: 1 1 17rem; min-width: 0">
                             {% include "gamedays/dashboard/gameday_row.html" with league_label=gameday.league.name hide_action=True %}
                         </div>
-                        <a class="gb gb--{{ gameday.today_status.badge }} flex-shrink-0"
+                        <a class="gb gb--{{ gameday.today_status.badge }} flex-shrink-0 ms-auto me-3 mb-2 mb-sm-0"
                            href="{{ gameday.today_status.href }}"
                            aria-label="{% blocktranslate with league=gameday.league.name name=gameday.name label=gameday.today_status.label %}gamedays.list.ticker_aria {{ league }} {{ name }} {{ label }}{% endblocktranslate %}">
                             <span class="gb__dot" aria-hidden="true"></span>{{ gameday.today_status.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i>

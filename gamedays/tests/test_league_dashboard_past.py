@@ -82,6 +82,8 @@ class PastGamedaysTileTest(TestCase):
         tile = self._tile(response)
         assert all(f"Past {month}" in tile for month in (1, 2, 3, 4, 5))
         assert "Show all" not in tile
+        assert "Show fewer" in tile
+        self.assertContains(response, 'href="?#past-gamedays"')
 
     def test_three_gamedays_need_no_show_all_link(self):
         for month in (1, 2, 3):
@@ -91,6 +93,11 @@ class PastGamedaysTileTest(TestCase):
             response = self._get()
 
         assert "Show all" not in self._tile(response)
+
+        with self.assertNumQueries(15):
+            response = self._get("?showAllGames=true")
+
+        assert "Show fewer" not in self._tile(response)
 
     def test_without_past_gamedays_there_is_no_tile(self):
         self._gameday(9, "Future")

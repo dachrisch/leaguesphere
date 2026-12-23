@@ -925,6 +925,9 @@ msgstr "Vergangene Spieltage"
 msgid "gamedays.dashboard.show_all_past %(total)s"
 msgstr "Alle %(total)s anzeigen"
 
+msgid "gamedays.dashboard.show_fewer_past"
+msgstr "Weniger anzeigen"
+
 msgid "gamedays.dashboard.results"
 msgstr "Ergebnisse"
 

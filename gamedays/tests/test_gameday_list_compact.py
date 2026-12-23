@@ -14,6 +14,7 @@ from gamedays.constants import (
     LEAGUE_GAMEDAY_LIST,
     LEAGUE_GAMEDAY_LIST_AND_YEAR,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
+    LEAGUE_SEASON_LIST,
 )
 from gamedays.models import Gameday
 from gamedays.tests.setup_factories.factories import (
@@ -21,6 +22,7 @@ from gamedays.tests.setup_factories.factories import (
     GameinfoFactory,
     LeagueFactory,
     SeasonFactory,
+    UserFactory,
 )
 
 YEAR = 2025
@@ -166,6 +168,41 @@ class CompactGamedayListTest(TestCase):
             f'aria-current="page">{YEAR}</a>',
             html=True,
         )
+
+    def test_the_list_starts_today_and_toggles_to_all_gamedays(self):
+        self._gameday(month=3, day=1, name="Past Day")
+        self._gameday(name="Future Day")
+        url = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR})
+
+        with self.assertNumQueries(8):
+            from_today = self._get(season=YEAR)
+        with self.assertNumQueries(8):
+            everything = self._get(season=YEAR, query="?showAllGames=true")
+
+        assert "Past Day" not in self._text(from_today)
+        assert "Future Day" in self._text(from_today)
+        self.assertContains(from_today, f'href="{url}?showAllGames=true"')
+        assert "Past Day" in self._text(everything)
+        assert "Future Day" in self._text(everything)
+        self.assertRegex(
+            everything.content.decode(),
+            rf'<a class="btn btn-info btn-sm"\s+href="{url}"',
+        )
+        self.assertNotContains(everything, "?showAllGames=true")
+
+    def test_the_season_setup_link_is_for_admins(self):
+        self._gameday()
+        url = reverse(LEAGUE_SEASON_LIST)
+        body = lambda response: response.content.decode().split("</header>", 1)[-1]
+
+        with self.assertNumQueries(8):
+            visitor = self._get()
+        self.client.force_login(UserFactory(is_staff=True))
+        with self.assertNumQueries(11):
+            staff = self._get()
+
+        assert f'href="{url}"' not in body(visitor)
+        assert f'href="{url}"' in body(staff)
 
     def test_an_empty_database_shows_the_current_year(self):
         with self.assertNumQueries(8):
