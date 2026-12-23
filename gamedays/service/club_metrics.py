@@ -101,19 +101,21 @@ def club_team_queryset(club):
 
 
 def venue_gameday_q(club) -> Optional[Q]:
-    """The free-text venue match of the club page, or ``None`` without venue.
+    """Match gamedays at a club's venue: structured FK plus legacy text fallback.
 
-    ``Gameday.address`` is free text (no structured venue yet; #3245), so a
-    gameday counts as hosted when its address contains the venue's street or
-    name. Callers exclude drafts through the public visibility rule.
+    ``Gameday.venue`` is the structured match (#3245). Rows without a venue
+    (legacy/draft data) still match when the free-text address contains the
+    venue's street or name. A club without any venue text keeps returning
+    ``None`` so pages without a venue pay no query.
     """
     terms = [term for term in (club.venue_street, club.venue_name) if term]
     if not terms:
         return None
-    query = Q()
+    query = Q(venue=club)
+    text_query = Q()
     for term in terms:
-        query |= Q(address__icontains=term)
-    return query
+        text_query |= Q(address__icontains=term)
+    return query | (Q(venue__isnull=True) & text_query)
 
 
 def season_aggregates(

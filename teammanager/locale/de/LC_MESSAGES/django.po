@@ -72,6 +72,15 @@ msgstr "Spielort-Ort"
 msgid "teammanager.club_history.field_venue_country"
 msgstr "Spielort-Land"
 
+msgid "teammanager.club_history.field_venue_latitude"
+msgstr "Breitengrad"
+
+msgid "teammanager.club_history.field_venue_longitude"
+msgstr "Längengrad"
+
+msgid "teammanager.club_history.field_venue_coordinate_override"
+msgstr "Koordinaten manuell"
+
 msgid "teammanager.club_history.field_association"
 msgstr "Verband"
 

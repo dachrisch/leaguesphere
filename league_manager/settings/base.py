@@ -300,6 +300,23 @@ MOODLE_TEAM_WRITEBACK_ENABLED = (
 EQUIPMENT_APPROVAL_ENDPOINT = os.environ.get("EQUIPMENT_APPROVAL_ENDPOINT")
 EQUIPMENT_APPROVAL_TOKEN = os.environ.get("EQUIPMENT_APPROVAL_TOKEN")
 
+# Venue geocoding (#3245): Nominatim policy <=1 req/s, identifying UA, no bulk
+# geocoding. Tests disable this in the root conftest.
+VENUE_GEOCODING_ENABLED = (
+    os.environ.get("VENUE_GEOCODING_ENABLED", "true").strip().lower() == "true"
+)
+VENUE_GEOCODING_URL = "https://nominatim.openstreetmap.org/search"
+VENUE_GEOCODING_USER_AGENT = os.environ.get(
+    "VENUE_GEOCODING_USER_AGENT",
+    "LeagueSphere venue geocoder (+https://leaguesphere.app)",
+)
+VENUE_GEOCODING_TIMEOUT_SECONDS = float(
+    os.environ.get("VENUE_GEOCODING_TIMEOUT_SECONDS", "5")
+)
+VENUE_GEOCODING_MIN_INTERVAL_SECONDS = float(
+    os.environ.get("VENUE_GEOCODING_MIN_INTERVAL_SECONDS", "1.0")
+)
+
 JOURNEY_INACTIVITY_MINUTES = int(os.environ.get("JOURNEY_INACTIVITY_MINUTES", 30))
 
 # --- liveticker -------------------------------------------------------------

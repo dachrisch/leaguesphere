@@ -144,6 +144,9 @@ msgstr "Keine Offiziellen gefunden für gameId %(id)s"
 msgid "gamedays.api.game_not_found_error"
 msgstr "Spiel nicht gefunden"
 
+msgid "gamedays.venue_map.invalid_category"
+msgstr "Ungültige Kategorie."
+
 msgid "gamedays.api.device_lock"
 msgstr "Dieses Spiel läuft auf einem anderen Gerät."
 
@@ -303,6 +306,12 @@ msgstr "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)"
 msgid "gamedays.forms.address_label"
 msgstr "Adresse"
 
+msgid "gamedays.forms.address_venue_help"
+msgstr "Leer lassen, um die Adresse des gewählten Spielorts zu übernehmen."
+
+msgid "gamedays.forms.venue_label"
+msgstr "Spielort (Verein)"
+
 msgid "gamedays.forms.application_window_invalid"
 msgstr "Der Anmeldeschluss muss nach dem Anmeldebeginn liegen."
 
@@ -390,19 +399,6 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
-msgid "gamedays.models.club_display_name_help"
-msgstr ""
-"Markenname für Fans (ohne Rechtssuffix); leer = rechtlicher Vereinsname."
-
-msgid "gamedays.models.club_logo"
-msgstr "Vereinslogo"
-
-msgid "Club"
-msgstr "Verein"
-
-msgid "Clubs"
-msgstr "Vereine"
-
 msgid "gamedays.models.team_display_name_help"
 msgstr "Optionaler Markenname für Fans; leer = Marke des Vereins."
 
@@ -462,6 +458,40 @@ msgstr "Team-Anmeldung"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team-Anmeldungen"
+
+msgid "gamedays.models.club_display_name_help"
+msgstr ""
+"Markenname für Fans (ohne Rechtssuffix); leer = rechtlicher Vereinsname."
+
+msgid "gamedays.models.club_logo"
+msgstr "Vereinslogo"
+
+msgid "gamedays.models.club_venue_latitude"
+msgstr "Breitengrad des Spielorts"
+
+msgid "gamedays.models.club_venue_latitude_help"
+msgstr "Breitengrad in Dezimalgrad (z. B. 48.371549)."
+
+msgid "gamedays.models.club_venue_longitude"
+msgstr "Längengrad des Spielorts"
+
+msgid "gamedays.models.club_venue_longitude_help"
+msgstr "Längengrad in Dezimalgrad (z. B. 10.898451)."
+
+msgid "gamedays.models.club_venue_coordinate_override_help"
+msgstr "Koordinaten manuell vorgeben; der Spielort wird nicht geokodiert."
+
+msgid "gamedays.models.club_venue_coordinates_pair"
+msgstr "Breiten- und Längengrad müssen zusammen angegeben werden."
+
+msgid "gamedays.models.club_venue_override_requires_coordinates"
+msgstr "Manuelle Koordinaten benötigen Breiten- und Längengrad."
+
+msgid "Club"
+msgstr "Verein"
+
+msgid "Clubs"
+msgstr "Vereine"
 
 msgid "gamedays.models.team_leave_rename_status_pending"
 msgstr "Offen"
@@ -821,6 +851,15 @@ msgstr "Bitte ein wirksames Datum angeben."
 
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
+
+msgid "gamedays.venue_map.category_adults"
+msgstr "Herren"
+
+msgid "gamedays.venue_map.category_women"
+msgstr "Damen"
+
+msgid "gamedays.venue_map.category_youth"
+msgstr "Jugend"
 
 msgid "gamedays.applications.management_title"
 msgstr "Team-Anmeldung"
@@ -1527,8 +1566,69 @@ msgstr "Sie wurden abgemeldet"
 msgid "gamedays.logout.login_again"
 msgstr "Erneut anmelden"
 
+msgid "gamedays.venue_map.page_title"
+msgstr "Spielort-Karte"
+
+msgid "gamedays.venue_map.meta_description"
+msgstr ""
+"Alle Vereins-Spielorte auf OpenStreetMap, filterbar nach Liga und Saison."
+
+msgid "gamedays.venue_map.heading"
+msgstr "Spielort-Karte"
+
+msgid "gamedays.venue_map.intro"
+msgstr "Alle Spielorte der Vereine auf OpenStreetMap – filterbar."
+
+msgid "gamedays.venue_map.filter_league"
+msgstr "Liga"
+
+msgid "gamedays.venue_map.filter_all"
+msgstr "Alle"
+
+msgid "gamedays.venue_map.filter_season"
+msgstr "Saison"
+
+msgid "gamedays.venue_map.filter_association"
+msgstr "Verband"
+
+msgid "gamedays.venue_map.filter_category"
+msgstr "Kategorie"
+
+msgid "gamedays.venue_map.map_label"
+msgstr "Karte der Spielorte"
+
+msgid "gamedays.venue_map.attribution"
+msgstr "Kartendaten:"
+
+msgid "gamedays.venue_map.coverage_heading"
+msgstr "Fehlende Spielorte und Koordinaten"
+
+msgid "gamedays.venue_map.coverage_intro"
+msgstr "Diese Vereine können noch nicht auf der Karte erscheinen."
+
+msgid "gamedays.venue_map.coverage_empty"
+msgstr "Alle Vereine sind auf der Karte sichtbar."
+
+msgid "gamedays.venue_map.reason_missing_venue"
+msgstr "Spielort fehlt"
+
+msgid "gamedays.venue_map.reason_missing_coordinates"
+msgstr "Koordinaten fehlen"
+
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Nur http- und https-URLs sind erlaubt."
+
+msgid "gamedays.venue_map.next_gameday"
+msgstr "Nächster Spieltag"
+
+msgid "gamedays.venue_map.teams_heading"
+msgstr "Teams"
+
+msgid "gamedays.venue_map.no_teams"
+msgstr "Keine Teams"
+
+msgid "gamedays.venue_map.no_markers"
+msgstr "Keine Spielorte gefunden."
 
 msgid "gamedays.views.create_gameday_action"
 msgstr "Spieltag erstellen"

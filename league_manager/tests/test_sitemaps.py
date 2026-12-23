@@ -47,6 +47,12 @@ class TestStaticViewSitemap(TestCase):
         assert "/scorecard/" in items
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
+    def test_static_sitemap_returns_venue_map_page(self):
+        """Test the public venue map is in the static sitemap."""
+        items = list(self.sitemap.items())
+        assert "/venues/map/" in items
+
+    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_home_has_highest_priority(self):
         """Test home page has priority 1.0."""
         priority = self.sitemap.priority("/")

@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from gamedays.models import (
+    Club,
     GamedayNotice,
     Season,
     League,
@@ -229,7 +230,15 @@ class GamedayForm(forms.ModelForm):
     )
     address = forms.CharField(
         label=gettext_lazy("gamedays.forms.address_label"),
+        required=False,
+        help_text=gettext_lazy("gamedays.forms.address_venue_help"),
         widget=forms.TextInput(attrs=FORM_CONTROL),
+    )
+    venue = forms.ModelChoiceField(
+        queryset=Club.objects.all(),
+        required=False,
+        label=gettext_lazy("gamedays.forms.venue_label"),
+        widget=forms.Select(attrs=FORM_CONTROL),
     )
 
     class Meta:
@@ -241,6 +250,7 @@ class GamedayForm(forms.ModelForm):
             "date",
             "start",
             "address",
+            "venue",
             "application_opens_at",
             "application_closes_at",
             "allow_teams_to_apply_override",

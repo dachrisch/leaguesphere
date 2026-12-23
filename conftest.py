@@ -70,6 +70,14 @@ def reset_queries():
     connection.queries_log.clear()
 
 
+@pytest.fixture(autouse=True)
+def disable_venue_geocoding(monkeypatch):
+    """No test may reach Nominatim; geocoding tests override this locally."""
+    from django.conf import settings
+
+    monkeypatch.setattr(settings, "VENUE_GEOCODING_ENABLED", False)
+
+
 def pytest_configure(config):
     """Register custom markers."""
     config.addinivalue_line(

@@ -3680,6 +3680,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/Team'
           description: ''
+  /api/venues/map/:
+    get:
+      operationId: venues_map_retrieve
+      description: |-
+        Public read-only venue map markers and coverage list.
+
+        Anonymous GET only; query parameters ``league`` (id or slug), ``season``
+        (id or slug), ``association`` (id or abbr) and ``category`` (adults,
+        women, youth). Returns markers with club/venue/team/next-gameday data and
+        the coverage list of clubs missing a venue or coordinates. Drafts are
+        hidden and no player data is exposed.
+      parameters:
+      - in: query
+        name: association
+        schema:
+          type: string
+        description: Filter clubs by association id or abbr.
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Filter clubs by team category bucket: adults, women or youth.'
+      - in: query
+        name: league
+        schema:
+          type: string
+        description: Filter clubs by league id or slug (via SeasonLeagueTeam).
+      - in: query
+        name: season
+        schema:
+          type: string
+        description: Filter clubs by season id or slug (via SeasonLeagueTeam).
+      tags:
+      - venues
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VenueMapResponse'
+          description: ''
   /journeys/club-metrics/:
     get:
       operationId: journeys_club_metrics_retrieve
@@ -4683,6 +4728,9 @@ components:
         author:
           type: integer
           readOnly: true
+        venue:
+          type: integer
+          nullable: true
       required:
       - author
       - date
@@ -4876,6 +4924,9 @@ components:
           type: integer
         league:
           type: integer
+        venue:
+          type: integer
+          nullable: true
       required:
       - date
       - league
@@ -5572,6 +5623,9 @@ components:
           type: integer
         league:
           type: integer
+        venue:
+          type: integer
+          nullable: true
     PatchedGameinfoRequest:
       type: object
       properties:
@@ -6601,6 +6655,182 @@ components:
       required:
       - id
       - username
+    VenueMapAssociation:
+      type: object
+      properties:
+        id:
+          type: integer
+        abbr:
+          type: string
+        name:
+          type: string
+      required:
+      - abbr
+      - id
+      - name
+    VenueMapClub:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        display_name:
+          type: string
+        slug:
+          type: string
+        url:
+          type: string
+      required:
+      - display_name
+      - id
+      - name
+      - slug
+      - url
+    VenueMapCoverage:
+      type: object
+      properties:
+        club:
+          $ref: '#/components/schemas/VenueMapClub'
+        association:
+          allOf:
+          - $ref: '#/components/schemas/VenueMapAssociation'
+          nullable: true
+        venue_address:
+          type: string
+        reason:
+          enum:
+          - missing_venue
+          - missing_coordinates
+          type: string
+          description: |-
+            * `missing_venue` - missing_venue
+            * `missing_coordinates` - missing_coordinates
+          x-spec-enum-id: 59902c19e45cd32b
+      required:
+      - association
+      - club
+      - reason
+      - venue_address
+    VenueMapGameday:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: string
+        start:
+          type: string
+        league:
+          type: integer
+        league_display:
+          type: string
+        season:
+          type: integer
+        season_display:
+          type: string
+        url:
+          type: string
+      required:
+      - date
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - season_display
+      - start
+      - url
+    VenueMapMarker:
+      type: object
+      properties:
+        club:
+          $ref: '#/components/schemas/VenueMapClub'
+        association:
+          allOf:
+          - $ref: '#/components/schemas/VenueMapAssociation'
+          nullable: true
+        venue:
+          $ref: '#/components/schemas/VenueMapVenue'
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueMapTeam'
+        next_gameday:
+          allOf:
+          - $ref: '#/components/schemas/VenueMapGameday'
+          nullable: true
+      required:
+      - association
+      - club
+      - next_gameday
+      - teams
+      - venue
+    VenueMapResponse:
+      type: object
+      properties:
+        markers:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueMapMarker'
+        coverage:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueMapCoverage'
+      required:
+      - coverage
+      - markers
+    VenueMapTeam:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        display_name:
+          type: string
+        category:
+          type: string
+        category_label:
+          type: string
+      required:
+      - category
+      - category_label
+      - display_name
+      - id
+      - name
+    VenueMapVenue:
+      type: object
+      properties:
+        name:
+          type: string
+        street:
+          type: string
+        postal_code:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+      required:
+      - address
+      - city
+      - country
+      - latitude
+      - longitude
+      - name
+      - postal_code
+      - street
   securitySchemes:
     cookieAuth:
       type: apiKey

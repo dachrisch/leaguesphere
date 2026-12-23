@@ -67,6 +67,7 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
                 "season",
                 "league",
                 "author",
+                "venue",
             ],
         ),
         (

@@ -60,6 +60,9 @@ CLUB_FORM_FIELDS = (
     "venue_postal_code",
     "venue_city",
     "venue_country",
+    "venue_latitude",
+    "venue_longitude",
+    "venue_coordinate_override",
     "association",
     "logo",
 )
@@ -77,6 +80,11 @@ _CLUB_FIELD_LABELS = {
     "venue_postal_code": _lazy("teammanager.club_history.field_venue_postal_code"),
     "venue_city": _lazy("teammanager.club_history.field_venue_city"),
     "venue_country": _lazy("teammanager.club_history.field_venue_country"),
+    "venue_latitude": _lazy("teammanager.club_history.field_venue_latitude"),
+    "venue_longitude": _lazy("teammanager.club_history.field_venue_longitude"),
+    "venue_coordinate_override": _lazy(
+        "teammanager.club_history.field_venue_coordinate_override"
+    ),
     "association": _lazy("teammanager.club_history.field_association"),
 }
 
@@ -96,11 +104,14 @@ class ClubForm(forms.ModelForm):
 
 
 def _club_snapshot(club) -> dict:
-    values = {
-        field: getattr(club, field)
-        for field in CLUB_FORM_FIELDS
-        if field != "association" and field != "logo"
-    }
+    values = {}
+    for field in CLUB_FORM_FIELDS:
+        if field in ("association", "logo"):
+            continue
+        value = getattr(club, field)
+        if field in ("venue_latitude", "venue_longitude"):
+            value = None if value is None else str(value)
+        values[field] = value
     values["association"] = club.association.name if club.association_id else ""
     values["logo"] = club.logo.name if club.logo else ""
     return values

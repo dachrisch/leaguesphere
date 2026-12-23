@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block title %}{% translate "gamedays.venue_map.page_title" %}{% endblock %}
+{% block meta_description %}{% translate "gamedays.venue_map.meta_description" %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+{% endblock %}
+
+{% block content %}
+<article class="content-section">
+    <h1>{% translate "gamedays.venue_map.heading" %}</h1>
+    <p>{% translate "gamedays.venue_map.intro" %}</p>
+
+    <form id="venue-map-filters" class="row g-2 mb-3" method="get" action="{% url 'venue-map-page' %}">
+        <div class="col-12 col-md-3">
+            <label class="form-label" for="venue-filter-league">{% translate "gamedays.venue_map.filter_league" %}</label>
+            <select class="form-select" id="venue-filter-league" name="league">
+                <option value="">{% translate "gamedays.venue_map.filter_all" %}</option>
+                {% for league in filter_options.leagues %}
+                    <option value="{{ league.id }}">{{ league.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label" for="venue-filter-season">{% translate "gamedays.venue_map.filter_season" %}</label>
+            <select class="form-select" id="venue-filter-season" name="season">
+                <option value="">{% translate "gamedays.venue_map.filter_all" %}</option>
+                {% for season in filter_options.seasons %}
+                    <option value="{{ season.id }}">{{ season.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label" for="venue-filter-association">{% translate "gamedays.venue_map.filter_association" %}</label>
+            <select class="form-select" id="venue-filter-association" name="association">
+                <option value="">{% translate "gamedays.venue_map.filter_all" %}</option>
+                {% for association in filter_options.associations %}
+                    <option value="{{ association.id }}">{{ association.abbr }} – {{ association.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label" for="venue-filter-category">{% translate "gamedays.venue_map.filter_category" %}</label>
+            <select class="form-select" id="venue-filter-category" name="category">
+                <option value="">{% translate "gamedays.venue_map.filter_all" %}</option>
+                {% for category in filter_options.categories %}
+                    <option value="{{ category.key }}">{{ category.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    <div id="venue-map"
+         class="venue-map border rounded"
+         data-endpoint="{% url 'api-venue-map' %}"
+         style="height: 600px;"
+         role="region"
+         aria-label="{% translate 'gamedays.venue_map.map_label' %}"></div>
+    <p class="small text-muted mt-2">
+        {% translate "gamedays.venue_map.attribution" %}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+    </p>
+
+    <section id="venue-coverage" class="mt-4">
+        <h2 class="h4">{% translate "gamedays.venue_map.coverage_heading" %}</h2>
+        <p class="text-muted">{% translate "gamedays.venue_map.coverage_intro" %}</p>
+        <p id="venue-coverage-empty" class="text-muted"{% if initial_payload.coverage %} hidden{% endif %}>
+            {% translate "gamedays.venue_map.coverage_empty" %}
+        </p>
+        <ul id="venue-coverage-list" class="list-group">
+            {% for item in initial_payload.coverage %}
+                <li class="list-group-item">
+                    <a href="{{ item.club.url }}">{{ item.club.display_name }}</a>
+                    {% if item.association %}
+                        <span class="badge bg-secondary">{{ item.association.abbr }}</span>
+                    {% endif %}
+                    {% if item.venue_address %}
+                        <div class="small text-muted">{{ item.venue_address }}</div>
+                    {% endif %}
+                    <span class="badge bg-warning text-dark">
+                        {% if item.reason == "missing_venue" %}
+                            {% translate "gamedays.venue_map.reason_missing_venue" %}
+                        {% else %}
+                            {% translate "gamedays.venue_map.reason_missing_coordinates" %}
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    {{ ui_labels|json_script:"venue-map-labels" }}
+</article>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="{% static 'venues/venue_map.js' %}"></script>
+{% endblock %}

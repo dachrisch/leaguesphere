@@ -86,6 +86,7 @@ from league_manager.views import (
 )
 from access.league_admin import league_admin_site
 from journey.progress_view import GameProgressPageView
+from gamedays.venue_map import venue_map_page
 from liveticker.stream.views import liveticker_stream_health
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
@@ -214,6 +215,7 @@ urlpatterns = [
     path("gamedays/gameday/design/", include("gameday_designer.app_urls")),
     path("journeys/", include("journey.urls")),
     path("officials/", include("officials.urls")),
+    path("venues/map/", venue_map_page, name="venue-map-page"),
     path("teammanager/", include("teammanager.urls")),
     # The public club profile (#3241) sits at the root, not under
     # /teammanager/: it is a fan-facing page, the view lives in teammanager.
