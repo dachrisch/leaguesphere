@@ -167,7 +167,9 @@ class TestTeamClubDisplay(TestCase):
 class TestTeamClubRequired(TestCase):
     def test_saving_a_team_without_club_creates_and_links_one(self):
         association = AssociationFactory(abbr="BHV", name="Bayerischer Verband")
-        with self.assertNumQueries(4):  # standalone club name/slug checks, insert, team insert
+        with self.assertNumQueries(
+            4
+        ):  # standalone club name/slug checks, insert, team insert
             team = Team.objects.create(
                 name="Standalone",
                 description="Standalone Team",
