@@ -30,10 +30,14 @@ STANDING_COLUMNS = [
 ]
 
 
-def standing_rows(service: LeagueTableService) -> list[dict]:
+def standing_rows(service: LeagueTableService, extra_columns=()) -> list[dict]:
     """The computed standing as JSON-ready rows (STANDING_COLUMNS only)."""
     table = service.get_standing()
-    columns = [column for column in STANDING_COLUMNS if column in table.columns]
+    columns = [
+        column
+        for column in [*STANDING_COLUMNS, *extra_columns]
+        if column in table.columns
+    ]
     return json.loads(table[columns].to_json(orient="records"))
 
 
@@ -50,13 +54,16 @@ def ranking_keys_by_ruleset(ruleset_ids) -> dict[int, list[str]]:
     return keys
 
 
-def build_standings(configs) -> list[dict]:
+def build_standings(configs, shared_ranks: bool = False) -> list[dict]:
     """One public table per LeagueSeasonConfig.
 
     `standing` is the group label (e.g. "Gruppe 1"), not a position, so each
     row also gets an explicit `group` and `rank` (1-based within its group).
     `ranking` lists the ruleset's tie-break steps in order, so a client can
     tell a table ranked by `win_quotient` from one ranked by points.
+
+    `rank` is the running position. With `shared_ranks` it is the ranking
+    engine's rank, which level teams share, as the league table page shows it.
     """
     configs = list(configs)
     ranking = ranking_keys_by_ruleset(
@@ -64,7 +71,9 @@ def build_standings(configs) -> list[dict]:
     )
     standings = []
     for config in configs:
-        rows = standing_rows(LeagueTableService(config))
+        rows = standing_rows(
+            LeagueTableService(config), ["rank"] if shared_ranks else []
+        )
         previous_group = object()
         rank = 0
         for row in rows:
@@ -72,7 +81,7 @@ def build_standings(configs) -> list[dict]:
             rank = rank + 1 if group == previous_group else 1
             previous_group = group
             row["group"] = group
-            row["rank"] = rank
+            row["rank"] = row["rank"] if shared_ranks else rank
         standings.append(
             {
                 "league": {

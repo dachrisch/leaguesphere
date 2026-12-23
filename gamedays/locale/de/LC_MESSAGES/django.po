@@ -930,6 +930,48 @@ msgstr "Spiele beendet"
 msgid "gamedays.dashboard.finals_note"
 msgstr "Finals und Relegation zählen nicht mit."
 
+msgid "gamedays.dashboard.standings"
+msgstr "Tabelle"
+
+msgid "gamedays.dashboard.full_table"
+msgstr "Ganze Tabelle"
+
+msgid "gamedays.dashboard.team"
+msgstr "Team"
+
+msgid "gamedays.dashboard.games_played"
+msgstr "Spiele"
+
+msgid "gamedays.dashboard.games_played_short"
+msgstr "Sp"
+
+msgid "gamedays.dashboard.wins"
+msgstr "Siege"
+
+msgid "gamedays.dashboard.wins_short"
+msgstr "S"
+
+msgid "gamedays.dashboard.losses"
+msgstr "Niederlagen"
+
+msgid "gamedays.dashboard.losses_short"
+msgstr "N"
+
+msgid "gamedays.dashboard.point_diff"
+msgstr "Punktdifferenz"
+
+msgid "gamedays.dashboard.point_diff_short"
+msgstr "PD"
+
+msgid "gamedays.dashboard.quotient"
+msgstr "Siegquotient"
+
+msgid "gamedays.dashboard.quotient_short"
+msgstr "SQ"
+
+msgid "gamedays.dashboard.teams"
+msgstr "Teams"
+
 msgid "gamedays.dashboard.today"
 msgstr "Spieltag heute"
 

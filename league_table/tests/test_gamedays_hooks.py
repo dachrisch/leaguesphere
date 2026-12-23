@@ -14,7 +14,7 @@ from gamedays.tests.setup_factories.db_setup import DBSetup
 
 
 @pytest.mark.django_db
-def test_season_settings_with_a_configured_ruleset():
+def test_season_settings_with_a_configured_ruleset(django_assert_num_queries):
     ruleset = LeagueRuleset.objects.create(name="Ruleset")
     DBSetup().g62_status_empty()
     gameday = Gameday.objects.first()
@@ -24,21 +24,27 @@ def test_season_settings_with_a_configured_ruleset():
         ruleset=ruleset,
     )
     league, season = config.league, config.season
-    configured, resolved = hooks.season_settings(league, season)
-    assert configured.pk == config.pk
-    assert resolved.pk == ruleset.pk
+    with django_assert_num_queries(2):
+        configured, resolved = hooks.season_settings(league, season)
+        assert configured.pk == config.pk
+        assert resolved.pk == ruleset.pk
 
 
 @pytest.mark.django_db
-def test_season_settings_without_a_config():
-    with patch.object(
-        LeagueSeasonConfig.objects, "get", side_effect=LeagueSeasonConfig.DoesNotExist
+def test_season_settings_without_a_config(django_assert_num_queries):
+    with (
+        django_assert_num_queries(0),
+        patch.object(
+            LeagueSeasonConfig.objects,
+            "get",
+            side_effect=LeagueSeasonConfig.DoesNotExist,
+        ),
     ):
         assert hooks.season_settings(object(), object()) == (None, None)
 
 
 @pytest.mark.django_db
-def test_season_settings_ruleset_fallback():
+def test_season_settings_ruleset_fallback(django_assert_num_queries):
     class BrokenRulesetConfig:
         @property
         def ruleset(self):
@@ -46,6 +52,7 @@ def test_season_settings_ruleset_fallback():
 
     config = BrokenRulesetConfig()
     with (
+        django_assert_num_queries(0),
         patch(
             "league_table.service.gamedays_hooks.LeagueSeasonConfig.objects.get",
             return_value=config,
@@ -59,13 +66,14 @@ def test_season_settings_ruleset_fallback():
 
 
 @pytest.mark.django_db
-def test_season_settings_without_any_ruleset():
+def test_season_settings_without_any_ruleset(django_assert_num_queries):
     class BrokenRulesetConfig:
         @property
         def ruleset(self):
             raise LeagueRuleset.DoesNotExist
 
     with (
+        django_assert_num_queries(0),
         patch(
             "league_table.service.gamedays_hooks.LeagueSeasonConfig.objects.get",
             return_value=BrokenRulesetConfig(),
@@ -81,10 +89,13 @@ def test_season_settings_without_any_ruleset():
 
 
 @pytest.mark.django_db
-def test_season_config_missing():
-    with patch(
-        "league_table.service.gamedays_hooks.LeagueSeasonConfig.objects.get",
-        side_effect=LeagueSeasonConfig.DoesNotExist,
+def test_season_config_missing(django_assert_num_queries):
+    with (
+        django_assert_num_queries(0),
+        patch(
+            "league_table.service.gamedays_hooks.LeagueSeasonConfig.objects.get",
+            side_effect=LeagueSeasonConfig.DoesNotExist,
+        ),
     ):
         assert hooks.season_config("L", "S") is None
 
@@ -131,9 +142,10 @@ def test_register_registers_all_hooks():
 
 
 @pytest.mark.django_db
-def test_snapshot_hooks_delegate():
+def test_snapshot_hooks_delegate(django_assert_num_queries):
     configs = [object()]
     with (
+        django_assert_num_queries(0),
         patch(
             "league_table.service.gamedays_hooks._standing_state_parts",
             return_value={"1": 2},
@@ -145,31 +157,33 @@ def test_snapshot_hooks_delegate():
         assert hooks.standing_state_parts(configs) == {"1": 2}
         assert hooks.build_standings(configs) == []
         state.assert_called_once_with(configs)
-        standings.assert_called_once_with(configs)
+        standings.assert_called_once_with(configs, False)
 
 
 @pytest.mark.django_db
-def test_league_season_configs_for_pairs():
+def test_league_season_configs_for_pairs(django_assert_num_queries):
     DBSetup().g62_status_empty()
     gameday = Gameday.objects.first()
     config = LeagueSeasonConfig.objects.create(
         league=gameday.league, season=gameday.season
     )
-    result = hooks.league_season_configs_for_pairs(
-        {(gameday.league_id, gameday.season_id)}
-    )
-    assert [item.pk for item in result] == [config.pk]
-    result = hooks.league_season_configs_for_pairs({(-1, -1)})
-    assert result == []
+    with django_assert_num_queries(1):
+        result = hooks.league_season_configs_for_pairs(
+            {(gameday.league_id, gameday.season_id)}
+        )
+        assert [item.league.pk for item in result] == [config.league_id]
+    with django_assert_num_queries(1):
+        assert hooks.league_season_configs_for_pairs({(-1, -1)}) == []
 
 
 @pytest.mark.django_db
-def test_group_hooks():
+def test_group_hooks(django_assert_num_queries):
     DBSetup().g62_status_empty()
     gameday = Gameday.objects.first()
     group = LeagueGroup.objects.create(
         league=gameday.league, season=gameday.season, name="Gruppe A"
     )
-    assert hooks.group_options([group.pk]) == [(group.pk, "Gruppe A")]
-    assert hooks.group_by_id(group.pk).pk == group.pk
-    assert hooks.group_by_id(-1) is None
+    with django_assert_num_queries(3):
+        assert hooks.group_options([group.pk]) == [(group.pk, "Gruppe A")]
+        assert hooks.group_by_id(group.pk).pk == group.pk
+        assert hooks.group_by_id(-1) is None

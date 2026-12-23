@@ -7,6 +7,10 @@ Features:
 - Warning system for tests exceeding query limits
 """
 
+import atexit
+import shutil
+import tempfile
+
 import pytest
 from contextlib import contextmanager
 from django.test import TestCase
@@ -70,6 +74,20 @@ def reset_queries():
     connection.queries_log.clear()
 
 
+def _isolate_snapshot_cache():
+    """Give every test process its own file-based snapshot cache.
+
+    The default location is one directory in the system temp folder, so xdist
+    workers and parallel test runs read and clear each other's entries, and
+    query counts come out one or more off.
+    """
+    from django.conf import settings
+
+    location = tempfile.mkdtemp(prefix="leaguesphere-test-snapshot-")
+    settings.CACHES["snapshot"]["LOCATION"] = location
+    atexit.register(shutil.rmtree, location, ignore_errors=True)
+
+
 @pytest.fixture(autouse=True)
 def disable_venue_geocoding(monkeypatch):
     """No test may reach Nominatim; geocoding tests override this locally."""
@@ -79,7 +97,8 @@ def disable_venue_geocoding(monkeypatch):
 
 
 def pytest_configure(config):
-    """Register custom markers."""
+    """Isolate shared caches and register custom markers."""
+    _isolate_snapshot_cache()
     config.addinivalue_line(
         "markers", "skip_query_check: skip query count validation for this test"
     )

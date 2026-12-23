@@ -61,8 +61,9 @@ def ticker_anchors(html):
     ]
 
 
-# The "snapshot" cache is file based and shared by every xdist worker: another
-# worker's v2 test could fill today's key between the purge and the request.
+# The root conftest already gives every xdist worker its own file-based
+# "snapshot" cache directory; these tests purge and refill the cache around a
+# request, so they swap in a locmem one and never touch the on-disk cache.
 ISOLATED_CACHES = {
     **settings.CACHES,
     CACHE_ALIAS: {

@@ -249,7 +249,8 @@ def _standings(config) -> list[Group]:
     if config is None or config.ruleset_id is None:
         return []
     try:
-        [table] = league_table_hooks.build_standings([config])
+        # Level teams share a rank, as on the league table page.
+        [table] = league_table_hooks.build_standings([config], shared_ranks=True)
     except Exception:  # a tile may never take the whole page down
         # E.g. a ruleset without tie-break steps or an unexpected ranking
         # error: the page stays, the table goes.

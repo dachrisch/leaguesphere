@@ -1,0 +1,30 @@
+{# The table of one standings group. Context: group (Group: name, rows). Phones drop games played and quotient. #}
+{% load i18n %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle text-center mb-0">
+        <thead>
+            <tr class="small">
+                <th scope="col">#</th>
+                <th scope="col" class="text-start">{% translate "gamedays.dashboard.team" %}</th>
+                <th scope="col" class="d-none d-md-table-cell"><abbr title="{% translate 'gamedays.dashboard.games_played' %}">{% translate "gamedays.dashboard.games_played_short" %}</abbr></th>
+                <th scope="col"><abbr title="{% translate 'gamedays.dashboard.wins' %}">{% translate "gamedays.dashboard.wins_short" %}</abbr></th>
+                <th scope="col"><abbr title="{% translate 'gamedays.dashboard.losses' %}">{% translate "gamedays.dashboard.losses_short" %}</abbr></th>
+                <th scope="col"><abbr title="{% translate 'gamedays.dashboard.point_diff' %}">{% translate "gamedays.dashboard.point_diff_short" %}</abbr></th>
+                <th scope="col" class="d-none d-md-table-cell"><abbr title="{% translate 'gamedays.dashboard.quotient' %}">{% translate "gamedays.dashboard.quotient_short" %}</abbr></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in group.rows %}
+                <tr>
+                    <td>{{ row.rank }}</td>
+                    <td class="text-start text-break">{{ row.team__description }}</td>
+                    <td class="d-none d-md-table-cell">{{ row.games_played }}</td>
+                    <td>{{ row.wins }}</td>
+                    <td>{{ row.losses }}</td>
+                    <td class="text-nowrap">{% if row.diff > 0 %}+{% endif %}{{ row.diff|floatformat:0 }}</td>
+                    <td class="d-none d-md-table-cell">{{ row.win_quotient|floatformat:3 }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
