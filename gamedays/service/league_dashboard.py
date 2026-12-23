@@ -180,6 +180,9 @@ def _today_rows(gamedays) -> list[GamedayRow]:
         for game in liveticker_hooks.live_feed(live_ids):
             if game["status"] in LIVE_STATUSES:
                 running.setdefault(game["gameday"]["id"], []).append(game)
+    # The feed orders by slot only; games of one slot would swap between reloads.
+    for games in running.values():
+        games.sort(key=lambda game: game["field"])
     return [_row(g, statuses.get(g.pk), running.get(g.pk)) for g in gamedays]
 
 

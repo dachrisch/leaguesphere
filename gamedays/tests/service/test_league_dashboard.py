@@ -413,6 +413,23 @@ class LeagueDashboardTest(TestCase):
         assert [game["gameId"] for game in last.running] == [other.pk]
         assert last.running[0]["home"]["score"] == 12
 
+    def test_running_games_of_one_slot_are_ordered_by_field(self):
+        live = self._gameday(name="Live")
+        self._game(live, status="1. Halbzeit")
+        feed = [
+            {"gameday": {"id": live.pk}, "status": "1. Halbzeit", "field": field}
+            for field in (2, 3, 1)
+        ]
+
+        # The feed orders by the slot only.
+        with (
+            patch("gamedays.service.liveticker_hooks.live_feed", return_value=feed),
+            self.assertNumQueries(10),
+        ):
+            [row] = self._build().today
+
+        assert [game["field"] for game in row.running] == [1, 2, 3]
+
     def test_staff_see_a_draft_of_today_without_status_and_scores(self):
         self._game(self._gameday(status=Gameday.STATUS_DRAFT), status="1. Halbzeit")
         staff = Actor(user=UserFactory(is_staff=True))
