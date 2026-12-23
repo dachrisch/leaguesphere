@@ -134,7 +134,7 @@ function ResultsSection({
           const expanded = game.gameId === selectedId;
           const homeScore = game.home.score ?? 0;
           const awayScore = game.away.score ?? 0;
-          const halves = halftimeLabel(game.home, game.away);
+          const halves = halftimeLabel(game.home, game.away, game.status);
           return (
             <li key={game.gameId} className="lt-result">
               <button

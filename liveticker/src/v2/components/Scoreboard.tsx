@@ -56,7 +56,7 @@ export function Scoreboard({ game }: ScoreboardProps) {
   const homeName = teamDisplayName(game.home);
   const awayName = teamDisplayName(game.away);
   const badges = teamBadges(homeName, awayName);
-  const halves = halftimeLabel(game.home, game.away);
+  const halves = halftimeLabel(game.home, game.away, game.status);
   const kickoff = game.scheduled_at
     ? formatBerlinClock(game.scheduled_at)
     : formatClock(game.time);

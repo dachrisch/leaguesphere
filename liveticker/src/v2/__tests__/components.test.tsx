@@ -130,10 +130,17 @@ describe("Scoreboard", () => {
     expect(container.querySelector(".lt-live-dot")).toBeNull();
   });
 
-  it("shows both halves as one labelled line", () => {
-    render(<Scoreboard game={game} />);
+  it("shows both halves as one labelled line once the second half is live", () => {
+    render(<Scoreboard game={{ ...game, status: "2. Halbzeit" }} />);
 
     expect(screen.getByText("1. HZ 7:6 · 2. HZ 0:0")).toBeInTheDocument();
+  });
+
+  it("hides the second half while the first half is still live", () => {
+    render(<Scoreboard game={game} />);
+
+    expect(screen.getByText("1. HZ 7:6")).toBeInTheDocument();
+    expect(screen.queryByText(/2\. HZ/)).toBeNull();
   });
 
   it("derives badges from the distinctive team word", () => {
