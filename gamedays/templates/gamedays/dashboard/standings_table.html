@@ -21,7 +21,7 @@
                     <td class="d-none d-md-table-cell">{{ row.games_played }}</td>
                     <td>{{ row.wins }}</td>
                     <td>{{ row.losses }}</td>
-                    <td class="text-nowrap">{% if row.diff > 0 %}+{% endif %}{{ row.diff }}</td>
+                    <td class="text-nowrap">{% if row.diff > 0 %}+{% endif %}{{ row.diff|floatformat:0 }}</td>
                     <td class="d-none d-md-table-cell">{{ row.win_quotient|floatformat:3 }}</td>
                 </tr>
             {% endfor %}

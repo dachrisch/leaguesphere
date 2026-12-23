@@ -917,7 +917,7 @@ msgid "gamedays.dashboard.games_played"
 msgstr "Games played"
 
 msgid "gamedays.dashboard.games_played_short"
-msgstr "GP"
+msgstr "Pld"
 
 msgid "gamedays.dashboard.wins"
 msgstr "Wins"

@@ -120,8 +120,8 @@ def standing_state_parts(configs):
     return _standing_state_parts(configs)
 
 
-def build_standings(configs):
-    return _build_standings(configs)
+def build_standings(configs, shared_ranks=False):
+    return _build_standings(configs, shared_ranks)
 
 
 def detail_contributor(draft):

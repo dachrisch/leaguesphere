@@ -114,17 +114,44 @@ class StandingsAndTeamsPageTest(TestCase):
         self._config(wolves, bears)
         self._game(wolves, bears, score=(21, 7))
 
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(31):
             response = self._get()
 
         tile = self._tile(response, "standings")
+        assert "row-cols-lg-2" in self._tile(response, "teams")
         assert "nav-tabs" not in tile
         assert self._rows(tile) == [
-            "# Team GP W L Diff Pct",
+            "# Team Pld W L Diff Pct",
             "1 Wolves 1 1 0 +14 1.000",
             "2 Bears 1 0 1 -14 0.000",
         ]
         assert f'href="{self._table_url()}"' in tile
+
+    def test_an_unplayed_team_does_not_turn_the_difference_into_a_decimal(self):
+        wolves, bears, owls = map(self._team, ("Wolves", "Bears", "Owls"))
+        self._config(wolves, bears, owls)
+        self._game(wolves, bears, score=(21, 7))
+
+        with self.assertNumQueries(31):
+            response = self._get()
+
+        assert self._rows(self._tile(response, "standings"))[1:] == [
+            "1 Wolves 1 1 0 +14 1.000",
+            "2 Bears 1 0 1 -14 0.000",
+        ]
+
+    def test_tied_teams_share_the_rank_of_the_full_table(self):
+        wolves, bears = self._team("Wolves"), self._team("Bears")
+        self._config(wolves, bears)
+        self._game(wolves, bears, score=(7, 7))
+
+        with self.assertNumQueries(31):
+            response = self._get()
+
+        ranks = [
+            row.split()[0] for row in self._rows(self._tile(response, "standings"))[1:]
+        ]
+        assert ranks == ["1", "1"]
 
     def test_several_groups_are_bootstrap_tabs(self):
         teams = [self._team(name) for name in ("A1", "A2", "B1", "B2", "C1", "C2")]
@@ -132,7 +159,7 @@ class StandingsAndTeamsPageTest(TestCase):
         for number, (home, away) in enumerate(zip(teams[::2], teams[1::2]), start=1):
             self._game(home, away, standing=f"Gruppe {number}")
 
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(31):
             response = self._get()
 
         tile = self._tile(response, "standings")
@@ -149,7 +176,7 @@ class StandingsAndTeamsPageTest(TestCase):
         for number, content in enumerate(contents, start=1):
             letter = "ABC"[number - 1]
             assert self._rows(content) == [
-                "# Team GP W L Diff Pct",
+                "# Team Pld W L Diff Pct",
                 f"1 {letter}1 1 1 0 +7 1.000",
                 f"2 {letter}2 1 0 1 -7 0.000",
             ]
@@ -174,7 +201,7 @@ class StandingsAndTeamsPageTest(TestCase):
         self._config(evil, bears)
         self._game(evil, bears)
 
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(31):
             response = self._get()
 
         self.assertNotContains(response, "<b>")
@@ -192,13 +219,16 @@ class StandingsAndTeamsPageTest(TestCase):
             response = self._get()
 
         tile = self._tile(response, "teams")
-        assert re.search(r'<img src="[^"]*wolves\.png" alt="Wild Wolves"', tile)
+        # The name is printed beside the logo, so the image adds nothing to it.
+        assert re.search(r'<img src="[^"]*wolves\.png" alt=""', tile)
         assert re.search(r'aria-hidden="true">BB</span>', tile)
         assert ">WW</span>" not in tile
 
 
 class StandingsPartialTest(TestCase):
-    def _render(self, language="en", season_slug="2025", rows=None):
+    def _render(
+        self, language="en", season_slug="2025", rows=None, league_slug="test-league"
+    ):
         row = {
             "rank": 1,
             "team__description": "Wolves",
@@ -211,7 +241,7 @@ class StandingsPartialTest(TestCase):
         dashboard = {
             "standings": [Group(name="Gruppe 1", rows=rows or [row])],
             "teams": [TeamChip(1, "Wolves", "W", None)],
-            "league_slug": "test-league",
+            "league_slug": league_slug,
             "season_slug": season_slug,
         }
         with translation.override(language):
@@ -233,11 +263,26 @@ class StandingsPartialTest(TestCase):
         with self.assertNumQueries(0):
             html = self._render()
 
+        hidden = [
+            " ".join(strip_tags(header).split())
+            for header in re.findall(
+                r'<th scope="col" class="d-none d-md-table-cell">(.*?)</th>',
+                html,
+                re.DOTALL,
+            )
+        ]
+        assert hidden == ["Pld", "Pct"]
         assert html.count("d-none d-md-table-cell") == 4
 
     def test_no_full_table_link_without_a_season_slug(self):
         with self.assertNumQueries(0):
             html = self._render(season_slug="")
+
+        assert "<a " not in html
+
+    def test_no_full_table_link_without_a_league_slug(self):
+        with self.assertNumQueries(0):
+            html = self._render(league_slug="")
 
         assert "<a " not in html
 

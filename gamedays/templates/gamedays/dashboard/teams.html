@@ -12,7 +12,7 @@ Context: dashboard.teams (list of TeamChip: team_id, name, initials, logo_url), 
             {% for team in dashboard.teams %}
                 <li class="col d-flex align-items-center gap-2">
                     {% if team.logo_url %}
-                        <img src="{{ team.logo_url }}" alt="{{ team.name }}" width="36" height="36"
+                        <img src="{{ team.logo_url }}" alt="" width="36" height="36"
                              class="rounded-circle object-fit-contain flex-shrink-0">
                     {% else %}
                         <span class="rounded-circle bg-steel text-white small fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"

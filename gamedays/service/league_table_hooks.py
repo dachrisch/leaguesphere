@@ -45,5 +45,5 @@ def standing_state_parts(configs):
     return get("standing_state_parts")(configs)
 
 
-def build_standings(configs):
-    return get("build_standings")(configs)
+def build_standings(configs, shared_ranks=False):
+    return get("build_standings")(configs, shared_ranks)

@@ -145,7 +145,7 @@ def test_snapshot_hooks_delegate():
         assert hooks.standing_state_parts(configs) == {"1": 2}
         assert hooks.build_standings(configs) == []
         state.assert_called_once_with(configs)
-        standings.assert_called_once_with(configs)
+        standings.assert_called_once_with(configs, False)
 
 
 @pytest.mark.django_db
