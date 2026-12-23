@@ -59,7 +59,6 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     ),
     "roster": (
         "player_jersey_names",
-        "season_player_jersey_names",
         "jersey_players",
         "roster_rows",
     ),

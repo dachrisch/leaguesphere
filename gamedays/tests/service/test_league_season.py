@@ -84,6 +84,13 @@ class LeagueSeasonTest(TestCase):
                 league_season.season_record(LEAGUE, 2025, Actor()) == published.season
             )
 
+    def test_a_year_no_calendar_has_has_no_gamedays(self):
+        _gameday(datetime.date(2025, 5, 1))
+
+        with self.assertNumQueries(0):
+            for year in (0, 10000):
+                assert list(league_season.season_gamedays(LEAGUE, year, Actor())) == []
+
     def test_years_newest_first(self):
         for year in (2023, 2025, 2024):
             _gameday(datetime.date(year, 5, 1))

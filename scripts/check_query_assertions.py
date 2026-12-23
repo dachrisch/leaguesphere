@@ -58,7 +58,10 @@ def collect_files(root, base, whole_tree=False):
     if whole_tree:
         return sorted(git(root, "ls-files", "--", "*.py").stdout.splitlines())
     paths = set()
-    diff = git(root, "diff", "--name-only", merge_base(root, base), "--")
+    # A deleted file has no test left to check.
+    diff = git(
+        root, "diff", "--name-only", "--diff-filter=d", merge_base(root, base), "--"
+    )
     if diff.returncode == 0:
         paths.update(diff.stdout.splitlines())
     untracked = git(root, "ls-files", "--others", "--exclude-standard", "--", "*.py")

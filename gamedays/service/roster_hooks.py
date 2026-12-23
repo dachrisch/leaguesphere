@@ -14,10 +14,6 @@ def player_jersey_names(gameday_id):
     return get("player_jersey_names")(gameday_id)
 
 
-def season_player_jersey_names(season_name):
-    return get("season_player_jersey_names")(season_name)
-
-
 def jersey_players(gameday_ids):
     """``(gameday_id, team_id, jersey, player_id, first_name, last_name)`` rows."""
     return get("jersey_players")(gameday_ids)

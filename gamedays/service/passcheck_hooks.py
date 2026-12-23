@@ -1,9 +1,7 @@
 """Gamedays-side access points for passcheck hooks (Phase 1, #2537).
 
-Phase R2 moved the three roster-data hooks (``player_jersey_names``,
-``season_player_jersey_names``, ``roster_rows``) to
-:mod:`gamedays.service.roster_hooks`; what is left here is about passcheck's own
-verification records.
+Phase R2 moved the roster-data hooks to :mod:`gamedays.service.roster_hooks`;
+what is left here is about passcheck's own verification records.
 """
 
 from __future__ import annotations

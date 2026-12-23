@@ -53,6 +53,11 @@ class PlayerStat:
     interceptions: int
     safeties: int
 
+    @property
+    def extra_points(self) -> int:
+        """Successful conversions, 1-XP and 2-XP alike."""
+        return self.one_xp + self.two_xp
+
 
 @dataclass(frozen=True)
 class TeamStat:
