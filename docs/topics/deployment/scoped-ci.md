@@ -79,6 +79,8 @@ every status context reports. Setup is split into two files driven by the
   - The browser suites are split per app (`e2e_scorecard`,
     `e2e_scorecard_v2`, `e2e_designer`) so they run in parallel: one job
     that ran all three back to back was 80% of a PR run's wall clock.
+    `e2e_designer` also runs the gamedays browser tests
+    (`gamedays/tests/e2e/`), which need no bundle of their own.
     They do not gate the image smoke tests — e2e reaches the deploy
     through `full_gate`, and a 35s docker check must not wait for a
     browser suite.
