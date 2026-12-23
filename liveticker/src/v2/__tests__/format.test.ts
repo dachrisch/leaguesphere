@@ -82,11 +82,34 @@ describe("format", () => {
     expect(teamDisplayName({ ...base, display_name: "Lichtenberg Lions" })).toBe(
       "Lichtenberg Lions",
     );
-    expect(teamDisplayName(base)).toBe("Oma");
+    expect(teamDisplayName(base)).toBe("SV BVB 49 e.V. Herren");
     expect(teamDisplayName({ ...base, name: "" })).toBe("SV BVB 49 e.V. Herren");
     expect(teamFormerly({ formerly: " Team A " })).toBe("Team A");
     expect(teamFormerly({ formerly: "   " })).toBe("");
     expect(teamFormerly({})).toBe("");
+  });
+
+  it("falls back to full_name before the short name when display_name is unset", () => {
+    expect(
+      teamDisplayName({ display_name: undefined, name: "Wall", full_name: "Walldorf Wanderers" }),
+    ).toBe("Walldorf Wanderers");
+  });
+
+  it("still prefers display_name when a team has one", () => {
+    expect(
+      teamDisplayName({ display_name: "Wanderers", name: "Wall", full_name: "Walldorf Wanderers" }),
+    ).toBe("Wanderers");
+  });
+
+  it("falls back to the short name when both display_name and full_name are unset", () => {
+    expect(
+      teamDisplayName({ display_name: undefined, name: "Wall", full_name: "" }),
+    ).toBe("Wall");
+  });
+
+  it("keeps distinct badge initials when fed full names with a shared prefix", () => {
+    const badges = teamBadges("Walldorf Wanderers", "Walldorf Warriors");
+    expect(badges.home).not.toBe(badges.away);
   });
 
   it("shortens the live status and labels a final score", () => {

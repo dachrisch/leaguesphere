@@ -141,8 +141,8 @@ describe("Scoreboard", () => {
       <Scoreboard
         game={{
           ...game,
-          home: { ...game.home, name: "Demo Wolves", logo: null },
-          away: { ...game.away, name: "Demo Eagles", logo: null },
+          home: { ...game.home, full_name: "Demo Wolves", logo: null },
+          away: { ...game.away, full_name: "Demo Eagles", logo: null },
         }}
       />,
     );

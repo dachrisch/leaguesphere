@@ -9,7 +9,7 @@ export { activeLocale };
 export function teamDisplayName(
   team: Pick<Team, "display_name" | "name" | "full_name">,
 ): string {
-  return team.display_name?.trim() || team.name || team.full_name;
+  return team.display_name?.trim() || team.full_name || team.name;
 }
 
 /** Former names of the current-season hint, or "" when there are none. */
