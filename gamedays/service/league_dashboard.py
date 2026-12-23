@@ -182,6 +182,8 @@ def _team_chips(league_name: str, season: Season, gamedays) -> list[TeamChip]:
             seasonleagueteam__league__name=league_name,
         )
         .distinct()
+        # ``display_logo`` falls back to the club's logo.
+        .select_related("club")
         .prefetch_related(NAME_HISTORY_PREFETCH)
     )
     if not teams and gamedays:
@@ -192,6 +194,7 @@ def _team_chips(league_name: str, season: Season, gamedays) -> list[TeamChip]:
             # Schedule placeholders such as "Gewinner HF1".
             .exclude(location="dummy")
             .distinct()
+            .select_related("club")
             .prefetch_related(NAME_HISTORY_PREFETCH)
         )
     if not teams:
@@ -200,12 +203,13 @@ def _team_chips(league_name: str, season: Season, gamedays) -> list[TeamChip]:
     chips = []
     for team in teams:
         name = team_name_as_of(team, on_date)
+        logo = team.display_logo
         chips.append(
             TeamChip(
                 team_id=team.pk,
                 name=name,
                 initials=_initials(name),
-                logo_url=team.logo.url if team.logo else None,
+                logo_url=logo.url if logo else None,
             )
         )
     return sorted(chips, key=lambda chip: chip.name.casefold())

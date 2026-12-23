@@ -11,6 +11,7 @@ from core.authz import Actor
 from gamedays.models import Gameday, Gameinfo, TeamNameHistory
 from gamedays.service.league_dashboard import Group, TeamChip, build_dashboard
 from gamedays.tests.setup_factories.factories import (
+    ClubFactory,
     GamedayFactory,
     GameinfoFactory,
     GameresultFactory,
@@ -234,6 +235,45 @@ class LeagueDashboardTest(TestCase):
             ),
         ]
         assert dashboard.team_count == 2
+
+    def _club_with_logo(self):
+        return ClubFactory(logo="teammanager/logos/club.png")
+
+    def test_a_team_without_a_logo_shows_its_club_logo(self):
+        club = self._club_with_logo()
+        self.home.club = self.away.club = club
+        self.home.save()
+        self.away.save()
+        self._roster(self.home, self.away)
+        self._game(self._gameday(month=5, day=1))
+
+        with self.assertNumQueries(8):
+            dashboard = self._build()
+
+        assert [team.logo_url for team in dashboard.teams] == [club.logo.url] * 2
+
+    def test_fallback_teams_show_their_club_logo_without_extra_queries(self):
+        self.home.club = self.away.club = self._club_with_logo()
+        self.home.save()
+        self.away.save()
+        self._game(self._gameday(month=5, day=1))
+
+        with self.assertNumQueries(9):
+            dashboard = self._build()
+
+        assert [team.logo_url for team in dashboard.teams] == [
+            self.home.club.logo.url
+        ] * 2
+
+    def test_an_sg_never_shows_a_club_logo(self):
+        sg = TeamFactory(name="SG", description="SG Owls", is_sg=True)
+        sg.sg_clubs.add(self._club_with_logo(), self._club_with_logo())
+        self._roster(sg)
+
+        with self.assertNumQueries(8):
+            dashboard = self._build()
+
+        assert [team.logo_url for team in dashboard.teams] == [None]
 
     def test_teams_fall_back_to_the_results_with_historical_names(self):
         solo = TeamFactory(name="S", description="Solo")
