@@ -23,10 +23,12 @@ class PasscheckMenu(BaseMenu):
             MenuItem.create(
                 name=_("passcheck.menu.overview"),
                 url=ROSTER_LIST_FOR_ALL_TEAMS,
+                key="passcheck.menu.overview",
             ),
             MenuItem.create(
                 name=_("passcheck.menu.open_transfers"),
                 url=ROSTER_TRANSFER_LIST,
+                key="passcheck.menu.open_transfers",
             ),
         ]
         if request.user.is_authenticated and menu_can(
@@ -36,13 +38,16 @@ class PasscheckMenu(BaseMenu):
                 MenuItem.create(
                     name=_("passcheck.menu.create_player"),
                     url=ROSTER_PLAYER_CREATE,
+                    key="passcheck.menu.create_player",
                 )
             )
         default_menu.extend(
             [
                 MenuDivider.create(),
                 MenuItem.create(
-                    name=_("passcheck.menu.scorecard_passcheck"), url=PASSCHECK_APP
+                    name=_("passcheck.menu.scorecard_passcheck"),
+                    url=PASSCHECK_APP,
+                    key="passcheck.menu.scorecard_passcheck",
                 ),
                 # The v2 app is the field capture client. It lives here rather
                 # than in its own menu.py because menus append in INSTALLED_APPS
@@ -52,12 +57,15 @@ class PasscheckMenu(BaseMenu):
                 MenuItem.create(
                     name=_("passcheck.menu.scorecard_v2"),
                     url="scorecard-v2-home",
+                    key="passcheck.menu.scorecard_v2",
                 ),
                 # The ticker is the crew's other field tool, so it sits next to
                 # the scorecard. Public like the ticker itself; the header's
                 # LIVE/heute link stays the primary entry.
                 MenuItem.create(
-                    name=_("passcheck.menu.liveticker_v2"), url=LIVETICKER_V2_HOME
+                    name=_("passcheck.menu.liveticker_v2"),
+                    url=LIVETICKER_V2_HOME,
+                    key="passcheck.menu.liveticker_v2",
                 ),
             ]
         )
@@ -77,6 +85,7 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
             MenuItem.create(
                 name=_("passcheck.menu.open_transfers"),
                 url=ROSTER_TRANSFER_LIST,
+                key="passcheck.menu.open_transfers",
             ),
         ]
         if menu_can(request, "league.configure", legacy=lambda: request.user.is_staff):
@@ -84,6 +93,7 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
                 MenuItem.create(
                     name=_("passcheck.menu.pass_number_requests"),
                     url=ROSTER_PASS_NUMBER_LIST,
+                    key="passcheck.menu.pass_number_requests",
                 )
             )
         return items

@@ -21,12 +21,12 @@ here and applies globally.
 - `urls.py` — root URL dispatcher; `include()`s each app. Add a new app's routes here.
 - `middleware/` — custom request/response middleware.
 - `context_processors.py` — variables injected into every template; `nav_catalogue`
-  exposes the shared navigation catalogue lazily, and the legacy `global_menu`
-  stays registered and seeds the request's menu mapping so a page whose header reads
-  `nav_catalogue` never builds the menus twice.
+  exposes the shared navigation catalogue lazily. `get_menu_items` memoizes on the
+  request, so the legacy `global_menu` and `nav_catalogue` share one menu build.
 - `navigation.py` — the shared navigation catalogue (`build_nav_catalogue`) for the
   "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
-  `get_menu_items` with stable ids and account entries.
+  `get_menu_items` with stable ids from each item's explicit `MenuItem` key and
+  account entries.
 - `templates/includes/site_header.html`, `includes/live_nav.html`,
   `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
   `static/league_manager/js/site_header.js` — the option D site header: navy
@@ -43,7 +43,8 @@ here and applies globally.
   (loaded by `templates/base.html`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
-- `utils/utils.py` — menu discovery for the context processor. Helpers shared by apps
+- `utils/utils.py` — menu discovery for the context processor (memoized on the
+  request so `global_menu` and `nav_catalogue` share one build). Helpers shared by apps
   (`etag`, `html`, `serializer_utils`, `url_service`, `base_menu`) live in `core/`; team
   permission helpers live in `gamedays/service/team_permission*.py`.
 - `asgi.py` / `wsgi.py` — server entrypoints.

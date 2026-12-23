@@ -18,7 +18,7 @@ roles/ls_*/             nine roles, each with its own AGENTS.md
 vars/ssh_jail.yaml      jailed user + the binaries/dirs the jail needs
 vars/secret_leaguesphere.yaml   ls.user / ls.group / key filename
 roles/*/vars/secret_*.yaml      app config + {{ leaguesphere.* }} refs (tracked)
-.vwsecret.yml (repo root)       the 29 Vaultwarden leaves this bundle needs
+.vwsecret.yml (repo root)       the 31 Vaultwarden leaves this bundle needs
 bin/secrets             renders those leaves into a cache OUTSIDE the checkout
 tests/                  template tests + a CI-only infra stub
 ```

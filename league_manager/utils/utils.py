@@ -5,6 +5,8 @@ from django.apps import apps
 from django.utils.functional import Promise
 from django.utils.translation import gettext
 
+_MENU_ITEMS_ATTR = "_league_manager_menu_items"
+
 
 def display_menu_name(name):
     """The menu group's shown name: a plain code label is translated
@@ -14,6 +16,15 @@ def display_menu_name(name):
 
 
 def get_menu_items(request):
+    """Collect the app menus, memoized on the request.
+
+    The header context processor (``global_menu``) and the navigation
+    catalogue (``nav_catalogue``) share one build per request."""
+    if request is not None:
+        cached = getattr(request, _MENU_ITEMS_ATTR, None)
+        if cached is not None:
+            return cached
+
     menus = {}
 
     for app_config in apps.get_app_configs():
@@ -42,4 +53,6 @@ def get_menu_items(request):
             # Skip apps without a menu.py or with no matching menu classes
             continue
 
+    if request is not None:
+        setattr(request, _MENU_ITEMS_ATTR, menus)
     return menus

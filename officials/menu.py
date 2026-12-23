@@ -21,14 +21,17 @@ class OfficialsMenu(BaseMenu):
             MenuItem.create(
                 name=_("officials.menu.overview"),
                 url=OFFICIALS_LIST_FOR_ALL_TEAMS,
+                key="officials.menu.overview",
             ),
             MenuItem.create(
                 name=_("officials.menu.statistics"),
                 url=OFFICIALS_STATISTICS,
+                key="officials.menu.statistics",
             ),
             MenuItem.create(
                 name=_("officials.menu.all_assignments"),
                 url=OFFICIALS_GAME_OFFICIALS_APPEARANCE,
+                key="officials.menu.all_assignments",
             ),
         ]
         if menu_can(
@@ -42,6 +45,7 @@ class OfficialsMenu(BaseMenu):
                 MenuItem.create(
                     name=_("officials.menu.entries"),
                     url=OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD,
+                    key="officials.menu.entries",
                 )
             )
             items.append(
@@ -49,12 +53,14 @@ class OfficialsMenu(BaseMenu):
                     name=_("officials.menu.moodle_report"),
                     url="/officials/moodle-report/?ids=",
                     is_static=True,
+                    key="officials.menu.moodle_report",
                 )
             )
             items.append(
                 MenuItem.create(
                     name="Moodle Kurse synchronisieren",
                     url=OFFICIALS_COURSE_SIGNUP_SYNC,
+                    key="officials.menu.moodle_sync",
                 )
             )
             items.append(
@@ -62,6 +68,7 @@ class OfficialsMenu(BaseMenu):
                     name=_("officials.menu.moodle_license_check"),
                     url=OFFICIALS_LICENSE_CHECK,
                     url_kwargs={"course_id": "15"},
+                    key="officials.menu.moodle_license_check",
                 )
             )
         items.extend(
@@ -70,6 +77,7 @@ class OfficialsMenu(BaseMenu):
                 MenuItem.create(
                     name=_("officials.menu.my_assignments"),
                     url=OFFICIALS_MY_ASSIGNMENTS_NAV,
+                    key="officials.menu.my_assignments",
                 ),
             ]
         )
