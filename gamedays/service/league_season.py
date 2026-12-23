@@ -20,7 +20,7 @@ def _league_gamedays(league_name: str, actor) -> QuerySet[Gameday]:
 
 
 def season_gamedays(league_name: str, year: int, actor) -> QuerySet[Gameday]:
-    """The visible gamedays of ``year``, ordered by date and name."""
+    """The visible gamedays of ``year``, ordered by date, name and id."""
     # ``year`` comes from the URL; the ORM raises on one outside the calendar.
     if not datetime.MINYEAR <= year <= datetime.MAXYEAR:
         return Gameday.objects.none()
