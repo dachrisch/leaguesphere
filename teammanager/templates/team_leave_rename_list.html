@@ -11,7 +11,7 @@
             {% for tab in status_tabs %}
                 <li class="nav-item">
                     <a class="nav-link{% if tab == status %} active{% endif %}"
-                       href="?status={{ tab }}">
+                       href="{% url 'team-leave-rename-status' status=tab %}">
                         {% if tab == "pending" %}{% translate "teammanager.team_leave_rename.status_pending" %}
                         {% elif tab == "approved" %}{% translate "teammanager.team_leave_rename.status_approved" %}
                         {% elif tab == "rejected" %}{% translate "teammanager.team_leave_rename.status_rejected" %}

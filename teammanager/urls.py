@@ -34,6 +34,11 @@ urlpatterns = [
         name="team-leave-rename-list",
     ),
     path(
+        "team-leave/status/<str:status>/",
+        TeamLeaveRenameListView.as_view(),
+        name="team-leave-rename-status",
+    ),
+    path(
         "team-leave/<int:pk>/",
         TeamLeaveRenameDetailView.as_view(),
         name="team-leave-rename-detail",

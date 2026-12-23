@@ -192,12 +192,12 @@ class TestFanDisplayResolution(TestCase):
 
         with override("de"):
             displays = resolve_fan_displays([adults, youth])
-            assert displays[adults.pk].full_name == "Augsburg Centurions Herren"
+            assert displays[adults.pk].full_name == "Augsburg Centurions Erwachsene"
             assert displays[youth.pk].full_name == "Augsburg Centurions U13"
             assert displays[youth.pk].category == TeamCategory.YOUTH_U13
         with override("en"):
             assert resolve_fan_displays([adults, youth])[adults.pk].full_name == (
-                "Augsburg Centurions Men"
+                "Augsburg Centurions Adults"
             )
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
@@ -234,7 +234,7 @@ class TestFanDisplayResolution(TestCase):
             category=TeamCategory.ADULTS,
         )
         display = resolve_fan_displays([team])[team.pk].full_name
-        assert display == "Nürnberg Renegades Herren"
+        assert display == "Nürnberg Renegades Erwachsene"
         assert "e.V." not in display
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
@@ -347,7 +347,7 @@ class TestFanDisplayResolution(TestCase):
         )
         with override("de"):
             displays = resolve_fan_displays([first, second])
-            assert displays[first.pk].full_name == "Lions Herren"
+            assert displays[first.pk].full_name == "Lions Erwachsene"
             assert displays[second.pk].full_name == "Lions U13"
 
 

@@ -1,4 +1,5 @@
 from access.service.seed import seed_demo
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -95,6 +96,10 @@ class Command(BaseCommand):
         self.stdout.write(
             f"✓ Created {officials_count} officials and assigned them to games"
         )
+
+        # A namespaced live game so the v2 liveticker and club live cards can
+        # be checked on the demo environment right after a reset.
+        call_command("seed_live_ticker_demo", stdout=self.stdout)
 
         self.stdout.write(
             self.style.SUCCESS("✅ Demo data seeding completed successfully!")

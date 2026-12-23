@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n team_navigation %}
+
+{% block title %}{% translate "teammanager.club_detail.games_played" %} - {{ club.name }}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    {% team_navigation club=club club_teams=destination_teams %}
+    <div class="media-body">
+        <h1>{{ club.name }}</h1>
+        <p class="mb-2">
+            <a href="{% url 'club-detail' slug=club.slug %}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                {% translate "teammanager.club_history.back_to_club" %}
+            </a>
+        </p>
+        <h2 class="h4">{% translate "teammanager.club_detail.games_played" %}</h2>
+        {% if season %}
+            <p class="text-muted small">
+                {% blocktranslate with season=season.name %}teammanager.club_detail.season_note {{ season }}{% endblocktranslate %}
+            </p>
+        {% endif %}
+        {% for group in team_games %}
+            <h3 class="h5 mt-4">
+                <a href="{% url 'roster-list' pk=group.team.pk %}">{{ group.team.description }}</a>
+            </h3>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.club_history.column_date" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_gameday" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_league" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_opponent" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_result" %}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for game in group.games %}
+                        <tr>
+                            <td>{{ game.date|date:"d.m.Y" }}</td>
+                            <td><a href="{{ game.gameday_url }}">{{ game.gameday_name }}</a></td>
+                            <td>{{ game.league_name }}</td>
+                            <td>
+                                {% if game.opponent_url %}
+                                    <a href="{{ game.opponent_url }}">{{ game.opponent }}</a>
+                                {% else %}
+                                    {{ game.opponent }}
+                                {% endif %}
+                            </td>
+                                <td class="text-nowrap">
+                                    {% if game.outcome == "win" %}
+                                        <span class="badge bg-success">{% translate "teammanager.club_lists.outcome_win" %}</span>
+                                    {% elif game.outcome == "loss" %}
+                                        <span class="badge bg-danger">{% translate "teammanager.club_lists.outcome_loss" %}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{% translate "teammanager.club_lists.outcome_draw" %}</span>
+                                    {% endif %}
+                                    <span>{{ game.own_score }} : {{ game.opponent_score }}</span>
+                                </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% empty %}
+            <p class="text-muted">{% translate "teammanager.club_lists.no_games" %}</p>
+        {% endfor %}
+        <p class="mt-3">
+            <a href="{% url 'club-detail' slug=club.slug %}">
+                {% translate "teammanager.club_history.back_to_club" %}
+            </a>
+        </p>
+    </div>
+</article>
+{% endblock %}

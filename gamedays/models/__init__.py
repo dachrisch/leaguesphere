@@ -9,7 +9,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
-from gamedays.models.club import Club
+from gamedays.models.club import Club, ClubHistoryEntry
 from gamedays.models.team_leave import TeamFormerNamesMixin
 from gamedays.service.fan_display import club_brand, resolve_fan_display
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
@@ -51,22 +51,6 @@ class Association(models.Model):
 
     def __str__(self):
         return f"{self.pk}: {self.abbr} - {self.name}"
-
-
-class ClubHistoryEntry(models.Model):
-    """Append-only club audit trail (#3252); written only by ClubHistoryService.
-    Rows follow their Club (CASCADE): deleting a club removes its own history.
-    """
-
-    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
-    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    action = models.CharField(max_length=40, choices=CLUB_HISTORY_ACTIONS)
-    changes = models.JSONField(default=dict)
-    note = models.TextField(blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-created_at"]
 
 
 class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
@@ -130,12 +114,20 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     @property
     def display_logo(self):
         """The team's own logo, falling back to the club's; an SG never falls back."""
-        if self.logo:
-            return self.logo
+        if self.logo and self.logo.name:
+            try:
+                if self.logo.storage.exists(self.logo.name):
+                    return self.logo
+            except OSError:
+                pass
         if self.is_sg:
             return None
-        if self.club_id:
-            return self.club.logo or None
+        if self.club_id and self.club.logo:
+            try:
+                if self.club.logo.storage.exists(self.club.logo.name):
+                    return self.club.logo
+            except OSError:
+                return None
         return None
 
     def clean(self):

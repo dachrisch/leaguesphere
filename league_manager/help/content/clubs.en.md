@@ -4,14 +4,17 @@ Every club has a public page at `/club/<slug>/`: profile, venue, key figures and
 
 The page shows:
 
-- the club profile with logo, name, homepage and association,
-- the club address and the **venue** where games are played,
-- **key figures**: the club's referees, gamedays hosted at the venue and games played,
-- **teams, players and sideline personnel by category** (men, women, youth),
-- the **club's referees**, grouped by their assigned team,
-- all club teams: one click opens the current season's [roster](/help/roster/).
+- the club profile with logo, name, homepage, e-mail, Facebook, Instagram, YouTube and association,
+- the **club navigation** at the top with the club, its teams and the entry to the gamedays,
+- the club address and the **venue** where games are played, each on one line and linked to OpenStreetMap,
+- **key figures**: the club's referees, **Spielende** (players), gamedays hosted at the venue and games played; the **Gamedays at the venue** and **Games this season** cards open the season's lists,
+- **teams, players and sideline personnel by category** (adults, women, youth),
+- **teams** with category and league badges; without a display name the team description is shown, and the league badges link to the current season's table,
+- **liveticker cards** with the scores of the club's live games while a game is running,
+- the **club's referees** at the end of the page, grouped by their assigned team with license badges and per-team statistics,
+- all club teams: one click opens the current season's [roster](/help/roster/); authorised users can open the **Rename or move team** workflow for a team directly via its icon.
 
-For guests, names and pass numbers in the roster are obfuscated — just like everywhere else on the platform. Referee names on the club page are masked for guests too; anyone with `officials.read_unmasked` for a team or the club (staff, league admin, team manager for their own team, club manager for their own club) sees them unmasked.
+The complete referee list is visible only to signed-in staff, league, club and team managers (the `officials.read_unmasked` permission for a team of the club); guests and other accounts see only the referee metric, not the list. Authorised users see each referee's current license as a blue badge with its valid-until date (red when expired), the name linked to that season's game list, and a card summary of the license distribution per team. The license cards filter only that team's referee list (F1 to F4 and **No license**; expired licenses stay visible under their license but are not counted in the license statistics); clicking the same card again or **Schiedsrichter** clears the filter.
 
 ## Spielgemeinschaften (SG)
 
@@ -23,13 +26,13 @@ Member clubs and their teams are configured in the league administration. For th
 
 ## Managing referees
 
-Authorised users (the club manager of the club, league admins of a team's league and staff) can reassign any club referee to another team **of the same club or of a Spielgemeinschaft the club participates in** on the club page. A direct POST with a foreign referee or team id is refused server-side. Every successful reassignment writes exactly one change-history entry (`referee_reassigned` with referee and old → new team); assigning the current team is a no-op without a history entry.
+Authorised users (the club manager of the club, league admins of a team's league and staff) can reassign any club referee to another team **of the same club or of a Spielgemeinschaft the club participates in** on the club page; the button is labelled **Zuweisen**. A direct POST with a foreign referee or team id is refused server-side. Every successful reassignment writes exactly one change-history entry (`referee_reassigned` with referee and old → new team) and reports the referee's name and the new team in the UI; assigning the current team is a no-op without a history entry.
 
 Moodle sync: if the referee is linked to Moodle (`external_id`), LeagueSphere writes the profile fields `teamname` (full team description) and `teamid` back when `MOODLE_TEAM_WRITEBACK_ENABLED` is enabled. This also applies to a Moodle report run: if the Moodle profile differs from the local assignment, the sync corrects Moodle for existing referees. LeagueSphere stays authoritative: a later Moodle sync never overwrites the local team assignment, it corrects Moodle again. While the sync is off, the divergent local assignment stays and appears as `team_writeback_issues` in the report; newly created referees without a local assignment still adopt the matching Moodle team. Referees without a Moodle link are changed locally only and flagged in the UI; a failed Moodle write leaves the local change in place and is reported as a warning. The sync is disabled by default.
 
 ## Editing a club
 
-Authorised users see the **Edit club** link (`/club/<slug>/edit/`) on the club page: name, **display name**, homepage, club address, venue, association and logo, plus the **display names of the club's own teams**, are edited there. A map shows the venue; the marker is positioned from the venue address and can be dragged or placed by clicking. The coordinates are taken from the marker. The homepage must be an `http` or `https` URL; other schemes are refused. Every successful change appears in the history afterwards.
+Authorised users see the **Edit club** button (`/club/<slug>/edit/`) on the club page: name, **display name**, homepage, e-mail, Facebook, Instagram, YouTube, club address, venue, association and logo, plus the **display names of the club's own teams**, are edited there. A map shows the venue; the marker is positioned from the venue address and can be dragged or placed by clicking. The coordinates are taken from the marker. Homepage and social links must be `http` or `https` URLs; other schemes are refused. Every successful change appears in the history afterwards.
 
 The **club manager** of the club, league admins of a league in which a club team plays, and staff may edit. Guests, regular accounts and managers of other clubs do not see the link and are refused on direct access. The club manager can also maintain the display names of Spielgemeinschaften the club participates in; every change is recorded in the history of all member clubs.
 

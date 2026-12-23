@@ -91,6 +91,7 @@ from gamedays.venue_map import venue_map_page
 from liveticker.stream.views import liveticker_stream_health
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
+from teammanager.club_lists import club_season_games, club_venue_gamedays
 from teammanager.club_referees import ClubRefereeReassignView
 from teammanager.views import ClubEditView, ClubVenueGeocodeView
 from league_manager.sitemaps import (
@@ -228,6 +229,16 @@ urlpatterns = [
         name="club-venue-geocode",
     ),
     path("club/<slug:slug>/edit/", ClubEditView.as_view(), name="club-edit"),
+    path(
+        "club/<slug:slug>/gamedays/",
+        club_venue_gamedays,
+        name="club-venue-gamedays",
+    ),
+    path(
+        "club/<slug:slug>/games/",
+        club_season_games,
+        name="club-season-games",
+    ),
     path(
         "club/<slug:slug>/referees/reassign/",
         ClubRefereeReassignView.as_view(),

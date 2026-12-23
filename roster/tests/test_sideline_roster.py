@@ -107,7 +107,7 @@ class TestSidelineModel(SidelineFixture):
 
 class TestRosterPageSplitsSideline(SidelineFixture):
     def test_the_page_shows_players_and_sideline_separately(self):
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(5):
             context = RosterService(
                 user_permission=UserRequestPermission(is_user=True, is_staff=False)
             ).get_roster(self.team.pk, self.season)

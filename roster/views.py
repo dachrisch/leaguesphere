@@ -130,6 +130,7 @@ class RosterView(RosterReadGate, View):
                 "pk": team_id,
                 "allow_edit": allow_edit,
                 "request_access": request_access,
+                "team_logo": team.display_logo,
                 **roster_context,
             },
         )

@@ -81,14 +81,14 @@ class FlagOnTest(LinkedAccountPagesBase):
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
         # R3-7: the team loads once (the name rule reads official.team)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
         # R3-7: the team loads once (the name rule reads official.team)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -103,11 +103,11 @@ class FlagOnTest(LinkedAccountPagesBase):
 
     def test_team_list_hides_officiated_games_like_for_a_moodle_official(self):
         pin_request_path_caches()
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             linked = self._team_list().context["show_officiated_games"]
         self._moodle_sign_in()
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             moodle = self._team_list().context["show_officiated_games"]
 
         assert linked is False
@@ -150,14 +150,14 @@ class FlagOffTest(LinkedAccountPagesBase):
     def test_profile_gamelist_slides_a_moodle_session_only(self):
         pin_request_path_caches()
         # R3-7: an anonymous visitor costs no lookup; the team loads once
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             assert self._profile_gamelist().status_code == 200
         assert EXPIRY not in self.client.session
 
         self._moodle_sign_in()
         pin_request_path_caches()
         # R3-7: the team loads once (the name rule reads official.team)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             assert self._profile_gamelist().status_code == 200
         assert self.client.session[EXPIRY] == 7200
 
@@ -168,7 +168,7 @@ class FlagOffTest(LinkedAccountPagesBase):
 
         pin_request_path_caches()
         # R3-7: an anonymous visitor costs no lookup; the team loads once
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self._profile_gamelist()
 
         assert response.cookies[MOODLE_REMEMBER_COOKIE].value != cookie
@@ -177,7 +177,7 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_team_list_shows_officiated_games_to_the_linked_account(self):
         pin_request_path_caches()
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._team_list()
 
         assert response.context["show_officiated_games"] is True

@@ -3246,7 +3246,7 @@ export interface components {
             club?: number | null;
             readonly club_name: string;
             /**
-             * @description * `adults` - Herren
+             * @description * `adults` - Erwachsene
              *     * `women` - Damen
              *     * `u11` - U11
              *     * `u13` - U13

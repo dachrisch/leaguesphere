@@ -200,3 +200,6 @@ junit.xml
 # Google OAuth client secrets — never commit. Keep them outside tracked
 # directories (e.g. ~/.config/leaguesphere/); this pattern is a safety net only.
 client_secret_*.json
+
+# Local dev uploads (club/team logos)
+league_manager/media/

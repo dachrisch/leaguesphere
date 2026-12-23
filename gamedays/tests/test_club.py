@@ -1,11 +1,23 @@
 """Club identity: the Verein a team belongs to (issue #3240)."""
 
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
 from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
 from django.test import SimpleTestCase, TestCase
 
 from gamedays.models import Club, Team, TeamCategory
 from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
 from gamedays.validators import validate_club_homepage
+
+
+def write_logo(root, name):
+    path = Path(root) / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"image")
+    return name
 
 
 class TestClub(TestCase):
@@ -87,18 +99,49 @@ class TestTeamClubDisplay(TestCase):
             assert team.fan_display_name == "Lonely Team"
 
     def test_display_logo_prefers_the_team_logo(self):
-        self.team.logo = "teammanager/logos/team.png"
+        with (
+            tempfile.TemporaryDirectory() as media_root,
+            self.settings(MEDIA_ROOT=media_root),
+        ):
+            self.team.logo = write_logo(media_root, "teammanager/logos/team.png")
 
-        with self.assertNumQueries(0):
-            assert self.team.display_logo.name == "teammanager/logos/team.png"
+            with self.assertNumQueries(0):
+                assert self.team.display_logo.name == "teammanager/logos/team.png"
 
     def test_display_logo_falls_back_to_the_club_logo(self):
+        with (
+            tempfile.TemporaryDirectory() as media_root,
+            self.settings(MEDIA_ROOT=media_root),
+        ):
+            self.club.logo = write_logo(media_root, "teammanager/club_logos/club.png")
+            self.club.save()
+            team = Team.objects.get(pk=self.team.pk)
+
+            with self.assertNumQueries(1):  # the club FK of an unselect_related team
+                assert team.display_logo.name == self.club.logo.name
+
+    def test_a_missing_team_logo_falls_back_to_the_club_logo(self):
+        with (
+            tempfile.TemporaryDirectory() as media_root,
+            self.settings(MEDIA_ROOT=media_root),
+        ):
+            self.club.logo = write_logo(media_root, "teammanager/club_logos/club.png")
+            self.club.save()
+            self.team.logo = "teammanager/logos/missing.png"
+            team = Team.objects.get(pk=self.team.pk)
+
+            with self.assertNumQueries(1):
+                assert team.display_logo.name == self.club.logo.name
+
+    def test_display_logo_storage_errors_are_treated_as_missing(self):
+        self.team.logo = "teammanager/logos/team.png"
         self.club.logo = "teammanager/club_logos/club.png"
         self.club.save()
         team = Team.objects.get(pk=self.team.pk)
 
-        with self.assertNumQueries(1):  # the club FK of an unselect_related team
-            assert team.display_logo.name == self.club.logo.name
+        with patch.object(default_storage, "exists", side_effect=OSError("disk")):
+            with self.assertNumQueries(1):
+                assert team.display_logo is None
 
     def test_display_logo_is_none_without_team_and_club_logo(self):
         team = Team.objects.get(pk=self.team.pk)

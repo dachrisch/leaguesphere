@@ -1,5 +1,6 @@
-"""The Club (Verein) model and its venue coordinates (#3240, #3245)."""
+"""Club identity and its append-only history (split to respect the source budget)."""
 
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -7,6 +8,7 @@ from django.db.models import QuerySet
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
+from gamedays.constants import CLUB_HISTORY_ACTIONS
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.venue import VENUE_ADDRESS_FIELDS
 from gamedays.validators import validate_club_homepage
@@ -47,6 +49,16 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
     homepage = models.URLField(
         max_length=500, blank=True, default="", validators=[validate_club_homepage]
     )
+    email = models.EmailField(blank=True, default="")
+    facebook = models.URLField(
+        max_length=500, blank=True, default="", validators=[validate_club_homepage]
+    )
+    instagram = models.URLField(
+        max_length=500, blank=True, default="", validators=[validate_club_homepage]
+    )
+    youtube = models.URLField(
+        max_length=500, blank=True, default="", validators=[validate_club_homepage]
+    )
     street = models.CharField(max_length=255, blank=True, default="")
     postal_code = models.CharField(max_length=20, blank=True, default="")
     city = models.CharField(max_length=100, blank=True, default="")
@@ -82,7 +94,10 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         max_length=600, blank=True, default="", editable=False
     )
     association = models.ForeignKey(
-        "gamedays.Association", on_delete=models.DO_NOTHING, null=True, blank=True
+        "gamedays.Association",
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
     )
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -122,6 +137,24 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         return self.name
 
     class Meta:
+        app_label = "gamedays"
         verbose_name = _("Club")
         verbose_name_plural = _("Clubs")
         ordering = ["name"]
+
+
+class ClubHistoryEntry(models.Model):
+    """Append-only club audit trail (#3252); written only by ClubHistoryService.
+    Rows follow their Club (CASCADE): deleting a club removes its own history.
+    """
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=40, choices=CLUB_HISTORY_ACTIONS)
+    changes = models.JSONField(default=dict)
+    note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = "gamedays"
+        ordering = ["-created_at"]

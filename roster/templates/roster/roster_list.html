@@ -6,22 +6,14 @@
 {% load custom_filters %}
 {% block content %}
 <article class="media content-section">
-    {% include 'team/team_navigation.html' %}
+    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
-        <h1>Roster {{ team.name }}</h1>
-        {% if related_teams|length > 0 %}
-        dazugehörige Teams:
-        <ul class="nav nav-pills">
-            {% for current_team in related_teams %}
-            <li class="nav-item">
-                <a class="nav-link"
-                   href="{% url 'roster-list' pk=current_team.team__id %}">
-                    {{ current_team.team__description }}
-                </a>
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
+        <div class="d-flex align-items-center gap-3 mb-2">
+            {% if team_logo %}
+                <img src="{{ team_logo.url }}" alt="{{ team.name }}" width="64" height="64">
+            {% endif %}
+            <h1 class="mb-0">Roster {{ team.name }}</h1>
+        </div>
         <h2>Saison</h2>
         {% if seasons %}
         <ul class="nav nav-pills">

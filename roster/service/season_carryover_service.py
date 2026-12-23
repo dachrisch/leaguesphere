@@ -83,15 +83,26 @@ class SeasonCarryoverService:
         Rows or participations both count; a season the team is registered in but
         never fielded anybody in is skipped, so an empty registration cannot hide
         the squad behind it.
+
+        Both terms are scoped subqueries over the team's own rows, not joins
+        outward from ``Season``: joining every season to every roster row and
+        participation multiplies the rows before ``DISTINCT`` discards them,
+        which is what made this query take about a minute on a real season. The
+        subqueries start from the indexed ``Playerlist.team`` /
+        ``PlayerlistGameday.playerlist`` columns, so the work stays proportional
+        to the team's rows.
         """
+        team_id = _pk(team)
+        tagged = Playerlist.objects.filter(team=team_id, season__isnull=False).values(
+            "season_id"
+        )
+        played = PlayerlistGameday.objects.filter(
+            playerlist__team=team_id, gameday__season__isnull=False
+        ).values("gameday__season_id")
         return (
             Season.objects.filter(slug__lt=target.slug)
-            .filter(
-                Q(roster_entries__team=_pk(team))
-                | Q(gameday__roster_participations__playerlist__team=_pk(team))
-            )
+            .filter(Q(pk__in=tagged) | Q(pk__in=played))
             .order_by("-slug")
-            .distinct()
             .first()
         )
 
@@ -179,9 +190,14 @@ class SeasonCarryoverService:
         return SeasonCarryoverService._candidates(team, target, source)[0]
 
     @staticmethod
-    def has_candidates(team, target) -> bool:
-        """Whether the copy would create anything (source + 1 query)."""
-        source = SeasonCarryoverService.source_season(team, target)
+    def has_candidates(team, target, source=None) -> bool:
+        """Whether the copy would create anything (source + 1 query).
+
+        ``source`` may be passed in when the caller has already resolved it, so
+        a page does not pay for :meth:`source_season` twice.
+        """
+        if source is None:
+            source = SeasonCarryoverService.source_season(team, target)
         if source is None:
             return False
         candidates, _ = SeasonCarryoverService._candidates(team, target, source)

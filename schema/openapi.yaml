@@ -6356,14 +6356,14 @@ components:
           - ''
           type: string
           description: |-
-            * `adults` - Herren
+            * `adults` - Erwachsene
             * `women` - Damen
             * `u11` - U11
             * `u13` - U13
             * `u15` - U15
             * `u17` - U17
             * `u19` - U19
-          x-spec-enum-id: caecb33150f319fe
+          x-spec-enum-id: c2dffd689052fec7
         category_label:
           type: string
           readOnly: true

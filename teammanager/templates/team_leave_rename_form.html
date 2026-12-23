@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n crispy_forms_tags %}
 
 {% block title %}{% blocktranslate with name=team.description %}teammanager.team_leave_rename.title {{ name }}{% endblocktranslate %}{% endblock %}
 
@@ -27,36 +27,57 @@
         <form method="post" class="mt-3">
             {% csrf_token %}
             <h2 class="h4">{% translate "teammanager.team_leave_rename.identity_heading" %}</h2>
-            {{ form.new_name.as_field_group }}
-            {{ form.new_description.as_field_group }}
-            {{ form.new_display_name.as_field_group }}
+            {{ form.new_name|as_crispy_field }}
+            {{ form.new_description|as_crispy_field }}
+            {{ form.new_display_name|as_crispy_field }}
             <h2 class="h4 mt-4">{% translate "teammanager.team_leave_rename.club_heading" %}</h2>
             {% if not is_sg %}
                 <p class="text-muted small">{% translate "teammanager.team_leave_rename.club_help" %}</p>
-                {{ form.destination_club.as_field_group }}
-                <h3 class="h5 mt-3">{% translate "teammanager.team_leave_rename.new_club_heading" %}</h3>
-                {{ form.new_club_name.as_field_group }}
-                {{ form.new_club_display_name.as_field_group }}
-                {{ form.new_club_homepage.as_field_group }}
-                {{ form.new_club_street.as_field_group }}
-                {{ form.new_club_postal_code.as_field_group }}
-                {{ form.new_club_city.as_field_group }}
-                {{ form.new_club_country.as_field_group }}
-                {{ form.new_club_venue_name.as_field_group }}
-                {{ form.new_club_venue_street.as_field_group }}
-                {{ form.new_club_venue_postal_code.as_field_group }}
-                {{ form.new_club_venue_city.as_field_group }}
-                {{ form.new_club_venue_country.as_field_group }}
-                {{ form.new_club_association.as_field_group }}
+                {{ form.destination_club|as_crispy_field }}
+                <div id="new-club-section">
+                    <h3 class="h5 mt-3">{% translate "teammanager.team_leave_rename.new_club_heading" %}</h3>
+                    {{ form.new_club_name|as_crispy_field }}
+                    {{ form.new_club_display_name|as_crispy_field }}
+                    {{ form.new_club_homepage|as_crispy_field }}
+                    {{ form.new_club_street|as_crispy_field }}
+                    {{ form.new_club_postal_code|as_crispy_field }}
+                    {{ form.new_club_city|as_crispy_field }}
+                    {{ form.new_club_country|as_crispy_field }}
+                    {{ form.new_club_venue_name|as_crispy_field }}
+                    {{ form.new_club_venue_street|as_crispy_field }}
+                    {{ form.new_club_venue_postal_code|as_crispy_field }}
+                    {{ form.new_club_venue_city|as_crispy_field }}
+                    {{ form.new_club_venue_country|as_crispy_field }}
+                    {{ form.new_club_association|as_crispy_field }}
+                </div>
             {% endif %}
             <h2 class="h4 mt-4">{% translate "teammanager.team_leave_rename.reason_heading" %}</h2>
-            {{ form.reason.as_field_group }}
-            {{ form.effective_date.as_field_group }}
-            <div class="d-grid gap-2 mt-3">
-                <button class="btn btn-primary" type="submit">{% translate "teammanager.team_leave_rename.submit" %}</button>
-                <a class="btn btn-outline-danger" href="{% url 'teamdetail' team_id=team.pk %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
+            {{ form.reason|as_crispy_field }}
+            {{ form.effective_date|as_crispy_field }}
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-success" type="submit" style="flex: 0 0 80%;">{% translate "teammanager.team_leave_rename.submit" %}</button>
+                <a class="btn btn-danger" style="flex: 1 1 auto;" href="{% url 'teamdetail' team_id=team.pk %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
             </div>
         </form>
     </div>
 </article>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const select = document.getElementById("id_destination_club");
+        const section = document.getElementById("new-club-section");
+        if (!select || !section) return;
+        function syncNewClub() {
+            const selected = Boolean(select.value);
+            section.classList.toggle("d-none", selected);
+            section.querySelectorAll("input, select, textarea").forEach(function (field) {
+                field.disabled = selected;
+            });
+        }
+        select.addEventListener("change", syncNewClub);
+        syncNewClub();
+    })();
+</script>
 {% endblock %}

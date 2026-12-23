@@ -184,7 +184,7 @@ msgid "Spieltage"
 msgstr "Spieltage"
 
 msgid "gamedays.models.team_category_adults"
-msgstr "Herren"
+msgstr "Erwachsene"
 
 msgid "gamedays.models.team_category_women"
 msgstr "Damen"
@@ -1828,9 +1828,6 @@ msgstr "Spieltag erstellen"
 
 msgid "gamedays.views.update_gameday_action"
 msgstr "Spieltag aktualisieren"
-
-msgid "gamedays.views.split_score_warning"
-msgstr "Die Aufteilung der Punkte je Halbzeit kann eventuell inkorrekt sein."
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Spielplan erstellen"

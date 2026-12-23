@@ -81,8 +81,8 @@ msgstr "Custom (use page patterns below)"
 
 msgid "league_manager.maintenance.pages_help"
 msgstr ""
-"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
-"api/.*\", \"^/dashboard/.*\"]"
+"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/api/."
+"*\", \"^/dashboard/.*\"]"
 
 msgid "league_manager.nav.actions_section"
 msgstr "Aktionen"
@@ -360,10 +360,13 @@ msgid "league_manager.team.select"
 msgstr "Bitte Team auswählen"
 
 msgid "league_manager.team_navigation.brand"
-msgstr "Team Navigation"
+msgstr "Vereins Navigation"
 
 msgid "league_manager.team_navigation.toggle"
 msgstr "Toggle Team navigation"
+
+msgid "league_manager.team_navigation.teams"
+msgstr "Teams"
 
 msgid "league_manager.team_navigation.overview"
 msgstr "Übersicht"

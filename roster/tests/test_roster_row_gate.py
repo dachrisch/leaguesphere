@@ -71,7 +71,7 @@ class RosterRowGateTest(TestCase):
 
     def test_player_update_decides_on_the_rows_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             own = self.client.get(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.entry_x.pk})
             )
@@ -172,10 +172,10 @@ class RosterRowGateTest(TestCase):
         )
         url = reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry_x.pk})
         self.login(self.team_x)
-        with self.assertNumQueries(36):
+        with self.assertNumQueries(37):
             giving = self.client.get(url)
         self.login(self.team_y)
-        with self.assertNumQueries(39):
+        with self.assertNumQueries(40):
             receiving = self.client.get(url)
         self.login(self.outsider)
         with self.assertNumQueries(18):
@@ -197,7 +197,7 @@ class RosterRowGateTest(TestCase):
 
     def test_transfer_without_a_pending_row_decides_on_the_giving_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self.client.get(
                 reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry_x.pk})
             )
@@ -205,7 +205,7 @@ class RosterRowGateTest(TestCase):
 
     def test_create_decides_on_the_accounts_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.get(reverse(ROSTER_PLAYER_CREATE))
         assert response.status_code == HTTPStatus.OK
 
@@ -223,7 +223,7 @@ class RosterRowGateTest(TestCase):
     def test_the_legacy_write_stays_when_the_area_is_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
         self.login(self.team_x)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.client.get(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.entry_x.pk})
             )

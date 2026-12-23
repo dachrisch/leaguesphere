@@ -5,54 +5,130 @@
 
 {% block content %}
 <article class="media content-section">
+    {% load team_navigation %}{% team_navigation club=club club_teams=destination_teams %}
     <div class="media-body">
         <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
             {% if club.logo %}
                 <img src="{{ club.logo.url }}" alt="{{ club.name }}" width="96" height="96">
             {% endif %}
             <div>
-                <h1 class="article-title mb-1">{{ club.name }}</h1>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <h1 class="article-title mb-1">{{ club.name }}</h1>
+                    {% if can_edit_club or can_view_history %}
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            {% if can_edit_club %}
+                                <a class="btn btn-primary"
+                                   href="{% url 'club-edit' slug=club.slug %}"
+                                   title="{% translate 'teammanager.club_detail.edit_link' %}"
+                                   aria-label="{% translate 'teammanager.club_detail.edit_link' %}">
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    <span class="d-none d-md-inline">{% translate "teammanager.club_detail.edit_link" %}</span>
+                                </a>
+                            {% endif %}
+                            {% if can_view_history %}
+                                <a class="btn btn-secondary"
+                                   href="{% url 'club-history' slug=club.slug %}"
+                                   title="{% translate 'teammanager.club_detail.history_link' %}"
+                                   aria-label="{% translate 'teammanager.club_detail.history_link' %}">
+                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                    <span class="d-none d-md-inline">{% translate "teammanager.club_detail.history_link" %}</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
                 {% if club.association %}
                     <p class="mb-1">
                         <span class="badge bg-secondary">{{ club.association.abbr }}</span>
                         {{ club.association.name }}
                     </p>
                 {% endif %}
-                {% if club.homepage %}
-                    {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
-                    <p class="mb-1"><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage }}</a></p>
-                {% endif %}
-                {% if can_edit_club %}
-                    <p class="mb-1">
-                        <a href="{% url 'club-edit' slug=club.slug %}">{% translate "teammanager.club_detail.edit_link" %}</a>
-                    </p>
-                {% endif %}
-                {% if can_view_history %}
-                    <p class="mb-1">
-                        <a href="{% url 'club-history' slug=club.slug %}">{% translate "teammanager.club_detail.history_link" %}</a>
-                    </p>
-                {% endif %}
             </div>
         </div>
 
-        {% if club_address_lines %}
-            <address class="mb-2">
-                <strong>{% translate "teammanager.club_detail.club_address" %}</strong><br>
-                {% for line in club_address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        {% if club.homepage or club.email or club.facebook or club.instagram or club.youtube %}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                {% if club.homepage %}
+                    {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
+                    <a class="btn btn-sm btn-primary rounded-pill text-break"
+                       href="{{ club.homepage }}" rel="noopener" target="_blank">
+                        <i class="bi bi-globe2" aria-hidden="true"></i> {{ club.homepage }}
+                    </a>
+                {% endif %}
+                {% if club.email %}
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill"
+                       href="mailto:{{ club.email }}">
+                        <i class="bi bi-envelope" aria-hidden="true"></i> {{ club.email }}
+                    </a>
+                {% endif %}
+                {% if club.facebook %}
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill"
+                       href="{{ club.facebook }}" rel="noopener" target="_blank"
+                       title="Facebook" aria-label="Facebook">
+                        <i class="bi bi-facebook" aria-hidden="true"></i> Facebook
+                    </a>
+                {% endif %}
+                {% if club.instagram %}
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill"
+                       href="{{ club.instagram }}" rel="noopener" target="_blank"
+                       title="Instagram" aria-label="Instagram">
+                        <i class="bi bi-instagram" aria-hidden="true"></i> Instagram
+                    </a>
+                {% endif %}
+                {% if club.youtube %}
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill"
+                       href="{{ club.youtube }}" rel="noopener" target="_blank"
+                       title="YouTube" aria-label="YouTube">
+                        <i class="bi bi-youtube" aria-hidden="true"></i> YouTube
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if club_address %}
+            <address class="mb-1">
+                <strong>{% translate "teammanager.club_detail.club_address" %}:</strong>
+                <a href="{{ club_address_osm_url }}" rel="noopener" target="_blank">{{ club_address }}</a>
             </address>
         {% endif %}
-        {% if venue_address_lines %}
+        {% if venue_address %}
             <address class="mb-2">
-                <strong>{% translate "teammanager.club_detail.venue_address" %}</strong><br>
-                {% for line in venue_address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                <strong>{% translate "teammanager.club_detail.venue_address" %}:</strong>
+                <a href="{{ venue_address_osm_url }}" rel="noopener" target="_blank">{{ venue_address }}</a>
             </address>
         {% endif %}
     </div>
 </article>
 
+{% if live_games %}
+    <h2>{% translate "teammanager.club_detail.live_ticker" %}</h2>
+    <div class="row g-2 mb-3">
+        {% for game in live_games %}
+            <div class="col-12 col-md-6">
+                <a href="{{ game.url }}" class="card h-100 text-decoration-none text-reset">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold text-end flex-fill">{{ game.home_name }}</span>
+                            <span class="fs-4 fw-bold text-nowrap">{{ game.home_score }} : {{ game.away_score }}</span>
+                            <span class="fw-semibold flex-fill">{{ game.away_name }}</span>
+                        </div>
+                        <div class="small text-muted mt-2 d-flex justify-content-between flex-wrap gap-2">
+                            <span>{{ game.gameday_name }}</span>
+                            <span>
+                                <i class="bi bi-broadcast" aria-hidden="true"></i>
+                                {% translate "teammanager.club_detail.live_ticker_open" %}
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
 <h2>{% translate "teammanager.club_detail.metrics" %}</h2>
 <div class="row g-2 mb-3">
-    <div class="col-6 col-md-4">
+    <div class="col-6 col-md-3">
         <div class="card text-center h-100">
             <div class="card-body">
                 <div class="fs-3 fw-bold">{{ metrics.referees }}</div>
@@ -60,21 +136,37 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4">
+    <div class="col-6 col-md-3">
         <div class="card text-center h-100">
             <div class="card-body">
-                <div class="fs-3 fw-bold">{{ metrics.gamedays_hosted }}</div>
-                <div>{% translate "teammanager.club_detail.gamedays_hosted" %}</div>
+                <div class="fs-3 fw-bold">{{ metrics.players }}</div>
+                <div>{% translate "teammanager.club_detail.players_neutral" %}</div>
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4">
-        <div class="card text-center h-100">
+    <div class="col-6 col-md-3">
+        <a class="card text-center h-100 text-decoration-none text-reset"
+           href="{% url 'club-venue-gamedays' slug=club.slug %}">
+            <div class="card-body">
+                <div class="fs-3 fw-bold">{{ metrics.gamedays_hosted }}</div>
+                <div>{% translate "teammanager.club_detail.gamedays_hosted" %}</div>
+                <div class="small text-primary mt-1">
+                    <i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="card text-center h-100 text-decoration-none text-reset"
+           href="{% url 'club-season-games' slug=club.slug %}">
             <div class="card-body">
                 <div class="fs-3 fw-bold">{{ metrics.games_played }}</div>
                 <div>{% translate "teammanager.club_detail.games_played" %}</div>
+                <div class="small text-primary mt-1">
+                    <i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -105,45 +197,20 @@
     </p>
 {% endif %}
 
-<h2>{% translate "teammanager.club_detail.referees_section" %}</h2>
-{% for group in referee_groups %}
-    <div class="mb-3">
-        <h3 class="h5">{{ group.team.description }}</h3>
-        <ul class="list-group">
-            {% for referee in group.referees %}
-                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                    <span>
-                        {{ referee.display_name }}
-                        {% if can_reassign_referees and not referee.moodle_linked %}
-                            <span class="badge bg-warning text-dark">{% translate "teammanager.club_detail.referee_moodle_unlinked" %}</span>
-                        {% endif %}
-                    </span>
-                    {% if can_reassign_referees %}
-                        <form method="post" action="{% url 'club-referee-reassign' slug=club.slug %}" class="d-flex gap-2 align-items-center">
-                            {% csrf_token %}
-                            <input type="hidden" name="official_id" value="{{ referee.official_id }}">
-                            <select name="team_id" class="form-select form-select-sm" aria-label="{% translate "teammanager.club_detail.referee_reassign_team" %}">
-                                {% for team in destination_teams %}
-                                    <option value="{{ team.pk }}"{% if team.pk == group.team.pk %} selected{% endif %}>{{ team.description }}</option>
-                                {% endfor %}
-                            </select>
-                            <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "teammanager.club_detail.referee_reassign_submit" %}</button>
-                        </form>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
-    </div>
-{% empty %}
-    <p class="text-muted">{% translate "teammanager.club_detail.no_referees" %}</p>
-{% endfor %}
-
 <h2>{% translate "teammanager.club_detail.teams" %}</h2>
 <ul class="list-group">
     {% for entry in team_entries %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <span>
                 <a href="{{ entry.roster_url }}">{{ entry.display_name }}</a>
+                {% if entry.leave_rename_url %}
+                    <a class="btn btn-sm btn-outline-secondary ms-1"
+                       href="{{ entry.leave_rename_url }}"
+                       title="{% translate 'teammanager.club_detail.team_leave_rename_link' %}"
+                       aria-label="{% translate 'teammanager.club_detail.team_leave_rename_link' %}">
+                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
                 {% if entry.is_sg %}
                     <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
                     {% if entry.member_clubs %}
@@ -151,12 +218,124 @@
                     {% endif %}
                 {% endif %}
             </span>
-            {% if entry.team.category_badge %}
-                <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
-            {% endif %}
+            <span class="d-flex align-items-center gap-1 flex-wrap">
+                {% if entry.team.category_badge %}
+                    <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
+                {% endif %}
+                {% for league in entry.leagues %}
+                    <a class="badge bg-secondary text-decoration-none" href="{{ league.url }}">{{ league.name }}</a>
+                {% endfor %}
+            </span>
         </li>
     {% empty %}
         <li class="list-group-item">{% translate "teammanager.club_detail.no_teams" %}</li>
     {% endfor %}
 </ul>
+
+{% if can_view_referees %}
+    <h2>{% translate "teammanager.club_detail.referees_section" %}</h2>
+    {% for group in referee_groups %}
+        <div class="mb-4" data-referee-group="{{ group.team.pk }}">
+            <h3 class="h5">{{ group.team.description }}</h3>
+            <div class="row g-2 mb-2">
+                {% for stat in group.stats %}
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <button type="button"
+                                class="referee-stat-card card w-100 h-100 text-center bg-body text-body"
+                                style="cursor: pointer;"
+                                data-referee-filter="{{ stat.key }}"
+                                aria-pressed="false">
+                            <span class="card-body py-2">
+                                <span class="d-block fs-4 fw-bold">{{ stat.count }}</span>
+                                <span class="d-block small text-truncate" title="{{ stat.label }}">{{ stat.label }}</span>
+                            </span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+            <ul class="list-group">
+                {% for referee in group.referees %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap"
+                        data-referee-license="{{ referee.license_key }}">
+                        <span>
+                            <a href="{{ referee.profile_url }}">{{ referee.display_name }}</a>
+                            {% if referee.license %}
+                                {% if referee.is_valid %}
+                                    <span class="badge bg-primary">
+                                        {% blocktranslate with license=referee.license date=referee.valid_until|date:"d.m.Y" %}teammanager.club_detail.license_valid {{ license }} {{ date }}{% endblocktranslate %}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        {% blocktranslate with license=referee.license date=referee.valid_until|date:"d.m.Y" %}teammanager.club_detail.license_invalid {{ license }} {{ date }}{% endblocktranslate %}
+                                    </span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">{% translate "teammanager.club_detail.no_license" %}</span>
+                            {% endif %}
+                            {% if can_reassign_referees and not referee.moodle_linked %}
+                                <span class="badge bg-warning text-dark">{% translate "teammanager.club_detail.referee_moodle_unlinked" %}</span>
+                            {% endif %}
+                        </span>
+                        {% if can_reassign_referees %}
+                            <form method="post" action="{% url 'club-referee-reassign' slug=club.slug %}" class="d-flex gap-2 align-items-center">
+                                {% csrf_token %}
+                                <input type="hidden" name="official_id" value="{{ referee.official_id }}">
+                                <select name="team_id" class="form-select form-select-sm" aria-label="{% translate "teammanager.club_detail.referee_reassign_team" %}">
+                                    {% for team in destination_teams %}
+                                        <option value="{{ team.pk }}"{% if team.pk == group.team.pk %} selected{% endif %}>{{ team.description }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "teammanager.club_detail.referee_reassign_submit" %}</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">{% translate "teammanager.club_detail.no_referees" %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% empty %}
+        <p class="text-muted">{% translate "teammanager.club_detail.no_referees" %}</p>
+    {% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const groups = document.querySelectorAll("[data-referee-group]");
+        if (!groups.length) return;
+
+        function applyFilter(group, filter) {
+            group.dataset.refereeFilterActive = filter || "";
+            group.querySelectorAll("[data-referee-license]").forEach(function (row) {
+                const visible = !filter || row.dataset.refereeLicense === filter;
+                row.classList.toggle("d-none", !visible);
+            });
+            group.querySelectorAll("[data-referee-filter]").forEach(function (button) {
+                const key = button.dataset.refereeFilter;
+                const pressed = Boolean(filter) && key !== "total" && key === filter;
+                button.classList.toggle("border-primary", pressed);
+                button.classList.toggle("shadow-sm", pressed);
+                button.setAttribute("aria-pressed", pressed ? "true" : "false");
+            });
+        }
+
+        groups.forEach(function (group) {
+            group.querySelectorAll("[data-referee-filter]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    const key = button.dataset.refereeFilter;
+                    if (key === "total") {
+                        groups.forEach(function (other) {
+                            applyFilter(other, null);
+                        });
+                        return;
+                    }
+                    const current = group.dataset.refereeFilterActive || null;
+                    applyFilter(group, current === key ? null : key);
+                });
+            });
+        });
+    })();
+</script>
 {% endblock %}

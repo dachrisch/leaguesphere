@@ -1,5 +1,5 @@
 {% load custom_filters i18n %}
-{% if team_id %}
+{% if team_id or nav_club %}
 <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container-fluid">
         <a class="navbar-brand" href="#">{% translate "league_manager.team_navigation.brand" %}</a>
@@ -10,6 +10,25 @@
         </button>
         <div class="collapse navbar-collapse" id="teamNavbar">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                {% if nav_club %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'club-detail' slug=nav_club.slug %}">{{ nav_club.name }}</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a aria-expanded="false" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#"
+                           role="button">
+                            {% translate "league_manager.team_navigation.teams" %}
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% for club_team in club_teams %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'roster-list' pk=club_team.pk %}">{{ club_team.description }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                {% endif %}
+                {% if team_id %}
                 {% url 'view-officials-list-for-team' pk=team_id as officials_list_for_team %}
                 {% if officials_list_for_team %}
                 <li class="nav-item dropdown">
@@ -24,15 +43,8 @@
                     </ul>
                 </li>
                 {% endif %}
-                {% url 'roster-list' pk=team_id as roster_list %}
-                {% if roster_list %}
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ roster_list }}">{% translate "league_manager.team_navigation.gamedays" %}</a>
-                </li>
-                {% endif %}
-                {% if False %}
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url '' %}">Pricing</a>
+                    <a class="nav-link" href="{{ nav_spieltage_url }}">{% translate "league_manager.team_navigation.gamedays" %}</a>
                 </li>
                 {% endif %}
             </ul>

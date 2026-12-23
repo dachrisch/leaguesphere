@@ -20,6 +20,8 @@ from roster.constants import (
     ROSTER_LIST_FOR_ALL_TEAMS,
     ROSTER_LIST_FOR_SEASON,
     ROSTER_LIST_FOR_YEAR,
+    ROSTER_TEAM_GAMEDAYS,
+    ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
     ROSTER_PASS_NUMBER,
     ROSTER_PASS_NUMBER_DECIDE,
     ROSTER_PASS_NUMBER_LIST,
@@ -55,6 +57,7 @@ from roster.pass_number_views import (
     PassNumberInboxView,
     PassNumberView,
 )
+from roster.team_gamedays import TeamGamedaysView
 from roster.views import (
     AllTeamListView,
     PlayerlistCreateView,
@@ -218,6 +221,16 @@ urlpatterns = [
     ),
     path("ban/<int:pk>/lift/", PlayerBanLiftView.as_view(), name=ROSTER_BAN_LIFT),
     path("team/<int:pk>/list/", RosterView.as_view(), name=ROSTER_LIST),
+    path(
+        "team/<int:pk>/gamedays/",
+        TeamGamedaysView.as_view(),
+        name=ROSTER_TEAM_GAMEDAYS,
+    ),
+    path(
+        "team/<int:pk>/gamedays/season/<int:season_id>/",
+        TeamGamedaysView.as_view(),
+        name=ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+    ),
     path(
         "team/<int:pk>/list/season/<int:season_id>/",
         RosterSeasonView.as_view(),

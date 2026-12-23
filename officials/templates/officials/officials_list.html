@@ -6,7 +6,7 @@
 
 {% block content %}
 <article class="media content-section">
-    {% include 'team/team_navigation.html' %}
+    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <h1>{{ season }} - {{ team }}</h1>
         <p>

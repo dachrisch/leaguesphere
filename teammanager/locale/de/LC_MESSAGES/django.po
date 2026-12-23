@@ -2,7 +2,7 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
+# 
 #, fuzzy
 msgid ""
 msgstr ""
@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "teammanager.club_detail.category_adults"
-msgstr "Herren"
+msgstr "Erwachsene"
 
 msgid "teammanager.club_detail.category_women"
 msgstr "Damen"
@@ -29,6 +29,12 @@ msgstr "Jugend"
 
 msgid "teammanager.club_detail.category_unknown"
 msgstr "Ohne Kategorie"
+
+msgid "teammanager.club_detail.referee_stats_total"
+msgstr "Schiedsrichter"
+
+msgid "teammanager.club_detail.no_license"
+msgstr "Keine Lizenz"
 
 msgid "teammanager.club_history.field_name"
 msgstr "Name"
@@ -44,6 +50,18 @@ msgstr "Logo"
 
 msgid "teammanager.club_history.field_homepage"
 msgstr "Homepage"
+
+msgid "teammanager.club_history.field_email"
+msgstr "E-Mail"
+
+msgid "teammanager.club_history.field_facebook"
+msgstr "Facebook"
+
+msgid "teammanager.club_history.field_instagram"
+msgstr "Instagram"
+
+msgid "teammanager.club_history.field_youtube"
+msgstr "YouTube"
 
 msgid "teammanager.club_history.field_street"
 msgstr "Straße"
@@ -105,23 +123,91 @@ msgstr "Wirksam ab"
 msgid "teammanager.club_history.field_reason"
 msgstr "Grund"
 
-msgid "teammanager.club_referees.saved_writeback_disabled"
-msgstr "Schiedsrichterzuordnung gespeichert (Moodle-Abgleich deaktiviert)."
-
-msgid "teammanager.club_referees.saved_unlinked"
-msgstr "Schiedsrichterzuordnung lokal gespeichert: nicht mit Moodle verknüpft."
+#, python-format
+msgid "teammanager.club_referees.saved_writeback_disabled %(name)s %(team)s"
+msgstr ""
+"%(name)s wurde dem Team %(team)s zugewiesen (Moodle-Abgleich deaktiviert)."
 
 #, python-format
-msgid "teammanager.club_referees.saved_moodle_failed %(error)s"
+msgid "teammanager.club_referees.saved_unlinked %(name)s %(team)s"
 msgstr ""
-"Schiedsrichterzuordnung lokal gespeichert, Moodle-Abgleich fehlgeschlagen "
+"%(name)s wurde dem Team %(team)s zugewiesen: nicht mit Moodle verknüpft."
+
+#, python-format
+msgid ""
+"teammanager.club_referees.saved_moodle_failed %(name)s %(team)s %(error)s"
+msgstr ""
+"%(name)s wurde dem Team %(team)s zugewiesen, Moodle-Abgleich fehlgeschlagen "
 "(%(error)s)."
 
-msgid "teammanager.club_referees.saved_synced"
-msgstr "Schiedsrichterzuordnung gespeichert und mit Moodle abgeglichen."
+#, python-format
+msgid "teammanager.club_referees.saved_synced %(name)s %(team)s"
+msgstr ""
+"%(name)s wurde dem Team %(team)s zugewiesen und mit Moodle abgeglichen."
 
-msgid "teammanager.club_referees.unchanged"
-msgstr "Schiedsrichter ist bereits diesem Team zugeordnet."
+#, python-format
+msgid "teammanager.club_referees.unchanged %(name)s %(team)s"
+msgstr "%(name)s ist dem Team %(team)s bereits zugeordnet."
+
+msgid "teammanager.team_leave_rename.form_destination_club"
+msgstr "Zielverein"
+
+msgid "teammanager.team_leave_rename.form_new_club_name"
+msgstr "Name des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_display_name"
+msgstr "Anzeigename des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_homepage"
+msgstr "Homepage des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_street"
+msgstr "Straße des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_postal_code"
+msgstr "Postleitzahl des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_city"
+msgstr "Stadt des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_country"
+msgstr "Land des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_club_venue_name"
+msgstr "Name des Spielorts"
+
+msgid "teammanager.team_leave_rename.form_new_club_venue_street"
+msgstr "Straße des Spielorts"
+
+msgid "teammanager.team_leave_rename.form_new_club_venue_postal_code"
+msgstr "Postleitzahl des Spielorts"
+
+msgid "teammanager.team_leave_rename.form_new_club_venue_city"
+msgstr "Stadt des Spielorts"
+
+msgid "teammanager.team_leave_rename.form_new_club_venue_country"
+msgstr "Land des Spielorts"
+
+msgid "teammanager.team_leave_rename.form_new_club_association"
+msgstr "Verband des neuen Vereins"
+
+msgid "teammanager.team_leave_rename.form_new_name"
+msgstr "Kurzname"
+
+msgid "teammanager.team_leave_rename.form_new_description"
+msgstr "Teamname"
+
+msgid "teammanager.team_leave_rename.form_new_display_name"
+msgstr "Anzeigename (optional)"
+
+msgid "teammanager.team_leave_rename.form_reason"
+msgstr "Grund"
+
+msgid "teammanager.team_leave_rename.form_effective_date"
+msgstr "Wirksam ab"
+
+msgid "teammanager.team_leave_rename.club_required"
+msgstr "Bitte wähle einen Zielverein aus oder lege einen neuen Verein an."
 
 msgid "teammanager.team_leave_rename.request_created"
 msgstr "Antrag gestellt."
@@ -189,11 +275,20 @@ msgstr "Vereinsadresse"
 msgid "teammanager.club_detail.venue_address"
 msgstr "Spielort"
 
+msgid "teammanager.club_detail.live_ticker"
+msgstr "Liveticker"
+
+msgid "teammanager.club_detail.live_ticker_open"
+msgstr "Zum Liveticker"
+
 msgid "teammanager.club_detail.metrics"
 msgstr "Kennzahlen"
 
 msgid "teammanager.club_detail.referees"
 msgstr "Schiedsrichter"
+
+msgid "teammanager.club_detail.players_neutral"
+msgstr "Spielende"
 
 msgid "teammanager.club_detail.gamedays_hosted"
 msgstr "Spieltage am Spielort"
@@ -220,8 +315,25 @@ msgstr "Sideline-Personal"
 msgid "teammanager.club_detail.season_note %(season)s"
 msgstr "Saison: %(season)s"
 
+msgid "teammanager.club_detail.team_leave_rename_link"
+msgstr "Team umbenennen oder verschieben"
+
+msgid "teammanager.club_detail.sg_badge"
+msgstr "SG"
+
+msgid "teammanager.club_detail.no_teams"
+msgstr "Noch keine Teams"
+
 msgid "teammanager.club_detail.referees_section"
 msgstr "Schiedsrichter des Vereins"
+
+#, python-format
+msgid "teammanager.club_detail.license_valid %(license)s %(date)s"
+msgstr "%(license)s · gültig bis %(date)s"
+
+#, python-format
+msgid "teammanager.club_detail.license_invalid %(license)s %(date)s"
+msgstr "%(license)s · abgelaufen am %(date)s"
 
 msgid "teammanager.club_detail.referee_moodle_unlinked"
 msgstr "Nicht mit Moodle verknüpft"
@@ -230,16 +342,10 @@ msgid "teammanager.club_detail.referee_reassign_team"
 msgstr "Neues Team"
 
 msgid "teammanager.club_detail.referee_reassign_submit"
-msgstr "Umsetzen"
+msgstr "Zuweisen"
 
 msgid "teammanager.club_detail.no_referees"
 msgstr "Noch keine Schiedsrichter"
-
-msgid "teammanager.club_detail.sg_badge"
-msgstr "SG"
-
-msgid "teammanager.club_detail.no_teams"
-msgstr "Noch keine Teams"
 
 #, python-format
 msgid "teammanager.club_edit.title %(name)s"
@@ -330,6 +436,33 @@ msgstr "Zurück"
 msgid "teammanager.club_history.next"
 msgstr "Weiter"
 
+msgid "teammanager.club_lists.column_gameday"
+msgstr "Spieltag"
+
+msgid "teammanager.club_lists.column_league"
+msgstr "Liga"
+
+msgid "teammanager.club_lists.column_opponent"
+msgstr "Gegner"
+
+msgid "teammanager.club_lists.column_result"
+msgstr "Ergebnis"
+
+msgid "teammanager.club_lists.outcome_win"
+msgstr "Sieg"
+
+msgid "teammanager.club_lists.outcome_loss"
+msgstr "Niederlage"
+
+msgid "teammanager.club_lists.outcome_draw"
+msgstr "Unentschieden"
+
+msgid "teammanager.club_lists.no_games"
+msgstr "Keine Spiele in dieser Saison."
+
+msgid "teammanager.club_lists.no_gamedays"
+msgstr "Keine Spieltage am Spielort in dieser Saison."
+
 msgid "teammanager.create_team.title"
 msgstr "create Team"
 
@@ -412,21 +545,6 @@ msgstr "Bisheriger Verein"
 msgid "teammanager.team_leave_rename.destination_club"
 msgstr "Zielverein"
 
-msgid "teammanager.team_leave_rename.form_new_name"
-msgstr "Kurzname"
-
-msgid "teammanager.team_leave_rename.form_new_description"
-msgstr "Teamname"
-
-msgid "teammanager.team_leave_rename.form_new_display_name"
-msgstr "Anzeigename (optional)"
-
-msgid "teammanager.team_leave_rename.form_effective_date"
-msgstr "Wirksam ab"
-
-msgid "teammanager.team_leave_rename.form_reason"
-msgstr "Grund"
-
 msgid "teammanager.team_leave_rename.requested_by"
 msgstr "Gestellt von"
 
@@ -496,7 +614,7 @@ msgstr ""
 "protokolliert."
 
 msgid "teammanager.team_leave_rename.identity_heading"
-msgstr "Neue Identität"
+msgstr "Neuer Teamname"
 
 msgid "teammanager.team_leave_rename.club_heading"
 msgstr "Vereinswechsel"

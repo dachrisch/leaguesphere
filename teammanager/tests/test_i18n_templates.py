@@ -4,6 +4,8 @@ The German text is the wording the pages show today; the English assertions
 prove the en catalog has a filled entry instead of falling back to the key.
 """
 
+from types import SimpleNamespace
+
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase
@@ -52,13 +54,30 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
 
     def test_club_detail_page_renders_in_both_languages(self):
         context = {
-            "club": None,
+            "club": SimpleNamespace(
+                slug="demo",
+                name="Demo",
+                logo=None,
+                association=None,
+                homepage="",
+                email="",
+                facebook="",
+                instagram="",
+                youtube="",
+            ),
+            "club_teams": [],
+            "destination_teams": [],
             "club_address_lines": [],
             "venue_address_lines": [],
             "club_season": None,
             "team_entries": [],
             "category_rows": [],
-            "metrics": {"referees": 0, "gamedays_hosted": 0, "games_played": 0},
+            "metrics": {
+                "referees": 0,
+                "players": 0,
+                "gamedays_hosted": 0,
+                "games_played": 0,
+            },
         }
         german = _render("club_detail.html", "de", context)
         english = _render("club_detail.html", "en", context)
