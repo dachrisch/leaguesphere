@@ -10,6 +10,7 @@ import tempfile
 
 import league_manager
 import pytest
+from packaging.version import Version
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ImproperlyConfigured
 from django.test import RequestFactory
@@ -124,7 +125,10 @@ class TestServiceWorkerView(WebTest):
 
         assert f'const CACHE_VERSION = "{views.cache_version()}";' in response.text
         # The release version is part of the stamp, so a deploy is visible.
-        assert league_manager.__version__ in views.cache_version()
+        # Package metadata normalizes pre-releases (`6.37.1-rc.1` →
+        # `6.37.1rc1`), so compare by PEP 440, not the raw string.
+        app_version, _, _ = views.cache_version().partition("@")
+        assert Version(app_version) == Version(league_manager.__version__)
 
     def test_worker_gives_the_precache_its_own_cache_name(self):
         source = self.app.get(reverse(LIVETICKER_V2_SW)).text
@@ -297,7 +301,9 @@ class TestCacheVersion:
         version = views.cache_version()
         app_version, _, stamp = version.partition("@")
 
-        assert app_version == league_manager.__version__
+        # Package metadata normalizes pre-releases (`6.37.1-rc.1` →
+        # `6.37.1rc1`), so compare by PEP 440, not the raw string.
+        assert Version(app_version) == Version(league_manager.__version__)
         assert len(stamp) == 12
 
     def test_version_changes_when_a_precached_asset_changes(
