@@ -9,7 +9,7 @@ from __future__ import annotations
 from django.db.models import QuerySet
 from django.db.models.functions import ExtractYear
 
-from gamedays.models import Gameday, Season
+from gamedays.models import Gameday, League, Season
 from gamedays.service.draft_visibility import hide_drafts
 
 
@@ -18,11 +18,11 @@ def _league_gamedays(league_name: str, actor) -> QuerySet[Gameday]:
 
 
 def season_gamedays(league_name: str, year: int, actor) -> QuerySet[Gameday]:
-    """The visible gamedays of ``year``, ordered by date and name."""
+    """The visible gamedays of ``year``, ordered by date, name and id."""
     return (
         _league_gamedays(league_name, actor)
         .filter(date__year=year)
-        .order_by("date", "name")
+        .order_by("date", "name", "pk")
     )
 
 
@@ -48,6 +48,17 @@ def season_record(league_name: str, year: int, actor) -> Season | None:
     It is the season of the year's latest visible gameday, else the season
     named like the year.
     """
+    return season_and_league_ids(league_name, year, actor)[0]
+
+
+def season_and_league_ids(
+    league_name: str, year: int, actor
+) -> tuple[Season | None, list[int]]:
+    """``season_record`` and the ids of the leagues it is looked up for.
+
+    Neither league nor season names are unique, so a league config is found by
+    ids: the league of that latest gameday, else every league of the name.
+    """
     latest = (
         season_gamedays(league_name, year, actor)
         .select_related("season")
@@ -55,5 +66,9 @@ def season_record(league_name: str, year: int, actor) -> Season | None:
         .first()
     )
     if latest is not None:
-        return latest.season
-    return Season.objects.filter(name=str(year)).first()
+        return latest.season, [latest.league_id]
+    season = Season.objects.filter(name=str(year)).first()
+    if season is None:
+        return None, []
+    leagues = League.objects.filter(name=league_name).order_by("pk")
+    return season, list(leagues.values_list("pk", flat=True))

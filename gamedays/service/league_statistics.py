@@ -20,7 +20,11 @@ from gameevents.service.vocabulary import (
 )
 from gamedays.models import Gameinfo, Gameresult, Team, TeamLog
 from gamedays.service import league_table_hooks, roster_hooks
-from gamedays.service.league_season import counted, season_gamedays, season_record
+from gamedays.service.league_season import (
+    counted,
+    season_and_league_ids,
+    season_gamedays,
+)
 from gamedays.service.team_name_history import (
     NAME_HISTORY_PREFETCH,
     season_reference_date,
@@ -111,7 +115,11 @@ def top_players(
 def top_teams(
     teams: list[TeamStat], attr: str, n: int, ascending: bool = False
 ) -> list[TeamStat]:
-    """The first ``n`` teams with games, by a per-game attribute, then name."""
+    """The first ``n`` teams with games, by a per-game attribute, then name.
+
+    Unlike ``top_players``, a tie at place ``n`` is cut: a team tile has ``n``
+    rows, and the name decides which of the level teams gets the last one.
+    """
     sign = 1 if ascending else -1
     return sorted(
         (team for team in teams if team.games > 0),
@@ -121,12 +129,15 @@ def top_teams(
 
 def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStatistics:
     """Statistics of the year's visible, counted gamedays of the league."""
-    season = season_record(league_name, year, actor)
-    settings = _statistic_settings(league_name, season.name) if season else {}
-    show_names = league_table_hooks.show_player_names(settings)
-    top_n = league_table_hooks.top_n_player(settings)
+    season, league_ids = season_and_league_ids(league_name, year, actor)
     if season is None:
-        return LeagueStatistics([], [], top_n, show_names)
+        settings = {}
+        return LeagueStatistics(
+            [],
+            [],
+            league_table_hooks.top_n_player(settings),
+            league_table_hooks.show_player_names(settings),
+        )
 
     gamedays = counted(season_gamedays(league_name, year, actor))
     logs = list(
@@ -139,7 +150,8 @@ def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStati
         .exclude(team__isnull=True)
         .values(
             "gameinfo__gameday_id",
-            "gameinfo__gameday__season__name",
+            "gameinfo__gameday__league_id",
+            "gameinfo__gameday__season_id",
             "gameinfo__status",
             "team_id",
             "player",
@@ -153,29 +165,41 @@ def compute_league_statistics(league_name: str, year: int, actor) -> LeagueStati
             team__isnull=False,
         ).values("team_id", "fh", "sh", "pa")
     )
-    names = _team_names({row["team_id"] for row in logs + results}, season)
-    named_seasons = [
-        name
-        for name in sorted({log["gameinfo__gameday__season__name"] for log in logs})
-        if (
-            show_names
-            if name == season.name
-            else league_table_hooks.show_player_names(
-                _statistic_settings(league_name, name)
-            )
-        )
+    record = [(league_id, season.pk) for league_id in league_ids]
+    log_pairs = [
+        (log["gameinfo__gameday__league_id"], log["gameinfo__gameday__season_id"])
+        for log in logs
     ]
+    settings = _statistic_settings({*record, *log_pairs})
+    record_settings = next((settings[pair] for pair in record if pair in settings), {})
+    # Each gameday's own season decides whether its players are named.
+    named_gamedays = {
+        log["gameinfo__gameday_id"]
+        for log, pair in zip(logs, log_pairs)
+        if league_table_hooks.show_player_names(settings.get(pair, {}))
+    }
+    names = _team_names({row["team_id"] for row in logs + results}, season)
     return LeagueStatistics(
-        players=_player_stats(logs, names, _player_names(named_seasons)),
+        players=_player_stats(logs, names, _player_names(named_gamedays)),
         teams=_team_stats(logs, results, names),
-        top_n=top_n,
-        show_names=show_names or bool(named_seasons),
+        top_n=league_table_hooks.top_n_player(record_settings),
+        show_names=league_table_hooks.show_player_names(record_settings)
+        or bool(named_gamedays),
     )
 
 
-def _statistic_settings(league_name: str, season_name: str) -> dict:
-    config = league_table_hooks.season_config(league_name, season_name)
-    return league_table_hooks.season_statistic_settings(config) if config else {}
+def _statistic_settings(pairs: set[tuple[int, int]]) -> dict[tuple[int, int], dict]:
+    """``{(league_id, season_id): statistic settings}`` of the configured pairs."""
+    # An empty set of pairs would not filter the configs at all.
+    if not pairs:
+        return {}
+    return {
+        (
+            config.league_id,
+            config.season_id,
+        ): league_table_hooks.season_statistic_settings(config)
+        for config in league_table_hooks.league_season_configs_for_pairs(sorted(pairs))
+    }
 
 
 def _team_names(team_ids: set[int], season) -> dict[int, str]:
@@ -191,15 +215,16 @@ def _team_names(team_ids: set[int], season) -> dict[int, str]:
     }
 
 
-def _player_names(season_names: list[str]) -> dict[tuple[int, int, int], str]:
-    """``{(gameday_id, team_id, jersey): name}`` from those seasons' rosters."""
-    names = {}
-    for season_name in season_names:
-        frame = roster_hooks.season_player_jersey_names(season_name)
-        for row in frame.to_dict("records"):
-            key = (row["gameday_id"], row["team_id"], row["gameday_jersey"])
-            names[key] = f"{row['first_name']} {row['last_name']}"
-    return names
+def _player_names(gameday_ids: set[int]) -> dict[tuple[int, int, int], tuple]:
+    """``{(gameday_id, team_id, jersey): (player_id, name)}`` from the rosters."""
+    if not gameday_ids:
+        return {}
+    return {
+        (gameday_id, team_id, jersey): (player_id, f"{first_name} {last_name}")
+        for gameday_id, team_id, jersey, player_id, first_name, last_name in (
+            roster_hooks.jersey_players(sorted(gameday_ids))
+        )
+    }
 
 
 def _event_fields(events: Counter) -> dict[str, int]:
@@ -213,11 +238,13 @@ def _event_fields(events: Counter) -> dict[str, int]:
 
 
 def _player_stats(logs, team_names, player_names) -> list[PlayerStat]:
-    events_by_player: dict[tuple[int, str], Counter] = {}
+    # A named player is one row whatever jersey he wore; a jersey without a
+    # roster entry is its own row.
+    events_by_player: dict[tuple[int, int | None, str], Counter] = {}
     for log in logs:
         key = (log["gameinfo__gameday_id"], log["team_id"], log["player"])
-        label = player_names.get(key, f"#{log['player']}")
-        events_by_player.setdefault((log["team_id"], label), Counter())[
+        player_id, label = player_names.get(key, (None, f"#{log['player']}"))
+        events_by_player.setdefault((log["team_id"], player_id, label), Counter())[
             log["event"]
         ] += 1
     players = [
@@ -230,7 +257,7 @@ def _player_stats(logs, team_names, player_names) -> list[PlayerStat]:
             ),
             **_event_fields(events),
         )
-        for (team_id, label), events in events_by_player.items()
+        for (team_id, _, label), events in events_by_player.items()
     ]
     return sorted(players, key=lambda p: (-p.points, p.team, p.label))
 

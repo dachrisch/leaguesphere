@@ -43,6 +43,13 @@ def test_season_player_jersey_names():
         assert len(hooks.season_player_jersey_names("S")) == 1
 
 
+def test_jersey_players_reads_the_given_gamedays_only():
+    with patch("roster.service.gamedays_hooks.PlayerlistGameday.objects") as objects:
+        objects.filter.return_value.values_list.return_value = [(1, 2, 7, 3, "F", "L")]
+        assert hooks.jersey_players([1]) == [(1, 2, 7, 3, "F", "L")]
+    objects.filter.assert_called_once_with(gameday_id__in=[1])
+
+
 def test_roster_rows_filters_by_join_and_leave_dates():
     from django.db.models import Q
 
@@ -62,9 +69,10 @@ def test_roster_rows_filters_by_join_and_leave_dates():
 def test_register_registers_only_the_roster_hooks():
     with patch("roster.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 3
+    assert register.call_count == 4
     assert {call.args[0] for call in register.call_args_list} == {
         "player_jersey_names",
         "season_player_jersey_names",
+        "jersey_players",
         "roster_rows",
     }

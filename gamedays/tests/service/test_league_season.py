@@ -36,6 +36,13 @@ class LeagueSeasonTest(TestCase):
 
         assert result == [first, second]
 
+    def test_gamedays_of_the_same_date_and_name_are_ordered_by_pk(self):
+        # MariaDB returns ties in any order, so the order must name the key.
+        with self.assertNumQueries(0):
+            queryset = league_season.season_gamedays(LEAGUE, 2025, Actor())
+
+        assert queryset.query.order_by == ("date", "name", "pk")
+
     def test_final_and_relegation_gamedays_are_not_counted(self):
         regular = _gameday(datetime.date(2025, 5, 1))
         _gameday(datetime.date(2025, 6, 1), name="FINAL8")
@@ -84,9 +91,18 @@ class LeagueSeasonTest(TestCase):
         with self.assertNumQueries(1):
             assert league_season.season_record(LEAGUE, 2025, Actor()) == latest.season
 
+    def test_without_gamedays_every_league_of_the_name_is_looked_up(self):
+        season = SeasonFactory(name="2025")
+        league = LeagueFactory(name=LEAGUE)
+
+        with self.assertNumQueries(3):
+            result = league_season.season_and_league_ids(LEAGUE, 2025, Actor())
+
+        assert result == (season, [league.pk])
+
     def test_season_record_falls_back_to_the_season_named_like_the_year(self):
         season = SeasonFactory(name="2025")
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             assert league_season.season_record(LEAGUE, 2025, Actor()) == season
             assert league_season.season_record(LEAGUE, 1999, Actor()) is None

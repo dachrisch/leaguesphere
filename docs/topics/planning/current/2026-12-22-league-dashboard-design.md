@@ -68,6 +68,10 @@ past gamedays, season so far, teams.
   whether its players are named. If the settings differ, a player appears once
   by name and once by jersey number.
 - Player names appear only when the league setting allows it, else jersey numbers.
+  A named player is one row whatever jersey number was worn; players who share a
+  name stay separate rows.
+- The dashboard lists are cut at three rows, even when a tie crosses third place
+  (the name decides).
 - Team names are the historical names of that season, as in the standings.
 
 ## Statistics page

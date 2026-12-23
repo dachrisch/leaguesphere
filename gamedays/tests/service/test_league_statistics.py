@@ -13,7 +13,7 @@ from gameevents.service.vocabulary import (
     SAFETY_2,
     TOUCHDOWN,
 )
-from gamedays.models import Gameday, Gameinfo, TeamNameHistory
+from gamedays.models import Gameday, Gameinfo, Season, TeamNameHistory
 from gamedays.service.league_statistics import (
     PlayerStat,
     TeamStat,
@@ -30,6 +30,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonFactory,
     TeamFactory,
     TeamLogFactory,
+    UserFactory,
 )
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
@@ -109,6 +110,7 @@ class LeagueStatisticsTest(TestCase):
         PlayerlistGameday.objects.create(
             playerlist=entry, gameday=gameday, gameday_jersey=jersey
         )
+        return entry
 
     def test_player_points_and_counts_exclude_deleted_and_missed_logs(self):
         gameinfo = self._game(self._gameday())
@@ -170,6 +172,75 @@ class LeagueStatisticsTest(TestCase):
 
         assert statistics.players == []
         assert [team.games for team in statistics.teams] == [1, 1]
+
+    def test_the_callers_actor_decides_about_drafts(self):
+        draft = self._game(self._gameday(status=Gameday.STATUS_DRAFT))
+        self._log(draft, TOUCHDOWN)
+        staff = Actor(user=UserFactory(is_staff=True))
+
+        with self.assertNumQueries(8):
+            statistics = compute_league_statistics(LEAGUE, YEAR, staff)
+
+        assert [player.points for player in statistics.players] == [6]
+        assert [team.games for team in statistics.teams] == [1, 1]
+
+    def test_two_players_of_the_same_name_stay_two_rows(self):
+        gameday = self._gameday()
+        gameinfo = self._game(gameday)
+        self._log(gameinfo, TOUCHDOWN)
+        self._log(gameinfo, TOUCHDOWN, player=8)
+        self._roster(gameday, self.home, 7, "Jane", "Doe")
+        self._roster(gameday, self.home, 8, "Jane", "Doe")
+        LeagueSeasonConfigFactory(
+            league=self.league,
+            season=self.season,
+            show_player_names_in_season_statistics=True,
+        )
+
+        with self.assertNumQueries(8):
+            statistics = self._compute()
+
+        assert [(p.label, p.points) for p in statistics.players] == [
+            ("Jane Doe", 6),
+            ("Jane Doe", 6),
+        ]
+
+    def test_one_player_under_two_jerseys_is_one_row(self):
+        first = self._gameday()
+        second = self._gameday(month=6)
+        entry = self._roster(first, self.home, 7, "Jane", "Doe")
+        PlayerlistGameday.objects.create(
+            playerlist=entry, gameday=second, gameday_jersey=9
+        )
+        self._log(self._game(first), TOUCHDOWN)
+        self._log(self._game(second), TOUCHDOWN, player=9)
+        LeagueSeasonConfigFactory(
+            league=self.league,
+            season=self.season,
+            show_player_names_in_season_statistics=True,
+        )
+
+        with self.assertNumQueries(8):
+            statistics = self._compute()
+
+        assert [(p.label, p.points) for p in statistics.players] == [("Jane Doe", 12)]
+
+    def test_two_seasons_of_the_same_name_do_not_break_the_settings(self):
+        self._log(self._game(self._gameday()), TOUCHDOWN)
+        # Season names are not unique.
+        other = Season.objects.create(name=str(YEAR), slug="other")
+        for season in (self.season, other):
+            LeagueSeasonConfigFactory(
+                league=self.league,
+                season=season,
+                ruleset=None,
+                top_n_players_in_season_statistics=5 if season != other else 3,
+            )
+
+        with self.assertNumQueries(7):
+            statistics = self._compute()
+
+        assert statistics.top_n == 5
 
     def test_team_points_and_allowed_come_from_finished_results(self):
         gameday = self._gameday()
@@ -275,7 +346,7 @@ class LeagueStatisticsTest(TestCase):
     def test_one_player_is_one_row_across_two_seasons_of_a_year(self):
         self._two_seasons_with_one_player(True, True)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(8):
             statistics = self._compute()
 
         assert [(p.label, p.points) for p in statistics.players] == [("Jane Doe", 12)]
@@ -283,10 +354,10 @@ class LeagueStatisticsTest(TestCase):
     def test_each_seasons_name_setting_is_honoured(self):
         for first_shows, second_shows in ((True, False), (False, True)):
             with self.subTest(first=first_shows, second=second_shows):
-                savepoint = transaction.savepoint()
+                savepoint = transaction.savepoint_create()
                 self._two_seasons_with_one_player(first_shows, second_shows)
 
-                with self.assertNumQueries(9):
+                with self.assertNumQueries(8):
                     statistics = self._compute()
 
                 assert sorted((p.label, p.points) for p in statistics.players) == [
