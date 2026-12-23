@@ -81,6 +81,18 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.nav.actions_section"
+msgstr "Actions"
+
+msgid "league_manager.nav.switch_season"
+msgstr "Switch season"
+
+msgid "league_manager.nav.choose_league"
+msgstr "Choose league"
+
+msgid "league_manager.nav.create_gameday"
+msgstr "Create new gameday"
+
 msgid "league_manager.nav.switch_language"
 msgstr "Switch language"
 
@@ -101,6 +113,18 @@ msgstr "Log out"
 
 msgid "league_manager.nav.sign_in"
 msgstr "Sign in"
+
+msgid "league_manager.nav.search.team"
+msgstr "Team"
+
+msgid "league_manager.nav.search.pages"
+msgstr "Pages"
+
+msgid "league_manager.nav.search.actions"
+msgstr "Actions"
+
+msgid "league_manager.nav.search.entities"
+msgstr "Gamedays & teams"
 
 msgid "league_manager.error.403.title"
 msgstr "403 - Access denied"
@@ -251,9 +275,6 @@ msgstr "Made in 🥨 with ♥️"
 
 msgid "league_manager.nav.league"
 msgstr "League"
-
-msgid "league_manager.nav.choose_league"
-msgstr "Choose league"
 
 msgid "league_manager.nav.home"
 msgstr "Home"

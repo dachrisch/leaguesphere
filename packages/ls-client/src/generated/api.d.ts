@@ -1749,6 +1749,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nav/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Omnisearch across navigation pages, actions, teams and gamedays.
+         *
+         *     Public read contract: GET only; a guest receives only public navigation
+         *     entries and published gamedays/teams, while session or Knox
+         *     authentication yields the caller's permission-filtered entries and drafts.
+         */
+        get: operations["nav_search_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/officials/crew-positions/game/{id}": {
         parameters: {
             query?: never;
@@ -2795,6 +2818,44 @@ export interface components {
             id: number;
             name: string;
             actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+        };
+        NavSearchGroup: {
+            /**
+             * @description * `pages` - pages
+             *     * `actions` - actions
+             *     * `entities` - entities
+             *     * `account` - account
+             * @enum {string}
+             */
+            key: "pages" | "actions" | "entities" | "account";
+            label: string;
+            items: components["schemas"]["NavSearchItem"][];
+        };
+        NavSearchItem: {
+            id: string;
+            /**
+             * @description * `page` - page
+             *     * `action` - action
+             *     * `team` - team
+             *     * `gameday` - gameday
+             *     * `account` - account
+             * @enum {string}
+             */
+            kind: "page" | "action" | "team" | "gameday" | "account";
+            label: string;
+            sublabel: string;
+            url: string;
+            /**
+             * @description * `get` - get
+             *     * `post` - post
+             * @enum {string}
+             */
+            method: "get" | "post";
+        };
+        NavSearchResponse: {
+            query: string;
+            groups: components["schemas"]["NavSearchGroup"][];
+            total: number;
         };
         OfficialTeamListScorecard: {
             team: string;
@@ -6049,6 +6110,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    nav_search_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Maximum items per group (default 5, capped at 10). */
+                limit?: number;
+                /** @description Search text, matched as a case-insensitive substring. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavSearchResponse"];
+                };
             };
         };
     };
