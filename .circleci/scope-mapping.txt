@@ -159,7 +159,6 @@ share/(src/.*|package\.json|package-lock\.json|vite\..*|vitest\..*|eslint\..*|ts
 scorecard/tests/e2e/.* run-python-live true
 scorecard_v2/tests/e2e/.* run-python-live true
 gameday_designer/tests/e2e/.* run-python-designer true
-gamedays/tests/e2e/.* run-python-gamedays true
 
 # --- committed static assets (collectstatic / nginx image input) ---
 (gamedays|league_manager|liveticker|officials|passcheck|scorecard|scorecard_v2|teammanager|gameday_designer|share)/static/.* run-images true

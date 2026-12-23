@@ -8,9 +8,15 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import Page, expect
 
-from gameevents.service.vocabulary import INTERCEPTION, TOUCHDOWN
+from gameevents.service.vocabulary import (
+    INTERCEPTION,
+    PAT1,
+    SAFETY_2,
+    TOUCHDOWN,
+)
 from gamedays.constants import (
     LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+    LEAGUE_GAMEDAY_LIST_AND_YEAR,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
 )
 from gamedays.models import Gameinfo
@@ -118,9 +124,12 @@ def league(season_year):
                     (group[2], group[0]),
                 ):
                     gameinfo = _game(gameday, home, away, standing, (21, 14))
+                    # One of each, so that every statistics tab has a table.
                     for player, event, value in (
                         (7, TOUCHDOWN, 6),
+                        (12, PAT1, 1),
                         (23, INTERCEPTION, 0),
+                        (41, SAFETY_2, 2),
                     ):
                         TeamLogFactory(
                             gameinfo=gameinfo,
@@ -166,9 +175,14 @@ def _assert_fits(page: Page):
     assert too_wide == []
 
 
-def _open_every_tab(page: Page):
-    """Click through all visible tabs, checking the width on each."""
-    tabs = page.locator('[data-bs-toggle="tab"]')
+def _open_every_tab(page: Page, within: str = "body") -> int:
+    """Click through all visible tabs, checking the width on each.
+
+    Returns how many were clicked, so that a tab hidden by an earlier click
+    cannot be skipped unnoticed.
+    """
+    tabs = page.locator(f'{within} [data-bs-toggle="tab"]')
+    clicked = 0
     for index in range(tabs.count()):
         tab = tabs.nth(index)
         if not tab.is_visible():
@@ -177,6 +191,8 @@ def _open_every_tab(page: Page):
         expect(tab).to_have_attribute("aria-selected", "true")
         expect(page.locator(tab.get_attribute("data-bs-target"))).to_be_visible()
         _assert_fits(page)
+        clicked += 1
+    return clicked
 
 
 @VIEWPORTS
@@ -267,8 +283,48 @@ def test_statistics_page_fits_and_its_tabs_switch(open_page, season_year, size):
 
     expect(page.locator("#players")).to_be_visible()
     _assert_fits(page)
-    _open_every_tab(page)
+    # The five player statistics; "#players" is hidden once Teams is open.
+    assert _open_every_tab(page, "#players") == 5
     page.locator("#teams-tab").click()
     expect(page.locator("#teams")).to_be_visible()
     expect(page.locator("#teams").get_by_text(TEAMS[0])).to_be_visible()
     _assert_fits(page)
+
+
+def test_team_block_link_opens_the_team_statistics(open_page, season_year):
+    page = open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, DESKTOP)
+
+    page.locator('a[href$="/statistics#teams"]').click()
+
+    expect(page.locator("#teams")).to_be_visible()
+    expect(page.locator("#teams-tab")).to_have_attribute("aria-selected", "true")
+
+
+@pytest.mark.parametrize("width", [390, 320])
+def test_gameday_list_keeps_names_readable_on_a_phone(
+    open_page, page, live_server, league, settings, width
+):
+    settings.LIVETICKER_V2_ENABLED = True
+    caches["snapshot"].clear()
+    today = timezone.localdate()
+    season = SeasonFactory(name=str(today.year), slug=str(today.year))
+    gameday = _gameday(league, season, today, "Heimspieltag Mönchengladbach")
+    home, away = (TeamFactory(name=name) for name in TEAMS[:2])
+    _game(gameday, home, away, GROUPS[0], (14, 7), status="1. Halbzeit")
+    for number in range(8):
+        other = LeagueFactory(name=f"Regionalliga Staffel {number}")
+        _gameday(other, season, today, f"Spieltag {number}")
+
+    page.set_viewport_size({"width": width, "height": 844})
+    path = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": today.year})
+    page.goto(f"{live_server.url}{path}")
+
+    title = page.get_by_text("Heimspieltag Mönchengladbach").locator("..")
+    # The ticker chip wraps under the row instead of taking the title's width.
+    assert title.bounding_box()["width"] >= width - 150
+    # Nine league pills stay one scrollable row.
+    assert page.locator("[data-league-pills]").bounding_box()["height"] < 60
+    assert page.evaluate(
+        "() => document.documentElement.scrollWidth"
+        " <= document.documentElement.clientWidth"
+    )
