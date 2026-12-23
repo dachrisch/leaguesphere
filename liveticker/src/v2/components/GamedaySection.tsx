@@ -223,7 +223,7 @@ export function GamedaySection({
         league={group.league}
         gamedayName={group.gameday.name}
         liveCount={liveGames.length}
-        shareGame={shareGame}
+        shareGame={detailGame ? null : shareGame}
         calendarHref={calendarHref}
       />
       <div className="lt-layout">

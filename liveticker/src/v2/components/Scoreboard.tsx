@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 
 import { Football } from "../icons";
 import type { Game, Team } from "../types";
@@ -21,12 +23,21 @@ interface TeamSideProps {
 
 function TeamSide({ team, side, finished, badge }: TeamSideProps) {
   const { t } = useTranslation();
+  // Remember the broken URL rather than a boolean: a changed logo URL falls
+  // back to the image automatically without an effect resetting the state.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const name = teamDisplayName(team);
   const formerly = teamFormerly(team);
+
   return (
     <div className={`lt-team lt-team-${side}`}>
-      {team.logo ? (
-        <img className="lt-crest" src={team.logo} alt="" />
+      {team.logo && team.logo !== failedLogo ? (
+        <img
+          className="lt-crest"
+          src={team.logo}
+          alt=""
+          onError={() => setFailedLogo(team.logo)}
+        />
       ) : (
         <span className="lt-crest" aria-hidden="true">
           {badge}
@@ -52,9 +63,11 @@ function TeamSide({ team, side, finished, badge }: TeamSideProps) {
 
 interface ScoreboardProps {
   game: Game;
+  /** Game actions (bell, share) rendered on the right of the meta line. */
+  actions?: ReactNode;
 }
 
-export function Scoreboard({ game }: ScoreboardProps) {
+export function Scoreboard({ game, actions }: ScoreboardProps) {
   const { t } = useTranslation();
   const finished = game.status === "beendet";
   const homeName = teamDisplayName(game.home);
@@ -74,23 +87,36 @@ export function Scoreboard({ game }: ScoreboardProps) {
 
   return (
     <section className="lt-board-card" aria-label={t("ui:scoreboard.aria")}>
-      <p className={finished ? "lt-board-meta lt-final" : "lt-board-meta"}>
-        {!finished && <span className="lt-live-dot" aria-hidden="true" />}
-        <span className="lt-meta-status">
-          {status}
-          {half ? ` · ${half}` : null}
-        </span>
-        <span className="lt-meta-sep" aria-hidden="true">
-          ·
-        </span>
-        <span className="lt-meta-context">
-          {field ? `${field} · ` : null}
-          {game.stage ? (
-            <span className="lt-meta-stage">{`${game.stage} · `}</span>
-          ) : null}
-          {t("ui:scoreboard.tipoff", { time: kickoff })}
-        </span>
-      </p>
+      <div
+        className={finished ? "lt-board-meta lt-final" : "lt-board-meta"}
+      >
+        <div className="lt-board-meta-text">
+          {!finished && <span className="lt-live-dot" aria-hidden="true" />}
+          <span className="lt-meta-status">
+            <span className="lt-meta-nowrap">{status}</span>
+            {half && <span className="lt-meta-nowrap"> · {half}</span>}
+          </span>
+          <span className="lt-meta-context">
+            {field && (
+              <span className="lt-meta-nowrap">
+                {" · "}
+                {field}
+              </span>
+            )}
+            {game.stage ? (
+              <span className="lt-meta-nowrap lt-meta-stage">
+                {" · "}
+                {game.stage}
+              </span>
+            ) : null}
+            <span className="lt-meta-nowrap">
+              {" · "}
+              {t("ui:scoreboard.tipoff", { time: kickoff })}
+            </span>
+          </span>
+        </div>
+        {actions && <div className="lt-board-actions">{actions}</div>}
+      </div>
       <div className="lt-board">
         <TeamSide
           team={game.home}

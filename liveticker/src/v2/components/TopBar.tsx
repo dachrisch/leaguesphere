@@ -37,7 +37,7 @@ export function TopBar({
           {t("ui:topbar.liveCount", { count: liveCount })}
         </span>
       )}
-      <ShareButton game={shareGame} variant="icon" />
+      {shareGame && <ShareButton game={shareGame} />}
       <CalendarButton url={calendarHref} variant="icon" />
     </header>
   );

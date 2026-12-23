@@ -2,8 +2,8 @@ import type { Game } from "../types";
 import { teamDisplayName } from "../format";
 import { FollowTeamButton } from "./FollowTeamButton";
 import { GameTabs } from "./GameTabs";
-import { ResultCardButton } from "./ResultCardButton";
 import { Scoreboard } from "./Scoreboard";
+import { ShareMenu } from "./ShareMenu";
 
 interface GameDetailProps {
   game: Game;
@@ -13,7 +13,7 @@ interface GameDetailProps {
   highlighted?: ReadonlySet<string>;
 }
 
-/** The expanded game: scoreboard and event history. */
+/** The expanded game: scoreboard with game actions, then the detail tabs. */
 export function GameDetail({
   game,
   allExpanded,
@@ -34,13 +34,19 @@ export function GameDetail({
       <h2 id={headingId} className="lt-sr" tabIndex={-1}>
         {home} – {away}
       </h2>
-      <Scoreboard game={game} />
-      <ResultCardButton gameId={game.gameId} />
-      <FollowTeamButton
-        teams={[
-          { id: game.home.id, name: teamDisplayName(game.home) },
-          { id: game.away.id, name: teamDisplayName(game.away) },
-        ]}
+      <Scoreboard
+        game={game}
+        actions={
+          <>
+            <FollowTeamButton
+              teams={[
+                { id: game.home.id, name: home },
+                { id: game.away.id, name: away },
+              ]}
+            />
+            <ShareMenu game={game} />
+          </>
+        }
       />
       <GameTabs
         game={game}

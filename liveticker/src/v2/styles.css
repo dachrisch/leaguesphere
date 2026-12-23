@@ -191,45 +191,129 @@
   }
 }
 
-.lt-share-button {
+/* ---- disclosure action menus ------------------------------------------- */
+
+.lt-action-menu,
+.lt-share-menu,
+.lt-follow {
+  position: relative;
+  display: inline-flex;
+}
+
+.lt-action-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 44px;
   min-width: 44px;
-  border: 1px solid var(--lt-line);
+  border: 1px solid transparent;
   border-radius: var(--lt-radius-sm);
-  padding: 8px 12px;
-  background: var(--lt-surface);
+  padding: 8px;
+  background: transparent;
   color: var(--lt-head);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease,
-    transform 120ms ease;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
-.lt-share-button:hover {
-  border-color: var(--lt-line-strong);
-  background: #f9fbfc;
+.lt-action-trigger:hover {
+  border-color: var(--lt-line);
+  background: var(--lt-surface);
 }
 
-.lt-share-button:active {
-  transform: translateY(1px);
-  background: var(--lt-home-wash);
+.lt-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.lt-share-glyph {
+.lt-action-glyph {
   width: 20px;
   height: 20px;
 }
 
-.lt-share-status {
-  min-height: 16px;
-  margin-top: 4px;
+.lt-action-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border: 1px solid var(--lt-line-strong);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-surface);
+  box-shadow: var(--lt-shadow);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.lt-action-popover-left {
+  right: auto;
+  left: 0;
+}
+
+.lt-action-popover[hidden] {
+  display: none;
+}
+
+.lt-action-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--lt-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lt-action-item:hover {
+  background: var(--lt-home-wash);
+  color: var(--lt-head);
+}
+
+.lt-action-link {
+  color: var(--lt-focus);
+}
+
+.lt-action-hint {
+  padding: 6px 12px 8px;
   font-size: 11px;
+  line-height: 1.35;
   color: var(--lt-muted);
-  text-align: center;
+}
+
+.lt-action-status {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  padding: 5px 9px;
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-head);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(16, 24, 32, 0.18);
+  animation: lt-toast-in 120ms ease-out;
+}
+
+.lt-action-status:empty {
+  display: none;
 }
 
 /* ---- calendar subscription (F3) ---------------------------------------- */
@@ -306,52 +390,6 @@
   margin: 0;
   font-size: 11px;
   color: var(--lt-muted);
-}
-
-/* ---- result card share (F4) -------------------------------------------- */
-
-.lt-card-share {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.lt-card-share-button {
-  min-height: 44px;
-  border: 1px solid var(--lt-line);
-  border-radius: var(--lt-radius-sm);
-  padding: 8px 12px;
-  background: var(--lt-surface);
-  color: var(--lt-head);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.lt-card-share-button:hover {
-  border-color: var(--lt-line-strong);
-  background: #f9fbfc;
-}
-
-.lt-card-share-status {
-  min-height: 16px;
-  margin: 0;
-  font-size: 11px;
-  color: var(--lt-muted);
-}
-
-.lt-card-open {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: var(--lt-radius-sm);
-  color: var(--lt-focus);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* ---- layout ------------------------------------------------------------ */
@@ -523,22 +561,36 @@
   box-shadow: var(--lt-shadow);
 }
 
-.lt-board-card {
-  overflow: hidden;
-}
+/* No overflow: hidden here: the action popovers must sit above neighbouring
+   cards. All children have transparent backgrounds, so the card's own
+   border-radius still rounds the corners cleanly. */
 
 .lt-board-meta {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 3px;
-  padding: 10px 16px 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
+  line-height: 1.35;
   text-transform: uppercase;
   color: var(--lt-muted);
+}
+
+.lt-board-meta-text {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0 7px;
   overflow-wrap: anywhere;
+}
+
+/* Keep each separator with the text that follows it: a line break can never
+   leave a dangling "·" at the end of a line. */
+.lt-meta-nowrap {
+  white-space: nowrap;
 }
 
 .lt-board-meta.lt-final {
@@ -548,6 +600,15 @@
 /* The stage is context, not status: phones get the shorter line. */
 .lt-board-meta .lt-meta-stage {
   display: none;
+}
+
+/* The 44px action buttons overlap the card's padding to keep this row compact. */
+.lt-board-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  flex: none;
+  margin: -4px -4px -4px 0;
 }
 
 .lt-live-dot {
@@ -1341,39 +1402,7 @@
   }
 }
 
-/* ---- follow / notification sheet (F2.3) -------------------------------- */
-
-.lt-follow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.lt-follow-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  border: 1px solid var(--lt-line);
-  border-radius: var(--lt-radius-sm);
-  padding: 8px 12px;
-  background: var(--lt-surface);
-  color: var(--lt-head);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.lt-follow-button:hover {
-  border-color: var(--lt-line-strong);
-  background: #f9fbfc;
-}
-
-.lt-follow-glyph {
-  width: 20px;
-  height: 20px;
-}
+/* ---- notification sheet (F2.3) ----------------------------------------- */
 
 .lt-sheet {
   position: fixed;

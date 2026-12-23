@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { NotificationPreferences } from "./NotificationPreferences";
 
@@ -10,7 +11,7 @@ interface FollowTeamButtonProps {
 function BellGlyph() {
   return (
     <svg
-      className="lt-follow-glyph"
+      className="lt-action-glyph"
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
@@ -27,21 +28,24 @@ function BellGlyph() {
   );
 }
 
-/** The bell that opens the follow/preferences sheet for the game's teams. */
+/** The icon-only bell that opens the follow/preferences sheet for the game's teams. */
 export function FollowTeamButton({ teams }: FollowTeamButtonProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const label = t("ui:notifications.title");
 
   return (
     <div className="lt-follow">
       <button
         type="button"
-        className="lt-follow-button"
+        className="lt-action-trigger"
+        aria-label={label}
+        title={label}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
         <BellGlyph />
-        Benachrichtigungen
       </button>
       {open && (
         <NotificationPreferences teams={teams} onClose={() => setOpen(false)} />

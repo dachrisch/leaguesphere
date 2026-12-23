@@ -12,15 +12,15 @@ afterEach(() => {
 });
 
 describe("ShareButton", () => {
-  it("uses the Web Share API when available", async () => {
+  it("uses the Web Share API when available without showing a toast", async () => {
     const share = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
-    expect(share).toHaveBeenCalled();
-    expect(await screen.findByText("Geteilt")).toBeInTheDocument();
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Geteilt")).not.toBeInTheDocument();
   });
 
   it("ignores an aborted native share", async () => {
@@ -29,18 +29,19 @@ describe("ShareButton", () => {
     });
     vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
     expect(share).toHaveBeenCalled();
-    expect(screen.queryByText("Geteilt")).not.toBeInTheDocument();
+    expect(screen.queryByText("Link kopiert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Teilen fehlgeschlagen")).not.toBeInTheDocument();
   });
 
   it("falls back to copying when Web Share is unavailable", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
     expect(writeText).toHaveBeenCalled();
@@ -56,7 +57,7 @@ describe("ShareButton", () => {
     const original = document.execCommand;
     document.execCommand = execCommand;
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
     expect(execCommand).toHaveBeenCalled();
@@ -71,7 +72,7 @@ describe("ShareButton", () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { share, clipboard: { writeText } });
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
     expect(writeText).toHaveBeenCalled();
@@ -89,7 +90,7 @@ describe("ShareButton", () => {
     const original = document.execCommand;
     document.execCommand = vi.fn(() => false);
 
-    render(<ShareButton />);
+    render(<ShareButton game={game} />);
     await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
 
     expect(
@@ -103,7 +104,7 @@ describe("ShareButton", () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 
-    render(<ShareButton variant="icon" />);
+    render(<ShareButton game={game} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
     });
@@ -127,7 +128,7 @@ describe("ShareButton", () => {
     const original = document.execCommand;
     document.execCommand = vi.fn(() => false);
 
-    render(<ShareButton variant="icon" />);
+    render(<ShareButton game={game} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
     });
@@ -140,18 +141,6 @@ describe("ShareButton", () => {
       screen.queryByText("Teilen fehlgeschlagen"),
     ).not.toBeInTheDocument();
     document.execCommand = original;
-  });
-
-  it("stays quiet on the icon when the native share sheet opens", async () => {
-    const share = vi.fn(async () => undefined);
-    vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
-
-    render(<ShareButton variant="icon" />);
-    await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
-
-    expect(share).toHaveBeenCalled();
-    expect(screen.queryByText("Geteilt")).not.toBeInTheDocument();
-    expect(screen.queryByText("Link kopiert")).not.toBeInTheDocument();
   });
 
   it("shares the deep link and names both teams", async () => {
@@ -174,6 +163,23 @@ describe("ShareButton", () => {
     );
     const shared = new URL(payload.url);
     expect(shared.pathname).toBe("/liveticker/v2/gameday/2/game/1/");
+    expect(shared.search).toBe("");
+  });
+
+  it("shares the current page when no game is given", async () => {
+    window.history.replaceState({}, "", "/liveticker/v2/gameday/2/");
+    const share = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
+
+    render(<ShareButton game={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
+
+    const [payload] = share.mock.calls[0] as unknown as [
+      { title: string; url: string },
+    ];
+    expect(payload.title).toBe("Liveticker");
+    const shared = new URL(payload.url);
+    expect(shared.pathname).toBe("/liveticker/v2/gameday/2/");
     expect(shared.search).toBe("");
   });
 

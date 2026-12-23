@@ -37,6 +37,7 @@
     "copied": "Link copied",
     "failed": "Sharing failed",
     "button": "Share ticker",
+    "link": "Share link",
     "title": "{{home}} – {{away}} · Liveticker"
   },
   "context": {

@@ -3,10 +3,11 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../../i18n/testConfig";
 import { CalendarButton } from "../components/CalendarButton";
+import { FollowTeamButton } from "../components/FollowTeamButton";
 import { GamedayNoticeBanner } from "../components/GamedayNoticeBanner";
 import { NoLive } from "../components/NoLive";
-import { ResultCardButton } from "../components/ResultCardButton";
 import { ShareButton } from "../components/ShareButton";
+import { ShareMenu } from "../components/ShareMenu";
 import { TopBar } from "../components/TopBar";
 import { game } from "./fixture";
 
@@ -53,7 +54,7 @@ describe("liveticker renders in both languages", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { share });
     try {
-      render(<ShareButton game={game} variant="icon" />);
+      render(<ShareButton game={game} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Share ticker" }));
 
@@ -93,16 +94,32 @@ describe("newly extracted v2 labels", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the result card actions in English", async () => {
+  it("renders the share menu entries in English", async () => {
     await i18n.changeLanguage("en");
 
-    render(<ResultCardButton gameId={7} />);
+    render(<ShareMenu game={game} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share ticker" }));
 
+    expect(
+      screen.getByRole("button", { name: "Share link" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Share result card" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open result card" }),
+    ).toBeInTheDocument();
+  });
+
+  it("labels the bell in German and English", async () => {
+    render(<FollowTeamButton teams={[{ id: 1, name: "BBS" }]} />);
+    expect(
+      screen.getByRole("button", { name: "Benachrichtigungen" }),
+    ).toBeInTheDocument();
+
+    await i18n.changeLanguage("en");
+    expect(
+      screen.getByRole("button", { name: "Notifications" }),
     ).toBeInTheDocument();
   });
 
