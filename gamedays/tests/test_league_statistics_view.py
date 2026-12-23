@@ -5,7 +5,7 @@ import re
 
 from django.core.cache import cache
 from django.template.loader import render_to_string
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import translation
 
@@ -279,13 +279,12 @@ class LeagueStatisticsViewTest(TestCase):
                 self.assertContains(response, NOT_AVAILABLE, count=len(TABS) + 1)
 
 
-class SeasonSelectPartialTest(TestCase):
+class SeasonSelectPartialTest(SimpleTestCase):
     def _hrefs(self, **context):
-        with self.assertNumQueries(0):
-            html = render_to_string(
-                "gamedays/partials/season_select.html",
-                {"selected_year": 2025, "years": [2025, 2024], **context},
-            )
+        html = render_to_string(
+            "gamedays/partials/season_select.html",
+            {"selected_year": 2025, "years": [2025, 2024], **context},
+        )
         return re.findall(r'href="([^"]*)"', html)
 
     def test_links_keep_the_league(self):
