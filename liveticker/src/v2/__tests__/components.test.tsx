@@ -321,6 +321,48 @@ describe("EventList", () => {
     screen.getByRole("button", { name: "Alle 9 Ereignisse" }).click();
   });
 
+  it("colours a scoring row by the team that scored", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "Touchdown: #7 Müller",
+              type: "touchdown",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const row = container.querySelector("li");
+    expect(row).toHaveClass("lt-event", "lt-event-home");
+  });
+
+  it("does not colour a non-scoring row", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "First Down - 12 Yards · 2nd & M · A17",
+              type: "first_down",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const row = container.querySelector("li");
+    expect(row).toHaveClass("lt-event");
+    expect(row).not.toHaveClass("lt-event-home");
+    expect(row).not.toHaveClass("lt-event-away");
+  });
+
   it("renders a neutral event without a team name", () => {
     render(
       <EventList

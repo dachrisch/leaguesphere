@@ -792,6 +792,16 @@
   }
 }
 
+/* A scoring tick (touchdown, extra point, overtime score, safety) gets a
+   faint wash keyed to which team scored (same tokens as the crest/badge). */
+.lt-event-home {
+  background: var(--lt-home-wash);
+}
+
+.lt-event-away {
+  background: var(--lt-away-wash);
+}
+
 .lt-code {
   display: flex;
   align-items: center;

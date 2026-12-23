@@ -5,6 +5,9 @@ import { tickIdentity } from "../context/LivetickerContext";
 import { eventDetail, eventMeta } from "../eventTypes";
 import { formatClock, teamDisplayName } from "../format";
 
+/** Tick types that put points on the board (#3038 item 5). */
+const scoring = new Set(["touchdown", "extra_point", "overtime_score", "safety"]);
+
 interface EventListProps {
   game: Game;
   allExpanded?: boolean;
@@ -60,11 +63,13 @@ export function EventList({
             const isNew = highlighted?.has(
               `${game.gameId}:${tickIdentity(tick)}`,
             );
+            const classes = ["lt-event"];
+            if (isNew) classes.push("lt-event-new");
+            if (scoring.has(tick.type) && tick.team) {
+              classes.push(`lt-event-${tick.team}`);
+            }
             return (
-              <li
-                key={keys[index]}
-                className={isNew ? "lt-event lt-event-new" : "lt-event"}
-              >
+              <li key={keys[index]} className={classes.join(" ")}>
                 <span className="lt-code" aria-hidden="true">
                   {meta.code}
                 </span>
