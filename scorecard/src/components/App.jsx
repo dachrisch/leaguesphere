@@ -35,6 +35,7 @@ const App = () => {
   return (
     <Provider store={store}>
       <Router>
+        <Navbar />
         <div className='container mt-2'>
           <div className='row'>
             <Routes>
@@ -79,9 +80,6 @@ const App = () => {
           <div className='row'>
             <MessageToaster />
           </div>
-        </div>
-        <div className='container my-1 py-4'>
-          <Navbar />
         </div>
       </Router>
     </Provider>

@@ -29,6 +29,21 @@ to the backend; results land in [gamedays](../gamedays/AGENTS.md) models and are
   `src/reportWebVitals.js`.
 - Built with Vite (`vite.config.mjs`) into `static/`.
 
+## Header (option D)
+
+`src/components/layout/Navbar.jsx` is the app's own option D header (it is not
+the Django site header template): a sticky navy `#16294B` bar with the on-dark
+ball mark and light wordmark from `league_manager/brand/`, both brand colours
+and asset paths kept in `src/brand.js`. The right block links to the global
+search (`/?search=1`, no embedded omnisearch in this lane) and help
+(`/help/`), shows the live pill when `gamesReducer` contains a running game
+(status `Gestartet`/`1. Halbzeit`/`2. Halbzeit`, linking to `/liveticker/`),
+and ends with the avatar account menu (`Meine Zugänge`, `Anfragen`,
+`LanguageSelector`, `Abmelden`) or `Anmelden` for guests. The optional
+`requestCount` prop renders the coral badge when the app has a count; the
+current auth payload has none. Styles live in `static/scorecard/css/scorecard.css`
+and user-facing strings in `src/i18n/locales/{de,en}/ui.json` under `navbar`.
+
 ---
 
 ## Conventions & gotchas

@@ -1,46 +1,50 @@
 import React from 'react';
-import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {afterAll, describe, expect, it} from 'vitest';
+import {afterAll, describe, expect, it, vi} from 'vitest';
 
 import i18n from '../i18n/testConfig';
-import Navbar from '../components/layout/Navbar';
-import {testStore} from './Utils';
+import {Navbar} from '../components/layout/Navbar';
 
 const renderNavbar = () =>
   render(
-    <Provider
-      store={testStore({
-        authReducer: {isAuthenticated: false, user: null},
-      })}
-    >
-      <MemoryRouter>
-        <Navbar />
-      </MemoryRouter>
-    </Provider>,
+    <MemoryRouter>
+      <Navbar
+        auth={{isAuthenticated: true, user: {username: 'admin'}}}
+        logoutUser={vi.fn()}
+      />
+    </MemoryRouter>,
   );
+
+const openAccountMenu = async () => {
+  await userEvent.click(screen.getByRole('button', {name: 'Konto'}));
+  return screen.getByRole('dialog', {name: 'Konto'});
+};
 
 describe('scorecard language selector', () => {
   afterAll(async () => {
     await i18n.changeLanguage('de');
   });
 
-  it('offers German and English on the page', () => {
+  it('offers German and English in the account menu', async () => {
     renderNavbar();
+    const menu = await openAccountMenu();
 
-    const select = screen.getByRole('combobox', {name: 'Sprache'});
+    const select = within(menu).getByRole('combobox', {name: 'Sprache'});
     expect(select).toHaveValue('de');
-    expect(screen.getByRole('option', {name: /Deutsch/})).toBeInTheDocument();
-    expect(screen.getByRole('option', {name: /Englisch/})).toBeInTheDocument();
+    expect(within(menu).getByRole('option', {name: /Deutsch/}))
+      .toBeInTheDocument();
+    expect(within(menu).getByRole('option', {name: /Englisch/}))
+      .toBeInTheDocument();
   });
 
   it('switches the catalog language', async () => {
     renderNavbar();
+    const menu = await openAccountMenu();
 
     await userEvent.selectOptions(
-      screen.getByRole('combobox', {name: 'Sprache'}),
+      within(menu).getByRole('combobox', {name: 'Sprache'}),
       'en',
     );
 

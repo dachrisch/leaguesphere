@@ -84,12 +84,17 @@
     "title": "Delete entry?"
   },
   "navbar": {
-    "hello": "Hello {{name}}",
-    "login": "Log in",
+    "account": "Account",
+    "accountWithRequests": "Account, {{count}} open requests",
+    "brandHome": "LeagueSphere home",
+    "help": "Help",
+    "live": "Live",
+    "liveTickerOpen": "Open live ticker: {{count}} live",
+    "login": "Sign in",
     "logout": "Log out",
-    "menu": "Menu",
-    "passcheck": "Passcheck",
-    "toggleAria": "Toggle navigation"
+    "myAccesses": "My access",
+    "requests": "Requests",
+    "search": "Search"
   },
   "officials": {
     "coinTossHas": "Coin toss won by:",

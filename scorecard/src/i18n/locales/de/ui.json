@@ -84,12 +84,17 @@
     "title": "Eintrag löschen?"
   },
   "navbar": {
-    "hello": "Hallo {{name}}",
-    "login": "Login",
-    "logout": "Logout",
-    "menu": "Menü",
-    "passcheck": "Passcheck",
-    "toggleAria": "Toggle navigation"
+    "account": "Konto",
+    "accountWithRequests": "Konto, {{count}} offene Anfragen",
+    "brandHome": "LeagueSphere Startseite",
+    "help": "Hilfe",
+    "live": "Live",
+    "liveTickerOpen": "Liveticker öffnen: {{count}} live",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "myAccesses": "Meine Zugänge",
+    "requests": "Anfragen",
+    "search": "Suche"
   },
   "officials": {
     "coinTossHas": "Münzwahl hat:",
