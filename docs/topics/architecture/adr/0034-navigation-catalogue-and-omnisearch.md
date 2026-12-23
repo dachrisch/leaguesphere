@@ -40,7 +40,11 @@ with the option D desktop bar and mobile bar. All brand tokens and fonts live in
 `league_manager/static/league_manager/css/brand.css` (`--ls-navy`, `--ls-orange`,
 `--ls-cream`, `--ls-coral`, `--ls-muted`, `--ls-line`, the display/body font
 stacks) and the logo assets in `league_manager/static/league_manager/brand/`.
-Component styles are added by the header lanes on top of those variables.
+Dark surfaces such as the navy header bar use `logo-ball-swoosh-on-dark.svg`
+(the ball mark with its cream `#F3EEE2` outline so it stays visible on navy)
+plus `logo-wordmark-light.svg`; light surfaces use the original
+`logo-ball-swoosh.svg` mark plus `logo-wordmark-dark.svg`. Component styles
+are added by the header lanes on top of those variables.
 
 React apps keep their own header rather than embedding the Django template;
 they adopt the same brand tokens and typography in their own header so the

@@ -26,7 +26,8 @@ here and applies globally.
   "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
   `get_menu_items` with stable ids and account entries.
 - `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
-  assets and brand CSS variables/fonts (loaded by `templates/base.html`).
+  assets (including the on-dark ball mark) and brand CSS variables/fonts
+  (loaded by `templates/base.html`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor. Helpers shared by apps
