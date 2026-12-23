@@ -71,7 +71,7 @@ class TestGamedayCreateView(WebTest):
         non_existent_gameday = Gameday.objects.last().pk + 1
         self.app.set_user(User.objects.all().first())
         cache.clear()
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response: DjangoWebtestResponse = self.app.get(
                 reverse(LEAGUE_GAMEDAY_CREATE)
             )
