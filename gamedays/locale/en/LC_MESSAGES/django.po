@@ -966,6 +966,9 @@ msgstr "Win quotient"
 msgid "gamedays.dashboard.quotient_short"
 msgstr "Pct"
 
+msgid "gamedays.dashboard.per_game"
+msgstr "per game"
+
 #, python-format
 msgid "gamedays.dashboard.stat_total %(total)s"
 msgstr "%(total)s total"

@@ -992,6 +992,9 @@ msgstr "Siegquotient"
 msgid "gamedays.dashboard.quotient_short"
 msgstr "SQ"
 
+msgid "gamedays.dashboard.per_game"
+msgstr "pro Spiel"
+
 #, python-format
 msgid "gamedays.dashboard.stat_total %(total)s"
 msgstr "%(total)s gesamt"
