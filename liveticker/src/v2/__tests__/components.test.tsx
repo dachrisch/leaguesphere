@@ -55,6 +55,14 @@ describe("Scoreboard", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("shows a football icon next to the possession text", () => {
+    const { container } = render(<Scoreboard game={game} />);
+    const possession = container.querySelector(".lt-possession");
+
+    expect(possession).not.toBeNull();
+    expect(possession?.querySelector("svg")).toBeInTheDocument();
+  });
+
   it("shows a formerly hint for a renamed team", () => {
     const { container } = render(
       <Scoreboard

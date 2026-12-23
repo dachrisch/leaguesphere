@@ -602,6 +602,24 @@
   border-color: #e0e5e8;
 }
 
+/* Home/away accents (same values as scorecard_v2's --home/--away tokens):
+   the crest initials and the possession label pick up the team's colour. */
+.lt-team-home .lt-crest {
+  color: #c0392b;
+}
+
+.lt-team-away .lt-crest {
+  color: #198754;
+}
+
+.lt-team-home .lt-possession {
+  color: #c0392b;
+}
+
+.lt-team-away .lt-possession {
+  color: #198754;
+}
+
 .lt-team-name {
   font-family: var(--lt-display);
   font-size: 20px;
@@ -615,12 +633,19 @@
    gap under the team name has to out-specify it — same reason as
    `#liveticker-v2-app .lt-halves-line` below. */
 #liveticker-v2-app .lt-possession {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 3px;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lt-ink);
+}
+
+#liveticker-v2-app .lt-possession svg {
+  flex: none;
 }
 
 .lt-score {
