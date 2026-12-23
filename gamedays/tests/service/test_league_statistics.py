@@ -384,6 +384,12 @@ class LeagueStatisticsTest(TestCase):
         assert (statistics.players, statistics.teams) == ([], [])
         assert (statistics.top_n, statistics.show_names) == (10, False)
 
+    def test_a_season_of_the_year_without_the_league_has_no_config(self):
+        with self.assertNumQueries(5):
+            statistics = compute_league_statistics("nope", YEAR, Actor())
+
+        assert (statistics.players, statistics.top_n) == ([], 10)
+
     def test_query_count_constant(self):
         gameday = self._gameday()
         self._log(self._game(gameday), TOUCHDOWN)
