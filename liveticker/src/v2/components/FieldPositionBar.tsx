@@ -16,11 +16,13 @@ interface LatestPlay {
   situation: FieldSituation;
 }
 
-/** The latest tick (from the end) that both names a team and has a
- *  parseable down/distance/spot suffix -- an older `field_position` row or
- *  any non-play tick is skipped instead of breaking the bar. */
+/** The latest tick (from the front) that both names a team and has a
+ *  parseable down/distance/spot suffix -- ticks arrive newest-first (the
+ *  backend orders by `-created_time`, see `liveticker_service.py`), so
+ *  index 0 is the most recent one. An older `field_position` row or any
+ *  non-play tick further in is skipped instead of breaking the bar. */
 function findLatestPlay(ticks: Tick[]): LatestPlay | null {
-  for (let i = ticks.length - 1; i >= 0; i -= 1) {
+  for (let i = 0; i < ticks.length; i += 1) {
     const tick = ticks[i];
     if (!tick.team) {
       continue;

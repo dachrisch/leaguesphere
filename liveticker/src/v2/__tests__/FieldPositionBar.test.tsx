@@ -62,20 +62,22 @@ describe("FieldPositionBar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("skips a trailing tick with no team and uses the last one that has both a team and a parseable spot", () => {
-    const trailingNoTeam: Game = {
+  it("skips a newer tick with no team and uses the next one that has both a team and a parseable spot", () => {
+    // Newest-first order: the no-team tick is the most recent one and must
+    // be skipped in favour of the next (older) qualifying tick.
+    const leadingNoTeam: Game = {
       ...liveFullTierGame,
       ticks: [
-        ...liveFullTierGame.ticks,
         {
           text: "Pass: 4th & G · M",
           type: "pass",
           team: null,
           time: "2026-08-15T12:06:00+00:00",
         },
+        ...liveFullTierGame.ticks,
       ],
     };
-    render(<FieldPositionBar game={trailingNoTeam} />);
+    render(<FieldPositionBar game={leadingNoTeam} />);
     expect(screen.getByText(/3rd & M/)).toBeInTheDocument();
     expect(screen.queryByText(/4th & G/)).not.toBeInTheDocument();
   });
@@ -114,6 +116,31 @@ describe("FieldPositionBar", () => {
     render(<FieldPositionBar game={secondDown} />);
     expect(screen.getByText(/2nd & M/)).toBeInTheDocument();
     expect(screen.getByText(/B4\.5/)).toBeInTheDocument();
+  });
+
+  it("prefers the newest qualifying play (index 0) over an older one later in the array", () => {
+    // Ticks arrive newest-first (backend orders `-created_time`): index 0 is
+    // the real latest play, and a second qualifying tick sits later in the
+    // array as an older play. The bar must show the one at index 0.
+    const newestPlay: Tick = {
+      text: "Lauf: #21 - 3 Yards · 1st & G · B10",
+      type: "run",
+      team: "away",
+      time: "2026-08-15T12:11:00+00:00",
+    };
+    const olderPlay: Tick = playTick; // "3rd & M · A12", team home
+    const newestFirst: Game = {
+      ...game,
+      tick_count: 2,
+      ticks: [newestPlay, olderPlay],
+    };
+
+    render(<FieldPositionBar game={newestFirst} />);
+
+    expect(screen.getByText(/1st & G/)).toBeInTheDocument();
+    expect(screen.getByText(/B10/)).toBeInTheDocument();
+    expect(screen.getByText(game.away.full_name)).toBeInTheDocument();
+    expect(screen.queryByText(/3rd & M/)).not.toBeInTheDocument();
   });
 
   it("falls back to the plain `Nth` ordinal beyond 3rd down", () => {
