@@ -8,7 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from core.authz import Actor
-from gamedays.models import Gameday, Gameinfo, TeamNameHistory
+from gamedays.models import Gameday, Gameinfo, Season, TeamNameHistory
 from gamedays.service.league_dashboard import Group, TeamChip, build_dashboard
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
@@ -19,6 +19,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonFactory,
     SeasonLeagueTeamFactory,
     TeamFactory,
+    UserFactory,
 )
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueRulesetFactory,
@@ -270,7 +271,7 @@ class LeagueDashboardTest(TestCase):
         sg.sg_clubs.add(self._club_with_logo(), self._club_with_logo())
         self._roster(sg)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             dashboard = self._build()
 
         assert [team.logo_url for team in dashboard.teams] == [None]
@@ -305,9 +306,8 @@ class LeagueDashboardTest(TestCase):
         self._game(gameday)
         self._game(gameday, home=third, away=fourth, standing="Gruppe 2")
 
-        dashboard = self._build()
-        with self.assertNumQueries(0):
-            groups = dashboard.standings
+        with self.assertNumQueries(20):
+            groups = self._build().standings
 
         assert [group.name for group in groups] == ["Gruppe 1", "Gruppe 2"]
         assert all(isinstance(group, Group) for group in groups)
@@ -324,7 +324,7 @@ class LeagueDashboardTest(TestCase):
         self._config()
         self._game(self._gameday(month=5, day=1))
 
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(20):
             dashboard = self._build()
 
         assert [group.name for group in dashboard.standings] == ["Gruppe 1"]
@@ -339,7 +339,7 @@ class LeagueDashboardTest(TestCase):
         self._config()
         self._game(self._gameday(month=7, day=1), status=Gameinfo.STATUS_PUBLISHED)
 
-        with self.assertNumQueries(22):
+        with self.assertNumQueries(20):
             dashboard = self._build()
 
         assert dashboard.standings == []
@@ -374,7 +374,7 @@ class LeagueDashboardTest(TestCase):
         config.ruleset = LeagueRulesetFactory()
         config.save()
         self._tie_break(config.ruleset)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(16):
             assert self._build().standings == []
 
     def test_ruleset_without_tie_break_steps_leaves_standings_empty(self):
@@ -384,7 +384,7 @@ class LeagueDashboardTest(TestCase):
         self._game(self._gameday(month=5, day=1))
 
         with self.assertLogs("gamedays.service.league_dashboard", "ERROR") as logs:
-            with self.assertNumQueries(19):
+            with self.assertNumQueries(17):
                 dashboard = self._build()
 
         assert dashboard.standings == []
@@ -398,15 +398,44 @@ class LeagueDashboardTest(TestCase):
         self._game(live, status=Gameinfo.STATUS_PUBLISHED, scheduled="09:00")
         quiet = self._gameday(name="Quiet")
         self._game(quiet, status=Gameinfo.STATUS_PUBLISHED, scheduled="18:00")
+        second_live = self._gameday(name="Second live")
+        other = self._game(second_live, status="2. Halbzeit", score=(12, 0))
 
-        dashboard = self._build()
+        # Two live gamedays: the feed costs queries per live gameday.
+        with self.assertNumQueries(20):
+            dashboard = self._build()
 
-        with self.assertNumQueries(0):
-            first, second = dashboard.today
-            assert first.status["live"] is True
-            assert [game["gameId"] for game in first.running] == [running.pk]
-            assert first.running[0]["home"]["score"] == 6
-            assert second.running == []
+        first, idle, last = dashboard.today
+        assert first.status["live"] is True
+        assert [game["gameId"] for game in first.running] == [running.pk]
+        assert first.running[0]["home"]["score"] == 6
+        assert idle.running == []
+        assert [game["gameId"] for game in last.running] == [other.pk]
+        assert last.running[0]["home"]["score"] == 12
+
+    def test_staff_see_a_draft_of_today_without_status_and_scores(self):
+        self._game(self._gameday(status=Gameday.STATUS_DRAFT), status="1. Halbzeit")
+        staff = Actor(user=UserFactory(is_staff=True))
+
+        with self.assertNumQueries(11):
+            dashboard = build_dashboard(LEAGUE, YEAR, staff)
+
+        [row] = dashboard.today
+        assert (row.status, row.running) == (None, [])
+        assert dashboard.gameday_count == 1
+
+    def test_two_seasons_of_the_same_name_keep_the_standings(self):
+        self._roster(self.home, self.away)
+        self._config()
+        self._game(self._gameday(month=5, day=1))
+        # Season names are not unique.
+        other = Season.objects.create(name=str(YEAR), slug="other")
+        LeagueSeasonConfigFactory(league=self.league, season=other, ruleset=None)
+
+        with self.assertNumQueries(20):
+            dashboard = self._build()
+
+        assert [group.name for group in dashboard.standings] == ["Gruppe 1"]
 
     def _add_pair(self, teams, month):
         pair = [TeamFactory(name=f"{side}{month}") for side in "HA"]

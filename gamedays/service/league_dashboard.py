@@ -18,8 +18,8 @@ from gamedays.models import Gameinfo, Season, Team
 from gamedays.service import league_table_hooks, liveticker_hooks
 from gamedays.service.league_season import (
     counted,
+    season_and_league_ids,
     season_gamedays,
-    season_record,
     season_years,
 )
 from gamedays.service.team_name_history import (
@@ -111,10 +111,8 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         else set()
     )
     counted_gamedays = [gameday for gameday in gamedays if gameday.pk in counted_ids]
-    season = season_record(league_name, year, actor)
-    config = (
-        league_table_hooks.season_config(league_name, season.name) if season else None
-    )
+    season, league_ids = season_and_league_ids(league_name, year, actor)
+    config = _config(league_ids, season)
     teams = _team_chips(league_name, season, gamedays) if season else []
     today = timezone.localdate()
     if gamedays:
@@ -146,6 +144,17 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         league_slug=league_slug,
         season_slug=season.slug if season else "",
     )
+
+
+def _config(league_ids: list[int], season: Season | None):
+    """The league config of ``season``; names are not unique, so found by ids."""
+    # An empty list of pairs would not filter the configs at all.
+    if season is None or not league_ids:
+        return None
+    configs = league_table_hooks.league_season_configs_for_pairs(
+        [(league_id, season.pk) for league_id in league_ids]
+    )
+    return configs[0] if configs else None
 
 
 def _row(gameday, status: dict | None = None, running: list | None = None):

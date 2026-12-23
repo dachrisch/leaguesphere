@@ -90,5 +90,9 @@ Draft gamedays stay hidden exactly as today. German and English. Query counts do
 not grow with the number of gamedays or teams. `gamedays` reaches other apps only
 through its hook modules.
 
+One exception: the live scores come from the liveticker feed, which costs about
+three queries per gameday that is live right now. It is bounded by one league and
+one day.
+
 ## Left to the builder
 Exact markup and CSS within the mockups, wording of empty states, cache use.
