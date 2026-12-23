@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { ContextHeader } from "../components/ContextHeader";
 import { EventList } from "../components/EventList";
+import { LiveStrip } from "../components/LiveStrip";
 import { Scoreboard } from "../components/Scoreboard";
 import { TopBar } from "../components/TopBar";
+import { tickIdentity } from "../context/LivetickerContext";
+import type { Game } from "../types";
 import { game } from "./fixture";
 
 describe("ContextHeader", () => {
@@ -429,6 +432,68 @@ describe("TopBar", () => {
     ).toHaveAttribute(
       "href",
       "https://leaguesphere.app/liveticker/calendar/gameday/2.ics",
+    );
+  });
+});
+
+describe("LiveStrip", () => {
+  const games: Game[] = [
+    { ...game, gameId: 1 },
+    {
+      ...game,
+      gameId: 2,
+      ticks: [
+        game.ticks[0],
+        {
+          text: "Timeout Heimteam",
+          type: "timeout",
+          team: "home",
+          time: "2026-08-15T12:06:00+00:00",
+        },
+      ],
+    },
+  ];
+
+  it("flashes a non-selected tab whose game just scored", () => {
+    const scoringTick = games[1].ticks[0]; // type: "touchdown"
+    const highlighted = new Set([
+      `${games[1].gameId}:${tickIdentity(scoringTick)}`,
+    ]);
+    render(
+      <LiveStrip
+        games={games}
+        selectedId={games[0].gameId}
+        onSelect={() => {}}
+        highlighted={highlighted}
+      />,
+    );
+    expect(screen.getAllByRole("button")[1]).toHaveClass("lt-live-tab-flash");
+  });
+
+  it("does not flash for a non-scoring highlighted tick", () => {
+    const timeoutTick = games[1].ticks.find((t) => t.type === "timeout")!;
+    const highlighted = new Set([
+      `${games[1].gameId}:${tickIdentity(timeoutTick)}`,
+    ]);
+    render(
+      <LiveStrip
+        games={games}
+        selectedId={games[0].gameId}
+        onSelect={() => {}}
+        highlighted={highlighted}
+      />,
+    );
+    expect(screen.getAllByRole("button")[1]).not.toHaveClass(
+      "lt-live-tab-flash",
+    );
+  });
+
+  it("does not flash when no highlighted set is provided", () => {
+    render(
+      <LiveStrip games={games} selectedId={games[0].gameId} onSelect={() => {}} />,
+    );
+    expect(screen.getAllByRole("button")[1]).not.toHaveClass(
+      "lt-live-tab-flash",
     );
   });
 });

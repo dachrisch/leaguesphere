@@ -470,6 +470,21 @@
   box-shadow: inset 0 0 0 1px var(--lt-home);
 }
 
+/* A non-selected game's tab when one of its ticks just scored; same
+   easing/duration as .lt-event-new's lt-event-arrive keyframe. */
+.lt-live-tab-flash {
+  animation: lt-live-tab-flash 2.6s ease-out;
+}
+
+@keyframes lt-live-tab-flash {
+  from {
+    background: #fbe6bf;
+  }
+  to {
+    background: var(--lt-surface);
+  }
+}
+
 .lt-live-field {
   padding: 2px 5px;
   border-radius: var(--lt-radius-xs);

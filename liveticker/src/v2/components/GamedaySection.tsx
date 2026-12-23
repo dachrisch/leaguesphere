@@ -231,6 +231,7 @@ export function GamedaySection({
               games={liveGames}
               selectedId={liveSelected.gameId}
               onSelect={selectInGroup}
+              highlighted={highlighted}
             />
           )}
           {detailGame ? (
