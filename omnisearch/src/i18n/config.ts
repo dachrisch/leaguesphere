@@ -25,6 +25,7 @@ const i18nReady = createI18n({
   fallbackLng: 'de',
   namespaces: ['ui'],
   detectionOrder: [],
+  caches: [],
 });
 
 export default i18nReady;

@@ -62,6 +62,18 @@ describe('createI18n', () => {
     expect(document.documentElement.lang).toBe('de');
   });
 
+  it('lets callers disable language caching', async () => {
+    const instance = await createI18n({
+      resources,
+      lng: 'de',
+      detectionOrder: [],
+      caches: [],
+    });
+
+    expect(instance.options.detection?.caches).toEqual([]);
+    expect(localStorage.getItem('i18nextLng')).toBeNull();
+  });
+
   it('normalizes a regional browser language to the catalog language', async () => {
     const instance = await createI18n({ resources });
 

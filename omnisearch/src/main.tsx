@@ -14,6 +14,7 @@ if (mount) {
   );
   if (fallback) {
     fallback.hidden = true;
+    fallback.style.display = 'none';
   }
   setLanguageProvider(() =>
     normalizeLanguage(document.documentElement.lang)

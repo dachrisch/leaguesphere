@@ -27,5 +27,6 @@ describe('omnisearch i18n', () => {
       'Search: pages, teams, gamedays, actions'
     );
     await i18n.changeLanguage('de');
+    expect(localStorage.getItem('i18nextLng')).toBeNull();
   });
 });
