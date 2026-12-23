@@ -1,0 +1,136 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { FieldPositionBar } from "../components/FieldPositionBar";
+import type { Game, Tick } from "../types";
+import { game } from "./fixture";
+
+const playTick: Tick = {
+  text: "Pass: #7 - 4 Yards · QB #9 · 3rd & M · A12",
+  type: "pass",
+  team: "home",
+  time: "2026-08-15T12:05:00+00:00",
+};
+
+const liveFullTierGame: Game = {
+  ...game,
+  tick_count: 2,
+  ticks: [game.ticks[0], playTick],
+};
+
+// `game` has one `touchdown` tick (not a "full" tier type) -> points tier.
+const pointsTierGame: Game = game;
+
+describe("FieldPositionBar", () => {
+  it("renders the latest down and distance for a live full-tier game", () => {
+    render(<FieldPositionBar game={liveFullTierGame} />);
+    expect(screen.getByText(/3rd & M/)).toBeInTheDocument();
+  });
+
+  it("renders nothing for a points-tier game", () => {
+    const { container } = render(<FieldPositionBar game={pointsTierGame} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders nothing once the game is final", () => {
+    const { container } = render(
+      <FieldPositionBar game={{ ...liveFullTierGame, status: "beendet" }} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the possessing team's name and the parsed spot", () => {
+    render(<FieldPositionBar game={liveFullTierGame} />);
+    expect(screen.getByText(game.home.full_name)).toBeInTheDocument();
+    expect(screen.getByText(/A12/)).toBeInTheDocument();
+  });
+
+  it("renders nothing when the latest full-tier tick has no down/spot suffix", () => {
+    const noSuffix: Game = {
+      ...game,
+      tick_count: 1,
+      ticks: [
+        {
+          text: "Pass: #7 - 4 Yards",
+          type: "pass",
+          team: "home",
+          time: "2026-08-15T12:05:00+00:00",
+        },
+      ],
+    };
+    const { container } = render(<FieldPositionBar game={noSuffix} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("skips a trailing tick with no team and uses the last one that has both a team and a parseable spot", () => {
+    const trailingNoTeam: Game = {
+      ...liveFullTierGame,
+      ticks: [
+        ...liveFullTierGame.ticks,
+        {
+          text: "Pass: 4th & G · M",
+          type: "pass",
+          team: null,
+          time: "2026-08-15T12:06:00+00:00",
+        },
+      ],
+    };
+    render(<FieldPositionBar game={trailingNoTeam} />);
+    expect(screen.getByText(/3rd & M/)).toBeInTheDocument();
+    expect(screen.queryByText(/4th & G/)).not.toBeInTheDocument();
+  });
+
+  it("renders the away team's name when the away team has the ball", () => {
+    const awayPlay: Game = {
+      ...game,
+      tick_count: 1,
+      ticks: [
+        {
+          text: "Lauf: #12 - 2 Yards · 1st & G · M",
+          type: "run",
+          team: "away",
+          time: "2026-08-15T12:07:00+00:00",
+        },
+      ],
+    };
+    render(<FieldPositionBar game={awayPlay} />);
+    expect(screen.getByText(game.away.full_name)).toBeInTheDocument();
+    expect(screen.getByText(/1st & G/)).toBeInTheDocument();
+  });
+
+  it("renders the 2nd-down ordinal and a B-side spot", () => {
+    const secondDown: Game = {
+      ...game,
+      tick_count: 1,
+      ticks: [
+        {
+          text: "Pass: #3 - 7 Yards · QB #9 · 2nd & M · B4,5",
+          type: "pass",
+          team: "home",
+          time: "2026-08-15T12:08:00+00:00",
+        },
+      ],
+    };
+    render(<FieldPositionBar game={secondDown} />);
+    expect(screen.getByText(/2nd & M/)).toBeInTheDocument();
+    expect(screen.getByText(/B4\.5/)).toBeInTheDocument();
+  });
+
+  it("falls back to the plain `Nth` ordinal beyond 3rd down", () => {
+    const fourthDown: Game = {
+      ...game,
+      tick_count: 1,
+      ticks: [
+        {
+          text: "Sack: #52 - -4 Yards · 4th & G · A9",
+          type: "sack",
+          team: "home",
+          time: "2026-08-15T12:09:00+00:00",
+        },
+      ],
+    };
+    render(<FieldPositionBar game={fourthDown} />);
+    expect(screen.getByText(/4th & G/)).toBeInTheDocument();
+    expect(screen.getByText(/A9/)).toBeInTheDocument();
+  });
+});

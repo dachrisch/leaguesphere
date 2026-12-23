@@ -57,6 +57,9 @@
     "scheduleLink": "Spielplan ansehen",
     "aria": "Spieldetails-Reiter"
   },
+  "fieldBar": {
+    "aria": "Ballposition"
+  },
   "gameday": {
     "aria": "Spieltag",
     "date": "Datum",

@@ -57,6 +57,9 @@
     "scheduleLink": "View schedule",
     "aria": "Game detail tabs"
   },
+  "fieldBar": {
+    "aria": "Ball position"
+  },
   "gameday": {
     "aria": "Gameday",
     "date": "Date",

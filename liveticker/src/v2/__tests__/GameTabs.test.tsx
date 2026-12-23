@@ -87,6 +87,40 @@ describe("GameTabs", () => {
     );
   });
 
+  it("shows the field position bar above the event list for a live full-tier game", () => {
+    const fullTierGame = {
+      ...game,
+      tick_count: 2,
+      ticks: [
+        game.ticks[0],
+        {
+          text: "Pass: #7 - 4 Yards · QB #9 · 3rd & M · A12",
+          type: "pass",
+          team: "home" as const,
+          time: "2026-08-15T12:05:00+00:00",
+        },
+      ],
+    };
+    const { container } = render(
+      <GameTabs game={fullTierGame} allExpanded={false} onToggleAll={() => {}} />,
+    );
+
+    const fieldBar = container.querySelector(".lt-field-bar");
+    const events = container.querySelector(".lt-events-card");
+    expect(fieldBar).not.toBeNull();
+    expect(events).not.toBeNull();
+    expect(
+      (fieldBar as Element).compareDocumentPosition(events as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("renders no field bar for the default points-tier fixture (unaffected by the bar's wiring)", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    expect(screen.queryByText(/& [GM]/)).not.toBeInTheDocument();
+  });
+
   it("keeps every tab's aria-controls resolvable, even while hidden", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 

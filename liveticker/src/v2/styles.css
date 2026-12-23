@@ -1460,3 +1460,63 @@
   margin: 2px 0 0;
   font-weight: 600;
 }
+
+/* ---- field position bar (live, full-tier ball position) --------------- */
+
+.lt-field-bar {
+  margin: 0 0 14px;
+}
+
+.lt-field-situation {
+  margin: 0;
+  font-family: var(--lt-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--lt-head);
+}
+
+.lt-field-team {
+  margin: 2px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lt-ink);
+}
+
+.lt-field-svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-radius: var(--lt-radius-sm);
+  overflow: hidden;
+}
+
+.lt-field-turf {
+  fill: #2e7d46;
+}
+
+/* Same home/away accents as the crest and possession colours above --
+   shaded "no-run zone" at each goal line, home on the left since home is
+   always drawn attacking right. */
+.lt-field-no-run-zone-home {
+  fill: #c0392b;
+  opacity: 0.55;
+}
+
+.lt-field-no-run-zone-away {
+  fill: #198754;
+  opacity: 0.55;
+}
+
+.lt-field-line-to-gain {
+  stroke: #f4d03f;
+  stroke-width: 0.8;
+}
+
+.lt-field-ball {
+  fill: #1f2933;
+  stroke: #fff;
+  stroke-width: 0.4;
+}

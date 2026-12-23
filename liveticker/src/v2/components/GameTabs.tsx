@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Game } from "../types";
 import { gamedayDetailUrl } from "../urlState";
 import { EventList } from "./EventList";
+import { FieldPositionBar } from "./FieldPositionBar";
 
 type TabKey = "log" | "stats" | "schedule";
 
@@ -77,12 +78,15 @@ export function GameTabs({
             tabIndex={0}
           >
             {selected && key === "log" && (
-              <EventList
-                game={game}
-                allExpanded={allExpanded}
-                onToggleAll={onToggleAll}
-                highlighted={highlighted}
-              />
+              <>
+                <FieldPositionBar game={game} />
+                <EventList
+                  game={game}
+                  allExpanded={allExpanded}
+                  onToggleAll={onToggleAll}
+                  highlighted={highlighted}
+                />
+              </>
             )}
             {selected && key === "stats" && (
               <p>{t("ui:tabs.statsComingSoon")}</p>
