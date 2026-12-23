@@ -117,7 +117,7 @@ class LeagueDashboardViewTest(TestCase):
         )
 
     def test_unknown_league_is_200_with_placeholders(self):
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get(self._url(league="nope"))
 
         assert response.status_code == 200
@@ -132,11 +132,13 @@ class LeagueDashboardViewTest(TestCase):
         # The league has gamedays this year, none in the older year.
         self._gameday()
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self._get(self._url(year=YEAR - 1))
 
         assert response.status_code == 200
         assert list(response.context["leagues"]) == [LEAGUE]
+        # The league-wide calendar feed keeps its menu in the empty year.
+        assert response.context["dashboard"].calendar_url
         # The filter is not dropped: the button names and the menu lists it.
         self.assertContains(response, "League: Test_League (A)")
         self.assertContains(response, f'href="{self._url(YEAR - 1)}"')
@@ -293,7 +295,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(year=YEAR - 2)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -301,7 +303,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_keeps_the_query_string(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get(self._url() + "?showAllGames=true")
 
         assert response.url == self._url(YEAR - 1) + "?showAllGames=true"
@@ -309,7 +311,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_drops_everything_the_dashboard_does_not_read(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get(
                 self._url() + "?next=//evil.example&showAllGames=%2F%2Fevil.example"
             )
@@ -320,7 +322,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(month=9, day=1, status=Gameday.STATUS_DRAFT)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -353,7 +355,7 @@ class LeagueDashboardViewTest(TestCase):
         self.assertNotContains(response, "Last Year League")
 
     def test_a_year_outside_the_calendar_is_200(self):
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self._get(self._url(year=99999))
 
         assert response.status_code == 200
@@ -363,7 +365,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_an_older_year_without_gamedays_does_not_redirect(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self._get(self._url(YEAR - 3))
 
         assert response.status_code == 200
@@ -371,7 +373,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_drafts_stay_hidden_from_visitors(self):
         self._gameday(month=9, day=1, name="Secret Day", status=Gameday.STATUS_DRAFT)
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self._get()
 
         self.assertNotContains(response, "Secret Day")
@@ -381,7 +383,7 @@ class LeagueDashboardViewTest(TestCase):
         draft = self._gameday(name="Secret Today", status=Gameday.STATUS_DRAFT)
         self._game(draft, status="1. Halbzeit")
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self._get()
 
         self.assertNotContains(response, "Secret Today")

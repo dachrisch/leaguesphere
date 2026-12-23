@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from gamedays.models import Gameinfo, Season, Team
+from gamedays.models import Gameinfo, League, Season, Team
 from gamedays.service import league_table_hooks, liveticker_hooks
 from gamedays.service.league_season import (
     counted,
@@ -89,7 +89,7 @@ class Dashboard:
     league_slug: str
     season_slug: str
     # The league's calendar feed, for copying and for subscribing; "" if the
-    # year names no league: no visible gameday and no config in it.
+    # name is no league at all: no visible gameday and no config in any year.
     calendar_url: str
     webcal_url: str
 
@@ -122,8 +122,13 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
     today = timezone.localdate()
     if gamedays:
         league = gamedays[-1].league
+    elif config is not None:
+        league = config.league
     else:
-        league = config.league if config else None
+        # The calendar feed is league-wide, so a real league keeps its menu in
+        # an empty non-current year too. Names are not unique: the lowest id is
+        # the stable pick, the same one the season list is ordered by.
+        league = League.objects.filter(name=league_name).order_by("pk").first()
     calendar_url = liveticker_hooks.league_calendar_url(league.pk) if league else ""
     return Dashboard(
         league_name=league_name,
