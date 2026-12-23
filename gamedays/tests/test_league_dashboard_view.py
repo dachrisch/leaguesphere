@@ -105,10 +105,15 @@ class LeagueDashboardViewTest(TestCase):
         assert "2 teams · 2 gamedays" in text
         self.assertContains(response, "container-fluid")
         self.assertContains(
-            response, f'<option value="{self._url()}" selected>{YEAR}</option>'
+            response,
+            f'<a class="dropdown-item active" href="{self._url()}" '
+            f'aria-current="page">{YEAR}</a>',
+            html=True,
         )
         self.assertContains(
-            response, f'<option value="{self._url(YEAR - 1)}">{YEAR - 1}</option>'
+            response,
+            f'<a class="dropdown-item" href="{self._url(YEAR - 1)}">{YEAR - 1}</a>',
+            html=True,
         )
 
     def test_unknown_league_is_200_with_placeholders(self):
