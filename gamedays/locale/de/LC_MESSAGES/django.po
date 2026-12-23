@@ -891,6 +891,15 @@ msgstr "Bitte ein wirksames Datum angeben."
 msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
 
+msgid "gamedays.venue_map.category_adults"
+msgstr "Herren"
+
+msgid "gamedays.venue_map.category_women"
+msgstr "Damen"
+
+msgid "gamedays.venue_map.category_youth"
+msgstr "Jugend"
+
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"
 msgid_plural "gamedays.dashboard.team_count_plural %(counter)s"
