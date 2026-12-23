@@ -46,9 +46,10 @@ past gamedays, season so far, teams.
   excluding finals and relegation.
 - **Standings:** narrow table (rank, team, GP, W, L, diff, quotient; phones drop
   GP and quotient), Bootstrap tabs per group, link to the full table. Hidden
-  without a table.
+  without a table. Teams without a finished game are not ranked here (they stay
+  in the teams tile), so the tile is hidden before the first finished game.
 - **Teams:** the league's teams with logo or initials; taken from the games when
-  no teams are assigned.
+  no teams are assigned, without schedule placeholders.
 - **Team statistics:** top 3 points scored, interceptions, fewest points allowed.
 - **Player statistics:** top 3 scorers, top 3 interceptions.
 - **Past gamedays:** latest three, "show all N".
@@ -88,6 +89,10 @@ points, interceptions, allowed). One calculation serves dashboard and page.
 Draft gamedays stay hidden exactly as today. German and English. Query counts do
 not grow with the number of gamedays or teams. `gamedays` reaches other apps only
 through its hook modules.
+
+One exception: the live scores come from the liveticker feed, which costs about
+three queries per gameday that is live right now. It is bounded by one league and
+one day.
 
 ## Left to the builder
 Exact markup and CSS within the mockups, wording of empty states, cache use.
