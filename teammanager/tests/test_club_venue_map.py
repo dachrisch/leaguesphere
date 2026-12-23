@@ -1,8 +1,10 @@
 """Club edit venue map picker and address geocoding endpoint (#3245 follow-up)."""
 
+import re
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
@@ -11,6 +13,7 @@ from django.urls import reverse
 from gamedays.models import Club
 from gamedays.tests.setup_factories.factories import AssociationFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from teammanager.views import ClubVenueGeocodeView
 
 User = get_user_model()
 
@@ -119,6 +122,13 @@ class ClubVenueGeocodeEndpointTests(TestCase):
         assert response.status_code == 200
         assert response.json() == {"found": False}
 
+    def test_get_can_object_reuses_the_already_loaded_club(self):
+        view = ClubVenueGeocodeView()
+        view._club = self.club
+        view.kwargs = {"slug": self.club.slug}
+        with self.assertNumQueries(0):
+            assert view.get_can_object() is self.club
+
     @patch("teammanager.views.geocode_address")
     def test_empty_address_does_not_call_geocoder(self, geocode):
         self.client.force_login(self.staff)
@@ -138,7 +148,11 @@ class ClubVenueMapStaticAssetTests(SimpleTestCase):
             / "club_venue_map.js"
         )
         source = path.read_text(encoding="utf-8")
-        assert "tile.openstreetmap.org" in source
+        tile_match = re.search(r'L\.tileLayer\(\s*"([^"]+)"', source)
+        assert tile_match, "tile layer URL not found"
+        tile_url = urlsplit(tile_match.group(1))
+        assert tile_url.scheme == "https"
+        assert tile_url.hostname == "{s}.tile.openstreetmap.org"
         assert "draggable: true" in source
         assert "dragend" in source
         assert "id_venue_latitude" in source

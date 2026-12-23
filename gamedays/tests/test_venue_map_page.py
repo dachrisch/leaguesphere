@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
@@ -173,6 +174,18 @@ class VenueMapPageTests(TestCase):
         regular = User.objects.create_user("venue-page-regular")
         self.client.force_login(regular)
         with self.assertNumQueries(PAGE_QUERIES + 3):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert 'id="venue-coverage"' not in content
+        assert "Partial Map Club" not in content
+
+    @patch("gamedays.venue_map.policy_registered", return_value=False)
+    def test_non_staff_user_without_policy_registry_does_not_see_coverage(
+        self, _policy_registered
+    ):
+        regular = User.objects.create_user("venue-page-no-policy")
+        self.client.force_login(regular)
+        with self.assertNumQueries(PAGE_QUERIES + 2):
             response = self.client.get(URL)
         content = response.content.decode()
         assert 'id="venue-coverage"' not in content

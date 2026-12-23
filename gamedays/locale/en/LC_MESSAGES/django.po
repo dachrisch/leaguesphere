@@ -375,6 +375,9 @@ msgstr "Overview"
 msgid "gamedays.menu.view_gameday"
 msgstr "View gameday"
 
+msgid "gamedays.menu.team_map"
+msgstr "Team Map"
+
 msgid "gamedays.menu.admin_title"
 msgstr "Organisation"
 
@@ -383,9 +386,6 @@ msgstr "Create gameday"
 
 msgid "gamedays.menu.backend"
 msgstr "Backend"
-
-msgid "gamedays.menu.team_map"
-msgstr "Team Map"
 
 msgid "gamedays.models.team_display_name_help"
 msgstr "Optional fan-facing brand; empty = club brand."
@@ -1559,6 +1559,15 @@ msgstr "Association"
 msgid "gamedays.venue_map.filter_category"
 msgstr "Category"
 
+msgid "gamedays.venue_map.color_filter_label"
+msgstr "Colour results by"
+
+msgid "gamedays.venue_map.color_by_league"
+msgstr "League"
+
+msgid "gamedays.venue_map.color_by_association"
+msgstr "Association"
+
 msgid "gamedays.venue_map.map_label"
 msgstr "Venue map"
 
@@ -1624,12 +1633,3 @@ msgstr "The gameday was deleted successfully."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "The schedule for this gameday was deleted successfully."
-
-msgid "gamedays.venue_map.color_filter_label"
-msgstr "Colour results by"
-
-msgid "gamedays.venue_map.color_by_league"
-msgstr "League"
-
-msgid "gamedays.venue_map.color_by_association"
-msgstr "Association"
