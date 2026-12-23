@@ -19,7 +19,11 @@ class GamedaysMenu(BaseMenu):
 
     def get_menu_items(self, request):
         items = [
-            MenuItem.create(name=_("gamedays.menu.overview"), url=LEAGUE_GAMEDAY_LIST)
+            MenuItem.create(
+                name=_("gamedays.menu.overview"),
+                url=LEAGUE_GAMEDAY_LIST,
+                key="gamedays.menu.overview",
+            )
         ]
         # A public read cannot express a switch (``gameday.read``'s area is
         # None), so R6-3 keeps this presentation rule as today's: non-staff see
@@ -29,6 +33,7 @@ class GamedaysMenu(BaseMenu):
                 MenuItem.create(
                     name=_("gamedays.menu.view_gameday"),
                     url="gameday_designer_app:index",
+                    key="gamedays.menu.view_gameday",
                 )
             )
         return items
@@ -46,6 +51,7 @@ class GamedaysMenuTeam(BaseMenu):
             MenuItem.create(
                 name=_("gamedays.menu.team_map"),
                 url="venue-map-page",
+                key="gamedays.menu.team_map",
             )
         ]
 
@@ -64,6 +70,7 @@ class GamedaysMenuAdmin(BaseMenu):
                 MenuItem.create(
                     name=_("gamedays.menu.create_gameday"),
                     url=LEAGUE_GAMEDAY_CREATE_CHOOSER,
+                    key="gamedays.menu.create_gameday",
                 )
             )
         if menu_can(
@@ -73,6 +80,7 @@ class GamedaysMenuAdmin(BaseMenu):
                 MenuItem.create(
                     name=_("gamedays.menu.backend"),
                     url="admin:index",
+                    key="gamedays.menu.backend",
                 )
             )
         return items

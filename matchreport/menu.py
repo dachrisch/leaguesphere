@@ -20,5 +20,6 @@ class MatchreportMenuAdmin(BaseMenu):
             MenuItem.create(
                 name='<span class="badge bg-warning text-dark me-1" style="font-size: 0.65em; vertical-align: middle;">BETA</span> Spielberichtsbogen Lite',
                 url=MATCHREPORT_GAMEDAY_LIST,  # Reverses to /gamedays/gameday/design/
+                key="matchreport.menu.spielberichtsbogen_lite",
             ),
         ]

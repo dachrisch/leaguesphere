@@ -3,7 +3,7 @@ version: 2.1
 orbs:
   node: circleci/node@7.3.0
   github-cli: circleci/github-cli@3.0.1
-  codecov: codecov/codecov@6.1.0
+  codecov: codecov/codecov@6.2.0
 
 # Scoped-CI pipeline parameters, set by the path-filtering `scope` job
 # in config.yml (setup workflow) from .circleci/scope-mapping.txt.
@@ -875,7 +875,20 @@ jobs:
             uv run pytest gamedays/tests/e2e/ -v \
               --ds=test_settings \
               --junitxml=test-reports/e2e-gamedays-results.xml
+      # The site header is a Django template: no bundle, same SQLite settings.
+      - run:
+          name: Run league_manager header e2e tests
+          when: always
+          no_output_timeout: 8m
+          environment:
+            SECRET_KEY: 123456-TEST
+          command: |
+            uv run pytest league_manager/tests/e2e/ -v \
+              --ds=test_settings \
+              --junitxml=test-reports/e2e-league-manager-results.xml
       - store_test_results:
+          path: test-reports
+      - store_artifacts:
           path: test-reports
 
   build_backend:

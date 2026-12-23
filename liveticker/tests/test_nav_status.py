@@ -256,29 +256,33 @@ class TestRenderedHeader(SnapshotCacheMixin, TestCase):
         assert "Live" not in [name.strip() for name in toggles]
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_login_anchor_sits_in_its_own_navbar_nav(self):
+    def test_guest_gets_a_sign_in_button(self):
         assert re.search(
-            r'<div class="navbar-nav">\s*<a class="nav-link" href="'
+            r'<a class="ls-signin[^"]*" href="'
             + re.escape(reverse("login"))
-            + r'">Login</a>',
+            + r'">Anmelden</a>',
             self.content,
         )
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_menu_list_carries_the_auto_right_margin(self):
-        # me-xl-auto, not ms-xl-auto: the menu stays left and the right block
-        # (ticker, Hilfe, account menu) is pushed to the far right.
-        assert re.search(
-            r'<ul class="navbar-nav[^"]*\bme-xl-auto\b[^"]*">', self.content
-        )
+    def test_catalogue_sections_render_in_the_panel_and_sheet(self):
+        assert self.content.count('data-section="spieltage"') == 2
+        assert 'id="ls-all-areas-panel"' in self.content
+        assert 'id="ls-all-areas-sheet"' in self.content
+        assert "Übersicht" in self.content
 
     # query-assertion-exempt: header markup only; the page render's query cost is not what this test asserts
-    def test_the_navbar_collapses_at_xl_and_names_the_site(self):
-        # 768-1199px used to wrap and clip the right-hand items; the menu now
-        # collapses into the hamburger until xl.
-        assert "navbar-expand-xl" in self.content
-        assert "navbar-expand-md" not in self.content
-        assert re.search(r'<a class="navbar-brand"[^>]*>LeagueSphere</a>', self.content)
+    def test_header_switches_at_1200_px_and_uses_the_brand_logo(self):
+        # 768-1199px used to wrap and clip the right-hand items; the new bars
+        # switch at the same 1200px line with a compact mobile bar.
+        assert 'class="site-header"' in self.content
+        assert "ls-bar--desktop" in self.content
+        assert "ls-bar--mobile" in self.content
+        assert "navbar" not in self.content
+        assert "logo-ball-swoosh-on-dark.svg" in self.content
+        assert "logo-wordmark-light.svg" in self.content
+        assert f'href="{reverse("league-home")}"' in self.content
+        assert 'aria-label="LeagueSphere Startseite"' in self.content
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_header_loads_the_polling_script(self):

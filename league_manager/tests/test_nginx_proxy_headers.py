@@ -58,3 +58,23 @@ class TestNginxProxyHeaders(SimpleTestCase):
             with self.subTest(conf=conf):
                 self.assertIn("/api/liveticker/stream/", blocks)
                 self.assertIn("Host", _set_headers(blocks["/api/liveticker/stream/"]))
+
+    def test_stream_upstream_is_the_environment_container_name(self):
+        # Stage and demo share db_nonprod_backend, so Docker DNS resolves the
+        # service alias ``liveticker-stream`` to both stacks' stream workers.
+        # The wrong worker rejects the Host with 400 (DisallowedHost), so
+        # nginx must dial the environment's unique container name.
+        expected = {
+            "container/nginx.conf": "leaguesphere.liveticker-stream:8001",
+            "container/nginx.staging.conf": "leaguesphere_stage.liveticker-stream:8001",
+            "container/nginx.demo.conf": "leaguesphere-demo.liveticker-stream:8001",
+        }
+        for conf, upstream in expected.items():
+            with open(conf) as f:
+                content = f.read()
+            blocks = dict(_location_blocks(content))
+            with self.subTest(conf=conf):
+                self.assertIn(
+                    f'set $stream_upstream "{upstream}";',
+                    blocks["/api/liveticker/stream/"],
+                )

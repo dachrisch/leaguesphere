@@ -18,10 +18,28 @@
     }
     document.querySelectorAll("[data-live-nav]").forEach(function (link) {
       link.dataset.state = nav.state;
+      if (nav.live_count !== undefined) {
+        link.dataset.liveCount = nav.live_count;
+      }
       link.href = nav.href;
       link.setAttribute("aria-label", nav.aria_label);
       var label = link.querySelector(".ls-ticker__label");
-      if (label) {
+      if (!label) {
+        return;
+      }
+      if (nav.state === "live") {
+        // The live pill shows "Live · N" (desktop) or the dot plus N
+        // (mobile, where CSS hides the word); keep the same span structure
+        // as the server-rendered live branch.
+        label.textContent = "";
+        var word = document.createElement("span");
+        word.className = "ls-ticker__word";
+        word.textContent = link.dataset.livePrefix || "Live · ";
+        label.appendChild(word);
+        label.appendChild(
+          document.createTextNode(String(nav.live_count || 0))
+        );
+      } else {
         label.textContent = nav.label;
       }
     });

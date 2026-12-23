@@ -146,6 +146,36 @@ class LsAppEnvTest(unittest.TestCase):
     def test_auto_upgrade_warning_is_verbatim(self):
         self.assertIn(WARNING, render(dict(APP)))
 
+    # query-assertion-exempt: Ansible template test; no Django ORM or database access.
+    def test_fan_push_is_off_and_keyless_by_default(self):
+        values = assignments(render(dict(APP)))
+        self.assertEqual(values["LIVETICKER_PUSH_ENABLED"], "false")
+        self.assertEqual(values["LIVETICKER_VAPID_PUBLIC_KEY"], "''")
+        self.assertEqual(values["LIVETICKER_VAPID_PRIVATE_KEY"], "''")
+        self.assertEqual(
+            values["LIVETICKER_VAPID_SUBJECT"], "'mailto:info@leaguesphere.app'"
+        )
+
+    # query-assertion-exempt: Ansible template test; no Django ORM or database access.
+    def test_fan_push_reads_the_flag_and_keys_from_the_app(self):
+        app = dict(
+            APP,
+            liveticker_push_enabled=True,
+            liveticker_vapid_public_key="fixture-public",
+            liveticker_vapid_private_key="fixture-private",
+        )
+        values = assignments(render(app))
+        self.assertEqual(values["LIVETICKER_PUSH_ENABLED"], "true")
+        self.assertEqual(values["LIVETICKER_VAPID_PUBLIC_KEY"], "'fixture-public'")
+        self.assertEqual(values["LIVETICKER_VAPID_PRIVATE_KEY"], "'fixture-private'")
+
+    # query-assertion-exempt: Ansible template test; no Django ORM or database access.
+    def test_fan_push_flag_is_not_play_wide(self):
+        # Stage enables push in its own `app` map; a play-wide variable must not
+        # turn it on for every ls_app invocation (prod shares the play).
+        values = assignments(render(dict(APP), liveticker_push_enabled=True))
+        self.assertEqual(values["LIVETICKER_PUSH_ENABLED"], "false")
+
 
 if __name__ == "__main__":
     unittest.main()

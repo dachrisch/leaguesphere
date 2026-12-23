@@ -21,11 +21,13 @@ here and applies globally.
 - `urls.py` — root URL dispatcher; `include()`s each app. Add a new app's routes here.
 - `middleware/` — custom request/response middleware.
 - `context_processors.py` — variables injected into every template; `nav_catalogue`
-  exposes the shared navigation catalogue lazily.
+  exposes the shared navigation catalogue lazily. `get_menu_items` memoizes on the
+  request, so the legacy `global_menu` and `nav_catalogue` share one menu build.
 - `navigation.py` — the shared navigation catalogue (`build_nav_catalogue`) for the
   "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
-  `get_menu_items` with stable ids, quick action entries (season/league pickers,
-  create gameday under the Orga menu rule) and account entries.
+  `get_menu_items` with stable ids from each item's explicit `MenuItem` key,
+  quick action entries (season/league pickers, create gameday under the Orga
+  menu rule) and account entries.
 - `navigation_api.py` — `GET /api/nav/search/` (`NavSearchView`), the
   permission-filtered omnisearch API over the catalogue plus team/gameday
   entities. Session or Knox auth is optional (guests get public entries and
@@ -33,12 +35,24 @@ here and applies globally.
   entities cost one query per type. Dedicated DRF throttle scope
   `nav_search` (60/min in settings). OpenAPI schema and ls-client types are
   generated from it.
+- `templates/includes/site_header.html`, `includes/live_nav.html`,
+  `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
+  `static/league_manager/js/site_header.js` — the option D site header: navy
+  desktop bar (60 px) with logo, "Alle Bereiche" panel, omnisearch mount/fallback
+  and account menu, and a compact mobile bar (56 px) with a full-screen
+  "Alle Bereiche" sheet and search sheet. Both panels render from
+  `nav_catalogue.sections` (never `menu_items`). The omnisearch mount is
+  `<div id="ls-omnisearch" data-endpoint="/api/nav/search/">`; the header include
+  loads its own stylesheet/scripts since `base.html` only loads `brand.css`.
+  Playwright coverage lives in `tests/e2e/` (`pytest league_manager/tests/e2e/
+  --ds=test_settings`); screenshots go to `test-reports/header-e2e/`.
 - `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
   assets (including the on-dark ball mark) and brand CSS variables/fonts
   (loaded by `templates/base.html`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
-- `utils/utils.py` — menu discovery for the context processor. Helpers shared by apps
+- `utils/utils.py` — menu discovery for the context processor (memoized on the
+  request so `global_menu` and `nav_catalogue` share one build). Helpers shared by apps
   (`etag`, `html`, `serializer_utils`, `url_service`, `base_menu`) live in `core/`; team
   permission helpers live in `gamedays/service/team_permission*.py`.
 - `asgi.py` / `wsgi.py` — server entrypoints.

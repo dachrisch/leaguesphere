@@ -9,6 +9,9 @@ cached per user for a minute (it may lag a decision by that much).
 Inert while ``AUTHZ_CONTEXT`` is off (no query) and while no league's
 ``people`` area is *on* (the cached rollout rows only, which the league
 switcher reads anyway): no page changes before the go-live.
+
+The result is memoized on the request, so the header template and the
+navigation catalogue share one access-header computation per request.
 """
 
 from typing import Dict, Optional
@@ -24,13 +27,26 @@ from core.authz.views import actor_for
 register = template.Library()
 
 COUNT_TTL = 60
+_HEADER_CACHE_ATTR = "_ls_access_header"
+_UNSET = object()
 
 
 @register.simple_tag(takes_context=True)
 def access_header(context) -> Optional[Dict]:
     request = context.get("request")
+    if request is None:
+        return None
+    cached = getattr(request, _HEADER_CACHE_ATTR, _UNSET)
+    if cached is not _UNSET:
+        return cached
+    result = _compute_access_header(request)
+    setattr(request, _HEADER_CACHE_ATTR, result)
+    return result
+
+
+def _compute_access_header(request) -> Optional[Dict]:
     user = getattr(request, "user", None)
-    if request is None or not getattr(settings, "AUTHZ_CONTEXT", False):
+    if not getattr(settings, "AUTHZ_CONTEXT", False):
         return None
     if user is None or not user.is_authenticated:
         return None

@@ -1,131 +1,243 @@
-{% load static league_switch access_header i18n %}
-{% translate "league_manager.nav.league" as league_label %}
+{% load static i18n league_switch access_header %}
+{% translate "league_manager.nav.brand_home" as brand_home %}
+{% translate "league_manager.nav.all_areas" as all_areas %}
+{% translate "league_manager.nav.my_area" as my_area %}
+{% translate "league_manager.nav.search" as search_label %}
+{% translate "league_manager.nav.search_placeholder" as search_placeholder %}
+{% translate "league_manager.nav.search_hint" as search_hint %}
+{% translate "league_manager.nav.open_menu" as open_menu_label %}
+{% translate "league_manager.nav.close_menu" as close_menu_label %}
+{% translate "league_manager.nav.open_search" as open_search_label %}
+{% translate "league_manager.nav.close_search" as close_search_label %}
+{% translate "league_manager.nav.account" as account_label %}
+{% translate "league_manager.nav.my_accesses" as my_accesses_label %}
+{% translate "league_manager.nav.requests" as requests_label %}
+{% translate "league_manager.nav.logout" as logout_label %}
+{% translate "league_manager.nav.sign_in" as sign_in_label %}
+{% translate "league_manager.nav.help" as help_label %}
 {% translate "league_manager.nav.choose_league" as choose_league %}
-<header class="site-header">
-    <nav class="navbar navbar-expand-xl navbar-dark bg-steel">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'league-home' %}">LeagueSphere</a>
-            {% comment %}
-            Phone/tablet bar (< xl): the ticker sits next to the brand and the
-            hamburger; the full menu is in the collapse.
-            {% endcomment %}
-            <div class="d-xl-none me-auto ls-ticker-bar">
-                {% include "includes/live_nav.html" %}
+{% translate "league_manager.nav.switch_league" as switch_league %}
+{% translate "league_manager.nav.live_ticker_open" as live_ticker_open %}
+{% translate "league_manager.nav.live_ticker" as live_ticker_label %}
+{% translate "league_manager.nav.live_prefix" as live_prefix %}
+{% access_header as access %}
+{% league_switcher as switcher %}
+<link href="{% static 'league_manager/css/site_header.css' %}" rel="stylesheet" type="text/css">
+<header class="site-header" data-site-header>
+    {% comment %}
+    Option D header: a navy desktop bar (>= 1200 px) and a compact mobile
+    bar. Both render the same catalogue-backed panels; the breakpoint is the
+    same xl/1200 px line Bootstrap used so no page CSS shifts.
+    {% endcomment %}
+    <div class="ls-bar ls-bar--desktop">
+        <a class="ls-brand" href="{% url 'league-home' %}" aria-label="{{ brand_home }}">
+            <img alt="" class="ls-brand__mark" height="32" src="{% static 'league_manager/brand/logo-ball-swoosh-on-dark.svg' %}" width="32">
+            <img alt="" class="ls-brand__word" height="20" src="{% static 'league_manager/brand/logo-wordmark-light.svg' %}" width="159">
+        </a>
+        <button aria-controls="ls-all-areas-panel" aria-expanded="false" class="ls-all-areas" data-panel-toggle type="button">
+            <i aria-hidden="true" class="bi bi-grid-3x3-gap-fill"></i>
+            <span>{{ all_areas }}</span>
+        </button>
+        <div class="ls-search-slot" data-search-desktop>
+            <div class="ls-search-surface" data-search-surface>
+                <div data-endpoint="/api/nav/search/" id="ls-omnisearch"></div>
+                <form action="{% url 'help-index' %}" class="ls-omnisearch-fallback" method="get" role="search">
+                    <label class="visually-hidden" for="ls-omnisearch-input">{{ search_label }}</label>
+                    <i aria-hidden="true" class="bi bi-search"></i>
+                    <input autocomplete="off" id="ls-omnisearch-input" name="q" placeholder="{{ search_placeholder }}" type="search">
+                    <kbd aria-hidden="true" class="ls-search-hint">{{ search_hint }}</kbd>
+                </form>
             </div>
-            <button aria-controls="navbarToggle" aria-expanded="false" class="navbar-toggler"
-                    data-bs-target="#navbarToggle" data-bs-toggle="collapse"
-                    role="button">
-                <span class="navbar-toggler-icon"></span>
+        </div>
+        <div aria-hidden="true" class="ls-bar__spacer"></div>
+        <div class="d-none d-xl-flex align-items-center">{% include "includes/live_nav.html" %}</div>
+        <a aria-label="{{ help_label }}" class="ls-icon-btn ls-help" href="{% url 'help-index' %}">
+            <i aria-hidden="true" class="bi bi-question-circle"></i>
+        </a>
+        {% if user.is_authenticated %}
+        <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
+            <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
+            {% if access.count %}
+            <span class="ls-avatar__badge" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
+            {% endif %}
+        </button>
+        {% else %}
+        <a class="ls-signin" href="{% url 'login' %}">{{ sign_in_label }}</a>
+        {% endif %}
+    </div>
+
+    <div class="ls-bar ls-bar--mobile">
+        <button aria-controls="ls-all-areas-sheet" aria-expanded="false" aria-label="{{ open_menu_label }}" class="ls-icon-btn ls-hamburger" data-sheet-toggle type="button">
+            <i aria-hidden="true" class="bi bi-list"></i>
+        </button>
+        <a class="ls-brand" href="{% url 'league-home' %}" aria-label="{{ brand_home }}">
+            <img alt="" class="ls-brand__mark" height="26" src="{% static 'league_manager/brand/logo-ball-swoosh-on-dark.svg' %}" width="26">
+            <img alt="" class="ls-brand__word" height="15" src="{% static 'league_manager/brand/logo-wordmark-light.svg' %}" width="119">
+        </a>
+        <div aria-hidden="true" class="ls-bar__spacer"></div>
+        <button aria-controls="ls-search-sheet" aria-expanded="false" aria-label="{{ open_search_label }}" class="ls-icon-btn ls-search-toggle" data-search-trigger type="button">
+            <i aria-hidden="true" class="bi bi-search"></i>
+        </button>
+        <div class="d-xl-none me-auto ls-ticker-bar">{% include "includes/live_nav.html" %}</div>
+        {% if user.is_authenticated %}
+        <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
+            <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
+            {% if access.count %}
+            <span class="ls-avatar__badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
+            {% endif %}
+        </button>
+        {% else %}
+        <a class="ls-signin ls-signin--mobile" href="{% url 'login' %}">{{ sign_in_label }}</a>
+        {% endif %}
+    </div>
+
+    {% if user.is_authenticated %}
+    <div class="ls-account" data-account-menu hidden id="account-nav">
+        {% if access %}
+        <div class="ls-account__section">
+            <a class="ls-account__item" href="{{ access.my_url }}" id="access-nav">
+                <span>{{ my_accesses_label }}</span>
+                <i aria-hidden="true" class="bi bi-person-badge"></i>
+            </a>
+            {% if access.inbox_url %}
+            <a class="ls-account__item" href="{{ access.inbox_url }}">
+                <span>{{ requests_label }}</span>
+                {% if access.count %}
+                <span class="ls-account__count">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
+                {% endif %}
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% if switcher %}
+        {% comment %}
+        League switcher (R6-2): only with AUTHZ_CONTEXT on, for a user with
+        more than one league, one of which has an area *on*. Each entry is a
+        POST form (CSRF): a link cannot switch the league.
+        {% endcomment %}
+        <div class="ls-account__section ls-league-switcher" data-testid="league-switcher">
+            <p class="ls-account__heading">
+                <i aria-hidden="true" class="bi bi-trophy"></i>{{ switcher.active_name|default:choose_league }}
+                <span class="visually-hidden">{{ switch_league }}</span>
+            </p>
+            <ul class="ls-league-switcher__list">
+                {% for league in switcher.leagues %}
+                <li>
+                    <form action="{% url 'switch-league' %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="league" value="{{ league.slug }}">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="ls-account__item{% if league.active %} active{% endif %}" type="submit"{% if league.active %} aria-current="true"{% endif %}>
+                            {% if league.active %}<i aria-hidden="true" class="bi bi-check2"></i>{% endif %}{{ league.name }}
+                        </button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div class="ls-account__section ls-account__section--language">
+            {% include "includes/language_switcher.html" %}
+        </div>
+        <form action="{% url 'logout' %}" class="ls-account__section ls-account__logout" id="logout-form" method="post">
+            {% csrf_token %}
+            <button class="ls-account__item" type="submit">
+                <span>{{ logout_label }}</span>
+                <i aria-hidden="true" class="bi bi-box-arrow-right"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navbarToggle">
-                {% comment %}
-                me-xl-auto pushes the right block to the right edge; below
-                1200 px there is no auto margin, so the collapsed menu stays
-                left-aligned.
-                {% endcomment %}
-                <ul class="navbar-nav me-xl-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'home' %}">{% translate "league_manager.nav.home" %}</a>
-                    </li>
-                    {% for key, menu in menu_items.items %}
-                    {% if menu.items %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            {{ menu.name }}
-                        </a>
-                        <ul class="dropdown-menu">
-                            {% for menu_item in menu.items %}
-                            <li>
-                                {% if menu_item.is_divider %}
-                                <hr class="dropdown-divider">
-                                {% else %}
-                                <a class="dropdown-item"
-                                   href="{{ menu_item.url }}"
-                                   {% if menu_item.is_static %}target="_blank" {% endif %}>
-                                    {{ menu_item.name|safe }}
-                                </a>
-                                {% endif %}
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                    {% endif %}
-                    {% endfor %}
-                </ul>
-                <!-- Navbar Right Side -->
-                <div class="d-none d-xl-flex align-items-center">
-                    {% include "includes/live_nav.html" %}
-                </div>
-{% league_switcher as switcher %}{% if switcher %}{% comment %}
-                League switcher (R6-2): only with AUTHZ_CONTEXT on, for a user
-                with more than one league, one of which has an area *on*. Each
-                entry is a POST form (CSRF): a link cannot switch the league.
-                {% endcomment %}
-                <div class="navbar-nav dropdown" data-testid="league-switcher">
-                    <a class="nav-link dropdown-toggle" href="#" role="button"
-                       data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ switcher.active_name|default:choose_league }}
-                        <span class="visually-hidden">{% translate "league_manager.nav.switch_league" %}</span>
+        </form>
+    </div>
+    {% endif %}
+
+    <div aria-label="{{ all_areas }}" class="ls-panel" data-panel hidden id="ls-all-areas-panel" role="dialog">
+        <div class="ls-panel__inner">
+            <div class="ls-panel__top">
+                <button aria-label="{{ close_menu_label }}" class="ls-icon-btn ls-panel__close" data-panel-close type="button">
+                    <i aria-hidden="true" class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <nav aria-label="{{ all_areas }}" class="ls-panel__grid">
+                <div class="ls-panel__col ls-panel__col--home">
+                    <a class="ls-panel__my-area" href="{% url 'home' %}">
+                        <i aria-hidden="true" class="bi bi-person"></i>{{ my_area }}
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        {% for league in switcher.leagues %}
+                </div>
+                {% for section in nav_catalogue.sections %}
+                <div class="ls-panel__col" data-section="{{ section.key }}">
+                    <h2 class="ls-panel__heading">{{ section.name }}</h2>
+                    <ul class="ls-panel__list">
+                        {% for item in section.items %}
                         <li>
-                            <form method="post" action="{% url 'switch-league' %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="league" value="{{ league.slug }}">
-                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                <button class="dropdown-item{% if league.active %} active{% endif %}" type="submit"
-                                        {% if league.active %}aria-current="true"{% endif %}>
-                                    {% if league.active %}<i class="bi bi-check2 me-1" aria-hidden="true"></i>{% endif %}{{ league.name }}
-                                </button>
-                            </form>
+                            <a href="{{ item.url }}"{% if item.static %} rel="noopener" target="_blank"{% endif %}>{{ item.label }}</a>
                         </li>
                         {% endfor %}
                     </ul>
                 </div>
-{% endif %}
-                {% include "includes/language_switcher.html" %}
-                <div class="navbar-nav">
-                    <a class="nav-link" href="{% url 'help-index' %}">
-                        <i class="bi bi-question-circle me-1" aria-hidden="true"></i>{% translate "league_manager.nav.help" %}
-                    </a>
-                </div>
-                {% if user.is_authenticated %}
-                {% access_header as access %}
-                <div class="navbar-nav dropdown" id="account-nav">
-                    <a class="nav-link dropdown-toggle" href="#" role="button"
-                       data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>{% translate "league_manager.nav.account" %}
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        {% if access %}
-                        <li id="access-nav">
-                            <a class="dropdown-item" href="{{ access.my_url }}">{% translate "league_manager.nav.my_access" %}</a>
-                        </li>
-                        {% if access.inbox_url %}
-                        <li>
-                            <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ access.inbox_url }}">{% translate "league_manager.nav.requests" %}{% if access.count %}
-                                <span class="badge rounded-pill bg-danger" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>{% endif %}</a>
-                        </li>
-                        {% endif %}
-                        <li><hr class="dropdown-divider"></li>
-                        {% endif %}
-                        <li>
-                            <form id="logout-form" method="post" action="{% url 'logout' %}">
-                                {% csrf_token %}
-                                <button class="dropdown-item" type="submit">{% translate "league_manager.nav.logout" %}</button>
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-                {% else %}
-                <div class="navbar-nav">
-                    <a class="nav-link" href="{% url 'login' %}">{% translate "league_manager.nav.login" %}</a>
-                </div>
-                {% endif %}
-            </div>
+                {% endfor %}
+            </nav>
         </div>
-    </nav>
-    <script src="{% static 'league_manager/js/live_nav.js' %}" defer></script>
+    </div>
+
+    <div aria-labelledby="ls-sheet-title" aria-modal="true" class="ls-sheet" data-mobile-sheet hidden id="ls-all-areas-sheet" role="dialog">
+        <div class="ls-sheet__head">
+            <h2 class="ls-sheet__title" id="ls-sheet-title">{{ all_areas }}</h2>
+            <button aria-label="{{ close_menu_label }}" class="ls-icon-btn" data-sheet-close type="button">
+                <i aria-hidden="true" class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="ls-sheet__scroll">
+            <button aria-controls="ls-search-sheet" aria-expanded="false" class="ls-sheet__search" data-search-trigger type="button">
+                <i aria-hidden="true" class="bi bi-search"></i>
+                <span>{{ search_placeholder }}</span>
+            </button>
+            <nav aria-label="{{ all_areas }}" class="ls-sheet__nav">
+                <a class="ls-sheet__my-area" href="{% url 'home' %}">
+                    <i aria-hidden="true" class="bi bi-person"></i>{{ my_area }}
+                </a>
+                {% for section in nav_catalogue.sections %}
+                <details class="ls-accordion" data-section="{{ section.key }}">
+                    <summary class="ls-accordion__summary">
+                        <span>{{ section.name }}</span>
+                        <i aria-hidden="true" class="bi bi-chevron-down ls-accordion__chevron"></i>
+                    </summary>
+                    <ul class="ls-accordion__list">
+                        {% for item in section.items %}
+                        <li>
+                            <a href="{{ item.url }}"{% if item.static %} rel="noopener" target="_blank"{% endif %}>{{ item.label }}</a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                {% endfor %}
+            </nav>
+        </div>
+        <div class="ls-sheet__foot">
+            {% include "includes/language_switcher.html" %}
+            <a class="ls-sheet__foot-link" href="{% url 'help-index' %}">
+                <i aria-hidden="true" class="bi bi-question-circle"></i>{{ help_label }}
+            </a>
+            {% if user.is_authenticated %}
+            <button class="ls-sheet__foot-link" form="logout-form" type="submit">
+                <i aria-hidden="true" class="bi bi-box-arrow-right"></i>{{ logout_label }}
+            </button>
+            {% else %}
+            <a class="ls-sheet__foot-link" href="{% url 'login' %}">
+                <i aria-hidden="true" class="bi bi-box-arrow-in-right"></i>{{ sign_in_label }}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div aria-labelledby="ls-search-title" aria-modal="true" class="ls-mobile-search" data-mobile-search hidden id="ls-search-sheet" role="dialog">
+        <div class="ls-sheet__head">
+            <h2 class="ls-sheet__title" id="ls-search-title">{{ search_label }}</h2>
+            <button aria-label="{{ close_search_label }}" class="ls-icon-btn" data-search-close type="button">
+                <i aria-hidden="true" class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="ls-mobile-search__slot" data-mobile-search-mount></div>
+    </div>
+
+    <script defer src="{% static 'league_manager/js/live_nav.js' %}"></script>
+    <script defer src="{% static 'league_manager/js/site_header.js' %}"></script>
 </header>
