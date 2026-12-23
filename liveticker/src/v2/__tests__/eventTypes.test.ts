@@ -4,8 +4,24 @@ import {
   BACKEND_TYPES,
   EVENT_META,
   eventDetail,
+  eventIcon,
   eventMeta,
+  type BackendType,
 } from "../eventTypes";
+import {
+  ArrowRight,
+  Clock,
+  Flag,
+  Football,
+  Interception,
+  Play,
+  PlusCircle,
+  Shield,
+  Stopwatch,
+  Whistle,
+  type IconProps,
+} from "../icons";
+import type { ComponentType } from "react";
 
 describe("eventTypes", () => {
   it("maps every backend type to a code and a German label", () => {
@@ -96,5 +112,42 @@ describe("eventTypes", () => {
     expect(eventMeta("timeout").code).toBe("AZ");
     expect(eventMeta("period_half").code).toBe("HZ");
     expect(eventMeta("period_start").code).toBe("AN");
+  });
+
+  it("maps touchdown to the Football icon", () => {
+    expect(eventIcon("touchdown")).toBe(Football);
+  });
+
+  it("falls back to Whistle for an unknown type", () => {
+    expect(eventIcon("not_a_real_type")).toBe(Whistle);
+  });
+
+  it("maps every backend type to exactly the icon the plan's table names", () => {
+    const expected: Record<BackendType, ComponentType<IconProps>> = {
+      touchdown: Football,
+      extra_point: PlusCircle,
+      overtime_score: PlusCircle,
+      safety: Shield,
+      turnover: Whistle,
+      interception: Interception,
+      first_down: ArrowRight,
+      penalty: Flag,
+      clock: Stopwatch,
+      timeout: Clock,
+      pass: Play,
+      pass_incomplete: Play,
+      run: Play,
+      sack: Play,
+      challenge: Whistle,
+      field_position: Play,
+      period_start: Whistle,
+      period_half: Whistle,
+      period_overtime: Whistle,
+      period_end: Whistle,
+      other: Whistle,
+    };
+    for (const type of BACKEND_TYPES) {
+      expect(eventIcon(type)).toBe(expected[type]);
+    }
   });
 });

@@ -217,6 +217,29 @@ describe("EventList", () => {
     expect(screen.getByText("Noch keine Ereignisse.")).toBeInTheDocument();
   });
 
+  it("renders an icon instead of the letter code", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "Touchdown: #7 Müller",
+              type: "touchdown",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const code = container.querySelector(".lt-code");
+    expect(code).not.toBeNull();
+    expect(code?.querySelector("svg")).toBeInTheDocument();
+    expect(code?.textContent).not.toBe("TD");
+    expect(code).toHaveAttribute("aria-label", "TD");
+  });
+
   it("names the away team on an away event", () => {
     render(
       <EventList
