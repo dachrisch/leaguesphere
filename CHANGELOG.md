@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.38.1](https://github.com/dachrisch/leaguesphere/compare/v6.38.0...v6.38.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deploy:** target the environment's own liveticker stream worker ([88ab7c8](https://github.com/dachrisch/leaguesphere/commit/88ab7c8162f03cf0b6def541e5048ea886590fbe))
+* **deploy:** target the environment's own liveticker stream worker ([3a8725f](https://github.com/dachrisch/leaguesphere/commit/3a8725f89ff594a839b6d52e3a9cc64cf2786bce))
+* **liveticker:** compare PWA cache version by PEP 440 for RC tags ([42c7e70](https://github.com/dachrisch/leaguesphere/commit/42c7e70501e3ce6e08b1d7ea9def5489c8c4b74d))
+* **liveticker:** reset stored prefs after removing notifications ([2e60fab](https://github.com/dachrisch/leaguesphere/commit/2e60fabd1519625c0be00e14cd23910361b25c72))
+* **liveticker:** reset stored prefs after removing notifications ([2a927a1](https://github.com/dachrisch/leaguesphere/commit/2a927a1907259705f5aaaba01a78f6ae3866e526))
+
 ## [6.38.0](https://github.com/dachrisch/leaguesphere/compare/v6.37.0...v6.38.0) (2026-12-23)
 
 
