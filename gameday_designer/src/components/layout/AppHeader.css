@@ -1,0 +1,198 @@
+/* Option D header for the Gameday Designer.
+ *
+ * A navy brand bar (60 px desktop, 56 px mobile) carries the LeagueSphere
+ * mark/wordmark, search, help and account state. The designer's own controls
+ * live in the light toolbar below it. Brand tokens come from src/brand.ts as
+ * CSS custom properties on the header root.
+ */
+
+.gd-header,
+.gd-header * {
+  box-sizing: border-box;
+}
+
+.gd-header {
+  flex-shrink: 0;
+  z-index: 1025;
+  background: var(--gd-navy, #16294b);
+  color: var(--gd-cream, #f3eee2);
+  font-family: var(--ls-font-body, Inter, system-ui, sans-serif);
+  line-height: 1.35;
+}
+
+.gd-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gd-header :focus-visible {
+  outline: 3px solid var(--gd-orange, #ff8a00);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.gd-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 60px;
+  padding: 0 20px;
+  background: var(--gd-navy, #16294b);
+  color: var(--gd-cream, #f3eee2);
+}
+
+.gd-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 44px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.gd-header__mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.gd-header__word {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+.gd-header__spacer {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+.gd-header__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--gd-cream, #f3eee2);
+  cursor: pointer;
+}
+
+.gd-header__icon i {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.gd-header__icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gd-header__signin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--gd-orange, #ff8a00);
+  color: var(--gd-navy, #16294b) !important;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gd-header__signin:hover {
+  background: #ff9c2b;
+}
+
+.gd-header__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--gd-orange, #ff8a00);
+  color: var(--gd-navy, #16294b);
+  font-family: var(--ls-font-display, Archivo, sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.gd-header__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--ls-line, #e1e5eb);
+  background: #ffffff;
+  color: var(--gd-navy, #16294b);
+}
+
+.gd-header__divider {
+  color: #c7ced8;
+}
+
+.gd-header__page-title {
+  font-family: var(--ls-font-display, Archivo, sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gd-navy, #16294b);
+}
+
+.gd-header__toolbar-spacer {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+.gd-header__toolbar .flow-toolbar {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 1199.98px) {
+  .gd-header__bar {
+    gap: 6px;
+    height: 56px;
+    padding: 0 12px;
+  }
+
+  .gd-header__brand {
+    gap: 7px;
+  }
+
+  .gd-header__mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .gd-header__word {
+    height: 15px;
+    max-width: 119px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .gd-header__bar {
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  .gd-header__word {
+    display: none;
+  }
+
+  .gd-header__signin {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
