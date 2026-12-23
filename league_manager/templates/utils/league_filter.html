@@ -15,10 +15,11 @@
                 <a
                     class="dropdown-item {% if current_league == selected_league %}active{% endif %}"
                     href="{% url url_pattern season=selected_season league=current_league %}"
+                    {% if current_league == selected_league %}aria-current="page"{% endif %}
                 >
                     {{ current_league }}
                     {% if current_league == selected_league %}
-                        ✓
+                        <span aria-hidden="true">✓</span>
                     {% endif %}
                 </a>
             </li>

@@ -1,0 +1,59 @@
+{% load i18n %}
+{% if dashboard.today %}
+    <div class="card h-100{% if is_live %} border-danger border-2{% endif %}">
+        <div class="card-header">
+            <h2 class="h5 mb-0">{% translate "gamedays.dashboard.today" %}</h2>
+        </div>
+        <ul class="list-group list-group-flush">
+            {% for gameday in dashboard.today %}
+                <li class="list-group-item">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        {% if gameday.status %}
+                            <a class="gb gb--{{ gameday.status.badge }}" href="{{ gameday.status.href }}"
+                               aria-label="{% blocktranslate with league=league_name name=gameday.name label=gameday.status.label %}gamedays.list.ticker_aria {{ league }} {{ name }} {{ label }}{% endblocktranslate %}">
+                                <span class="gb__dot" aria-hidden="true"></span>{{ gameday.status.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        {% else %}
+                            <span class="badge text-bg-secondary">{% translate "gamedays.dashboard.today_badge" %}</span>
+                        {% endif %}
+                        <a class="fw-bold text-break link-body-emphasis" href="{% url 'league-gameday-detail' gameday.id %}">{{ gameday.name }}</a>
+                        <span class="small text-body-secondary text-break">{{ gameday.address }}</span>
+                    </div>
+                    {% for game in gameday.running %}
+                        {# A game can run before its teams and results exist. #}
+                        {% if game.home.display_name or game.away.display_name %}
+                            <p class="small text-break mb-0 mt-1">
+                                {% blocktranslate with field=game.field %}gamedays.dashboard.field {{ field }}{% endblocktranslate %}
+                                {{ game.home.display_name|default:"–" }} <strong>{{ game.home.score|default_if_none:"–" }} : {{ game.away.score|default_if_none:"–" }}</strong> {{ game.away.display_name|default:"–" }}
+                            </p>
+                        {% endif %}
+                    {% endfor %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% else %}
+    <div class="card h-100">
+        <div class="card-header">
+            <h2 class="h5 mb-0">{% translate "gamedays.dashboard.upcoming" %}</h2>
+        </div>
+        {% if dashboard.upcoming %}
+            <div class="list-group list-group-flush">
+                {% for gameday in dashboard.upcoming %}
+                    {% blocktranslate count counter=gameday.game_count asvar games %}gamedays.dashboard.game_count {{ counter }}{% plural %}gamedays.dashboard.game_count_plural {{ counter }}{% endblocktranslate %}
+                    {% include "gamedays/dashboard/gameday_row.html" with action=games %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card-body">
+                <p class="text-center text-body-secondary mb-0">
+                    {% if dashboard.gameday_count %}
+                        {% translate "gamedays.dashboard.season_over" %}
+                    {% else %}
+                        {% translate "gamedays.dashboard.no_gamedays" %}
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}

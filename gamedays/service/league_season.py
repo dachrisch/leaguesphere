@@ -47,6 +47,18 @@ def season_years(league_name: str, actor) -> list[int]:
     )
 
 
+def league_names(year: int, actor) -> QuerySet:
+    """The names of the leagues with visible gamedays in ``year``, sorted."""
+    if not datetime.MINYEAR <= year <= datetime.MAXYEAR:
+        return Gameday.objects.none().values_list("league__name", flat=True)
+    return (
+        hide_drafts(Gameday.objects.filter(date__year=year), actor)
+        .values_list("league__name", flat=True)
+        .distinct()
+        .order_by("league__name")
+    )
+
+
 def season_record(league_name: str, year: int, actor) -> Season | None:
     """The ``Season`` holding league config and standings for ``year``.
 

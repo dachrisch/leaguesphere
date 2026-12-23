@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block og_title %}
+    {% blocktranslate with season=selected_year league=league_name %}gamedays.list.og_title_league {{ season }} {{ league }}{% endblocktranslate %}
+{% endblock %}
+
+{% block main_class %}container-fluid{% endblock %}
+
+{% block content %}
+    <div class="my-3">
+        {% include "gamedays/dashboard/header.html" %}
+    </div>
+    {# The source order is the phone order; ``order-lg-*`` rearranges wide screens. #}
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-8 order-lg-1">
+            {% include "gamedays/dashboard/upcoming.html" %}
+        </div>
+        {% if dashboard.standings %}
+            <div class="col-12 {% if dashboard.teams %}col-lg-8{% endif %} order-lg-3">
+                {% include "gamedays/dashboard/standings.html" %}
+            </div>
+        {% endif %}
+        <div class="col-12 order-lg-5">
+            {% include "gamedays/dashboard/team_stats.html" %}
+        </div>
+        <div class="col-12 order-lg-5">
+            {% include "gamedays/dashboard/player_stats.html" %}
+        </div>
+        <div class="col-12 order-lg-5">
+            {% include "gamedays/dashboard/past.html" %}
+        </div>
+        <div class="col-12 col-lg-4 order-lg-2">
+            {% include "gamedays/dashboard/season_numbers.html" %}
+        </div>
+        {% if dashboard.teams %}
+            <div class="col-12 {% if dashboard.standings %}col-lg-4{% endif %} order-lg-4">
+                {% include "gamedays/dashboard/teams.html" %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock content %}

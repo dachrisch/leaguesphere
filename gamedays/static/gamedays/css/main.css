@@ -324,6 +324,24 @@ a.article-title:hover {
   outline-offset: 2px;
 }
 
+/* League dashboard: long league names wrap instead of leaving a phone screen
+   (Bootstrap keeps dropdown toggles and items on one line). */
+.dashboard-league-filter {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dashboard-league-filter .dropdown-toggle,
+.dashboard-league-filter .dropdown-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.dashboard-league-filter .dropdown-menu {
+  max-width: calc(100vw - 4rem);
+}
+
 .account-img {
   height: 125px;
   width: 125px;

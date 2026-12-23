@@ -1,0 +1,13 @@
+{# One linked gameday of a list. Context: gameday (GamedayRow), action (trailing text). #}
+<a class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+   href="{% url 'league-gameday-detail' gameday.id %}">
+    <span class="bg-body-secondary rounded text-center px-2 py-1 flex-shrink-0">
+        <span class="d-block fw-bold">{{ gameday.date|date:"d" }}</span>
+        <span class="d-block small text-body-secondary">{{ gameday.date|date:"M" }}</span>
+    </span>
+    <span class="flex-grow-1 text-break" style="min-width: 0">
+        <span class="d-block fw-bold">{{ gameday.name }}</span>
+        <span class="d-block small text-body-secondary">{{ gameday.address }}</span>
+    </span>
+    <span class="small text-body-secondary text-nowrap">{{ action }} <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+</a>
