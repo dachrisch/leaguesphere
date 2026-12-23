@@ -119,6 +119,125 @@ describe("GameTabs", () => {
     expect(screen.queryByText(/& [GM]/)).not.toBeInTheDocument();
   });
 
+  it("does not ask for every tick while the Verlauf tab is showing, even for a live game", () => {
+    const ensureAllTicks = vi.fn();
+    render(
+      <GameTabs
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+
+    expect(ensureAllTicks).not.toHaveBeenCalled();
+  });
+
+  it("asks for every tick once the Statistik tab is opened for a live game", () => {
+    const ensureAllTicks = vi.fn();
+    render(
+      <GameTabs
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+    expect(ensureAllTicks).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for every tick once the Statistik tab is opened for a finished (non-live) game", () => {
+    const ensureAllTicks = vi.fn();
+    const finished = { ...game, status: "beendet" };
+    render(
+      <GameTabs
+        game={finished}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+    expect(ensureAllTicks).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask again for a game that is already fully loaded", () => {
+    const ensureAllTicks = vi.fn();
+    render(
+      <GameTabs
+        game={game}
+        allExpanded
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Verlauf/i }));
+
+    expect(ensureAllTicks).not.toHaveBeenCalled();
+  });
+
+  it("asks only once per game, even across re-renders and repeated tab switches", () => {
+    const ensureAllTicks = vi.fn();
+    const { rerender } = render(
+      <GameTabs
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <GameTabs
+        game={{ ...game }}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /Verlauf/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again for a different game once its Statistik tab is opened", () => {
+    const ensureAllTicks = vi.fn();
+    const { rerender } = render(
+      <GameTabs
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+    ensureAllTicks.mockClear();
+
+    rerender(
+      <GameTabs
+        game={{ ...game, gameId: 99 }}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={ensureAllTicks}
+      />,
+    );
+
+    expect(ensureAllTicks).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps every tab's aria-controls resolvable, even while hidden", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 

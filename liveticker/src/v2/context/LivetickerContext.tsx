@@ -29,6 +29,13 @@ interface LivetickerValue {
   /** Write a path selection (new history entry); ``null`` clears the game. */
   selectGame: (gamedayId: number, gameId: number | null) => void;
   toggleAllTicks: (gameId: number) => void;
+  /** Ask the backend for every tick of a game, independent of the "Alle
+   *  Ereignisse" UI state (`all`/`toggleAllTicks`): the Statistik tab's
+   *  counts need the full history whether or not the user has opened the
+   *  full event log. Idempotent -- safe to call more than once for the
+   *  same game. See `GameTabs.tsx` for why this is not also used to keep
+   *  the field bar's tier classification correct on the Verlauf tab. */
+  ensureAllTicks: (gameId: number) => void;
   linkedGameMissing: boolean;
   /** How fresh the displayed data is (stream vs. polling fallback). */
   connection: StreamStatus;
@@ -236,6 +243,10 @@ export function LivetickerProvider({
     [all, gameId, games, gameday],
   );
 
+  const ensureAllTicks = useCallback((id: number) => {
+    setRetryTicksFor((current) => (current.includes(id) ? current : [...current, id]));
+  }, []);
+
   const linkedGameMissing =
     gameId !== null && !loading && !error && !games.some((game) => game.gameId === gameId);
 
@@ -248,6 +259,7 @@ export function LivetickerProvider({
       all,
       selectGame,
       toggleAllTicks,
+      ensureAllTicks,
       linkedGameMissing,
       connection,
       highlighted,
@@ -256,6 +268,7 @@ export function LivetickerProvider({
       all,
       allTicksFor,
       connection,
+      ensureAllTicks,
       error,
       games,
       highlighted,

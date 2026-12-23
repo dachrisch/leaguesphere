@@ -32,6 +32,7 @@ interface GamedaySectionProps {
   autoSelect?: boolean;
   onSelect: (gamedayId: number, gameId: number | null) => void;
   onToggleAll: (gameId: number) => void;
+  onEnsureAllTicks: (gameId: number) => void;
   highlighted?: ReadonlySet<string>;
 }
 
@@ -185,6 +186,7 @@ export function GamedaySection({
   autoSelect = true,
   onSelect,
   onToggleAll,
+  onEnsureAllTicks,
   highlighted,
 }: GamedaySectionProps) {
   const liveGames = selectLiveGames(group.games);
@@ -239,6 +241,7 @@ export function GamedaySection({
               game={detailGame}
               allExpanded={all && selectedId === detailGame.gameId}
               onToggleAll={() => onToggleAll(detailGame.gameId)}
+              onEnsureAllTicks={() => onEnsureAllTicks(detailGame.gameId)}
               highlighted={highlighted}
             />
           ) : (

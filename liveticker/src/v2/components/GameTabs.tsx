@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
@@ -16,6 +16,9 @@ interface GameTabsProps {
   allExpanded: boolean;
   onToggleAll: () => void;
   highlighted?: ReadonlySet<string>;
+  /** Backs every tick for this game without touching the "Alle Ereignisse"
+   *  UI state -- defaults to a no-op for direct/unit use. */
+  onEnsureAllTicks?: () => void;
 }
 
 /** The game detail's tab shell: Verlauf (today's EventList), Statistik
@@ -26,10 +29,42 @@ export function GameTabs({
   allExpanded,
   onToggleAll,
   highlighted,
+  onEnsureAllTicks = () => undefined,
 }: GameTabsProps) {
   const { t } = useTranslation();
   const [active, setActive] = useState<TabKey>("log");
   const tabsId = `game-tabs-${game.gameId}`;
+
+  // The Statistik tab's counts need every tick, not just the default
+  // 5-tick window -- otherwise they silently undercount for any game with
+  // more than ~5 events (spec 2026-12-23 "Decided"). Ask for the rest as
+  // soon as the tab is opened, at most once per game (the ref below tracks
+  // which game id has already been requested). Skipped once `allExpanded`
+  // is true: the full history was already fetched through the "Alle
+  // Ereignisse" control.
+  //
+  // This deliberately does NOT also fire for every live game on the
+  // Verlauf tab (the spec's other half, guarding the field bar's tier
+  // classification): `onEnsureAllTicks` feeds the same `allTicksFor` list
+  // that both the SSE stream and the poll fetch key off, so asking for a
+  // game's full history reconnects the live stream (confirmed by
+  // `stream.test.tsx`'s "reconnects with getAllTicksFor when the full
+  // history is opened", which treats that reconnect as something only a
+  // deliberate "Alle Ereignisse" click should cause). Firing this for every
+  // live game as soon as it is shown -- with no user action -- reconnects
+  // the stream on every live game view and broke four existing
+  // `stream.test.tsx` cases that render a live game and otherwise expect
+  // the connection to stay untouched. Closing that gap needs a fetch path
+  // that is not wired into the stream's reconnect key; see the final
+  // review fix report for 2026-12-23 for the open question.
+  const requestedTicksFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (allExpanded) return;
+    if (requestedTicksFor.current === game.gameId) return;
+    if (active !== "stats") return;
+    requestedTicksFor.current = game.gameId;
+    onEnsureAllTicks();
+  }, [active, allExpanded, game.gameId, onEnsureAllTicks]);
 
   const labels: Record<TabKey, string> = {
     log: t("ui:tabs.log"),

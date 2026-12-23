@@ -16,6 +16,7 @@ export default function App() {
     error,
     selectGame,
     toggleAllTicks,
+    ensureAllTicks,
     linkedGameMissing,
     connection,
     highlighted,
@@ -159,6 +160,7 @@ export default function App() {
             autoSelect={autoSelection}
             onSelect={selectGameExplicit}
             onToggleAll={toggleAllExplicit}
+            onEnsureAllTicks={ensureAllTicks}
             highlighted={highlighted}
           />
         ))

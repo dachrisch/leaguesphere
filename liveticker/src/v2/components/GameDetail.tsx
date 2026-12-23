@@ -9,6 +9,7 @@ interface GameDetailProps {
   game: Game;
   allExpanded: boolean;
   onToggleAll: () => void;
+  onEnsureAllTicks: () => void;
   highlighted?: ReadonlySet<string>;
 }
 
@@ -17,6 +18,7 @@ export function GameDetail({
   game,
   allExpanded,
   onToggleAll,
+  onEnsureAllTicks,
   highlighted,
 }: GameDetailProps) {
   const headingId = `game-heading-${game.gameId}`;
@@ -44,6 +46,7 @@ export function GameDetail({
         game={game}
         allExpanded={allExpanded}
         onToggleAll={onToggleAll}
+        onEnsureAllTicks={onEnsureAllTicks}
         highlighted={highlighted}
       />
     </section>
