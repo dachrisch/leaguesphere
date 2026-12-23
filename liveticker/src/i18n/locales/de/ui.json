@@ -53,7 +53,8 @@
     "log": "Verlauf",
     "stats": "Statistik",
     "schedule": "Spielplan",
-    "statsComingSoon": "Statistik folgt."
+    "statsComingSoon": "Statistik folgt.",
+    "aria": "Spieldetails-Reiter"
   },
   "gameday": {
     "aria": "Spieltag",

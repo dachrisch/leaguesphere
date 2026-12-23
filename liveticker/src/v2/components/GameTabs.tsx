@@ -35,7 +35,11 @@ export function GameTabs({
 
   return (
     <div className="lt-tabs">
-      <nav className="lt-tabs-list" role="tablist" aria-label={labels.log}>
+      <nav
+        className="lt-tabs-list"
+        role="tablist"
+        aria-label={t("ui:tabs.aria")}
+      >
         {TAB_KEYS.map((key) => {
           const tabId = `${tabsId}-tab-${key}`;
           const panelId = `${tabsId}-panel-${key}`;
@@ -57,23 +61,34 @@ export function GameTabs({
           );
         })}
       </nav>
-      <div
-        id={`${tabsId}-panel-${active}`}
-        role="tabpanel"
-        aria-labelledby={`${tabsId}-tab-${active}`}
-        tabIndex={0}
-      >
-        {active === "log" && (
-          <EventList
-            game={game}
-            allExpanded={allExpanded}
-            onToggleAll={onToggleAll}
-            highlighted={highlighted}
-          />
-        )}
-        {active === "stats" && <p>{t("ui:tabs.statsComingSoon")}</p>}
-        {active === "schedule" && null}
-      </div>
+      {TAB_KEYS.map((key) => {
+        const tabId = `${tabsId}-tab-${key}`;
+        const panelId = `${tabsId}-panel-${key}`;
+        const selected = active === key;
+        return (
+          <div
+            key={key}
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={tabId}
+            hidden={!selected}
+            tabIndex={0}
+          >
+            {selected && key === "log" && (
+              <EventList
+                game={game}
+                allExpanded={allExpanded}
+                onToggleAll={onToggleAll}
+                highlighted={highlighted}
+              />
+            )}
+            {selected && key === "stats" && (
+              <p>{t("ui:tabs.statsComingSoon")}</p>
+            )}
+            {selected && key === "schedule" && null}
+          </div>
+        );
+      })}
     </div>
   );
 }

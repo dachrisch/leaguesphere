@@ -75,4 +75,27 @@ describe("GameTabs", () => {
       "true",
     );
   });
+
+  it("keeps every tab's aria-controls resolvable, even while hidden", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(3);
+    for (const tab of tabs) {
+      const panelId = tab.getAttribute("aria-controls");
+      expect(panelId).not.toBeNull();
+      const panel = document.getElementById(panelId as string);
+      expect(panel).not.toBeNull();
+      expect(panel).toHaveAttribute("role", "tabpanel");
+    }
+
+    fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+
+    const logTab = screen.getByRole("tab", { name: /Verlauf/i });
+    const logPanel = document.getElementById(
+      logTab.getAttribute("aria-controls") as string,
+    );
+    expect(logPanel).not.toBeNull();
+    expect(logPanel).toHaveAttribute("hidden");
+  });
 });

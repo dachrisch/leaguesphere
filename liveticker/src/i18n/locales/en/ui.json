@@ -53,7 +53,8 @@
     "log": "Log",
     "stats": "Stats",
     "schedule": "Schedule",
-    "statsComingSoon": "Stats coming soon."
+    "statsComingSoon": "Stats coming soon.",
+    "aria": "Game detail tabs"
   },
   "gameday": {
     "aria": "Gameday",
