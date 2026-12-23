@@ -116,11 +116,14 @@ button,
   max-width: var(--shell-width-prep);
 }
 
-/* The whole header is the steel bar: back, title + context, status, account.
-   No brand line or title band below it — the screen keeps the height. */
+/* Option D brand chrome: navy bar with the screen title in the toolbar below
+   (on phones the back button and title move into the focus bar). Brand colours
+   arrive as --ls-* custom properties from src/brand.ts. */
 .app-header {
   flex: 0 0 auto;
-  background: var(--primary);
+  padding-top: env(safe-area-inset-top);
+  color: var(--ls-cream, #f3eee2);
+  background: var(--ls-navy, #16294b);
 }
 
 .appbar-title {
@@ -131,12 +134,16 @@ button,
 .app-title {
   overflow: hidden;
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--bar-fg);
+  color: var(--ls-cream, #f3eee2);
+}
+
+.app-header--focus .app-title {
+  font-size: 18px;
 }
 
 .app-sub {
@@ -149,7 +156,7 @@ button,
   line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--bar-fg);
+  color: var(--ls-cream, #f3eee2);
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
 }
@@ -3641,23 +3648,84 @@ button.game-row:active {
 
 /* --------------------------------------------------------- flow chrome -- */
 
-/* The navigation bar is LeagueSphere's steel navbar, up into the notch. */
+/* The navigation bar is LeagueSphere's navy brand bar. The screen title lives
+   in the toolbar below on wider screens; phones fold back, title and the
+   right block into one focus bar. */
 .appbar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  min-height: 52px;
-  padding: var(--header-pad-top) var(--page-gutter) var(--space-2);
-  color: var(--bar-fg);
-  background: var(--primary);
+  min-height: 60px;
+  padding: 0 var(--page-gutter);
+  color: inherit;
+  background: transparent;
 }
 
-/* Every control on the bar takes its colour from `--bar-fg`, never from the
-   page text tokens: steel is dark in light mode and light in dark mode. */
-.appbar :focus-visible {
-  outline: 2px solid var(--bar-fg);
+.app-header--focus .appbar {
+  min-height: 56px;
+}
+
+/* Every control in the header takes its colour from the bar or toolbar; the
+   focus ring is the brand orange so it stays visible on navy. */
+.app-header :focus-visible {
+  outline: 3px solid var(--ls-orange, #ff8a00);
   outline-offset: 2px;
+}
+
+.appbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-height: var(--touch);
+  color: var(--ls-cream, #f3eee2);
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.appbar-brand-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.appbar-brand-word {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+/* The app's own toolbar below the brand bar (title, context and back). */
+.appbar-context {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--page-gutter) 6px;
+  color: var(--heading);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.appbar-context .app-title {
+  font-size: 18px;
+  color: var(--heading);
+}
+
+.appbar-context .app-sub {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.appbar-context .appbar-btn,
+.appbar-context .appbar-btn:hover {
+  color: var(--ls-navy, #16294b);
+}
+
+.appbar-context .appbar-iconbtn:hover {
+  background: color-mix(in srgb, var(--ls-navy, #16294b) 8%, transparent);
 }
 
 .appbar-left,
@@ -3666,6 +3734,11 @@ button.game-row:active {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+}
+
+.appbar-right {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .appbar-btn {
@@ -3677,25 +3750,26 @@ button.game-row:active {
   font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--bar-fg);
+  color: var(--ls-cream, #f3eee2);
+  text-decoration: none;
   cursor: pointer;
 }
 
 .appbar-btn:hover {
-  color: var(--bar-fg);
+  color: var(--ls-cream, #f3eee2);
 }
 
-/* Back and theme: the icon alone keeps the bar inside 360px. */
+/* Back, search and help: the icon alone keeps the bar inside 320px. */
 .appbar-iconbtn {
   flex: 0 0 auto;
   justify-content: center;
-  width: 34px;
+  width: 40px;
   padding: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 10px;
 }
 
 .appbar-iconbtn:hover {
-  background: var(--bar-hover);
+  background: color-mix(in srgb, var(--ls-cream, #f3eee2) 12%, transparent);
 }
 
 .appbar-icon {
@@ -3710,22 +3784,85 @@ button.game-row:active {
   overflow: hidden;
 }
 
+/* Live pill: "Live · N" on the brand bar, dot plus count in focus mode. */
+.appbar-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--ls-cream, #f3eee2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--ls-orange, #ff8a00) 16%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--ls-orange, #ff8a00) 55%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.appbar-live:hover {
+  background: color-mix(in srgb, var(--ls-orange, #ff8a00) 26%, transparent);
+}
+
+.appbar-live-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  background: var(--ls-orange, #ff8a00);
+  border-radius: 50%;
+}
+
+.app-header--focus .appbar-live {
+  min-width: 36px;
+  padding: 0 8px;
+  justify-content: center;
+}
+
+.app-header--focus .appbar-live-word {
+  display: none;
+}
+
+/* Guests see Anmelden instead of the avatar. */
+.appbar-signin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  color: var(--ls-navy, #16294b);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--ls-orange, #ff8a00);
+  border-radius: 8px;
+}
+
+.appbar-signin:hover {
+  background: #ff9c2b;
+}
+
 /* The signed-in official: initials, not a photo — there is no avatar model.
-   Inverted against the bar, so it reads as a badge on steel in both themes. */
+   Orange disc with navy initials, the brand's account mark on the navy bar. */
 .avatar {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   font-family: var(--font-display);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1;
-  color: var(--primary);
-  background: var(--primary-contrast);
+  color: var(--ls-navy, #16294b);
+  background: var(--ls-orange, #ff8a00);
   border-radius: 50%;
   user-select: none;
 }
@@ -3745,12 +3882,13 @@ button.game-row:active {
 .account-trigger {
   flex: 0 0 auto;
   justify-content: center;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-pill);
+  width: 40px;
+  padding: 0;
+  border-radius: 50%;
 }
 
 .account-trigger:hover {
-  background: var(--bar-hover);
+  background: color-mix(in srgb, var(--ls-cream, #f3eee2) 12%, transparent);
 }
 
 /* Anchored under the avatar and clamped to the viewport, so the menu never
@@ -3861,16 +3999,16 @@ button.game-row:active {
   background: var(--home-wash);
 }
 
-/* The chip on the bar: its label is bar text, its dot keeps the state tint. */
+/* The chip on the navy bar: cream label, light state dots in every theme. */
 .appbar .syncbadge,
 .appbar .syncbadge-ok,
 .appbar .syncbadge-wait,
 .appbar .syncbadge-off {
-  color: var(--bar-fg);
+  color: var(--ls-cream, #f3eee2);
 }
 
 .appbar .syncdot {
-  background: var(--bar-dot-ok);
+  background: #a8ecbb;
 }
 
 /* In the bar, "Synchron" is the dot alone: the title needs the width, and the
@@ -3889,11 +4027,11 @@ button.game-row:active {
 }
 
 .appbar .syncbadge-wait .syncdot {
-  background: var(--bar-dot-wait);
+  background: #ffd98a;
 }
 
 .appbar .syncbadge-off .syncdot {
-  background: var(--bar-dot-off);
+  background: #ffc9c4;
 }
 
 /* ----------------------------------------------------------- app footer -- */
