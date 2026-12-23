@@ -48,6 +48,19 @@ def season_player_jersey_names(season_name):
     )
 
 
+def jersey_players(gameday_ids):
+    return list(
+        PlayerlistGameday.objects.filter(gameday_id__in=gameday_ids).values_list(
+            "gameday_id",
+            "playerlist__team_id",
+            "gameday_jersey",
+            "playerlist__player_id",
+            "playerlist__player__person__first_name",
+            "playerlist__player__person__last_name",
+        )
+    )
+
+
 def roster_rows(gameday_id, team_ids, joined_before):
     return list(
         PlayerlistGameday.objects.filter(
@@ -67,6 +80,7 @@ def register():
     for name, implementation in (
         ("player_jersey_names", player_jersey_names),
         ("season_player_jersey_names", season_player_jersey_names),
+        ("jersey_players", jersey_players),
         ("roster_rows", roster_rows),
     ):
         registry.register(name, implementation, "roster")
