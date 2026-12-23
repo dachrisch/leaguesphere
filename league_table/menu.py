@@ -17,6 +17,7 @@ class League_tableMenu(BaseMenu):
                 name=league["name"],
                 url=LEAGUE_TABLE_OVERALL_TABLE_BY_LEAGUE,
                 url_kwargs={"league": league["slug"]},
+                key=f"league_table.menu.league.{league['slug']}",
             )
             for league in league_list
         ]

@@ -88,7 +88,7 @@ msgid "league_manager.nav.account_section"
 msgstr "Account"
 
 msgid "league_manager.nav.my_accesses"
-msgstr "My access"
+msgstr "My accesses"
 
 msgid "league_manager.nav.requests"
 msgstr "Requests"

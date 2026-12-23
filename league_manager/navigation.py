@@ -5,13 +5,17 @@ permission checks that decide which menu items a request sees stay the single
 source of truth. It offers two views of the same data:
 
 * ``sections``: the ordered "Alle Bereiche" / mobile columns, dividers dropped;
-* ``entries``: the flat search list, including the request's account entries.
+* ``entries``: the flat search list as ``page`` and ``account`` entries, plus
+  the request's account entries.
 
-All ids are stable semantic keys (section key + label key), never translated
-text, so saved links and search state survive a language switch.
+All ids are stable semantic keys (section key + the item's ``MenuItem`` key),
+never translated text, so saved links and search state survive a language
+switch. The translated-label map is only a fallback for older items without an
+explicit key.
 
-Building the catalogue is query-flat: it calls ``get_menu_items`` once and does
-no other database work beyond what the account header already does.
+Building the catalogue is query-flat: it calls ``get_menu_items`` once (which
+memoizes on the request) and does no other database work beyond what the
+account header already does.
 """
 
 from __future__ import annotations
@@ -163,7 +167,9 @@ def _section_key(name: str) -> str:
     return _SECTION_ALIASES.get(normalized, _slug(normalized))
 
 
-def _label_key(section_key: str, label: str) -> str:
+def _label_key(section_key: str, label: str, key: str = None) -> str:
+    if key:
+        return str(key)
     return _LABEL_KEYS.get((section_key, label), label)
 
 
@@ -220,7 +226,7 @@ def build_nav_catalogue(request) -> NavCatalogue:
             label = _clean_label(menu_item.get("name"))
             if not label:
                 continue
-            label_key = _label_key(section_key, label)
+            label_key = _label_key(section_key, label, menu_item.get("key"))
             item_id = _unique_id(f"{section_key}-{_slug(label_key)}", used_ids)
             section["items"].append(
                 {
