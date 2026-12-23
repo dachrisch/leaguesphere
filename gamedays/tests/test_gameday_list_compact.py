@@ -112,9 +112,17 @@ class CompactGamedayListTest(TestCase):
         current = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR})
         previous = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR - 1})
         self.assertContains(
-            response, f'<option value="{current}" selected>{YEAR}</option>'
+            response,
+            f'<a class="dropdown-item active" href="{current}" '
+            f'aria-current="page">{YEAR}</a>',
+            html=True,
         )
-        self.assertContains(response, f'<option value="{previous}">{YEAR - 1}</option>')
+        self.assertContains(
+            response,
+            f'<a class="dropdown-item" href="{previous}">{YEAR - 1}</a>',
+            html=True,
+        )
+        self.assertNotContains(response, "onchange")
         league_url = reverse(
             LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
             kwargs={"season": YEAR, "league": "North League"},
@@ -153,7 +161,10 @@ class CompactGamedayListTest(TestCase):
         assert "No gamedays yet." in self._text(response)
         current = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR})
         self.assertContains(
-            response, f'<option value="{current}" selected>{YEAR}</option>'
+            response,
+            f'<a class="dropdown-item active" href="{current}" '
+            f'aria-current="page">{YEAR}</a>',
+            html=True,
         )
 
     def test_an_empty_database_shows_the_current_year(self):

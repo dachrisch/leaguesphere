@@ -11,17 +11,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
     <h1 class="h2 mb-0">{% translate "gamedays.list.heading" %}</h1>
-    <label class="d-flex align-items-center gap-2 mb-0">
-        <span class="small text-body-secondary">{% translate "gamedays.statistics.season" %}</span>
-        <select class="form-select w-auto" onchange="window.location.href = this.value">
-            {% if selected_season not in seasons %}
-                <option value="{% url season_year_pattern season=selected_season %}" selected>{{ selected_season }}</option>
-            {% endif %}
-            {% for year in seasons %}
-                <option value="{% url season_year_pattern season=year %}"{% if year == selected_season %} selected{% endif %}>{{ year }}</option>
-            {% endfor %}
-        </select>
-    </label>
+    {% include "gamedays/partials/season_select.html" with years=seasons selected_year=selected_season season_url_name=season_year_pattern league_name="" %}
 </div>
 
 <div class="d-flex gap-2 mb-3 flex-wrap">
