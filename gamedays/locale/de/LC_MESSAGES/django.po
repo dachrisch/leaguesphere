@@ -390,6 +390,9 @@ msgstr "Übersicht"
 msgid "gamedays.menu.view_gameday"
 msgstr "Spieltag ansehen"
 
+msgid "gamedays.menu.team_map"
+msgstr "Team Map"
+
 msgid "gamedays.menu.admin_title"
 msgstr "Orga"
 
@@ -1593,6 +1596,15 @@ msgstr "Verband"
 
 msgid "gamedays.venue_map.filter_category"
 msgstr "Kategorie"
+
+msgid "gamedays.venue_map.color_filter_label"
+msgstr "Ergebnisse färben nach"
+
+msgid "gamedays.venue_map.color_by_league"
+msgstr "Liga"
+
+msgid "gamedays.venue_map.color_by_association"
+msgstr "Landesverband"
 
 msgid "gamedays.venue_map.map_label"
 msgstr "Karte der Spielorte"

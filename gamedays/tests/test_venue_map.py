@@ -1,5 +1,6 @@
 """Public venue map JSON endpoint, filters and ETag freshness (#3245)."""
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 
@@ -18,6 +19,11 @@ from gamedays.models import (
     TeamCategory,
 )
 from gamedays.service.sg_service import set_sg_clubs
+from gamedays.service.venue_map import (
+    VenueMapFilters,
+    build_venue_map_payload,
+    load_venue_map_state,
+)
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     LeagueFactory,
@@ -225,6 +231,12 @@ class VenueMapPayloadTests(VenueMapAPITestBase):
         assert full["next_gameday"]["id"] == self.next_full.pk
         assert full["next_gameday"]["name"] == "Next Full"
         assert full["next_gameday"]["url"] == f"/gamedays/gameday/{self.next_full.pk}/"
+        assert full["leagues"] == [
+            {"id": self.league_a.pk, "name": "Liga A", "slug": "liga-a"}
+        ]
+        assert markers["other-club"]["leagues"] == [
+            {"id": self.league_b.pk, "name": "Liga B", "slug": "liga-b"}
+        ]
 
         coverage = {row["club"]["slug"]: row for row in payload["coverage"]}
         assert set(coverage) == {"partial-club", "no-venue-club"}
@@ -234,6 +246,26 @@ class VenueMapPayloadTests(VenueMapAPITestBase):
         )
         assert coverage["no-venue-club"]["reason"] == "missing_venue"
         assert coverage["no-venue-club"]["venue_address"] == ""
+
+    def test_club_leagues_skips_registrations_for_unloaded_leagues(self):
+        # The payload builder receives a state whose league list can be a
+        # subset (e.g. a caller that loaded fewer options); a registration
+        # pointing at a league outside it must be skipped, not KeyError.
+        with self.assertNumQueries(EXPECTED_QUERIES):
+            state = load_venue_map_state()
+        reduced = replace(
+            state,
+            leagues=tuple(
+                league for league in state.leagues if league.pk != self.league_b.pk
+            ),
+        )
+        with self.assertNumQueries(0):
+            payload = build_venue_map_payload(reduced, VenueMapFilters())
+        markers = {row["club"]["slug"]: row for row in payload["markers"]}
+        assert markers["full-club"]["leagues"] == [
+            {"id": self.league_a.pk, "name": "Liga A", "slug": "liga-a"}
+        ]
+        assert markers["other-club"]["leagues"] == []
 
     def test_legacy_text_venue_still_finds_the_next_gameday(self):
         with self.assertNumQueries(EXPECTED_QUERIES):

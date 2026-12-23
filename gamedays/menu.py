@@ -34,6 +34,22 @@ class GamedaysMenu(BaseMenu):
         return items
 
 
+class GamedaysMenuTeam(BaseMenu):
+    """The public 'Spielorte' entry in the shared 'Team' dropdown."""
+
+    @classmethod
+    def get_name(cls):
+        return "Team"
+
+    def get_menu_items(self, request):
+        return [
+            MenuItem.create(
+                name=_("gamedays.menu.team_map"),
+                url="venue-map-page",
+            )
+        ]
+
+
 class GamedaysMenuAdmin(BaseMenu):
     @classmethod
     def get_name(cls):

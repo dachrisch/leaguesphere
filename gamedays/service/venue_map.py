@@ -205,6 +205,14 @@ def _association_payload(association) -> Optional[dict]:
     }
 
 
+def _league_payload(league) -> dict:
+    return {
+        "id": league.pk,
+        "name": league.name,
+        "slug": league.slug,
+    }
+
+
 def _venue_payload(club) -> dict:
     return {
         "name": club.venue_name,
@@ -309,6 +317,28 @@ def build_venue_map_payload(state: VenueMapState, filters: VenueMapFilters) -> d
 
     displays = resolve_fan_displays(state.teams)
     next_by_club = _next_gamedays(state, resolved)
+    league_by_id = {league.pk: league for league in state.leagues}
+    season_rank = {season.pk: index for index, season in enumerate(state.seasons)}
+
+    def club_leagues(club_teams):
+        league_ranks = {}
+        for team in club_teams:
+            for season_id, league_id in registrations.get(team.pk, ()):
+                if league_id not in league_by_id:
+                    continue
+                rank = season_rank.get(season_id, len(season_rank))
+                if league_id not in league_ranks or rank < league_ranks[league_id]:
+                    league_ranks[league_id] = rank
+        ordered = sorted(
+            league_ranks,
+            key=lambda league_id: (
+                league_ranks[league_id],
+                league_by_id[league_id].name,
+                league_id,
+            ),
+        )
+        return [_league_payload(league_by_id[league_id]) for league_id in ordered]
+
     markers = []
     coverage = []
     for club in state.clubs:
@@ -329,6 +359,7 @@ def build_venue_map_payload(state: VenueMapState, filters: VenueMapFilters) -> d
                     "association": _association_payload(club.association),
                     "venue": _venue_payload(club),
                     "teams": [_team_payload(team, displays) for team in teams],
+                    "leagues": club_leagues(teams),
                     "next_gameday": _gameday_payload(next_by_club.get(club.pk)),
                 }
             )

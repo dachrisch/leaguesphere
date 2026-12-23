@@ -2,6 +2,7 @@ import csv
 import io
 import json
 from datetime import datetime
+from types import SimpleNamespace
 
 import pandas as pd
 from django import forms
@@ -9,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
@@ -22,6 +23,8 @@ from core.authz.views import CanRequiredMixin, actor_for, can_required, refusal
 from gamedays.service.club_history_service import ClubHistoryService
 from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.service.roster_visibility import visible_team_ids
+from gamedays.service.venue import VENUE_ADDRESS_FIELDS, venue_geocode_query
+from gamedays.service.venue_geocoding import geocode_address
 from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
 from teammanager.team_leave_rename import can_request_team_leave_rename
@@ -96,6 +99,11 @@ class ClubForm(forms.ModelForm):
         model = gamedays.models.Club
         fields = CLUB_FORM_FIELDS
         labels = _CLUB_FIELD_LABELS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The map picker replaces the technical help text for this flag.
+        self.fields["venue_coordinate_override"].help_text = ""
 
     def clean_homepage(self):
         value = (self.cleaned_data.get("homepage") or "").strip()
@@ -223,6 +231,10 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             "club": club,
             "form": form,
             "team_entries": team_entries,
+            "ui_labels": {
+                "searching": _("teammanager.club_edit.venue_map_searching"),
+                "geocode_failed": _("teammanager.club_edit.venue_map_geocode_failed"),
+            },
         }
 
     def get(self, request, *args, **kwargs):
@@ -272,6 +284,52 @@ class ClubEditView(LoginRequiredMixin, CanRequiredMixin, View):
             request,
             self.template_name,
             self._context(club, form, team_entries),
+        )
+
+
+class ClubVenueGeocodeView(LoginRequiredMixin, CanRequiredMixin, View):
+    """Resolve a club's venue address to map coordinates for the edit picker.
+
+    Uses the same server-side Nominatim service as ``Club.save()`` (identifying
+    User-Agent, rate limit) so the browser never calls Nominatim directly.
+    """
+
+    can_action = "club.manage"
+    http_method_names = ["get"]
+
+    def get_can_object(self):
+        if not hasattr(self, "_club"):
+            self._club = gamedays.models.Club.objects.select_related("association").get(
+                slug=self.kwargs["slug"]
+            )
+        return self._club
+
+    def legacy_check(self):
+        return bool(self.request.user.is_staff)
+
+    def get_can_league(self, league):
+        return None
+
+    def get(self, request, *args, **kwargs):
+        venue = SimpleNamespace(
+            **{
+                field: str(request.GET.get(field) or "").strip()[:255]
+                for field in VENUE_ADDRESS_FIELDS
+            }
+        )
+        query = venue_geocode_query(venue)
+        if not query:
+            return JsonResponse({"found": False}, status=400)
+        coordinates = geocode_address(query)
+        if coordinates is None:
+            return JsonResponse({"found": False})
+        latitude, longitude = coordinates
+        return JsonResponse(
+            {
+                "found": True,
+                "latitude": str(latitude),
+                "longitude": str(longitude),
+            }
         )
 
 

@@ -91,7 +91,7 @@ from liveticker.stream.views import liveticker_stream_health
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
 from teammanager.club_referees import ClubRefereeReassignView
-from teammanager.views import ClubEditView
+from teammanager.views import ClubEditView, ClubVenueGeocodeView
 from league_manager.sitemaps import (
     StaticViewSitemap,
     LeaguetableSitemap,
@@ -220,6 +220,11 @@ urlpatterns = [
     # The public club profile (#3241) sits at the root, not under
     # /teammanager/: it is a fan-facing page, the view lives in teammanager.
     path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
+    path(
+        "club/<slug:slug>/venue-geocode/",
+        ClubVenueGeocodeView.as_view(),
+        name="club-venue-geocode",
+    ),
     path("club/<slug:slug>/edit/", ClubEditView.as_view(), name="club-edit"),
     path(
         "club/<slug:slug>/referees/reassign/",

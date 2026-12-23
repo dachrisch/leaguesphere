@@ -3400,11 +3400,17 @@ export interface components {
             season_display: string;
             url: string;
         };
+        VenueMapLeague: {
+            id: number;
+            name: string;
+            slug: string;
+        };
         VenueMapMarker: {
             club: components["schemas"]["VenueMapClub"];
             association: components["schemas"]["VenueMapAssociation"] | null;
             venue: components["schemas"]["VenueMapVenue"];
             teams: components["schemas"]["VenueMapTeam"][];
+            leagues: components["schemas"]["VenueMapLeague"][];
             next_gameday: components["schemas"]["VenueMapGameday"] | null;
         };
         VenueMapResponse: {

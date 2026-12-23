@@ -375,6 +375,9 @@ msgstr "Overview"
 msgid "gamedays.menu.view_gameday"
 msgstr "View gameday"
 
+msgid "gamedays.menu.team_map"
+msgstr "Team Map"
+
 msgid "gamedays.menu.admin_title"
 msgstr "Organisation"
 
@@ -1555,6 +1558,15 @@ msgstr "Association"
 
 msgid "gamedays.venue_map.filter_category"
 msgstr "Category"
+
+msgid "gamedays.venue_map.color_filter_label"
+msgstr "Colour results by"
+
+msgid "gamedays.venue_map.color_by_league"
+msgstr "League"
+
+msgid "gamedays.venue_map.color_by_association"
+msgstr "Association"
 
 msgid "gamedays.venue_map.map_label"
 msgstr "Venue map"

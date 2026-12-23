@@ -29,7 +29,7 @@ Moodle sync: if the referee is linked to Moodle (`external_id`), LeagueSphere wr
 
 ## Editing a club
 
-Authorised users see the **Edit club** link (`/club/<slug>/edit/`) on the club page: name, **display name**, homepage, club address, venue, association and logo, plus the **display names of the club's own teams**, are edited there. The homepage must be an `http` or `https` URL; other schemes are refused. Every successful change appears in the history afterwards.
+Authorised users see the **Edit club** link (`/club/<slug>/edit/`) on the club page: name, **display name**, homepage, club address, venue, association and logo, plus the **display names of the club's own teams**, are edited there. A map shows the venue; the marker is positioned from the venue address and can be dragged or placed by clicking. The coordinates are taken from the marker. The homepage must be an `http` or `https` URL; other schemes are refused. Every successful change appears in the history afterwards.
 
 The **club manager** of the club, league admins of a league in which a club team plays, and staff may edit. Guests, regular accounts and managers of other clubs do not see the link and are refused on direct access. The club manager can also maintain the display names of Spielgemeinschaften the club participates in; every change is recorded in the history of all member clubs.
 

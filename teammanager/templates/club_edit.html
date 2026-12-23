@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load static i18n %}
 
 {% block title %}{% blocktranslate with name=club.name %}teammanager.club_edit.title {{ name }}{% endblocktranslate %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 
 {% block content %}
 <article class="media content-section">
@@ -13,6 +17,19 @@
         <form method="post" enctype="multipart/form-data" class="mt-3">
             {% csrf_token %}
             {{ form.as_p }}
+            <h2 class="h4">{% translate "teammanager.club_edit.venue_map_heading" %}</h2>
+            <p class="text-muted small">{% translate "teammanager.club_edit.venue_map_help" %}</p>
+            <div class="mb-2">
+                <button type="button" id="club-venue-map-update" class="btn btn-outline-secondary btn-sm">{% translate "teammanager.club_edit.venue_map_update" %}</button>
+                <span id="club-venue-map-status" class="small text-muted ms-2" aria-live="polite"></span>
+            </div>
+            <div id="club-venue-map"
+                 class="venue-map border rounded mb-3"
+                 style="height: 400px;"
+                 data-geocode-endpoint="{% url 'club-venue-geocode' slug=club.slug %}"
+                 role="region"
+                 aria-label="{% translate 'teammanager.club_edit.venue_map_label' %}"></div>
+            {{ ui_labels|json_script:"club-venue-map-labels" }}
             <h2 class="h4">{% translate "teammanager.club_edit.teams_heading" %}</h2>
             <p class="text-muted small">{% translate "teammanager.club_edit.teams_help" %}</p>
             <table class="table">
@@ -63,4 +80,9 @@
         </form>
     </div>
 </article>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'teammanager/club_venue_map.js' %}"></script>
 {% endblock %}

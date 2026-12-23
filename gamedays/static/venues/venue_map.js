@@ -97,13 +97,62 @@
     return container;
   }
 
+  function clubEditUrl(labels, club) {
+    if (!labels.club_edit_url_template || !club.slug) return null;
+    return labels.club_edit_url_template.replace(
+      "__club_slug__",
+      encodeURIComponent(club.slug)
+    );
+  }
+
+  var DEFAULT_MARKER_COLOR = "#3388ff";
+
+  function entityColor(kind, entity) {
+    if (!entity || entity.id === undefined || entity.id === null) {
+      return "#777777";
+    }
+    var id = Number(entity.id);
+    if (!Number.isFinite(id)) return "#777777";
+    var offset = kind === "league" ? 40 : 0;
+    var hue = (id * 137.508 + offset) % 360;
+    return "hsl(" + hue.toFixed(1) + ", 65%, 45%)";
+  }
+
+  function markerLeague(marker) {
+    if (!marker.leagues || !marker.leagues.length) return null;
+    return marker.leagues[0];
+  }
+
+  function markerColor(marker, colorMode) {
+    if (colorMode === "league") {
+      return entityColor("league", markerLeague(marker));
+    }
+    if (colorMode === "association") {
+      return entityColor("association", marker.association);
+    }
+    return DEFAULT_MARKER_COLOR;
+  }
+
+  function markerIcon(color) {
+    return L.divIcon({
+      className: "venue-map-marker",
+      html:
+        '<span class="venue-map-marker__dot" style="background-color:' +
+        color +
+        '"></span>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+      popupAnchor: [0, -10]
+    });
+  }
+
   function renderCoverage(listNode, emptyNode, coverage, labels) {
     if (!listNode) return;
     listNode.textContent = "";
     coverage.forEach(function (item) {
       var row = element("li", null, "list-group-item");
       var link = element("a", item.club.display_name || item.club.name);
-      var clubUrl = safeUrl(item.club.url);
+      var clubUrl = safeUrl(clubEditUrl(labels, item.club) || item.club.url);
       if (clubUrl) {
         link.href = clubUrl;
       }
@@ -156,20 +205,84 @@
     map.addLayer(cluster);
     var coverageList = document.getElementById("venue-coverage-list");
     var coverageEmpty = document.getElementById("venue-coverage-empty");
+    var legendNode = document.getElementById("venue-map-legend");
+    var colorButtons = Array.prototype.slice.call(
+      document.querySelectorAll("[data-color-mode]")
+    );
+    var colorMode = "association";
+    var renderedMarkers = [];
+
+    function updateMarkerColors() {
+      renderedMarkers.forEach(function (entry) {
+        entry.layer.setIcon(markerIcon(markerColor(entry.data, colorMode)));
+      });
+    }
+
+    function renderLegend() {
+      if (!legendNode) return;
+      legendNode.textContent = "";
+      if (!colorMode) return;
+      var entries = {};
+      var order = [];
+      renderedMarkers.forEach(function (entry) {
+        var entity =
+          colorMode === "league"
+            ? markerLeague(entry.data)
+            : entry.data.association;
+        if (!entity || entity.id === undefined || entity.id === null) return;
+        var key = String(entity.id);
+        if (!(key in entries)) {
+          entries[key] = {
+            name: entity.name,
+            color: entityColor(colorMode, entity)
+          };
+          order.push(key);
+        }
+      });
+      order.sort(function (a, b) {
+        return entries[a].name.localeCompare(entries[b].name);
+      });
+      order.forEach(function (key) {
+        var item = element("span", null, "venue-map-legend__item");
+        var swatch = element("span", null, "venue-map-legend__swatch");
+        swatch.style.backgroundColor = entries[key].color;
+        item.appendChild(swatch);
+        item.appendChild(document.createTextNode(entries[key].name));
+        legendNode.appendChild(item);
+      });
+    }
+
+    function setColorMode(mode) {
+      colorMode =
+        mode === "league" || mode === "association" ? mode : null;
+      colorButtons.forEach(function (button) {
+        var active = button.dataset.colorMode === colorMode;
+        button.classList.toggle("btn-primary", active);
+        button.classList.toggle("btn-outline-primary", !active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      updateMarkerColors();
+      renderLegend();
+    }
 
     function render(payload) {
       cluster.clearLayers();
+      renderedMarkers = [];
       var bounds = [];
       (payload.markers || []).forEach(function (marker) {
         var latlng = [marker.venue.latitude, marker.venue.longitude];
         bounds.push(latlng);
-        var pin = L.marker(latlng);
+        var pin = L.marker(latlng, {
+          icon: markerIcon(markerColor(marker, colorMode))
+        });
         pin.bindPopup(popupContent(marker, labels));
         cluster.addLayer(pin);
+        renderedMarkers.push({ layer: pin, data: marker });
       });
       if (bounds.length) {
         map.fitBounds(bounds, { padding: [20, 20], maxZoom: 13 });
       }
+      renderLegend();
       renderCoverage(
         coverageList,
         coverageEmpty,
@@ -184,6 +297,25 @@
       "venue-filter-association",
       "venue-filter-category"
     ];
+
+    function selectedValue(id) {
+      var field = document.getElementById(id);
+      return field ? field.value : "";
+    }
+
+    function syncColorModeFromSelects() {
+      var league = selectedValue("venue-filter-league");
+      var association = selectedValue("venue-filter-association");
+      if (league && association) {
+        setColorMode(null);
+      } else if (league) {
+        setColorMode("association");
+      } else if (association) {
+        setColorMode("league");
+      } else {
+        setColorMode("association");
+      }
+    }
     function currentQuery() {
       var params = new URLSearchParams();
       filterIds.forEach(function (id) {
@@ -224,10 +356,26 @@
         });
     }
 
+    colorButtons.forEach(function (button) {
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        var mode = button.dataset.colorMode;
+        setColorMode(colorMode === mode ? null : mode);
+      });
+    });
+
     filterIds.forEach(function (id) {
       var field = document.getElementById(id);
       if (field) {
-        field.addEventListener("change", load);
+        field.addEventListener("change", function () {
+          if (
+            id === "venue-filter-league" ||
+            id === "venue-filter-association"
+          ) {
+            syncColorModeFromSelects();
+          }
+          load();
+        });
       }
     });
     var form = document.getElementById("venue-map-filters");
@@ -237,6 +385,7 @@
         load();
       });
     }
+    setColorMode("association");
     load();
   }
 

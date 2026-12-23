@@ -57,8 +57,12 @@ service:
 
 `VENUE_GEOCODING_ENABLED` (env, default true) gates the lookup; the pytest
 suite disables it globally so tests never touch the network, and geocoding
-tests enable it with mocked HTTP. A club manager or staff can enter coordinates
-manually and tick **Use manual coordinates** (`venue_coordinate_override`).
+tests enable it with mocked HTTP. The club edit page renders a Leaflet map for
+the venue: a draggable marker (or map click) sets `venue_latitude` /
+`venue_longitude` and enables `venue_coordinate_override`; when no coordinates
+are stored yet, the page asks the authenticated `club-venue-geocode` endpoint
+to locate the venue address server-side through the same Nominatim service
+(`GET /club/<slug>/venue-geocode/`, `club.manage`). **Update map** re-runs that lookup after an address change.
 
 ## Public page and endpoint
 
@@ -78,13 +82,22 @@ A club's teams include its own teams and Spielgemeinschaften it co-owns
 (`Team.sg_clubs`), matching the club page. Filtering by league/season uses
 `SeasonLeagueTeam`; category uses the same `category_bucket` grouping as the
 club page (all U-classes = youth). Draft gamedays are never returned. Only
-public/aggregate data is exposed (club/venue/team names, categories and the
-next gameday); no player names or pass numbers.
+public/aggregate data is exposed (club/venue/team names, categories, the
+club's leagues and the next gameday); no player names or pass numbers. Each
+marker carries its `leagues` (ordered newest season first), which the page uses
+for colouring markers by league or association: two colour-mode buttons
+(**Liga**/**Landesverband**, at most one active, default **Landesverband**)
+switch the marker colours and legend; selecting a league filter activates
+association colouring, selecting an association filter activates league
+colouring, and selecting both deactivates colouring.
 
 Clubs without coordinates are listed in `coverage` with reason
 `missing_venue` (no venue address at all) or `missing_coordinates` (address
 present, coordinates blank — including geocoding failures), so the data can be
-completed incrementally.
+completed incrementally. On the page, the coverage section is only rendered
+for admins (staff / system admin) and league admins; for everyone else it is
+not rendered. Its club links open the club edit form (`/club/<slug>/edit/`)
+directly; the map intro links to OpenStreetMap in a new tab.
 
 ## Rollout / operations
 

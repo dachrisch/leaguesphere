@@ -17,6 +17,12 @@ class VenueMapAssociationSerializer(serializers.Serializer):
     name = serializers.CharField()
 
 
+class VenueMapLeagueSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
 class VenueMapVenueSerializer(serializers.Serializer):
     name = serializers.CharField(allow_blank=True)
     street = serializers.CharField(allow_blank=True)
@@ -53,6 +59,7 @@ class VenueMapMarkerSerializer(serializers.Serializer):
     association = VenueMapAssociationSerializer(allow_null=True)
     venue = VenueMapVenueSerializer()
     teams = VenueMapTeamSerializer(many=True)
+    leagues = VenueMapLeagueSerializer(many=True)
     next_gameday = VenueMapGamedaySerializer(allow_null=True)
 
 
