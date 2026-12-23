@@ -20,10 +20,13 @@
                         <span class="small text-body-secondary text-break">{{ gameday.address }}</span>
                     </div>
                     {% for game in gameday.running %}
-                        <p class="small text-break mb-0 mt-1">
-                            {% blocktranslate with field=game.field %}gamedays.dashboard.field {{ field }}{% endblocktranslate %}
-                            {{ game.home.display_name }} <strong>{{ game.home.score }} : {{ game.away.score }}</strong> {{ game.away.display_name }}
-                        </p>
+                        {# A game can run before its teams and results exist. #}
+                        {% if game.home.display_name or game.away.display_name %}
+                            <p class="small text-break mb-0 mt-1">
+                                {% blocktranslate with field=game.field %}gamedays.dashboard.field {{ field }}{% endblocktranslate %}
+                                {{ game.home.display_name|default:"–" }} <strong>{{ game.home.score|default_if_none:"–" }} : {{ game.away.score|default_if_none:"–" }}</strong> {{ game.away.display_name|default:"–" }}
+                            </p>
+                        {% endif %}
                     {% endfor %}
                 </li>
             {% endfor %}

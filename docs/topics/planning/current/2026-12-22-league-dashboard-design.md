@@ -39,7 +39,8 @@ columns. Phone: header, upcoming, standings, team statistics, player statistics,
 past gamedays, season so far, teams.
 
 - **Header:** league name, first to last gameday date (`–` if none), number of
-  teams and gamedays, season drop-down.
+  teams and gamedays, league drop-down (the leagues with visible gamedays in the
+  selected year, plus "show all") and season drop-down.
 - **Upcoming / live:** on a gameday the live tile takes this place: ticker
   status, running scores and a ticker link. Without upcoming gamedays, a note.
 - **Season so far:** "gamedays played X / Y" and "games finished A / B",

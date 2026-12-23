@@ -72,7 +72,7 @@ from core.authz.menu import menu_can
 from .service.detail_permissions import detail_permissions
 from .service.gameday_settings import ID
 from .service.league_dashboard import build_dashboard
-from .service.league_season import season_years
+from .service.league_season import league_names, season_years
 from .service.league_statistics import (
     compute_league_statistics,
     top_players,
@@ -191,11 +191,12 @@ class GamedayListView(View):
         # year that has gamedays instead of an empty page.
         is_current = year == timezone.localdate().year
         if is_current and not dashboard.gameday_count and dashboard.years:
-            return redirect(
+            url = reverse(
                 LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
-                season=dashboard.years[0],
-                league=league,
+                kwargs={"season": dashboard.years[0], "league": league},
             )
+            query = request.META.get("QUERY_STRING")
+            return redirect(f"{url}?{query}" if query else url)
         statistics = compute_league_statistics(league, year, actor)
         return render(
             request,
@@ -218,6 +219,11 @@ class GamedayListView(View):
                 "selected_year": year,
                 "years": dashboard.years,
                 "season_url_name": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
+                # ``utils/league_filter.html``
+                "leagues": league_names(year, actor),
+                "selected_league": league,
+                "selected_season": year,
+                "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
             },
         )
 

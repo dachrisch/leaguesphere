@@ -15,6 +15,7 @@ from gameevents.service.vocabulary import TOUCHDOWN
 from gamedays.constants import (
     LEAGUE_GAMEDAY_DETAIL,
     LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+    LEAGUE_GAMEDAY_LIST_AND_YEAR,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     LEAGUE_SEASON_LIST,
 )
@@ -94,7 +95,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(month=9, day=1)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self._get()
 
         assert response.status_code == 200
@@ -111,7 +112,7 @@ class LeagueDashboardViewTest(TestCase):
         )
 
     def test_unknown_league_is_200_with_placeholders(self):
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get(self._url(league="nope"))
 
         assert response.status_code == 200
@@ -123,7 +124,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_og_title_names_season_and_league(self):
         self._gameday()
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get()
 
         assert (
@@ -135,7 +136,7 @@ class LeagueDashboardViewTest(TestCase):
         gameday = self._gameday(month=9, day=19, name="Gameday 7", address="Ostfeld")
         self._game(gameday, status=Gameinfo.STATUS_PUBLISHED)
 
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             response = self._get()
 
         text = self._text(response)
@@ -150,7 +151,7 @@ class LeagueDashboardViewTest(TestCase):
         self._game(today, status="1. Halbzeit", score=(18, 12))
         self._gameday(month=9, day=1, name="Later Day")
 
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(25):
             response = self._get()
 
         text = self._text(response)
@@ -164,12 +165,39 @@ class LeagueDashboardViewTest(TestCase):
         content = response.content.decode().split("</header>", 1)[-1]
         assert content.count(f'href="{gameday_ticker_url(today)}"') == 1
 
+    def test_a_running_game_without_results_has_no_score_line(self):
+        today = self._gameday(name="Live Day")
+        GameinfoFactory(gameday=today, status="1. Halbzeit", field=1)
+
+        with self.assertNumQueries(22):
+            response = self._get()
+
+        plain = " ".join(strip_tags(response.content.decode()).split())
+        assert "Live Day" in plain
+        assert "Field 1:" not in plain
+        assert "None" not in plain
+        self.assertContains(response, "gb gb--live")
+
+    def test_a_running_game_with_one_team_and_no_score_shows_placeholders(self):
+        today = self._gameday(name="Live Day")
+        gameinfo = GameinfoFactory(gameday=today, status="1. Halbzeit", field=1)
+        GameresultFactory(
+            gameinfo=gameinfo, team=self.home, fh=None, sh=None, pa=None, isHome=True
+        )
+
+        with self.assertNumQueries(25):
+            response = self._get()
+
+        plain = " ".join(strip_tags(response.content.decode()).split())
+        assert "Field 1: Home Wolves – : – –" in plain
+        assert "None" not in plain
+
     @override_settings(LIVETICKER_V2_ENABLED=False)
     def test_todays_gameday_keeps_its_place_without_a_ticker_status(self):
         today = self._gameday(name="Quiet Day")
         self._game(today, status="1. Halbzeit")
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             response = self._get()
 
         text = self._text(response)
@@ -183,7 +211,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_finished_season_shows_a_note(self):
         self._gameday(month=3, day=1)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get()
 
         assert "No more gamedays this season." in self._text(response)
@@ -192,7 +220,7 @@ class LeagueDashboardViewTest(TestCase):
         self._game(self._gameday(month=3, day=1))
         self._game(self._gameday(month=9, day=1), status=Gameinfo.STATUS_PUBLISHED)
 
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self._get()
 
         text = " ".join(strip_tags(response.content.decode()).split())
@@ -209,10 +237,61 @@ class LeagueDashboardViewTest(TestCase):
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
 
+    def test_redirect_keeps_the_query_string(self):
+        self._gameday(year=YEAR - 1)
+
+        with self.assertNumQueries(8):
+            response = self._get(self._url() + "?showAllGames=true")
+
+        assert response.url == self._url(YEAR - 1) + "?showAllGames=true"
+
+    def test_a_draft_only_current_year_redirects_visitors(self):
+        self._gameday(month=9, day=1, status=Gameday.STATUS_DRAFT)
+        self._gameday(year=YEAR - 1)
+
+        with self.assertNumQueries(8):
+            response = self._get()
+
+        assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
+
+    def test_league_drop_down_lists_the_leagues_with_visible_gamedays(self):
+        self._gameday()
+        for name, year, status in (
+            ("Other League", YEAR, Gameday.STATUS_PUBLISHED),
+            ("Draft League", YEAR, Gameday.STATUS_DRAFT),
+            ("Last Year League", YEAR - 1, Gameday.STATUS_PUBLISHED),
+        ):
+            GamedayFactory(
+                date=datetime.date(year, 5, 1),
+                league=LeagueFactory(name=name),
+                season=self.season,
+                status=status,
+            )
+
+        with self.assertNumQueries(16):
+            response = self._get()
+
+        assert list(response.context["leagues"]) == ["Other League", LEAGUE]
+        self.assertContains(response, f"League: {LEAGUE}")
+        self.assertContains(response, f'href="{self._url(league="Other League")}"')
+        self.assertContains(
+            response,
+            reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR}),
+        )
+        self.assertNotContains(response, "Draft League")
+        self.assertNotContains(response, "Last Year League")
+
+    def test_a_year_outside_the_calendar_is_200(self):
+        with self.assertNumQueries(7):
+            response = self._get(self._url(year=99999))
+
+        assert response.status_code == 200
+        assert list(response.context["leagues"]) == []
+
     def test_an_older_year_without_gamedays_does_not_redirect(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self._get(self._url(YEAR - 3))
 
         assert response.status_code == 200
@@ -220,7 +299,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_drafts_stay_hidden_from_visitors(self):
         self._gameday(month=9, day=1, name="Secret Day", status=Gameday.STATUS_DRAFT)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get()
 
         self.assertNotContains(response, "Secret Day")
@@ -230,10 +309,10 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday()
         url = reverse(LEAGUE_SEASON_LIST)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             visitor = self._get()
         self.client.force_login(UserFactory(is_staff=True))
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             staff = self._get()
 
         body = lambda response: response.content.decode().split("</header>", 1)[-1]
@@ -252,7 +331,7 @@ class LeagueDashboardViewTest(TestCase):
             half=1,
         )
 
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self._get(self._url() + "?showAllGames=true")
 
         context = response.context
@@ -278,7 +357,7 @@ class LeagueDashboardViewTest(TestCase):
 
     def test_lists_are_cut_at_three_and_no_data_is_flagged(self):
         gameinfo = self._game(self._gameday(), status=Gameinfo.STATUS_PUBLISHED)
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             empty = self._get()
         for jersey in range(1, 6):
             TeamLogFactory(
@@ -290,7 +369,7 @@ class LeagueDashboardViewTest(TestCase):
                 sequence=jersey,
                 half=1,
             )
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             tied = self._get()
 
         assert empty.context["has_statistics"] is False
@@ -300,13 +379,13 @@ class LeagueDashboardViewTest(TestCase):
     def test_query_count_does_not_grow_with_more_gamedays(self):
         self._game(self._gameday(month=3, day=1))
         self._game(self._gameday(month=9, day=1))
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             self._get()
 
         for month in (4, 5, 10, 11):
             self._game(self._gameday(month=month, day=1))
 
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             self._get()
 
     def _render(self, language, dashboard):
