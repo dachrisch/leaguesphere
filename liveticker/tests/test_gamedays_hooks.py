@@ -17,7 +17,7 @@ def test_live_feed_delegates_to_the_service():
 def test_register_registers_the_hook():
     with patch("liveticker.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 3
+    assert register.call_count == 4
 
 
 def test_detail_contributor_fills_ticker_url():

@@ -15,3 +15,7 @@ def today_statuses():
 
 def gameday_ticker_url(gameday):
     return get("gameday_ticker_url")(gameday)
+
+
+def league_calendar_url(league_id):
+    return get("league_calendar_url")(league_id)

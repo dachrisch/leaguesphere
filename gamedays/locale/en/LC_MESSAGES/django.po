@@ -874,6 +874,27 @@ msgstr "Women"
 msgid "gamedays.venue_map.category_youth"
 msgstr "Youth"
 
+msgid "gamedays.dashboard.calendar"
+msgstr "Calendar"
+
+msgid "gamedays.dashboard.calendar_subscribe"
+msgstr "Subscribe in calendar"
+
+msgid "gamedays.dashboard.calendar_copied"
+msgstr "Link copied."
+
+msgid "gamedays.dashboard.calendar_copy_failed"
+msgstr "Could not copy. The link:"
+
+msgid "gamedays.dashboard.calendar_copy"
+msgstr "Copy link"
+
+msgid "gamedays.dashboard.calendar_hint"
+msgstr ""
+"All games of the league. In your calendar app choose \"Subscribe\" and paste "
+"the link. Android: Google Calendar cannot do this on a phone, add the link "
+"in Google Calendar on a computer under \"From URL\"."
+
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"
 msgid_plural "gamedays.dashboard.team_count_plural %(counter)s"

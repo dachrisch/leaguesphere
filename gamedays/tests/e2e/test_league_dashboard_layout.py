@@ -296,6 +296,46 @@ def test_statistics_page_fits_and_its_tabs_switch(open_page, season_year, size):
     _assert_fits(page)
 
 
+@VIEWPORTS
+def test_calendar_menu_copies_the_feed_link(open_page, season_year, league, size):
+    page = open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, size)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+
+    page.get_by_role("button", name="Kalender").click()
+    subscribe = page.get_by_role("link", name="Im Kalender abonnieren")
+    expect(subscribe).to_have_attribute("href", re.compile(r"^webcal://"))
+    page.get_by_role("button", name="Link kopieren").click()
+
+    expect(page.get_by_text("Link kopiert.")).to_be_visible()
+    copied = page.evaluate("() => navigator.clipboard.readText()")
+    assert copied.endswith(f"/liveticker/calendar/league/{league.pk}.ics")
+    _assert_fits(page)
+    menu = page.locator(".dashboard-calendar").bounding_box()
+    assert menu["x"] >= 0 and menu["x"] + menu["width"] <= size[0]
+
+
+@pytest.mark.parametrize(
+    "clipboard",
+    ["undefined", "{ writeText: () => Promise.reject(new Error('denied')) }"],
+    ids=["no-clipboard", "rejected"],
+)
+def test_calendar_menu_shows_the_link_when_copying_fails(
+    open_page, season_year, league, page, clipboard
+):
+    page.add_init_script(
+        "Object.defineProperty(navigator, 'clipboard',"
+        f" {{ get: () => ({clipboard}) }});"
+    )
+    open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, PHONE)
+
+    page.get_by_role("button", name="Kalender").click()
+    page.get_by_role("button", name="Link kopieren").click()
+
+    status = page.locator(".dashboard-calendar [role=status]")
+    expect(status).to_contain_text("Kopieren nicht möglich.")
+    expect(status).to_contain_text(f"/liveticker/calendar/league/{league.pk}.ics")
+
+
 def test_team_block_link_opens_the_team_statistics(open_page, season_year):
     page = open_page(LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, season_year, DESKTOP)
 

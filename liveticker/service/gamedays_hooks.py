@@ -5,6 +5,7 @@ from __future__ import annotations
 from gamedays.service import detail_context, registry
 from liveticker.service.today_status import today_statuses as _today_statuses
 from liveticker.urls import gameday_ticker_url as _gameday_ticker_url
+from liveticker.urls import league_calendar_url as _league_calendar_url
 from liveticker.service.liveticker_service import LivetickerService
 
 
@@ -20,6 +21,10 @@ def gameday_ticker_url(gameday):
     return _gameday_ticker_url(gameday)
 
 
+def league_calendar_url(league_id):
+    return _league_calendar_url(league_id)
+
+
 def detail_contributor(draft):
     draft.url_pattern_liveticker = gameday_ticker_url(draft.gameday)
 
@@ -29,3 +34,4 @@ def register():
     registry.register("live_feed", live_feed, "liveticker")
     registry.register("today_statuses", today_statuses, "liveticker")
     registry.register("gameday_ticker_url", gameday_ticker_url, "liveticker")
+    registry.register("league_calendar_url", league_calendar_url, "liveticker")

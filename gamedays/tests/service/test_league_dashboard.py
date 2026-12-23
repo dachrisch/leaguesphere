@@ -114,7 +114,7 @@ class LeagueDashboardTest(TestCase):
         return build_dashboard(league, year, Actor())
 
     def test_empty_league(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             dashboard = self._build("nope", 1999)
 
         assert (dashboard.first_date, dashboard.last_date) == (None, None)
@@ -130,6 +130,18 @@ class LeagueDashboardTest(TestCase):
         assert dashboard.today == dashboard.upcoming == dashboard.past == []
         assert dashboard.teams == dashboard.standings == []
         assert (dashboard.league_slug, dashboard.season_slug) == ("", "")
+
+    def test_the_calendar_feed_stays_for_an_empty_non_current_year(self):
+        self._gameday(month=5, day=1)
+
+        with self.assertNumQueries(7):
+            current = self._build()
+        with self.assertNumQueries(5):
+            empty = self._build(year=YEAR - 3)
+
+        # The feed is league-wide: the year does not change it.
+        assert empty.calendar_url == current.calendar_url != ""
+        assert empty.webcal_url == current.webcal_url
 
     def test_header_and_slugs(self):
         self._gameday(month=3, day=1)
@@ -271,7 +283,7 @@ class LeagueDashboardTest(TestCase):
         sg.sg_clubs.add(self._club_with_logo(), self._club_with_logo())
         self._roster(sg)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             dashboard = self._build()
 
         assert [team.logo_url for team in dashboard.teams] == [None]

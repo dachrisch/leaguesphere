@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import datetime
 import logging
+import re
 from dataclasses import dataclass
 
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from gamedays.models import Gameinfo, Season, Team
+from gamedays.models import Gameinfo, League, Season, Team
 from gamedays.service import league_table_hooks, liveticker_hooks
 from gamedays.service.league_season import (
     counted,
@@ -87,6 +88,10 @@ class Dashboard:
     standings: list[Group]
     league_slug: str
     season_slug: str
+    # The league's calendar feed, for copying and for subscribing; "" if the
+    # name is no league at all: no visible gameday and no config in any year.
+    calendar_url: str
+    webcal_url: str
 
 
 def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
@@ -116,9 +121,15 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
     teams = _team_chips(league_ids, season, gamedays) if season else []
     today = timezone.localdate()
     if gamedays:
-        league_slug = gamedays[-1].league.slug
+        league = gamedays[-1].league
+    elif config is not None:
+        league = config.league
     else:
-        league_slug = config.league.slug if config else ""
+        # The calendar feed is league-wide, so a real league keeps its menu in
+        # an empty non-current year too. Names are not unique: the lowest id is
+        # the stable pick, the same one the season list is ordered by.
+        league = League.objects.filter(name=league_name).order_by("pk").first()
+    calendar_url = liveticker_hooks.league_calendar_url(league.pk) if league else ""
     return Dashboard(
         league_name=league_name,
         year=year,
@@ -141,8 +152,11 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         ],
         teams=teams,
         standings=_standings(config),
-        league_slug=league_slug,
+        league_slug=league.slug if league else "",
         season_slug=season.slug if season else "",
+        calendar_url=calendar_url,
+        # ``webcal`` makes the calendar app subscribe instead of importing once.
+        webcal_url=re.sub(r"^https?:", "webcal:", calendar_url),
     )
 
 

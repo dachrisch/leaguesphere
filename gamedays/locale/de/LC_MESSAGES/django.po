@@ -900,6 +900,27 @@ msgstr "Damen"
 msgid "gamedays.venue_map.category_youth"
 msgstr "Jugend"
 
+msgid "gamedays.dashboard.calendar"
+msgstr "Kalender"
+
+msgid "gamedays.dashboard.calendar_subscribe"
+msgstr "Im Kalender abonnieren"
+
+msgid "gamedays.dashboard.calendar_copied"
+msgstr "Link kopiert."
+
+msgid "gamedays.dashboard.calendar_copy_failed"
+msgstr "Kopieren nicht möglich. Der Link:"
+
+msgid "gamedays.dashboard.calendar_copy"
+msgstr "Link kopieren"
+
+msgid "gamedays.dashboard.calendar_hint"
+msgstr ""
+"Alle Spiele der Liga. In der Kalender-App „Abonnieren“ wählen und den Link "
+"einfügen. Android: Google Kalender kann das nicht am Handy, füge den Link in "
+"Google Kalender am Computer unter „Per URL“ hinzu."
+
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"
 msgid_plural "gamedays.dashboard.team_count_plural %(counter)s"
@@ -932,7 +953,7 @@ msgid "gamedays.dashboard.results"
 msgstr "Ergebnisse"
 
 msgid "gamedays.statistics.player_stats"
-msgstr "Spieler Statistiken"
+msgstr "Spielerstatistiken"
 
 msgid "gamedays.dashboard.all_statistics"
 msgstr "Alle Statistiken"
@@ -1013,7 +1034,7 @@ msgid "gamedays.dashboard.stat_total %(total)s"
 msgstr "%(total)s gesamt"
 
 msgid "gamedays.statistics.team_stats"
-msgstr "Team Statistiken"
+msgstr "Teamstatistiken"
 
 msgid "gamedays.dashboard.tab_allowed"
 msgstr "Kassierte Punkte"
@@ -1282,7 +1303,7 @@ msgstr "Defense Plays"
 
 msgid "gamedays.detail.player_stats_prefix"
 msgstr ""
-"Die Spieler Statistiken summiert die Anzahl aller Events eines Spielers. Die "
+"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
 "aufgeführten"
 
 msgid "gamedays.detail.player_stats_names"

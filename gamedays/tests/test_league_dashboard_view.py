@@ -117,7 +117,7 @@ class LeagueDashboardViewTest(TestCase):
         )
 
     def test_unknown_league_is_200_with_placeholders(self):
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self._get(self._url(league="nope"))
 
         assert response.status_code == 200
@@ -132,11 +132,13 @@ class LeagueDashboardViewTest(TestCase):
         # The league has gamedays this year, none in the older year.
         self._gameday()
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self._get(self._url(year=YEAR - 1))
 
         assert response.status_code == 200
         assert list(response.context["leagues"]) == [LEAGUE]
+        # The league-wide calendar feed keeps its menu in the empty year.
+        assert response.context["dashboard"].calendar_url
         # The filter is not dropped: the button names and the menu lists it.
         self.assertContains(response, "League: Test_League (A)")
         self.assertContains(response, f'href="{self._url(YEAR - 1)}"')
@@ -184,6 +186,47 @@ class LeagueDashboardViewTest(TestCase):
         self.assertContains(response, "border-danger")
         content = response.content.decode().split("</header>", 1)[-1]
         assert content.count(f'href="{gameday_ticker_url(today)}"') == 1
+
+    def test_two_gamedays_live_at_once_both_show_their_scores(self):
+        first = self._gameday(name="Live North")
+        self._game(first, status="1. Halbzeit", score=(18, 12))
+        second = self._gameday(name="Live South")
+        self._game(second, status="2. Halbzeit", score=(6, 0))
+
+        with self.assertNumQueries(28):
+            response = self._get()
+
+        plain = " ".join(strip_tags(response.content.decode()).split())
+        assert "Live North" in plain
+        assert "Live South" in plain
+        assert "Field 1: Home Wolves 18 : 12 Away Bears" in plain
+        assert "Field 1: Home Wolves 6 : 0 Away Bears" in plain
+        assert response.content.decode().count("gb gb--live") == 2
+        # Each gameday shows its own game, not the other one's.
+        assert {
+            row.name: [game["home"]["score"] for game in row.running]
+            for row in response.context["dashboard"].today
+        } == {"Live North": [18], "Live South": [6]}
+
+    @override_settings(SITEMAP_DOMAIN="example.com")
+    def test_header_offers_the_league_calendar_subscription(self):
+        gameday = self._gameday(month=9, day=1)
+
+        with self.assertNumQueries(16):
+            response = self._get()
+
+        feed = f"/liveticker/calendar/league/{gameday.league_id}.ics"
+        self.assertContains(response, f'href="webcal://example.com{feed}"')
+        self.assertContains(response, f'data-calendar-url="https://example.com{feed}"')
+        self.assertContains(response, "Google Calendar on a computer")
+        self.assertContains(response, "Subscribe in calendar")
+        self.assertContains(response, "Copy link")
+
+    def test_unknown_league_has_no_calendar_subscription(self):
+        with self.assertNumQueries(16):
+            response = self._get(self._url(league="nope"))
+
+        assert "webcal:" not in response.content.decode()
 
     def test_a_running_game_without_results_has_no_score_line(self):
         today = self._gameday(name="Live Day")
@@ -252,7 +295,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(year=YEAR - 2)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -260,7 +303,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_keeps_the_query_string(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get(self._url() + "?showAllGames=true")
 
         assert response.url == self._url(YEAR - 1) + "?showAllGames=true"
@@ -268,7 +311,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_drops_everything_the_dashboard_does_not_read(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get(
                 self._url() + "?next=//evil.example&showAllGames=%2F%2Fevil.example"
             )
@@ -279,7 +322,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(month=9, day=1, status=Gameday.STATUS_DRAFT)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -312,7 +355,7 @@ class LeagueDashboardViewTest(TestCase):
         self.assertNotContains(response, "Last Year League")
 
     def test_a_year_outside_the_calendar_is_200(self):
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self._get(self._url(year=99999))
 
         assert response.status_code == 200
@@ -322,7 +365,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_an_older_year_without_gamedays_does_not_redirect(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self._get(self._url(YEAR - 3))
 
         assert response.status_code == 200
@@ -330,7 +373,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_drafts_stay_hidden_from_visitors(self):
         self._gameday(month=9, day=1, name="Secret Day", status=Gameday.STATUS_DRAFT)
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self._get()
 
         self.assertNotContains(response, "Secret Day")
@@ -340,7 +383,7 @@ class LeagueDashboardViewTest(TestCase):
         draft = self._gameday(name="Secret Today", status=Gameday.STATUS_DRAFT)
         self._game(draft, status="1. Halbzeit")
 
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             response = self._get()
 
         self.assertNotContains(response, "Secret Today")
