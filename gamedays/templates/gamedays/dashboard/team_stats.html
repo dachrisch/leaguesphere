@@ -2,7 +2,7 @@
 {% comment %}
 Task 6. Side by side from lg, tabs below. Without any statistics this block
 shows the one note for team and player statistics alike.
-Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists of TeamStat, at most 3), has_statistics, statistics_url.
+Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists of (rank, TeamStat), at most 3), has_statistics, statistics_url.
 {% endcomment %}
 {% if has_statistics %}
     <section aria-labelledby="team-stats-heading">
@@ -41,8 +41,8 @@ Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists 
                         <h3 class="h6 mb-0">{% translate "gamedays.dashboard.most_points" %}</h3>
                     </div>
                     <ul class="list-group list-group-flush">
-                        {% for team in top_scoring_teams %}
-                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.points_per_game total=team.points %}
+                        {% for rank, team in top_scoring_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with per_game=team.points_per_game total=team.points %}
                         {% empty %}
                             <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
                         {% endfor %}
@@ -56,8 +56,8 @@ Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists 
                         <h3 class="h6 mb-0">{% translate "gamedays.dashboard.most_interceptions" %}</h3>
                     </div>
                     <ul class="list-group list-group-flush">
-                        {% for team in top_intercepting_teams %}
-                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.interceptions_per_game total=team.interceptions %}
+                        {% for rank, team in top_intercepting_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with per_game=team.interceptions_per_game total=team.interceptions %}
                         {% empty %}
                             <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
                         {% endfor %}
@@ -71,8 +71,8 @@ Context: top_scoring_teams, top_intercepting_teams, fewest_allowed_teams (lists 
                         <h3 class="h6 mb-0">{% translate "gamedays.dashboard.fewest_allowed" %}</h3>
                     </div>
                     <ul class="list-group list-group-flush">
-                        {% for team in fewest_allowed_teams %}
-                            {% include "gamedays/dashboard/team_stat_row.html" with rank=forloop.counter per_game=team.allowed_per_game total=team.allowed %}
+                        {% for rank, team in fewest_allowed_teams %}
+                            {% include "gamedays/dashboard/team_stat_row.html" with per_game=team.allowed_per_game total=team.allowed %}
                         {% empty %}
                             <li class="list-group-item text-body-secondary">{% translate "gamedays.dashboard.no_entries" %}</li>
                         {% endfor %}

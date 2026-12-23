@@ -27,6 +27,9 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
     TeamLogFactory,
 )
+from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueSeasonConfigFactory,
+)
 from roster.models import Player, Playerlist, PlayerlistGameday
 
 LEAGUE = "Test_League (A)"
@@ -158,7 +161,8 @@ class LeagueDashboardStatisticsTest(TestCase):
         assert self._pane(html, "team-stats-allowed").startswith(
             "Fewest points allowed 1 Wolves 12.0 24 total"
         )
-        assert self._pane(html, "team-stats-interceptions").startswith(
+        # Wolves and Owls intercepted nothing, so they are not listed.
+        assert self._pane(html, "team-stats-interceptions") == (
             "Most interceptions 1 Foxes 2.0 2 total 2 Bears 0.5 1 total"
         )
         assert re.search(r'class="[^"]*fs-4[^"]*">25\.0<', html)
@@ -178,7 +182,12 @@ class LeagueDashboardStatisticsTest(TestCase):
             "Most interceptions 1 #33 Foxes 2 Int. 2 #4 Bears 1 Int."
         )
 
-    def test_no_names_when_the_league_disables_them(self):
+    def _rostered_scorer(self, show_names):
+        LeagueSeasonConfigFactory(
+            league=self.league,
+            season=self.season,
+            show_player_names_in_season_statistics=show_names,
+        )
         gameinfo = self._game(self.wolves, self.bears, (6, 0))
         self._log(gameinfo, self.wolves, 7, TOUCHDOWN)
         player = Player.objects.create(
@@ -189,11 +198,44 @@ class LeagueDashboardStatisticsTest(TestCase):
             playerlist=entry, gameday=self.gameday, gameday_jersey=7
         )
 
-        with self.assertNumQueries(20):
+    def test_no_names_when_the_league_disables_them(self):
+        self._rostered_scorer(show_names=False)
+
+        with self.assertNumQueries(29):
             html = self._get()
 
         assert "Jane" not in html
         assert "#7" in self._pane(html, "player-stats-scorers")
+
+    def test_names_when_the_league_allows_them(self):
+        self._rostered_scorer(show_names=True)
+
+        with self.assertNumQueries(30):
+            html = self._get()
+
+        assert "Jane Doe" in self._pane(html, "player-stats-scorers")
+
+    def test_interceptions_list_says_so_when_nobody_intercepted(self):
+        self._game(self.wolves, self.bears, (6, 0))
+
+        with self.assertNumQueries(20):
+            html = self._get()
+
+        assert self._pane(html, "team-stats-interceptions") == (
+            "Most interceptions No data yet."
+        )
+
+    def test_tied_teams_share_a_rank(self):
+        self._game(self.wolves, self.owls, (20, 0))
+        self._game(self.bears, self.foxes, (20, 0))
+
+        with self.assertNumQueries(20):
+            html = self._get()
+
+        assert self._pane(html, "team-stats-points") == (
+            "Most points scored 1 Bears 20.0 20 total 1 Wolves 20.0 20 total "
+            "3 Foxes 0.0 0 total"
+        )
 
     def test_one_note_replaces_both_blocks_without_data(self):
         with self.assertNumQueries(15):

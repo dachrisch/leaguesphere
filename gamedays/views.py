@@ -118,29 +118,23 @@ def _can_manage_seasons(request) -> bool:
     return menu_can(request, "league.configure", legacy=lambda: request.user.is_staff)
 
 
-def _league_filter_options(year: int, actor, selected: str) -> list[str]:
-    """The year's league names, keeping ``selected`` even without gamedays.
-
-    Like the season drop-down, which re-adds the selected year, an older-year
-    page of a league with no gamedays in that year must still show (and mark)
-    the league the URL selected.
-    """
-    leagues = list(league_names(year, actor))
-    if selected not in leagues:
-        leagues.append(selected)
-        leagues.sort()
-    return leagues
+def _ranked_teams(teams, attr: str, ascending: bool = False) -> list:
+    """The top three teams with their competition rank, as the player lists."""
+    top = top_teams(teams, attr, 3, ascending)
+    values = [getattr(team, attr) for team in top]
+    return [(values.index(value) + 1, team) for value, team in zip(values, top)]
 
 
 def _leaderboards(statistics) -> dict:
     """The dashboard's statistics lists, three rows each."""
+    intercepting = [team for team in statistics.teams if team.interceptions > 0]
     lists = {
-        "top_scoring_teams": top_teams(statistics.teams, "points_per_game", 3),
-        "top_intercepting_teams": top_teams(
-            statistics.teams, "interceptions_per_game", 3
+        "top_scoring_teams": _ranked_teams(statistics.teams, "points_per_game"),
+        "top_intercepting_teams": _ranked_teams(
+            intercepting, "interceptions_per_game"
         ),
-        "fewest_allowed_teams": top_teams(
-            statistics.teams, "allowed_per_game", 3, ascending=True
+        "fewest_allowed_teams": _ranked_teams(
+            statistics.teams, "allowed_per_game", ascending=True
         ),
         # ``top_players`` keeps every tie of rank 3; the tiles stay at three.
         "top_scorers": top_players(statistics.players, "points", 3)[:3],
