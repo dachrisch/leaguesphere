@@ -42,8 +42,8 @@ export function StatistikTab({ game }: StatistikTabProps) {
 
   return (
     <div className="lt-events-card">
-      <p className="lt-halves-line">{halves}</p>
-      <table className="lt-halves" aria-label={t("ui:tabs.statsAria")}>
+      <p className="lt-stats-halves">{halves}</p>
+      <table className="lt-stats-table" aria-label={t("ui:tabs.statsAria")}>
         <thead>
           <tr>
             <th scope="col">

@@ -25,9 +25,10 @@ describe("StatistikTab", () => {
     expect(screen.getByText(/1\. HZ 7:6/i)).toBeInTheDocument();
   });
 
-  it("labels each team's row with teamDisplayName and shows its stat counts", () => {
+  it("labels each team's row with teamDisplayName (not the raw name) and shows its stat counts", () => {
     const pointsTierGame = {
       ...game,
+      home: { ...game.home, display_name: "Walldorf Wanderers (fan name)" },
       tick_count: 2,
       ticks: [
         { text: "First Down", type: "first_down", team: "home" as const, time: game.time },
@@ -37,7 +38,10 @@ describe("StatistikTab", () => {
 
     render(<StatistikTab game={pointsTierGame} />);
 
-    const homeRow = screen.getByText(game.home.name).closest("tr");
+    expect(screen.queryByText(game.home.name)).not.toBeInTheDocument();
+    const homeRow = screen
+      .getByText("Walldorf Wanderers (fan name)")
+      .closest("tr");
     const awayRow = screen.getByText(game.away.name).closest("tr");
     expect(homeRow).not.toBeNull();
     expect(awayRow).not.toBeNull();
@@ -45,7 +49,7 @@ describe("StatistikTab", () => {
     expect(awayRow).toHaveTextContent("1");
   });
 
-  it("renders zero counts for a full-tier game with no countable ticks", () => {
+  it("renders zero counts for both teams in a full-tier game with no countable ticks", () => {
     const fullTierGame = {
       ...game,
       tick_count: 1,
@@ -62,6 +66,8 @@ describe("StatistikTab", () => {
     render(<StatistikTab game={fullTierGame} />);
 
     const homeRow = screen.getByText(game.home.name).closest("tr");
+    const awayRow = screen.getByText(game.away.name).closest("tr");
     expect(homeRow).toHaveTextContent("0");
+    expect(awayRow).toHaveTextContent("0");
   });
 });

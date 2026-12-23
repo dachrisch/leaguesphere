@@ -792,6 +792,65 @@
   color: var(--lt-head);
 }
 
+/* ---- statistik tab ------------------------------------------------------ */
+
+/* The `p` reset above zeroes this margin, same reason as `.lt-halves-line`:
+   this needs the id to out-specify it. Unlike `.lt-halves-line`, this line
+   has no desktop-only table replacing it, so it must stay visible at every
+   width -- it is never toggled off by the `min-width: 640px` block below. */
+#liveticker-v2-app .lt-stats-halves {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Five columns (team + 4 stat counts) don't fit `.lt-halves`'s fixed 210px,
+   3-column box, so this gets its own full-width, fixed-layout table sized
+   for its own content -- including German headers like "Ballabgaben" and
+   "Auszeiten", which need room to wrap onto two lines without ellipsis. */
+.lt-stats-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11px;
+  color: var(--lt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-stats-table th {
+  width: 17.5%;
+  padding: 0 2px 4px;
+  border-bottom: 1px solid var(--lt-line);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-align: right;
+  color: #7d8993;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.lt-stats-table th:first-child,
+.lt-stats-table td:first-child {
+  width: 30%;
+  text-align: left;
+}
+
+.lt-stats-table td {
+  padding: 5px 2px;
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+.lt-stats-table td:not(:first-child) {
+  color: var(--lt-ink);
+  font-weight: 600;
+}
+
 /* ---- events ------------------------------------------------------------ */
 
 .lt-events-card {
