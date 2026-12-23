@@ -1256,6 +1256,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey/club-management-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journey_club_management_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey/club-metrics/": {
         parameters: {
             query?: never;
@@ -2125,6 +2141,22 @@ export interface paths {
          *     hidden and no player data is exposed.
          */
         get: operations["venues_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/journeys/club-management-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journeys_club_management_stats_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5460,6 +5492,27 @@ export interface operations {
             };
         };
     };
+    journey_club_management_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     journey_club_metrics_retrieve: {
         parameters: {
             query?: {
@@ -6565,6 +6618,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VenueMapResponse"];
+                };
+            };
+        };
+    };
+    journeys_club_management_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

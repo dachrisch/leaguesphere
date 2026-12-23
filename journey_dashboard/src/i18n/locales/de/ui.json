@@ -411,5 +411,70 @@
     },
     "emptyActivity": "In diesem Zeitfenster wurde noch keine Kaderverwaltung erfasst.",
     "notAvailable": "—"
+  },
+  "clubManagement": {
+    "title": "Vereinsverwaltung",
+    "subtitle": "Nutzung der Club- und Teamverwaltung, Datenabdeckung und offene Workflows.",
+    "loading": "Lade Kennzahlen zur Vereinsverwaltung...",
+    "error": "Kennzahlen zur Vereinsverwaltung konnten nicht geladen werden.",
+    "noWindows": "Keine Zeitfenster für die Vereinsverwaltung verfügbar.",
+    "windowTabs": "Zeitfenster Vereinsverwaltung",
+    "window": {
+      "7": "Letzte 7 Tage",
+      "30": "Letzte 30 Tage",
+      "90": "Letzte 90 Tage"
+    },
+    "clubs": {
+      "title": "Vereinsdaten",
+      "total": "Vereine",
+      "withTeams": "Vereine mit Teams",
+      "withLogo": "Mit Logo",
+      "withContact": "Mit Kontakt",
+      "withAddress": "Mit Vereinsadresse",
+      "withVenueAddress": "Mit Spielort",
+      "withCoordinates": "Mit Koordinaten",
+      "missingVenue": "Spielort fehlt",
+      "missingCoordinates": "Koordinaten fehlen"
+    },
+    "teams": {
+      "title": "Teams",
+      "total": "Teams",
+      "withClub": "Mit Verein",
+      "sg": "Spielgemeinschaften",
+      "withoutSingleClub": "Ohne Einzelverein (SG)",
+      "withCategory": "Mit Kategorie",
+      "singleTeamClubs": "Vereine mit genau einem Team"
+    },
+    "activity": {
+      "title": "Nutzung im Zeitfenster",
+      "profileUpdates": "Vereinsprofil-Bearbeitungen",
+      "teamCreated": "Teams angelegt",
+      "teamRenamed": "Teams umbenannt",
+      "teamMoved": "Team-Vereinswechsel",
+      "refereeReassignments": "Schiedsrichter-Umzuordnungen",
+      "sgMembershipChanges": "SG-Mitgliedschaftsänderungen"
+    },
+    "leaveRename": {
+      "title": "Team umbenennen / Verein wechseln",
+      "submitted": "Eingereicht",
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "decided": "Entschieden",
+      "approvalRate": "Genehmigungsquote",
+      "medianDecisionHours": "Mediane Entscheidungsdauer (Std.)",
+      "withNewClub": "Mit neuem Verein",
+      "clubChanges": "Vereinswechsel",
+      "renames": "Umbenennungen"
+    },
+    "backlog": {
+      "title": "Offene Anträge",
+      "total": "Offene Anträge gesamt",
+      "olderThan7Days": "Älter als 7 Tage",
+      "olderThan30Days": "Älter als 30 Tage",
+      "oldestDays": "Ältester Antrag (Tage)"
+    },
+    "emptyActivity": "In diesem Zeitfenster wurde noch keine Vereinsverwaltung genutzt.",
+    "notAvailable": "—"
   }
 }

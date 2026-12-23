@@ -2440,6 +2440,22 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/journey/club-management-stats/:
+    get:
+      operationId: journey_club_management_stats_retrieve
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/journey/club-metrics/:
     get:
       operationId: journey_club_metrics_retrieve
@@ -3757,6 +3773,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VenueMapResponse'
+          description: ''
+  /journeys/club-management-stats/:
+    get:
+      operationId: journeys_club_management_stats_retrieve
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /journeys/club-metrics/:
     get:

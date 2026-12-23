@@ -1,0 +1,95 @@
+.club-management {
+  width: 100%;
+  margin-bottom: 32px;
+}
+
+.cm-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: #212529;
+}
+
+.cm-subtitle {
+  color: #6c757d;
+  margin-bottom: 1rem;
+}
+
+.cm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.cm-tab {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 0.375rem;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+
+.cm-tab.active {
+  background: #0d6efd;
+  border-color: #0d6efd;
+  color: #fff;
+}
+
+.cm-panel {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.cm-panel-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #343a40;
+}
+
+.cm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.cm-stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.cm-stat-label {
+  color: #495057;
+}
+
+.cm-stat-value {
+  font-weight: 600;
+  color: #212529;
+}
+
+.cm-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.cm-panels .cm-panel {
+  margin-bottom: 0;
+}
+
+.cm-empty {
+  background: #fff8e1;
+  border: 1px solid #ffe69c;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  color: #664d03;
+  margin: 1rem 0;
+}

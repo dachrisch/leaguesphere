@@ -30,6 +30,9 @@ season and club via query params; both the page and APIs require a signed-in use
 - `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
   Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
   self-vs-on-behalf splits, blocked reasons and an honest empty state),
+  `ClubManagementMetrics.tsx` (club/team data coverage, creation/rename/move
+  activity, leave/rename funnels and the stuck pending-request backlog from
+  `GET /api/journey/club-management-stats/`),
   and `RosterManagementMetrics.tsx` (roster adoption, transfer/request funnels,
   bans, sideline presence, season readiness and a per-league table from
   `GET /api/journey/roster-management-stats/`),

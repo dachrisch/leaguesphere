@@ -635,7 +635,7 @@ msgid "teammanager.team_leave_rename.club_heading"
 msgstr "Vereinswechsel"
 
 msgid "teammanager.team_create.club_help"
-msgstr "W?hle einen bestehenden Verein oder lege einen neuen Verein an. Jedes Team geh?rt zu einem Verein."
+msgstr "Wähle einen bestehenden Verein oder lege einen neuen Verein an. Jedes Team gehört zu einem Verein."
 
 msgid "teammanager.team_leave_rename.club_help"
 msgstr ""

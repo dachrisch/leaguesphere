@@ -94,7 +94,11 @@ colouring, and selecting both deactivates colouring.
 Clubs without coordinates are listed in `coverage` with reason
 `missing_venue` (no venue address at all) or `missing_coordinates` (address
 present, coordinates blank — including geocoding failures), so the data can be
-completed incrementally. On the page, the coverage section is only rendered
+completed incrementally.
+
+Marker popups show the venue address in an OpenStreetMap card when a venue
+address is present, with a direct link to the venue coordinates on
+OpenStreetMap (`/?mlat=…&mlon=…`). On the page, the coverage section is only rendered
 for admins (staff / system admin) and league admins; for everyone else it is
 not rendered. Its club links open the club edit form (`/club/<slug>/edit/`)
 directly; the map intro links to OpenStreetMap in a new tab.

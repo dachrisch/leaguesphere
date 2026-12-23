@@ -411,5 +411,70 @@
     },
     "emptyActivity": "No roster management activity recorded in this window.",
     "notAvailable": "—"
+  },
+  "clubManagement": {
+    "title": "Club Management",
+    "subtitle": "Club and team management usage, data coverage and open workflows.",
+    "loading": "Loading club management metrics...",
+    "error": "Unable to load club management metrics.",
+    "noWindows": "No club management windows available.",
+    "windowTabs": "Club management window",
+    "window": {
+      "7": "Last 7 Days",
+      "30": "Last 30 Days",
+      "90": "Last 90 Days"
+    },
+    "clubs": {
+      "title": "Club data",
+      "total": "Clubs",
+      "withTeams": "Clubs with teams",
+      "withLogo": "With logo",
+      "withContact": "With contact",
+      "withAddress": "With club address",
+      "withVenueAddress": "With venue",
+      "withCoordinates": "With coordinates",
+      "missingVenue": "Missing venue",
+      "missingCoordinates": "Missing coordinates"
+    },
+    "teams": {
+      "title": "Teams",
+      "total": "Teams",
+      "withClub": "With club",
+      "sg": "Spielgemeinschaften",
+      "withoutSingleClub": "No single club (SG)",
+      "withCategory": "With category",
+      "singleTeamClubs": "Clubs with exactly one team"
+    },
+    "activity": {
+      "title": "Usage in window",
+      "profileUpdates": "Club profile edits",
+      "teamCreated": "Teams created",
+      "teamRenamed": "Teams renamed",
+      "teamMoved": "Team club changes",
+      "refereeReassignments": "Referee reassignments",
+      "sgMembershipChanges": "SG membership changes"
+    },
+    "leaveRename": {
+      "title": "Rename / leave club",
+      "submitted": "Submitted",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "decided": "Decided",
+      "approvalRate": "Approval rate",
+      "medianDecisionHours": "Median decision time (h)",
+      "withNewClub": "With new club",
+      "clubChanges": "Club changes",
+      "renames": "Renames"
+    },
+    "backlog": {
+      "title": "Open requests",
+      "total": "Open requests total",
+      "olderThan7Days": "Older than 7 days",
+      "olderThan30Days": "Older than 30 days",
+      "oldestDays": "Oldest request (days)"
+    },
+    "emptyActivity": "No club management activity recorded in this window.",
+    "notAvailable": "—"
   }
 }

@@ -57,6 +57,12 @@ exposes the template view and read-only API, the frontend renders it. It reads g
   defaults to the current year); returns zero-filled windows plus a season
   breakdown. Uses a fixed query set, hashes the payload for its ETag, and
   never returns notes, pass numbers or player names.
+- `api/club_management_stats.py` — read-only club/team management analytics
+  (`GET /api/journey/club-management-stats/`) for the club epic: club data
+  coverage (logo, contact, address, venue, coordinates, gaps), team structure,
+  windowed club-history actions, leave/rename funnels and the all-time pending
+  backlog (how many requests are stuck and how old the oldest is). Gated by
+  `analytics.read`, query-count flat, ETag guarded, aggregate-only.
 - `api/session_report.py` — builds per-session timelines. Merges roster
   `PlayerHistoryEntry` actions (`roster_<action>`, category `roster`) into the
   actor's overlapping journies or groups unattached actions into synthetic
@@ -67,6 +73,7 @@ exposes the template view and read-only API, the frontend renders it. It reads g
 - `''` — dashboard page; `dashboard/` — nested view. API mounted via `api/progress_urls.py`.
 - `officials-selfservice-stats/` — the officials self-service aggregate endpoint.
 - `roster-management-stats/` — the roster-management aggregate endpoint.
+- `club-management-stats/` — the club/team-management aggregate endpoint.
 - `club-metrics/` — the club selector list and selected-club metrics endpoint.
 - Filters by **league**, **season** and **club** via query parameters.
 

@@ -214,3 +214,65 @@ export interface RosterManagementStatsResponse {
   windows: Record<string, RosterManagementWindow>;
   readiness: RosterReadiness;
 }
+
+export interface ClubCoverageStats {
+  total: number;
+  with_teams: number;
+  with_logo: number;
+  with_contact: number;
+  with_address: number;
+  with_venue_address: number;
+  with_coordinates: number;
+  missing_venue: number;
+  missing_coordinates: number;
+}
+
+export interface ClubTeamStats {
+  total: number;
+  with_club: number;
+  sg: number;
+  without_single_club: number;
+  with_category: number;
+  single_team_clubs: number;
+}
+
+export interface ClubActivityStats {
+  profile_updates: number;
+  team_created: number;
+  team_renamed: number;
+  team_moved: number;
+  referee_reassignments: number;
+  sg_membership_changes: number;
+}
+
+export interface LeaveRenameStats {
+  submitted: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  decided: number;
+  approval_rate: number;
+  median_decision_hours: number | null;
+  with_new_club: number;
+  club_changes: number;
+  renames: number;
+}
+
+export interface ClubManagementWindow {
+  activity: ClubActivityStats;
+  leave_rename: LeaveRenameStats;
+}
+
+export interface PendingBacklogStats {
+  total: number;
+  older_than_7_days: number;
+  older_than_30_days: number;
+  oldest_days: number | null;
+}
+
+export interface ClubManagementStatsResponse {
+  clubs: ClubCoverageStats;
+  teams: ClubTeamStats;
+  windows: Record<string, ClubManagementWindow>;
+  pending_backlog: PendingBacklogStats;
+}

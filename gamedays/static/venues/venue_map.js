@@ -40,6 +40,48 @@
     return lines;
   }
 
+  function venueCard(marker, labels) {
+    var venue = marker.venue;
+    if (!venue || !venue.address) return null;
+    var card = element(
+      "div",
+      null,
+      "card border-0 bg-light mt-2 venue-osm-card"
+    );
+    var body = element("div", null, "card-body p-2");
+    body.appendChild(
+      element(
+        "div",
+        (labels.venue_heading || "Spielort") + " · OpenStreetMap",
+        "small fw-bold"
+      )
+    );
+    venueLines(venue).forEach(function (line) {
+      body.appendChild(element("div", line, "small"));
+    });
+    var latitude = encodeURIComponent(venue.latitude);
+    var longitude = encodeURIComponent(venue.longitude);
+    var mapLink = element(
+      "a",
+      labels.open_in_osm || "OpenStreetMap öffnen",
+      "small d-inline-block mt-1"
+    );
+    mapLink.href =
+      "https://www.openstreetmap.org/?mlat=" +
+      latitude +
+      "&mlon=" +
+      longitude +
+      "#map=17/" +
+      latitude +
+      "/" +
+      longitude;
+    mapLink.target = "_blank";
+    mapLink.rel = "noopener";
+    body.appendChild(mapLink);
+    card.appendChild(body);
+    return card;
+  }
+
   function popupContent(marker, labels) {
     var container = element("div", null, "venue-popup");
     var heading = element("h3", null, "h6 mb-1");
@@ -62,9 +104,10 @@
         )
       );
     }
-    venueLines(marker.venue).forEach(function (line) {
-      container.appendChild(element("div", line));
-    });
+    var osmCard = venueCard(marker, labels);
+    if (osmCard) {
+      container.appendChild(osmCard);
+    }
     if (marker.teams && marker.teams.length) {
       container.appendChild(
         element("div", labels.teams_heading, "small fw-bold mt-2")
