@@ -18,6 +18,8 @@ Core entities and their relationships:
 ## Public pages (German UI)
 
 - [Gameday overview](https://leaguesphere.app/gamedays/): all league gamedays with dates and status. Landing page of the site.
+- [League dashboard](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/): one league season (calendar year) on one page: upcoming gamedays (on a gameday the running scores), standings per group, teams, the top three teams and players, past gamedays. `{league}` is the URL-encoded league name (not a slug), `{year}` the calendar year.
+- [League statistics](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/statistics): player statistics (points, touchdowns, extra points, interceptions, safeties) and team statistics of one league season, without finals and relegation. Same `{league}` and `{year}` as the dashboard.
 - [Liveticker](https://leaguesphere.app/liveticker/): live-updating scores for today's games, including the latest game events (touchdowns, extra points, timeouts). Best source for current in-play data.
 - [League table](https://leaguesphere.app/leaguetable/): standings per league and season, including points, wins/losses, score difference, and tie-break resolution.
 - [Gameday detail](https://leaguesphere.app/gamedays/gameday/{id}/): schedule of all games on a gameday with results and progress; finalized after the last game ends.

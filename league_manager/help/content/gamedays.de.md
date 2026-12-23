@@ -13,7 +13,8 @@ Spielplan und den erfassten Ergebnissen.
 
 - Im Menü **Spieltage → Übersicht** oder über die Startseite gelangst du zur Liste der Spieltage.
 - Ohne Staff-Rechte findest du im selben Menü auch **Spieltag ansehen** für den Designer.
-- Die Spiele sind nach Liga, Saison und Datum sortiert.
+- Die Spieltage sind nach Datum gruppiert; oben wählst du die Saison, darunter
+  eine Liga.
 - Der **Tagesstatus** zeigt, ob ein Spieltag bevorsteht, gerade läuft oder
   abgeschlossen ist.
 
@@ -24,6 +25,27 @@ Die Zeile des heutigen Spieltags trägt einen Chip: **LIVE** bei laufendem Spiel
 überfällig ist, und **beendet**, wenn alle Ergebnisse erfasst sind. Der Chip ist
 selbst der Link zum Liveticker dieses Spieltags – einen zweiten Ticker-Link gibt
 es nicht.
+
+## Die Liga-Übersicht
+
+Wählst du eine Liga, siehst du die ganze Saison auf einer Seite:
+
+- **Kommende Spieltage** – am Spieltag selbst steht dort **Spieltag heute** mit
+  dem Tagesstatus und den laufenden Ergebnissen.
+- **Tabelle** je Gruppe (ab dem ersten beendeten Spiel) und die **Teams** der Liga.
+- Die besten drei **Teams** und **Spieler** der Saison. Am Handy wechselst du
+  zwischen den Listen über Reiter.
+- **Vergangene Spieltage** und der Stand der **bisherigen Saison**.
+
+Über die Saison-Auswahl wechselst du das Kalenderjahr. Hat das laufende Jahr noch
+keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen.
+
+## Liga-Statistiken
+
+Der Link **Alle Statistiken** führt zur Statistik-Seite der Liga mit den Reitern
+**Spieler** und **Teams**. Teams werden nach Werten je Spiel gereiht, Spieler nach
+ihrer Summe. Finals und Relegation zählen nicht mit. Spielernamen erscheinen nur,
+wenn die Liga das freigegeben hat, sonst steht dort die Trikotnummer.
 
 ## Spielplan und Ergebnisse
 

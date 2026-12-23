@@ -40,6 +40,7 @@ This is where the real logic lives — read it before changing behavior:
   tournament progression + playoff placeholder resolution (see root AGENTS.md § placeholder teams).
 - Designer canvas: `gamedays` keeps the `GamedayDesignerState` model but reads no canvas schema; publish, progression, validation, auto-assign and result mirroring live in `gameday_designer/service/` and are called through `service/designer_hooks.py`.
 - `league_season.py`, `league_statistics.py`, `league_statistics_page.py` — season selection, player/team statistics and the statistics page tables.
+- `league_dashboard.py` — everything the league dashboard shows, as plain data so the templates never query (`templates/gamedays/dashboard/`, one partial per tile).
 - `model_wrapper.py`, `model_helper.py`, `wrapper/` — read-model wrappers over the ORM.
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 - `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
@@ -102,7 +103,7 @@ All other `/api/` endpoints are internal: anonymous where our pages need them, n
 endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints on that pattern.
 
 ## Routes (`urls.py`)
-`gamedays/`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+`gamedays/` and `gamedays/<year>/` (gameday list), `gamedays/<year>/<league>/` (league dashboard) and `.../statistics`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
 The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;
 view in `gamedays/venue_map.py`, template `gamedays/templates/venues/map.html`, static
 `gamedays/static/venues/venue_map.js`; #3245). Its JSON endpoint is `/api/venues/map/`
@@ -130,6 +131,7 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 ## Tests
 ```bash
 cd leaguesphere && pytest gamedays          # requires the LXC MariaDB test DB
+pytest gamedays/tests/e2e/ --ds=test_settings  # browser tests (SQLite), dashboard at 1280/390 px
 ```
 
 
