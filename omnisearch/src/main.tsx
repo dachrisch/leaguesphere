@@ -13,8 +13,10 @@ if (mount) {
     '.ls-omnisearch-fallback'
   );
   if (fallback) {
-    fallback.hidden = true;
-    fallback.style.display = 'none';
+    // Replace the no-JS form instead of hiding it: author CSS gives the form
+    // display:flex (overriding [hidden]) and a second input[name=q] in the
+    // header breaks the mobile search sheet's single-field contract.
+    fallback.remove();
   }
   setLanguageProvider(() =>
     normalizeLanguage(document.documentElement.lang)
