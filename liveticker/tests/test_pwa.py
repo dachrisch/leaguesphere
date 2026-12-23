@@ -306,6 +306,38 @@ class TestCacheVersion:
         assert Version(app_version) == Version(league_manager.__version__)
         assert len(stamp) == 12
 
+    @pytest.mark.parametrize("release", ["6.37.0", "6.37.1-rc.1", "6.37.1"])
+    def test_release_versions_compare_canonically(self, monkeypatch, release):
+        """RC staging tags and final releases both read as the same release."""
+        monkeypatch.setattr(league_manager, "__version__", release)
+        monkeypatch.setattr(
+            views.metadata, "version", lambda name: str(Version(release))
+        )
+
+        app_version, _, stamp = views.cache_version().partition("@")
+
+        assert Version(app_version) == Version(release)
+        assert len(stamp) == 12
+
+    def test_a_new_release_version_changes_the_cache(self, monkeypatch):
+        monkeypatch.setattr(views.metadata, "version", lambda name: "6.37.1rc1")
+        candidate = views.cache_version()
+
+        monkeypatch.setattr(views.metadata, "version", lambda name: "6.37.1")
+
+        assert views.cache_version() != candidate
+
+    def test_missing_distribution_falls_back_to_a_zero_version(self, monkeypatch):
+        def missing(name):
+            raise views.metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(views.metadata, "version", missing)
+
+        app_version, _, stamp = views.cache_version().partition("@")
+
+        assert app_version == "0.0.0"
+        assert len(stamp) == 12
+
     def test_version_changes_when_a_precached_asset_changes(
         self, tmp_path, monkeypatch
     ):
