@@ -1,3 +1,4 @@
+import datetime
 from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -179,11 +180,15 @@ class GamedayListView(View):
         # page: show the latest year that has gamedays.
         if "season" not in kwargs and seasons and year not in seasons:
             year = seasons[0]
-        gamedays = (
-            visible.select_related("league")
-            .filter(date__year=year)
-            .order_by("date", "name")
-        )
+        if datetime.MINYEAR <= year <= datetime.MAXYEAR:
+            gamedays = (
+                visible.select_related("league")
+                .filter(date__year=year)
+                .order_by("date", "name")
+            )
+        else:
+            # ``year`` comes from the URL; the ORM raises outside the calendar.
+            gamedays = visible.none()
         leagues = (
             gamedays.values_list("league__name", flat=True)
             .distinct()

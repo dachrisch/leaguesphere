@@ -45,3 +45,15 @@ class TestGamedayListStartsAtBerlinToday(TestCase):
         assert response.context["selected_season"] == 2026
         listed = [gameday.pk for gameday in response.context["gamedays"]]
         assert listed == [new_year_berlin.pk]
+
+    # query-assertion-exempt: URL year range outcome, not a query budget
+    def test_years_outside_the_calendar_are_200_and_empty(self):
+        GamedayFactory(date=date(2026, 5, 10), status=Gameday.STATUS_PUBLISHED)
+
+        for year in (0, 99999):
+            response = self.client.get(
+                reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": year})
+            )
+
+            assert response.status_code == 200
+            assert list(response.context["gamedays"]) == []
