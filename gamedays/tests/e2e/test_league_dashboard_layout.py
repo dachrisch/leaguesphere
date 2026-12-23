@@ -1,6 +1,7 @@
 """The league dashboard and statistics page at desktop and phone width."""
 
 import datetime
+import re
 
 import pytest
 from django.core.cache import caches
@@ -204,7 +205,10 @@ def test_dashboard_fits_and_its_tabs_switch(open_page, season_year, size):
     # Standings have tabs per group at every width.
     expect(page.get_by_role("tab", name=GROUPS[1])).to_be_visible()
     _assert_fits(page)
-    _open_every_tab(page)
+    # Every tab visible before the clicks is clicked: a click that hides a
+    # later tab must not silently skip it.
+    visible_tabs = page.locator('body [data-bs-toggle="tab"]:visible').count()
+    assert _open_every_tab(page) == visible_tabs
 
 
 @pytest.mark.parametrize(
@@ -263,15 +267,16 @@ def test_live_gameday_fits(open_page, league, settings, size):
     [LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE, LEAGUE_GAMEDAY_LEAGUE_STATISTICS],
     ids=["dashboard", "statistics"],
 )
-def test_season_drop_down_navigates(open_page, season_year, url_name, size):
+def test_season_drop_down_navigates(open_page, season_year, league, url_name, size):
     page = open_page(url_name, season_year, size)
 
     page.get_by_role("button", name=f"Saison: {season_year}").click()
     page.get_by_role("link", name=str(season_year - 1), exact=True).click()
 
-    expect(page).to_have_url(
-        page.url.replace(f"/{season_year}/", f"/{season_year - 1}/")
+    expected = reverse(
+        url_name, kwargs={"season": season_year - 1, "league": league.name}
     )
+    expect(page).to_have_url(re.compile(f"{re.escape(expected)}$"))
     expect(
         page.get_by_role("button", name=f"Saison: {season_year - 1}")
     ).to_be_visible()

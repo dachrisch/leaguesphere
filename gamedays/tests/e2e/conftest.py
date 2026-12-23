@@ -18,6 +18,20 @@ from django.core.servers.basehttp import WSGIServer
 from django.test.testcases import LiveServerThread
 
 
+def pytest_configure(config):
+    """Enforce SQLite settings for E2E tests; exit early with a clear error."""
+    ds = config.getoption("--ds", default=None, skip=True) or config.getini(
+        "DJANGO_SETTINGS_MODULE"
+    )
+    if ds != "test_settings":
+        pytest.exit(
+            f"\nGamedays E2E tests require SQLite settings.\n"
+            f"Run with:  pytest gamedays/tests/e2e/ --ds=test_settings\n"
+            f"Current DJANGO_SETTINGS_MODULE: {ds!r}\n",
+            returncode=4,
+        )
+
+
 class SingleThreadedWSGIServer(WSGIServer):
     """One request at a time: concurrent access raises SQLITE_LOCKED."""
 

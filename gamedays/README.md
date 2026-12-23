@@ -9,7 +9,7 @@ The core Django application responsible for tournament management, gameday sched
 - `api/`: REST endpoints for gameday data.
 
 ## Public pages
-- `/gamedays/gamedays/` and `/gamedays/gamedays/<year>/`: gamedays of all leagues, grouped by date.
+- `/gamedays/` (the landing page), `/gamedays/gamedays/` and `/gamedays/gamedays/<year>/`: gamedays of all leagues, grouped by date.
 - `/gamedays/gamedays/<year>/<league>/`: league dashboard (`service/league_dashboard.py`, `templates/gamedays/dashboard/`).
 - `/gamedays/gamedays/<year>/<league>/statistics`: player and team statistics (`service/league_statistics.py`).
 
