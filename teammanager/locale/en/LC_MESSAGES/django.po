@@ -567,6 +567,24 @@ msgstr "Team display name edited"
 msgid "teammanager.club_edit.saved"
 msgstr "Club profile saved."
 
+msgid "teammanager.club_edit.venue_map_heading"
+msgstr "Venue on the map"
+
+msgid "teammanager.club_edit.venue_map_help"
+msgstr "Drag the marker to the exact venue or click the map. The coordinates are taken from the marker."
+
+msgid "teammanager.club_edit.venue_map_update"
+msgstr "Update map"
+
+msgid "teammanager.club_edit.venue_map_label"
+msgstr "Venue map"
+
+msgid "teammanager.club_edit.venue_map_searching"
+msgstr "Looking up address ..."
+
+msgid "teammanager.club_edit.venue_map_geocode_failed"
+msgstr "Address could not be found. Please place the marker manually."
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "This is not a CSV file."
 

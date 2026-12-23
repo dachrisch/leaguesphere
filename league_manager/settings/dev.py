@@ -10,6 +10,11 @@ DEBUG = True
 MOCK_TEAMS = True
 DEBUG_DATE = datetime.date.today()
 
+# Match prod/stage: OpenStreetMap tile servers reject requests without a
+# Referer header, which Django's default "same-origin" policy suppresses on
+# cross-origin <img> requests like the venue map's Leaflet tiles.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 DEBUG_TOOLBAR = "pytest" not in sys.modules
 PROFILING = False
 ALLOWED_HOSTS = [

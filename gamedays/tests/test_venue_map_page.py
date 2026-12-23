@@ -6,10 +6,12 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from access.models import SYSTEM, Grant
 from gamedays.models import Association, Club, Gameday, TeamCategory
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
@@ -19,6 +21,8 @@ from gamedays.tests.setup_factories.factories import (
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
+
+User = get_user_model()
 
 URL = "/venues/map/"
 PAGE_QUERIES = 9
@@ -83,7 +87,7 @@ class VenueMapPageTests(TestCase):
     def setUp(self):
         pin_request_path_caches()
 
-    def test_anonymous_page_renders_leaflet_map_filters_and_coverage(self):
+    def test_anonymous_page_renders_leaflet_map_filters_and_intro_link(self):
         with self.assertNumQueries(PAGE_QUERIES):
             response = self.client.get(URL)
         assert response.status_code == 200
@@ -91,18 +95,23 @@ class VenueMapPageTests(TestCase):
         assert "leaflet@1.9.4" in content
         assert "leaflet.markercluster@1.5.3" in content
         assert "https://www.openstreetmap.org/copyright" in content
+        assert 'href="https://www.openstreetmap.org/"' in content
+        assert 'target="_blank"' in content
+        assert 'rel="noopener"' in content
         assert 'id="venue-map"' in content
         assert "Liga Karte" in content
         assert "2026" in content
         assert "Bayern" in content
         assert "Herren" in content
-        assert "Map Club" in content
-        assert "Partial Map Club" in content
-        assert "No Venue Map Club" in content
         assert reverse("api-venue-map") in content
-        assert "venues/venue_map.js" in content
-        assert "Missing coordinates" in content or "Koordinaten fehlen" in content
-        assert "Missing venue" in content or "Spielort fehlt" in content
+        assert "venues/venue_map.js?v=3" in content
+        assert 'data-color-mode="league"' in content
+        assert 'data-color-mode="association"' in content
+        assert 'id="venue-map-legend"' in content
+        assert "Liga" in content
+        assert "Landesverband" in content
+        assert "League" in content or "Liga" in content
+        assert "Association" in content or "Landesverband" in content
         payload = response.context["initial_payload"]
         assert [row["club"]["slug"] for row in payload["markers"]] == ["map-club"]
         assert payload["markers"][0]["club"]["url"] == reverse(
@@ -114,6 +123,72 @@ class VenueMapPageTests(TestCase):
             "no-venue-map-club",
         }
         assert response.context["filter_options"]["leagues"][0]["name"] == "Liga Karte"
+
+    def test_anonymous_page_does_not_render_coverage_section(self):
+        with self.assertNumQueries(PAGE_QUERIES):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert "Map Club" not in content
+        assert "Partial Map Club" not in content
+        assert "No Venue Map Club" not in content
+        assert 'id="venue-coverage"' not in content
+        assert "Missing venues and coordinates" not in content
+        assert "Fehlende Spielorte und Koordinaten" not in content
+
+    def test_staff_sees_coverage_section_with_club_edit_links(self):
+        staff = User.objects.create_user("venue-page-staff", is_staff=True)
+        self.client.force_login(staff)
+        with self.assertNumQueries(PAGE_QUERIES + 2):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert 'id="venue-coverage"' in content
+        assert "Partial Map Club" in content
+        assert "No Venue Map Club" in content
+        assert reverse("club-edit", kwargs={"slug": "partial-map-club"}) in content
+        assert reverse("club-edit", kwargs={"slug": "no-venue-map-club"}) in content
+        assert (
+            f'href="{reverse("club-detail", kwargs={"slug": "partial-map-club"})}"'
+            not in content
+        )
+        assert (
+            f'href="{reverse("club-edit", kwargs={"slug": "partial-map-club"})}"'
+            in content
+        )
+        assert "Missing coordinates" in content or "Koordinaten fehlen" in content
+        assert "Missing venue" in content or "Spielort fehlt" in content
+
+    def test_league_admin_sees_coverage_section_with_club_edit_links(self):
+        league_admin = User.objects.create_user("venue-page-league-admin")
+        Grant.objects.grant(
+            league_admin, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
+        self.client.force_login(league_admin)
+        with self.assertNumQueries(PAGE_QUERIES + 3):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert 'id="venue-coverage"' in content
+        assert reverse("club-edit", kwargs={"slug": "partial-map-club"}) in content
+
+    def test_regular_user_does_not_see_coverage_section(self):
+        regular = User.objects.create_user("venue-page-regular")
+        self.client.force_login(regular)
+        with self.assertNumQueries(PAGE_QUERIES + 3):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert 'id="venue-coverage"' not in content
+        assert "Partial Map Club" not in content
+
+    def test_club_manager_does_not_see_coverage_section(self):
+        manager = User.objects.create_user("venue-page-manager")
+        Grant.objects.grant(
+            manager, preset="CLUB_MANAGER", club=self.partial_club, by=SYSTEM
+        )
+        self.client.force_login(manager)
+        with self.assertNumQueries(PAGE_QUERIES + 3):
+            response = self.client.get(URL)
+        content = response.content.decode()
+        assert 'id="venue-coverage"' not in content
+        assert "Partial Map Club" not in content
 
     def test_page_does_not_expose_private_player_data(self):
         with self.assertNumQueries(PAGE_QUERIES):
@@ -167,3 +242,8 @@ class VenueMapStaticAssetTests(SimpleTestCase):
         assert tile_url.path == "/{z}/{x}/{y}.png"
         assert "openstreetmap.org/copyright" in source
         assert "markerClusterGroup" in source
+        assert "club_edit_url_template" in source
+        assert "venue-map-legend" in source
+        assert "data-color-mode" in source
+        assert "syncColorModeFromSelects" in source
+        assert "marker.leagues" in source

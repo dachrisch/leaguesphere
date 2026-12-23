@@ -50,6 +50,7 @@ class ClubVenueFormTests(TestCase):
         assert "venue_latitude" in form.fields
         assert "venue_longitude" in form.fields
         assert "venue_coordinate_override" in form.fields
+        assert form.fields["venue_coordinate_override"].help_text == ""
 
     def test_form_accepts_manual_coordinates_with_override(self):
         with self.assertNumQueries(3):

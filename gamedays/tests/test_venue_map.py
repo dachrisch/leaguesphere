@@ -225,6 +225,12 @@ class VenueMapPayloadTests(VenueMapAPITestBase):
         assert full["next_gameday"]["id"] == self.next_full.pk
         assert full["next_gameday"]["name"] == "Next Full"
         assert full["next_gameday"]["url"] == f"/gamedays/gameday/{self.next_full.pk}/"
+        assert full["leagues"] == [
+            {"id": self.league_a.pk, "name": "Liga A", "slug": "liga-a"}
+        ]
+        assert markers["other-club"]["leagues"] == [
+            {"id": self.league_b.pk, "name": "Liga B", "slug": "liga-b"}
+        ]
 
         coverage = {row["club"]["slug"]: row for row in payload["coverage"]}
         assert set(coverage) == {"partial-club", "no-venue-club"}

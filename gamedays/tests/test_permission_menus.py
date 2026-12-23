@@ -18,7 +18,7 @@ from core.authz import Actor, authz_scope
 from core.authz.menu import menu_can
 from core.authz.sources import REQUEST_ATTR, SESSION_KEY
 from gameday_designer.menu import Gameday_designerMenuOrgaEntry
-from gamedays.menu import GamedaysMenu, GamedaysMenuAdmin
+from gamedays.menu import GamedaysMenu, GamedaysMenuAdmin, GamedaysMenuTeam
 from journey.menu import JourneyMenu
 from matchreport.menu import MatchreportMenuAdmin
 from officials.menu import OfficialsMenu
@@ -338,6 +338,17 @@ class TestMenuGatedByActiveLeague(MenuBase):
         # the LA of A is on, B is off: the active league is B on the page
         set_rollout(league=self.w.a, area="gamedays", mode="on")
         assert self.orga(self.la.user, self.w.b) == []
+
+
+class TestVenueMenuEntry(TestCase):
+    # query-assertion-exempt: menu item construction, no database read
+    def test_venues_link_is_under_the_team_menu(self):
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        assert GamedaysMenuTeam.get_name() == "Team"
+        items = GamedaysMenuTeam().get_menu_items(request)
+        assert [item["url"] for item in items] == [reverse("venue-map-page")]
+        assert items[0]["name"] == "Team Map"
 
 
 class TestGamedayPageOff(MenuBase):

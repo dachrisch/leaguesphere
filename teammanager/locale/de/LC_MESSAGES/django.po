@@ -571,6 +571,24 @@ msgstr "Team-Anzeigename bearbeitet"
 msgid "teammanager.club_edit.saved"
 msgstr "Vereinsprofil gespeichert."
 
+msgid "teammanager.club_edit.venue_map_heading"
+msgstr "Spielort auf der Karte"
+
+msgid "teammanager.club_edit.venue_map_help"
+msgstr "Zieh den Marker auf den genauen Spielort oder klicke auf die Karte. Die Koordinaten werden aus dem Marker übernommen."
+
+msgid "teammanager.club_edit.venue_map_update"
+msgstr "Karte aktualisieren"
+
+msgid "teammanager.club_edit.venue_map_label"
+msgstr "Karte des Spielorts"
+
+msgid "teammanager.club_edit.venue_map_searching"
+msgstr "Suche Adresse ..."
+
+msgid "teammanager.club_edit.venue_map_geocode_failed"
+msgstr "Adresse konnte nicht gefunden werden. Bitte Marker manuell setzen."
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "THIS IS NOT A CSV FILE"
 

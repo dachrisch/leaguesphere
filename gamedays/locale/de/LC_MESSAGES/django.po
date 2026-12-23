@@ -399,6 +399,9 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.menu.backend"
 msgstr "Backend"
 
+msgid "gamedays.menu.team_map"
+msgstr "Team Map"
+
 msgid "gamedays.models.team_display_name_help"
 msgstr "Optionaler Markenname für Fans; leer = Marke des Vereins."
 
@@ -1659,3 +1662,12 @@ msgstr "Der Spieltag wurde erfolgreich gelöscht."
 
 msgid "gamedays.views.schedule_deleted"
 msgstr "Der Spielplan für diesen Spieltag wurde erfolgreich gelöscht."
+
+msgid "gamedays.venue_map.color_filter_label"
+msgstr "Ergebnisse färben nach"
+
+msgid "gamedays.venue_map.color_by_league"
+msgstr "Liga"
+
+msgid "gamedays.venue_map.color_by_association"
+msgstr "Landesverband"

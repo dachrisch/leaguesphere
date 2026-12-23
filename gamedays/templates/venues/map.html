@@ -8,12 +8,17 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+.venue-map-marker { background: transparent; border: 0; }
+.venue-map-marker__dot { box-sizing: border-box; display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0, 0, 0, .55); }
+.venue-map-legend__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+</style>
 {% endblock %}
 
 {% block content %}
 <article class="content-section">
     <h1>{% translate "gamedays.venue_map.heading" %}</h1>
-    <p>{% translate "gamedays.venue_map.intro" %}</p>
+    <p><a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">{% translate "gamedays.venue_map.intro" %}</a></p>
 
     <form id="venue-map-filters" class="row g-2 mb-3" method="get" action="{% url 'venue-map-page' %}">
         <div class="col-12 col-md-3">
@@ -54,6 +59,12 @@
         </div>
     </form>
 
+    <div id="venue-map-color-filters" class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="{% translate 'gamedays.venue_map.color_filter_label' %}">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-color-mode="league" aria-pressed="false">{% translate "gamedays.venue_map.color_by_league" %}</button>
+        <button type="button" class="btn btn-primary btn-sm" data-color-mode="association" aria-pressed="true">{% translate "gamedays.venue_map.color_by_association" %}</button>
+    </div>
+    <div id="venue-map-legend" class="d-flex flex-wrap gap-3 small mb-2"></div>
+
     <div id="venue-map"
          class="venue-map border rounded"
          data-endpoint="{% url 'api-venue-map' %}"
@@ -65,6 +76,7 @@
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
     </p>
 
+    {% if can_manage_venue_coverage %}
     <section id="venue-coverage" class="mt-4">
         <h2 class="h4">{% translate "gamedays.venue_map.coverage_heading" %}</h2>
         <p class="text-muted">{% translate "gamedays.venue_map.coverage_intro" %}</p>
@@ -74,7 +86,7 @@
         <ul id="venue-coverage-list" class="list-group">
             {% for item in initial_payload.coverage %}
                 <li class="list-group-item">
-                    <a href="{{ item.club.url }}">{{ item.club.display_name }}</a>
+                    <a href="{% url 'club-edit' slug=item.club.slug %}">{{ item.club.display_name }}</a>
                     {% if item.association %}
                         <span class="badge bg-secondary">{{ item.association.abbr }}</span>
                     {% endif %}
@@ -92,6 +104,7 @@
             {% endfor %}
         </ul>
     </section>
+    {% endif %}
 
     {{ ui_labels|json_script:"venue-map-labels" }}
 </article>
@@ -100,5 +113,5 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="{% static 'venues/venue_map.js' %}"></script>
+<script src="{% static 'venues/venue_map.js' %}?v=3"></script>
 {% endblock %}

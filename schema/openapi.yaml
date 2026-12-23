@@ -6743,6 +6743,19 @@ components:
       - season_display
       - start
       - url
+    VenueMapLeague:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
     VenueMapMarker:
       type: object
       properties:
@@ -6758,6 +6771,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VenueMapTeam'
+        leagues:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueMapLeague'
         next_gameday:
           allOf:
           - $ref: '#/components/schemas/VenueMapGameday'
@@ -6765,6 +6782,7 @@ components:
       required:
       - association
       - club
+      - leagues
       - next_gameday
       - teams
       - venue
