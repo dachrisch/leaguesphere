@@ -48,7 +48,7 @@ lives in `league_manager/navigation_api.py` and the navigation catalogue in
 - `src/styles.css` — scoped `.ls-omni*` styles using the brand tokens
   (`--ls-navy`, `--ls-orange`, fonts) with the mobile media query.
 - `src/__tests__/` — vitest + Testing Library (100 % statements/branches/lines/functions).
-- `e2e/test_omnisearch.py` — Playwright at 1280 and 390 against the Vite dev
+- `tests/e2e/test_omnisearch.py` — Playwright at 1280 and 390 against the Vite dev
   server with `/api/nav/search/` mocked through route interception; opt in with
   `OMNISEARCH_E2E=1` (otherwise skipped in a normal pytest run).
 - `vite.config.ts` — IIFE build to `league_manager/static/league_manager/js/omnisearch.js`.
@@ -69,7 +69,7 @@ npm run i18n:check
 Run the browser e2e from the repo root (needs Playwright Chromium):
 
 ```bash
-OMNISEARCH_E2E=1 uv run pytest omnisearch/e2e/test_omnisearch.py --ds=test_settings -q
+OMNISEARCH_E2E=1 uv run pytest omnisearch/tests/e2e/test_omnisearch.py --ds=test_settings -q
 ```
 
 `npm run build` writes `emptyOutDir: false` into the shared static folder, so

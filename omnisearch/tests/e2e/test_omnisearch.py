@@ -3,7 +3,7 @@
 The API is mocked via route interception (no Django/DB involved) so the same
 file runs fast locally:
 
-    OMNISEARCH_E2E=1 uv run pytest omnisearch/e2e/test_omnisearch.py --ds=test_settings -q
+    OMNISEARCH_E2E=1 uv run pytest omnisearch/tests/e2e/test_omnisearch.py --ds=test_settings -q
 
 It covers the desktop combobox at 1280 px (groups, keyboard, navigation,
 no-hits, POST item) and the mobile full-screen layout at 390 px (16 px input,
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.skipif(
     reason="browser e2e: set OMNISEARCH_E2E=1 to run against the Vite dev server",
 )
 
-APP_DIR = Path(__file__).resolve().parents[1]
+APP_DIR = Path(__file__).resolve().parents[2]
 DESKTOP = (1280, 800)
 PHONE = (390, 844)
 
