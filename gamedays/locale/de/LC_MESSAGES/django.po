@@ -918,6 +918,19 @@ msgstr "Saisons, Ligen und Teams verwalten"
 msgid "gamedays.list.seasons"
 msgstr "Saisons"
 
+msgid "gamedays.dashboard.past"
+msgstr "Vergangene Spieltage"
+
+#, python-format
+msgid "gamedays.dashboard.show_all_past %(total)s"
+msgstr "Alle %(total)s anzeigen"
+
+msgid "gamedays.dashboard.show_fewer_past"
+msgstr "Weniger anzeigen"
+
+msgid "gamedays.dashboard.results"
+msgstr "Ergebnisse"
+
 msgid "gamedays.statistics.player_stats"
 msgstr "Spieler Statistiken"
 
@@ -1314,6 +1327,9 @@ msgstr "Weiter"
 #, python-format
 msgid "gamedays.list.og_title %(season)s"
 msgstr "Leaguesphere %(season)s Spieltage"
+
+msgid "gamedays.list.heading"
+msgstr "Spieltage"
 
 msgid "gamedays.list.show_from_today_title"
 msgstr "Spiele ab heute anzeigen"
