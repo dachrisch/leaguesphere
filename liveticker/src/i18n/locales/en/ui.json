@@ -53,9 +53,14 @@
     "log": "Log",
     "stats": "Stats",
     "schedule": "Schedule",
-    "statsComingSoon": "Stats coming soon.",
     "scheduleLink": "View schedule",
-    "aria": "Game detail tabs"
+    "aria": "Game detail tabs",
+    "statsEmpty": "No stats yet.",
+    "statsAria": "Stats",
+    "statFirstDowns": "First Downs",
+    "statPenalties": "Penalties",
+    "statTurnovers": "Turnovers",
+    "statTimeouts": "Timeouts"
   },
   "fieldBar": {
     "aria": "Ball position"

@@ -5,6 +5,7 @@ import type { Game } from "../types";
 import { gamedayDetailUrl } from "../urlState";
 import { EventList } from "./EventList";
 import { FieldPositionBar } from "./FieldPositionBar";
+import { StatistikTab } from "./StatistikTab";
 
 type TabKey = "log" | "stats" | "schedule";
 
@@ -18,8 +19,8 @@ interface GameTabsProps {
 }
 
 /** The game detail's tab shell: Verlauf (today's EventList), Statistik
- *  (stub here -- Task 15 fills in its real content) and Spielplan (a link
- *  to the gameday schedule page). */
+ *  (the box-score summary) and Spielplan (a link to the gameday schedule
+ *  page). */
 export function GameTabs({
   game,
   allExpanded,
@@ -88,9 +89,7 @@ export function GameTabs({
                 />
               </>
             )}
-            {selected && key === "stats" && (
-              <p>{t("ui:tabs.statsComingSoon")}</p>
-            )}
+            {selected && key === "stats" && <StatistikTab game={game} />}
             {selected && key === "schedule" && (
               <a href={gamedayDetailUrl(game.gameday.id)}>
                 {t("ui:tabs.scheduleLink")}

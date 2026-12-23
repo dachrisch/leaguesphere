@@ -55,14 +55,12 @@ describe("GameTabs", () => {
     expect(toggle).toHaveBeenCalled();
   });
 
-  it("shows a stub placeholder for the Statistik tab", () => {
+  it("shows the Statistik tab's box-score summary", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 
     fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
 
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(
-      /Statistik folgt/i,
-    );
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(/First Downs/i);
   });
 
   it("switches to the Spielplan tab, which is a stub for now", () => {

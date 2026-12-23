@@ -53,9 +53,14 @@
     "log": "Verlauf",
     "stats": "Statistik",
     "schedule": "Spielplan",
-    "statsComingSoon": "Statistik folgt.",
     "scheduleLink": "Spielplan ansehen",
-    "aria": "Spieldetails-Reiter"
+    "aria": "Spieldetails-Reiter",
+    "statsEmpty": "Noch keine Statistik.",
+    "statsAria": "Statistik",
+    "statFirstDowns": "First Downs",
+    "statPenalties": "Strafen",
+    "statTurnovers": "Ballabgaben",
+    "statTimeouts": "Auszeiten"
   },
   "fieldBar": {
     "aria": "Ballposition"
