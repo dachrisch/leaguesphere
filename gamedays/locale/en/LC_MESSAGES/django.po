@@ -1295,9 +1295,6 @@ msgstr "Leaguesphere %(season)s gamedays"
 msgid "gamedays.list.heading"
 msgstr "Gamedays"
 
-msgid "gamedays.statistics.season"
-msgstr "Season"
-
 msgid "gamedays.list.show_from_today_title"
 msgstr "Show games from today"
 
@@ -1341,6 +1338,9 @@ msgstr "Warning"
 #, python-format
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s gamedays"
+
+msgid "gamedays.statistics.season"
+msgstr "Season"
 
 msgid "gamedays.applications.panel_title"
 msgstr "Team applications"
