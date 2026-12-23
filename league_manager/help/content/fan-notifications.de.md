@@ -12,7 +12,8 @@ Safari in einem normalen Tab kann keine Push-Nachrichten empfangen.
 
 ## Team folgen
 
-1. Im Ticker ein Spiel öffnen und **Benachrichtigungen** antippen.
+1. Im Ticker ein Spiel öffnen und das Glocken-Symbol (**Benachrichtigungen**)
+   oben rechts auf der Ergebnis-Karte antippen.
 2. Die Mannschaft auswählen, deren Spiele dich interessieren.
 3. **Benachrichtigungen aktivieren** antippen und im Browser **Erlauben**
    wählen.
@@ -24,8 +25,8 @@ nie von selbst. **Alle Benachrichtigungen entfernen** löscht das Abo wieder.
 
 ## Kalender abonnieren
 
-Im Ticker-Kopf neben dem Teilen-Symbol das Kalender-Symbol antippen (oder
-**Link kopieren**): die Adresse endet auf `.ics`. Im Kalender der App
+Im Ticker-Kopf das Kalender-Symbol antippen und **Kalender abonnieren** oder
+**Link kopieren** wählen: die Adresse endet auf `.ics`. Im Kalender der App
 **Kalender hinzufügen** → **Abonnieren** wählen und die Adresse einfügen.
 
 Die Einträge bleiben aktuell, wenn ein Spiel verschoben wird. Wird ein

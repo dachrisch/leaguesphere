@@ -124,6 +124,12 @@ and push; inspect tables, payloads and logs for PII.
   `src/v2/components/FollowTeamButton.tsx` + `NotificationPreferences.tsx`,
   with the Web Push plumbing in `src/v2/push.ts` (no permission prompt without
   an explicit button press).
+- **Action placement (issue #3331):** game-scoped actions sit in the score
+  card's `actions` slot (icon-only bell followed by `ShareMenu`), while
+  gameday-scoped actions sit in `TopBar` (date/venue/game count and one
+  `CalendarButton`). `ActionMenu.tsx` is the shared disclosure popover; share
+  and clipboard logic lives in `share.ts` / `clipboard.ts`. The header's
+  `ShareButton` renders only when no game detail is open.
 
 ---
 

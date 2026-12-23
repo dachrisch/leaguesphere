@@ -94,11 +94,21 @@
 /* ---- top bar ----------------------------------------------------------- */
 
 .lt-topbar {
+  margin-bottom: 8px;
+}
+
+.lt-topbar-row {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin-bottom: 8px;
+}
+
+.lt-topbar-meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--lt-muted);
+  overflow-wrap: anywhere;
 }
 
 .lt-topbar-id {
@@ -319,77 +329,10 @@
 /* ---- calendar subscription (F3) ---------------------------------------- */
 
 .lt-calendar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.lt-calendar-icon {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.lt-calendar-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  border: 1px solid var(--lt-line);
-  border-radius: var(--lt-radius-sm);
-  padding: 8px 12px;
-  background: var(--lt-surface);
-  color: var(--lt-head);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.lt-calendar-link:hover {
-  border-color: var(--lt-line-strong);
-  background: #f9fbfc;
-  color: var(--lt-head);
-}
-
-.lt-calendar-icon .lt-calendar-link {
-  min-width: 44px;
-  padding: 8px;
-}
-
-.lt-calendar-glyph {
-  width: 20px;
-  height: 20px;
-}
-
-.lt-calendar-copy {
-  min-height: 44px;
-  border: 1px dashed var(--lt-line-strong);
-  border-radius: var(--lt-radius-sm);
-  padding: 8px 12px;
-  background: transparent;
-  color: var(--lt-head);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.lt-calendar-hint {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 11px;
-  color: var(--lt-muted);
-}
-
-.lt-calendar-status {
-  flex-basis: 100%;
-  min-height: 16px;
-  margin: 0;
-  font-size: 11px;
-  color: var(--lt-muted);
+  flex: none;
 }
 
 /* ---- layout ------------------------------------------------------------ */
@@ -407,42 +350,6 @@
   display: grid;
   gap: 14px;
   margin-top: 18px;
-}
-
-.lt-gameday-card {
-  display: none;
-  padding: 16px 18px;
-  border: 1px solid var(--lt-line);
-  border-radius: var(--lt-radius);
-  background: var(--lt-surface);
-  box-shadow: var(--lt-shadow);
-}
-
-.lt-gameday-card h3,
-.lt-gameday-card-title {
-  margin: 2px 0 10px;
-  font-family: var(--lt-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--lt-head);
-}
-
-.lt-gameday-card dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  font-size: 11.5px;
-}
-
-.lt-gameday-card dt {
-  color: var(--lt-muted);
-}
-
-.lt-gameday-card dd {
-  font-weight: 600;
-  color: var(--lt-ink);
-  overflow-wrap: anywhere;
 }
 
 .lt-gameday + .lt-gameday {
@@ -753,48 +660,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.lt-halves {
-  display: none;
-  width: 210px;
-  margin: 8px auto 14px;
-  border-collapse: collapse;
-  font-size: 11px;
-  color: var(--lt-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.lt-halves th {
-  padding: 0 0 2px;
-  border-bottom: 1px solid var(--lt-line);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-align: right;
-  color: #7d8993;
-}
-
-.lt-halves th:first-child,
-.lt-halves td:first-child {
-  text-align: left;
-}
-
-.lt-halves td {
-  padding: 2px 0;
-  font-size: 11px;
-  text-align: right;
-}
-
-.lt-halves td + td,
-.lt-halves th + th {
-  padding-left: 12px;
-}
-
-.lt-halves td:not(:first-child) {
-  color: var(--lt-ink);
-  font-weight: 600;
-}
-
 /* Phones: the team name identifies a side, the crest only costs height. */
 @media (max-width: 420px) {
   .lt-crest {
@@ -1062,7 +927,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 2px 6px;
+  margin: 0 2px 8px;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
@@ -1318,6 +1183,11 @@
     align-self: stretch;
     max-width: 100%;
   }
+
+  /* Icon-only calendar button on phones; the visible label returns at 640px. */
+  .lt-action-text {
+    display: none;
+  }
 }
 
 /* Narrow phone: one step smaller still, strictly inside the phone tier. */
@@ -1337,11 +1207,7 @@
   }
 
   .lt-halves-line {
-    display: none;
-  }
-
-  .lt-halves {
-    display: table;
+    text-align: center;
   }
 
   .lt-board-meta .lt-meta-stage {
@@ -1375,12 +1241,12 @@
     max-width: none;
   }
 
-  .lt-rail {
-    margin-top: 0;
+  .lt-layout-single {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .lt-gameday-card {
-    display: block;
+  .lt-rail {
+    margin-top: 0;
   }
 
   .lt-live-strip {

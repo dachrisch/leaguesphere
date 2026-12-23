@@ -42,6 +42,9 @@ describe("liveticker renders in both languages", () => {
         liveCount={2}
         shareGame={null}
         calendarHref="/liveticker/calendar/gameday/1.ics"
+        date=""
+        venue=""
+        gameCount={1}
       />,
     );
 
@@ -80,6 +83,7 @@ describe("newly extracted v2 labels", () => {
     await i18n.changeLanguage("en");
 
     render(<CalendarButton url="/liveticker/calendar/gameday/1.ics" />);
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe to calendar" }));
 
     expect(
       screen.getByRole("link", { name: "Subscribe to calendar" }),

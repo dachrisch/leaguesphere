@@ -46,7 +46,7 @@ describe("ContextHeader", () => {
 });
 
 describe("Scoreboard", () => {
-  it("renders halves, possession and a logo", () => {
+  it("renders the one-line halves label, possession and a logo", () => {
     render(
       <Scoreboard
         game={{
@@ -57,7 +57,8 @@ describe("Scoreboard", () => {
     );
     expect(screen.getByText("Ballbesitz")).toBeInTheDocument();
     expect(document.querySelector("img")).toHaveAttribute("src", "/media/home.png");
-    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(document.querySelector(".lt-halves-line")).toHaveTextContent("1. HZ 7:6");
+    expect(document.querySelector(".lt-halves")).toBeNull();
   });
 
   it("shows a football icon next to the possession text", () => {
@@ -263,10 +264,10 @@ describe("Scoreboard", () => {
       />,
     );
     expect(screen.getAllByText("Walldorf Wanderers").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("–").length).toBeGreaterThan(0);
+    expect(document.querySelector(".lt-halves-line")).toHaveTextContent("–");
   });
 
-  it("omits the half table when no halves were entered", () => {
+  it("omits the halves line when no halves were entered", () => {
     render(
       <Scoreboard
         game={{
@@ -276,7 +277,7 @@ describe("Scoreboard", () => {
         }}
       />,
     );
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(document.querySelector(".lt-halves-line")).toBeNull();
     expect(screen.queryByText("Ballbesitz")).not.toBeInTheDocument();
   });
 });
@@ -478,14 +479,19 @@ describe("EventList", () => {
 });
 
 describe("TopBar", () => {
-  it("keeps the league above the title so phones never lose it", () => {
+  const calendarHref = "https://leaguesphere.app/liveticker/calendar/gameday/2.ics";
+
+  it("keeps the league above the title and adds the details line below", () => {
     const { container } = render(
       <TopBar
         league="Testliga"
         gamedayName="Testtag"
         liveCount={2}
         shareGame={null}
-        calendarHref="https://leaguesphere.app/liveticker/calendar/gameday/2.ics"
+        calendarHref={calendarHref}
+        date="Sa 21.03.2026"
+        venue="Osterholzer Heerstr. 158, Bremen"
+        gameCount={12}
       />,
     );
 
@@ -494,12 +500,48 @@ describe("TopBar", () => {
     expect(league).toHaveTextContent("Testliga");
     expect(container.querySelector(".lt-topbar-title")).toHaveTextContent("Testtag");
     expect(container.querySelector(".lt-live-count")).toHaveTextContent("2 LIVE");
-    expect(
-      screen.getByRole("link", { name: "Kalender abonnieren" }),
-    ).toHaveAttribute(
-      "href",
-      "https://leaguesphere.app/liveticker/calendar/gameday/2.ics",
+    expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent(
+      "Sa 21.03.2026 · Osterholzer Heerstr. 158, Bremen · 12 Spiele",
     );
+    expect(screen.getByRole("button", { name: "Kalender abonnieren" })).toBeInTheDocument();
+  });
+
+  it("uses the singular for one game", () => {
+    const { container } = render(
+      <TopBar
+        league="Testliga"
+        gamedayName="Testtag"
+        liveCount={0}
+        shareGame={null}
+        calendarHref={calendarHref}
+        date=""
+        venue=""
+        gameCount={1}
+      />,
+    );
+
+    expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent("1 Spiel");
+    expect(container.querySelector(".lt-live-count")).toBeNull();
+  });
+
+  it("leaves out missing details without stray separators", () => {
+    const { container } = render(
+      <TopBar
+        league="Testliga"
+        gamedayName="Testtag"
+        liveCount={0}
+        shareGame={null}
+        calendarHref={calendarHref}
+        date=""
+        venue="Testfeld"
+        gameCount={3}
+      />,
+    );
+
+    expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent(
+      "Testfeld · 3 Spiele",
+    );
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).not.toContain("· Testfeld");
   });
 });
 

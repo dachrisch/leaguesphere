@@ -42,4 +42,45 @@ describe("v2 topbar styles", () => {
     expect(styles).toMatch(/\.lt-topbar-title\s*\{[^}]*text-overflow:\s*ellipsis/);
     expect(styles).toMatch(/\.lt-topbar-title\s*\{[^}]*white-space:\s*nowrap/);
   });
+
+  it("gives the connection line a clear gap above the header", () => {
+    expect(styles).toMatch(/\.lt-connection\s*\{[^}]*margin:[^;]*8px/);
+  });
+
+  it("puts the details line on its own full-width row below the title row", () => {
+    const start = styles.indexOf("@media (max-width: 639px)");
+    const block = styles.slice(start, styles.indexOf("\n}\n", start));
+    expect(block).toMatch(/\.lt-action-text\s*\{[^}]*display:\s*none/);
+    expect(styles).toMatch(/\.lt-topbar-meta\s*\{[^}]*margin-top:\s*4px/);
+  });
+
+  it("keeps the calendar menu flush with the header", () => {
+    expect(styles).not.toMatch(/\.lt-calendar\s*\{[^}]*margin-top:\s*12px/);
+  });
+
+  it("sizes the popover with existing tokens and never wider than the viewport", () => {
+    expect(styles).toMatch(
+      /\.lt-action-popover\s*\{[^}]*border:\s*1px solid var\(--lt-line-strong\)/,
+    );
+    expect(styles).toMatch(
+      /\.lt-action-popover\s*\{[^}]*border-radius:\s*var\(--lt-radius-sm\)/,
+    );
+    expect(styles).toMatch(
+      /\.lt-action-popover\s*\{[^}]*background:\s*var\(--lt-surface\)/,
+    );
+    expect(styles).toMatch(/\.lt-action-popover\s*\{[^}]*width:\s*260px/);
+    expect(styles).toMatch(
+      /\.lt-action-popover\s*\{[^}]*max-width:\s*calc\(100vw - 24px\)/,
+    );
+    expect(styles).toMatch(/\.lt-action-item\s*\{[^}]*min-height:\s*44px/);
+    expect(styles).toMatch(/\.lt-action-trigger\s*\{[^}]*min-height:\s*44px/);
+  });
+
+  it("centres the one-line halves label on desktop with no halves table", () => {
+    const start = styles.indexOf("@media (min-width: 640px)");
+    const block = styles.slice(start, styles.indexOf("\n}\n", start));
+    expect(block).toMatch(/\.lt-halves-line\s*\{[^}]*text-align:\s*center/);
+    expect(styles).not.toMatch(/\.lt-halves\s*\{/);
+    expect(styles).not.toMatch(/\.lt-board-card\s*\{[^}]*overflow:\s*hidden/);
+  });
 });

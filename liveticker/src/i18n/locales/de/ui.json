@@ -11,7 +11,9 @@
   },
   "topbar": {
     "default": "Liveticker",
-    "liveCount": "{{count}} LIVE"
+    "liveCount": "{{count}} LIVE",
+    "gameCount_one": "{{count}} Spiel",
+    "gameCount_other": "{{count}} Spiele"
   },
   "noLive": {
     "aria": "Kein Spiel live",
@@ -67,11 +69,6 @@
     "aria": "Ballposition"
   },
   "gameday": {
-    "aria": "Spieltag",
-    "date": "Datum",
-    "venue": "Ort",
-    "games": "Spiele",
-    "live": "Live",
     "next": "Als Nächstes",
     "upcomingAria": "Kommende Spiele",
     "results": "Ergebnisse",
@@ -87,10 +84,7 @@
     "live": "LIVE",
     "aria": "Spielstand",
     "tipoff": "Anstoß {{time}}",
-    "halvesAria": "Halbzeitergebnisse",
     "team": "Team",
-    "firstShort": "1.",
-    "secondShort": "2.",
     "formerly": "ehemals {{names}}"
   },
   "app": {
@@ -122,6 +116,7 @@
     "periodEnd": "Spielende"
   },
   "calendar": {
+    "button": "Kalender",
     "subscribe": "Kalender abonnieren",
     "hint": "Im Handy-Kalender „Abonnieren“ wählen und den Link einfügen.",
     "copy": "Link kopieren",

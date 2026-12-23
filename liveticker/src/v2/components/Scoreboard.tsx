@@ -137,31 +137,6 @@ export function Scoreboard({ game, actions }: ScoreboardProps) {
         />
       </div>
       {halves && <p className="lt-halves-line">{halves}</p>}
-      {halves && (
-        <table className="lt-halves" aria-label={t("ui:scoreboard.halvesAria")}>
-          <thead>
-            <tr>
-              <th scope="col">
-                <span className="lt-sr">{t("ui:scoreboard.team")}</span>
-              </th>
-              <th scope="col">{t("ui:scoreboard.firstShort")}</th>
-              <th scope="col">{t("ui:scoreboard.secondShort")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{homeName}</td>
-              <td>{game.home.fh ?? "–"}</td>
-              <td>{game.home.sh ?? "–"}</td>
-            </tr>
-            <tr>
-              <td>{awayName}</td>
-              <td>{game.away.fh ?? "–"}</td>
-              <td>{game.away.sh ?? "–"}</td>
-            </tr>
-          </tbody>
-        </table>
-      )}
     </section>
   );
 }
