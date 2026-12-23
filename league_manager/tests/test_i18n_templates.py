@@ -22,7 +22,7 @@ def test_not_found_page_renders_the_base_layout_in_german(client):
     assert "404 - Spielzug incomplete" in page
     # base layout: header and footer through their catalogs
     assert "Hilfe" in page
-    assert "Login" in page
+    assert "Anmelden" in page
     assert "Impressum" in page
     assert "Datenschutz" in page
 
@@ -36,7 +36,7 @@ def test_not_found_page_renders_english_from_the_catalog():
     assert '<html lang="en">' in page
     assert "404 - Incomplete play" in page
     assert "Help" in page
-    assert "Log in" in page
+    assert "Sign in" in page
     assert "Legal notice" in page
     assert "Privacy policy" in page
     assert "404 - Spielzug incomplete" not in page

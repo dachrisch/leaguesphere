@@ -72,10 +72,20 @@ class AccessMenu(BaseMenu):
     def get_menu_items(self, request):
         items = []
         if shows_entry(request):
-            items.append(MenuItem.create(name="Rollen verwalten", url="access-people"))
+            items.append(
+                MenuItem.create(
+                    name="Rollen verwalten",
+                    url="access-people",
+                    key="access.menu.rollen_verwalten",
+                )
+            )
         if shows_league_admin_entry(request):
             items.append(
-                MenuItem.create(name="Liga-Verwaltung", url="access:league-admin")
+                MenuItem.create(
+                    name="Liga-Verwaltung",
+                    url="access:league-admin",
+                    key="access.menu.liga_verwaltung",
+                )
             )
         return items
 

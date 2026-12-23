@@ -25,12 +25,14 @@ class MenuDivider:
 
 class MenuItem:
     @staticmethod
-    def create(name, url, is_static=False, permissions=None, url_kwargs=None):
+    def create(name, url, is_static=False, permissions=None, url_kwargs=None, key=None):
+        """Build a menu item; ``key`` is its stable catalog key for navigation ids."""
         permissions = permissions or []
         url_kwargs = url_kwargs or {}
         return {
             "name": name,
             "static": is_static,
             "url": url if is_static else reverse(url, kwargs=url_kwargs),
+            "key": key,
             # 'permissions': permissions,
         }

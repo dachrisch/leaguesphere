@@ -33,6 +33,14 @@ from officials.service.remember_me import RememberMeService
 from officials.tests.setup_factories.factories_officials import OfficialFactory
 
 
+def _login_form(response):
+    """Pick the Moodle login form, not the site-header search form."""
+    for form in response.forms.values():
+        if "username" in form.fields and "password" in form.fields:
+            return form
+    raise AssertionError("no login form with username/password")
+
+
 class _ProbeWriteView(SelfServiceWriteMixin, View):
     """Minimal consumer of the gate, so the gate can be tested on its own
     before the real write views exist."""
@@ -192,7 +200,7 @@ class TestLoginWiring(WebTest):
 
     # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_login_redirects_to_next(self):
-        form = self.app.get(reverse("view-officials-moodle-login")).forms[0]
+        form = _login_form(self.app.get(reverse("view-officials-moodle-login")))
         form["username"] = "someone"
         form["password"] = "secret"
         form["next"] = "/officials/einsaetze/"
@@ -209,7 +217,7 @@ class TestLoginWiring(WebTest):
 
     # query-assertion-exempt: pre-existing cache/banner tests; only the R4-3 invalidation assertion was added here
     def test_login_rejects_an_external_next(self):
-        form = self.app.get(reverse("view-officials-moodle-login")).forms[0]
+        form = _login_form(self.app.get(reverse("view-officials-moodle-login")))
         form["username"] = "someone"
         form["password"] = "secret"
         form["next"] = "https://evil.example.com/"

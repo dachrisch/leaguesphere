@@ -19,6 +19,14 @@ from roster.constants import (
 )
 
 
+def _form_with_fields(response, *fields):
+    """Pick the player form, not the site-header forms around it."""
+    for form in response.forms.values():
+        if all(field in form.fields for field in fields):
+            return form
+    raise AssertionError(f"no form with fields {fields!r}")
+
+
 class TestPasscheckPlayerGamesList(WebTest):
     # query-assertion-exempt: a redirect reads no page data, and its auth/menu count depends on caches warmed by test order
     def test_the_retired_games_list_redirects_to_the_player_page(self):
@@ -102,7 +110,7 @@ class TestPlayerlistCreateView(WebTest):
         self.app.set_user(user)
         response: DjangoWebtestResponse = self.app.get(reverse(ROSTER_PLAYER_CREATE))
         assert response.status_code == HTTPStatus.OK
-        form = response.forms[1]
+        form = _form_with_fields(response, "first_name")
         form["first_name"] = "Created First"
         form["last_name"] = "Created Last"
         form["pass_number"] = 7777777
@@ -157,7 +165,7 @@ class TestPlayerlistUpdateView(WebTest):
             reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": player.pk})
         )
         assert response.status_code == HTTPStatus.OK
-        form = response.forms[1]
+        form = _form_with_fields(response, "first_name")
         form["first_name"] = "First Created"
         form["last_name"] = "Last Created"
         form["year_of_birth"] = 1982
@@ -186,7 +194,7 @@ class TestPlayerlistTransferView(WebTest):
             reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": player.pk})
         )
         assert response.status_code == HTTPStatus.OK
-        form = response.forms[1]
+        form = _form_with_fields(response, "first_name")
         assert "disabled" in form.fields["first_name"][0].attrs
         form["new_team"].force_value([receiving_team.pk])
         form["confirm_landesverband"] = True

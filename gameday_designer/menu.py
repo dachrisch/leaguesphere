@@ -41,9 +41,11 @@ class Gameday_designerMenuOrgaEntry(BaseMenu):
             MenuItem.create(
                 name="🎨 Spieltag Designer",
                 url="gameday_designer_app:index",  # Reverses to /gamedays/gameday/design/
+                key="gameday_designer.menu.designer",
             ),
             MenuItem.create(
                 name="📊 Live Status",
                 url="game-progress-page",  # Reverses to /gamedays/progress/
+                key="gameday_designer.menu.live_status",
             ),
         ]
