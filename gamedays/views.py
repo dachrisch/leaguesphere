@@ -125,8 +125,25 @@ def _ranked_teams(teams, attr: str, ascending: bool = False) -> list:
     return [(values.index(value) + 1, team) for value, team in zip(values, top)]
 
 
+def _league_filter_options(year: int, actor, selected: str) -> list[str]:
+    """The year's league names, keeping ``selected`` even without gamedays.
+
+    Like the season drop-down, which re-adds the selected year, an older-year
+    page of a league with no gamedays in that year must still show (and mark)
+    the league the URL selected.
+    """
+    leagues = list(league_names(year, actor))
+    if selected not in leagues:
+        leagues.append(selected)
+        leagues.sort()
+    return leagues
+
+
 def _leaderboards(statistics) -> dict:
     """The dashboard's statistics lists, three rows each."""
+    # Deliberate asymmetry: a team without an interception is no "most
+    # interceptions" candidate, but a team that allowed none stays in "fewest
+    # points allowed" (0 is the best value there).
     intercepting = [team for team in statistics.teams if team.interceptions > 0]
     lists = {
         "top_scoring_teams": _ranked_teams(statistics.teams, "points_per_game"),
