@@ -231,11 +231,17 @@ msgstr "All topics"
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Please enable JavaScript for the help chat."
 
+msgid "league_manager.nav.language"
+msgstr "Language"
+
 msgid "league_manager.nav.live_ticker_open"
 msgstr "Open live ticker"
 
 msgid "league_manager.nav.live_ticker"
 msgstr "Live ticker"
+
+msgid "league_manager.nav.live_prefix"
+msgstr "Live · "
 
 msgid "league_manager.access.request_access"
 msgstr "Request access"
@@ -249,29 +255,47 @@ msgstr "Privacy policy"
 msgid "league_manager.footer.made_with"
 msgstr "Made in 🥨 with ♥️"
 
-msgid "league_manager.nav.league"
-msgstr "League"
+msgid "league_manager.nav.brand_home"
+msgstr "LeagueSphere home"
 
-msgid "league_manager.nav.choose_league"
-msgstr "Choose league"
+msgid "league_manager.nav.all_areas"
+msgstr "All areas"
 
-msgid "league_manager.nav.home"
-msgstr "Home"
+msgid "league_manager.nav.my_area"
+msgstr "My area"
 
-msgid "league_manager.nav.switch_league"
-msgstr "Switch league"
+msgid "league_manager.nav.search"
+msgstr "Search"
+
+msgid "league_manager.nav.search_placeholder"
+msgstr "Search: pages, teams, gamedays, actions"
+
+msgid "league_manager.nav.search_hint"
+msgstr "Ctrl K"
+
+msgid "league_manager.nav.open_menu"
+msgstr "Open menu"
+
+msgid "league_manager.nav.close_menu"
+msgstr "Close menu"
+
+msgid "league_manager.nav.open_search"
+msgstr "Open search"
+
+msgid "league_manager.nav.close_search"
+msgstr "Close search"
 
 msgid "league_manager.nav.account"
 msgstr "My account"
 
-msgid "league_manager.nav.my_access"
-msgstr "My access"
+msgid "league_manager.nav.choose_league"
+msgstr "Choose league"
+
+msgid "league_manager.nav.switch_league"
+msgstr "Switch league"
 
 msgid "league_manager.nav.requests_open"
 msgstr "open"
-
-msgid "league_manager.nav.login"
-msgstr "Log in"
 
 msgid "league_manager.maintenance.title"
 msgstr "Time-out - Site maintenance"

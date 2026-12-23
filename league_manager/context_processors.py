@@ -7,7 +7,15 @@ import league_manager
 
 
 def global_menu(request):
-    return {"menu_items": get_menu_items(request)}
+    """The legacy menu-item mapping, still built here for existing consumers.
+
+    Its result is kept on the request so ``nav_catalogue`` (which the header
+    renders from) reuses the same mapping instead of building the menus a
+    second time.
+    """
+    menu_items = get_menu_items(request)
+    request._ls_menu_items = menu_items
+    return {"menu_items": menu_items}
 
 
 def nav_catalogue(request):
