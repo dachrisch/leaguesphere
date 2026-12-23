@@ -182,7 +182,7 @@ class TestGamedayFormatForm(TestCase):
 
     def test_gameday_format_form_accepts_valid_group(self):
         with self.assertNumQueries(
-            5
+            8
         ):  # QA:test_gameday_format_form_accepts_valid_group
             team = TeamFactory(name="Team A")
             data = QueryDict(mutable=True)
@@ -192,7 +192,7 @@ class TestGamedayFormatForm(TestCase):
             assert form.is_valid(), form.errors
 
     def test_gameday_keeps_input_order(self):
-        with self.assertNumQueries(13):  # QA:test_gameday_keeps_input_order
+        with self.assertNumQueries(22):  # QA:test_gameday_keeps_input_order
             team_a = TeamFactory(name="Team A")
             team_b = TeamFactory(name="Team B")
             team_c = TeamFactory(name="Team C")
@@ -238,7 +238,7 @@ class TestGameinfoForm(TestCase):
 
     def test_gameinfo_form_initializes_from_instance(self):
         with self.assertNumQueries(
-            32
+            41
         ):  # QA:test_gameinfo_form_initializes_from_instance
             home_team = TeamFactory(name="Team A")
             away_team = TeamFactory(name="Team B")
@@ -260,7 +260,7 @@ class TestGameinfoForm(TestCase):
             assert form.fields["sh_away"].initial == 6
 
     def test_gameinfo_form_valid_submission(self):
-        with self.assertNumQueries(12):  # QA:test_gameinfo_form_valid_submission
+        with self.assertNumQueries(18):  # QA:test_gameinfo_form_valid_submission
             team_a = TeamFactory(name="A")
             team_b = TeamFactory(name="B")
             data = {

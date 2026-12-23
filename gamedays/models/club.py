@@ -143,6 +143,23 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         ordering = ["name"]
 
 
+def create_club_for_team(description, association_id=None) -> Club:
+    """Create a standalone club for a team that has no club yet."""
+    base = (description or "").strip() or "Team"
+    name = base
+    counter = 2
+    while Club.objects.filter(name=name).exists():
+        name = f"{base} ({counter})"
+        counter += 1
+    base_slug = slugify(name) or "club"
+    slug = base_slug
+    counter = 2
+    while Club.objects.filter(slug=slug).exists():
+        slug = f"{base_slug}-{counter}"
+        counter += 1
+    return Club.objects.create(name=name, slug=slug, association_id=association_id)
+
+
 class ClubHistoryEntry(models.Model):
     """Append-only club audit trail (#3252); written only by ClubHistoryService.
     Rows follow their Club (CASCADE): deleting a club removes its own history.

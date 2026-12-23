@@ -69,7 +69,11 @@ class TestSGPredicates(TestCase):
             assert predicates.team_club_ids(actor, self.w.x.pk, self.w.x) == frozenset(
                 {self.club_a.pk}
             )
-        clubless = TeamFactory(name="SG RBAC Clubless", description="SG RBAC Clubless")
+        clubless = TeamFactory(
+            name="SG RBAC Clubless",
+            description="SG RBAC Clubless",
+            is_sg=True,
+        )
         with self.assertNumQueries(1):
             assert predicates.team_club_ids(actor, clubless.pk) == frozenset()
         with self.assertNumQueries(0):

@@ -6,10 +6,16 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.test import SimpleTestCase, TestCase
 
 from gamedays.models import Club, Team, TeamCategory
-from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
+from gamedays.tests.setup_factories.factories import (
+    AssociationFactory,
+    ClubFactory,
+    TeamFactory,
+)
 from gamedays.validators import validate_club_homepage
 
 
@@ -88,10 +94,12 @@ class TestTeamClubDisplay(TestCase):
             assert self.team.fan_display_name.startswith("Augsburg Centurions")
 
     def test_description_is_the_fallback_without_a_club(self):
-        with self.assertNumQueries(1):
-            team = Team.objects.create(
-                name="Lonely", description="Lonely Team", location="x"
-            )
+        team = Team(
+            name="Lonely",
+            description="Lonely Team",
+            location="x",
+            is_sg=True,
+        )
 
         with self.assertNumQueries(0):
             assert team.club_name == "Lonely Team"
@@ -149,8 +157,56 @@ class TestTeamClubDisplay(TestCase):
         with self.assertNumQueries(1):
             assert team.display_logo is None
 
-    def test_display_logo_is_none_without_a_club(self):
+    def test_display_logo_is_none_without_any_logo(self):
         team = TeamFactory(name="No Club Display")
 
         with self.assertNumQueries(0):
             assert team.display_logo is None
+
+
+class TestTeamClubRequired(TestCase):
+    def test_saving_a_team_without_club_creates_and_links_one(self):
+        association = AssociationFactory(abbr="BHV", name="Bayerischer Verband")
+        with self.assertNumQueries(4):  # standalone club name/slug checks, insert, team insert
+            team = Team.objects.create(
+                name="Standalone",
+                description="Standalone Team",
+                location="x",
+                association=association,
+            )
+        assert team.club_id is not None
+        assert team.club.name == "Standalone Team"
+        assert team.club.slug == "standalone-team"
+        assert team.club.association_id == association.pk
+
+    # query-assertion-exempt: standalone club naming uniqueness outcome
+    def test_standalone_club_names_and_slugs_stay_unique(self):
+        Club.objects.create(name="Standalone Team")
+        Club.objects.create(name="Other Club", slug="other-team")
+        team = Team.objects.create(
+            name="Standalone",
+            description="Standalone Team",
+            location="x",
+        )
+        assert team.club.name.startswith("Standalone Team (")
+        other = Team.objects.create(
+            name="Other",
+            description="Other Team",
+            location="x",
+        )
+        assert other.club.name == "Other Team"
+        assert other.club.slug == "other-team-2"
+
+    # query-assertion-exempt: schema check constraint outcome
+    def test_a_non_sg_team_cannot_be_made_clubless(self):
+        team = TeamFactory(name="Schema Team", description="Schema Team")
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Team.objects.filter(pk=team.pk).update(club=None)
+
+    # query-assertion-exempt: PROTECT delete refusal outcome
+    def test_a_club_with_teams_cannot_be_deleted(self):
+        club = ClubFactory(name="Protected Club")
+        TeamFactory(name="Protected Team", description="Protected Team", club=club)
+        with self.assertRaises(ProtectedError):
+            club.delete()

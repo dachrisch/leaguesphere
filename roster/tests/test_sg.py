@@ -52,7 +52,8 @@ class TestSGTransferRules(TestCase):
         scenario.source_team.club = self.club_a
         scenario.source_team.save(update_fields=["club"])
         scenario.receiving_team.is_sg = True
-        scenario.receiving_team.save(update_fields=["is_sg"])
+        scenario.receiving_team.club = None
+        scenario.receiving_team.save(update_fields=["is_sg", "club"])
         scenario.receiving_team.sg_clubs.add(self.club_a, self.club_b)
 
         with self.assertNumQueries(11):
@@ -68,7 +69,8 @@ class TestSGTransferRules(TestCase):
     ):
         scenario = create_ban_scenario(receiving_dates=DAYS)
         scenario.source_team.is_sg = True
-        scenario.source_team.save(update_fields=["is_sg"])
+        scenario.source_team.club = None
+        scenario.source_team.save(update_fields=["is_sg", "club"])
         scenario.source_team.sg_clubs.add(self.club_a, self.club_b)
         scenario.receiving_team.club = self.club_a
         scenario.receiving_team.save(update_fields=["club"])

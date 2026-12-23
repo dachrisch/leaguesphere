@@ -300,6 +300,9 @@ class TestCalendarRoutes(CalendarFixture):
         assert "DTSTART:20260701T100000Z" in changed.content.decode()
 
     def test_a_team_rename_busts_the_etag(self):
+        self.team.is_sg = True
+        self.team.club = None
+        self.team.save()
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": self.team.pk})
         with self.assertNumQueries(6):
             etag = self.client.get(url)["ETag"]
@@ -329,7 +332,7 @@ class TestCalendarRoutes(CalendarFixture):
         )
 
     def test_a_rename_of_a_team_without_games_busts_the_etag(self):
-        empty_team = TeamFactory(name="Niemand", description="Niemand")
+        empty_team = TeamFactory(name="Niemand", description="Niemand", is_sg=True)
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": empty_team.pk})
         with self.assertNumQueries(5):
             etag = self.client.get(url)["ETag"]

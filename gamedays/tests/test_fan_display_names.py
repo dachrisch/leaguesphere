@@ -38,9 +38,12 @@ class TestDisplayNameFields(TestCase):
         with self.assertNumQueries(1):
             club = Club.objects.create(name="No Brand")
         assert club.display_name == ""
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):  # standalone club + team
             team = Team.objects.create(
-                name="No Team Brand", description="No Team Brand", location="x"
+                name="No Team Brand",
+                description="No Team Brand",
+                location="x",
+                club=ClubFactory(name="No Team Brand Club"),
             )
         assert team.display_name == ""
 
@@ -413,8 +416,12 @@ class TestTeamDisplayNameService(TestCase):
                 update_team_display_name(team, "New", actor=self.actor)
 
     def test_clubless_team_cannot_be_updated(self):
-        team = TeamFactory(name="Lonely Brand", description="Lonely Brand")
-        with self.assertNumQueries(0):
+        team = TeamFactory(
+            name="Lonely Brand",
+            description="Lonely Brand",
+            is_sg=True,
+        )
+        with self.assertNumQueries(1):  # the SG membership lookup
             with pytest.raises(ValidationError):
                 update_team_display_name(team, "Nowhere", actor=self.actor)
         team.refresh_from_db()

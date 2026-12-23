@@ -53,7 +53,7 @@ class LiveDisplayHierarchyTest(TestCase):
                 [], [], [self.gameday.pk]
             ).get_liveticker_as_json()
             entry = next(item for item in payload if item["gameId"] == self.game.pk)
-            assert entry["home"]["display_name"] == "Lichtenberg Lions Herren"
+            assert entry["home"]["display_name"] == "Lichtenberg Lions Erwachsene"
             assert entry["away"]["display_name"] == "Nürnberg Renegades"
 
     # query-assertion-exempt: display contract; the ticker's flat query budget is covered in the service tests
@@ -77,7 +77,7 @@ class LiveDisplayHierarchyTest(TestCase):
                 [], [], [self.gameday.pk]
             ).get_liveticker_as_json()
             entry = next(item for item in payload if item["gameId"] == self.game.pk)
-            assert entry["home"]["display_name"] == "Lichtenberg Lions Herren"
+            assert entry["home"]["display_name"] == "Lichtenberg Lions Erwachsene"
             assert entry["away"]["display_name"] == "Lichtenberg Lions U13"
 
     # query-assertion-exempt: calendar display contract, not a query budget
@@ -87,14 +87,14 @@ class LiveDisplayHierarchyTest(TestCase):
         with override("de"):
             events = calendar_games(self.gameday.gameinfo_set.filter(pk=self.game.pk))
             assert len(events) == 1
-            assert events[0].home == "Lichtenberg Lions Herren"
+            assert events[0].home == "Lichtenberg Lions Erwachsene"
             assert events[0].away == "Nürnberg Renegades"
 
     # query-assertion-exempt: result card display contract, not a query budget
     def test_result_card_uses_the_resolved_display_names_and_busts_on_brand_edit(self):
         state = result_card_state(self.game.pk, None)
         card = card_from_game(state.game)
-        assert card.home == "Lichtenberg Lions Herren"
+        assert card.home == "Lichtenberg Lions Erwachsene"
         assert card.away == "Nürnberg Renegades"
 
         self.club.display_name = "Neue Löwen"

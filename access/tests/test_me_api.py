@@ -218,7 +218,7 @@ class TestMyPermissions(MeBase):
         assert [t["name"] for t in seen["teams"]] == ["Z"]
 
     def test_team_in_no_season(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(4):  # the standalone club and the team
             homeless = self.w.x.__class__.objects.create(
                 name="H", description="H", location="x"
             )

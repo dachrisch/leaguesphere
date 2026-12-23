@@ -7,6 +7,7 @@ module covers the shared predicate it and any future write path use.
 
 from django.test import TestCase
 
+from gamedays.models import Team
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
     LeagueFactory,
@@ -33,7 +34,7 @@ class TestPartnersOutsideClub(TestCase):
             ]
 
     def test_a_team_without_a_club_skips_the_check(self):
-        clubless = TeamFactory(name="Clubless Team")
+        clubless = Team(name="Clubless Team", description="Clubless Team", location="x")
 
         with self.assertNumQueries(0):
             assert partners_outside_club(clubless, [self.outside.pk]) == []

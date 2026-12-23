@@ -153,7 +153,7 @@ class TestApplyOn(Base):
         self.on()
         # 40 = 39 + the cascade delete of the push outbox rows of the games
         # this apply deletes and re-creates (F2.2).
-        with self.assertNumQueries(40):
+        with self.assertNumQueries(43):
             response = self.apply(self.la, self.assoc_b, self.w.gd)
         assert response.status_code == HTTPStatus.OK
         assert response.data["success"] is True
@@ -184,7 +184,7 @@ class TestApplyOn(Base):
     def test_on_a_system_admin_applies_across_leagues(self):
         self.on()
         # 42 = 41 + the outbox cascade of the re-created games (F2.2).
-        with self.assertNumQueries(42):
+        with self.assertNumQueries(45):
             response = self.apply(self.sa, self.assoc_b, self.w.gd_b)
         assert response.status_code == HTTPStatus.OK
 
@@ -208,7 +208,7 @@ class TestApplyOn(Base):
     def test_on_a_system_admins_apply_is_audited(self):
         self.on()
         # 42 = 41 + the outbox cascade of the re-created games (F2.2).
-        with self.assertNumQueries(42):
+        with self.assertNumQueries(45):
             response = self.apply(self.sa, self.assoc_b, self.w.gd_b)
         assert response.status_code == HTTPStatus.OK
         rows = AuditEvent.objects.filter(action="gameday.edit")

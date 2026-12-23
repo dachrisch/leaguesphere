@@ -95,7 +95,7 @@ class TestActionColumnIsRoleGated(TestCase):
         )
 
         pin_request_path_caches()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(20):
             response = self.client.get(
                 reverse(
                     OFFICIALS_LIST_FOR_TEAM_AND_YEAR,

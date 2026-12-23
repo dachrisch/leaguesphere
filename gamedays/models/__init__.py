@@ -9,9 +9,13 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
-from gamedays.models.club import Club, ClubHistoryEntry
+from gamedays.models.club import Club, ClubHistoryEntry, create_club_for_team
 from gamedays.models.team_leave import TeamFormerNamesMixin
-from gamedays.service.fan_display import club_brand, resolve_fan_display
+from gamedays.service.fan_display import (
+    club_brand,
+    normalize_display_name,
+    resolve_fan_display,
+)
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 from gamedays.service.venue import venue_address_text
@@ -72,7 +76,7 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     association = models.ForeignKey(Association, on_delete=models.DO_NOTHING, null=True)
     club = models.ForeignKey(
         Club,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="teams",
@@ -96,6 +100,12 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        self.display_name = normalize_display_name(self.display_name or "")
+        if not self.is_sg and self.club_id is None:
+            self.club = create_club_for_team(self.description, self.association_id)
+        super().save(*args, **kwargs)
 
     @property
     def club_name(self) -> str:
@@ -143,6 +153,10 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
             models.CheckConstraint(
                 condition=models.Q(is_sg=False) | models.Q(club__isnull=True),
                 name="gamedays_team_sg_has_no_single_club",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_sg=True) | models.Q(club__isnull=False),
+                name="gamedays_team_nonsg_has_club",
             ),
         ]
 

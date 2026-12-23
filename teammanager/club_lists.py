@@ -35,7 +35,7 @@ def _outcome(own_score, opponent_score) -> str:
 
 @require_safe
 def club_venue_gamedays(request, slug):
-    """Gamedays of the club season hosted at the club's venue."""
+    """Public page: gamedays of the club season hosted at the club's venue."""
     club, teams, season = _club_with_season(slug)
     gamedays = []
     query = venue_gameday_q(club)
@@ -62,7 +62,7 @@ def club_venue_gamedays(request, slug):
 
 @require_safe
 def club_season_games(request, slug):
-    """All games of a season involving the club's teams, grouped by team."""
+    """Public page: all games of a season involving the club's teams, grouped by team."""
     club, teams, season = _club_with_season(slug)
     team_ids = [team.pk for team in teams]
     grouped = OrderedDict()
@@ -141,3 +141,7 @@ def club_season_games(request, slug):
             "team_games": list(grouped.values()),
         },
     )
+
+
+club_venue_gamedays.public_read = True
+club_season_games.public_read = True

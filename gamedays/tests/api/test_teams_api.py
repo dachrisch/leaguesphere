@@ -77,6 +77,7 @@ def test_team_payload_follows_the_fan_display_hierarchy(client, teams):
 
 # query-assertion-exempt: payload contract; the directory endpoint's cost is not under test here
 def test_team_payload_falls_back_to_description_without_club(client, teams):
+    Team.objects.filter(pk=teams[1].pk).update(is_sg=True, club=None)
     response = client.get("/api/teams/", {"search": "Erl"})
     item = response.json()["results"][0]
 

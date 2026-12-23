@@ -88,7 +88,7 @@ class JourneyFanDisplayTest(TestCase):
             item for item in response.json()["results"] if item["id"] == self.gameday.pk
         )
         game = next(item for item in row["games"] if item["id"] == self.game.pk)
-        assert game["home_display"] == "Lichtenberg Lions Herren"
+        assert game["home_display"] == "Lichtenberg Lions Erwachsene"
         assert game["away_display"] == "Nürnberg Renegades"
 
     # query-assertion-exempt: serializer fallback outcome, not a query budget
@@ -136,7 +136,7 @@ class JourneyFanDisplayTest(TestCase):
         with override("de"):
             data = GameinfoProgressSerializer(game).data
 
-        assert data["home_display"] == "Collision Club Herren"
+        assert data["home_display"] == "Collision Club Erwachsene"
         assert data["away_display"] == "Collision Club U13"
 
     # query-assertion-exempt: additive display contract; the metrics query budget is pinned in test_club_metrics

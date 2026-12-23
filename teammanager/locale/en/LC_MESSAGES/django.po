@@ -145,6 +145,18 @@ msgstr "%(name)s was assigned to team %(team)s and synced with Moodle."
 msgid "teammanager.club_referees.unchanged %(name)s %(team)s"
 msgstr "%(name)s is already assigned to team %(team)s."
 
+msgid "teammanager.menu.create_team"
+msgstr "Create team"
+
+msgid "teammanager.team_create.form_league"
+msgstr "League"
+
+msgid "teammanager.team_leave_rename.club_required"
+msgstr "Select a destination club or create a new club."
+
+msgid "teammanager.team_create.created"
+msgstr "Team created."
+
 msgid "teammanager.team_leave_rename.form_destination_club"
 msgstr "Destination club"
 
@@ -201,9 +213,6 @@ msgstr "Reason"
 
 msgid "teammanager.team_leave_rename.form_effective_date"
 msgstr "Effective date"
-
-msgid "teammanager.team_leave_rename.club_required"
-msgstr "Select a destination club or create a new club."
 
 msgid "teammanager.team_leave_rename.request_created"
 msgstr "Request submitted."
@@ -588,9 +597,15 @@ msgstr "Reject"
 msgid "teammanager.team_leave_rename.back_to_list"
 msgstr "Back to list"
 
+msgid "teammanager.team_create.title"
+msgstr "Create a new team"
+
 #, python-format
 msgid "teammanager.team_leave_rename.title %(name)s"
 msgstr "Leave club and rename: %(name)s"
+
+msgid "teammanager.team_create.heading"
+msgstr "Create a new team"
 
 #, python-format
 msgid "teammanager.team_leave_rename.heading %(name)s"
@@ -613,6 +628,9 @@ msgstr "New team name"
 msgid "teammanager.team_leave_rename.club_heading"
 msgstr "Club change"
 
+msgid "teammanager.team_create.club_help"
+msgstr "Choose an existing club or create a new club. Every team belongs to a club."
+
 msgid "teammanager.team_leave_rename.club_help"
 msgstr ""
 "Choose an existing destination club or create a new one. Leave empty for a "
@@ -623,6 +641,9 @@ msgstr "Create a new club"
 
 msgid "teammanager.team_leave_rename.reason_heading"
 msgstr "Reason and effective date"
+
+msgid "teammanager.team_create.submit"
+msgstr "Create team"
 
 msgid "teammanager.team_leave_rename.submit"
 msgstr "Submit request"

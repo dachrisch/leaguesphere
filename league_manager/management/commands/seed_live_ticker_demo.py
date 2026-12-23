@@ -22,6 +22,7 @@ from django.utils import timezone
 from gameevents.service.vocabulary import PASS, PAT1, TOUCHDOWN
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import (
+    Association,
     Club,
     Gameday,
     Gameresult,
@@ -75,9 +76,9 @@ class Command(BaseCommand):
             club, teams = self._demo_teams()
         home, away = teams
 
-        user, _ = User.objects.get_or_create(
+        user, _ = User.objects.update_or_create(
             username=DEMO_USERNAME,
-            defaults={"is_staff": True},
+            defaults={"is_staff": True, "email": "liveticker-demo@demo.local"},
         )
         league, _ = League.objects.get_or_create(name=DEMO_LEAGUE)
         season, _ = Season.objects.get_or_create(name=DEMO_SEASON)
@@ -156,24 +157,31 @@ class Command(BaseCommand):
         return club, teams
 
     def _demo_teams(self):
-        club, _ = Club.objects.get_or_create(name=DEMO_CLUB_NAME)
-        home, _ = Team.objects.get_or_create(
-            name=DEMO_HOME_NAME,
-            defaults={
-                "description": DEMO_HOME_NAME,
-                "location": "Demo",
-                "club": club,
-            },
+        association, _ = Association.objects.get_or_create(
+            abbr="DEMO", name="Demo Verband"
         )
-        away, _ = Team.objects.get_or_create(
-            name=DEMO_AWAY_NAME,
-            defaults={
-                "description": DEMO_AWAY_NAME,
-                "location": "Demo",
-                "club": club,
-            },
+        club, _ = Club.objects.get_or_create(
+            name=DEMO_CLUB_NAME, defaults={"association": association}
         )
-        return club, [home, away]
+        if club.association_id is None:
+            club.association = association
+            club.save(update_fields=["association"])
+        teams = []
+        for name in (DEMO_HOME_NAME, DEMO_AWAY_NAME):
+            team, _ = Team.objects.get_or_create(
+                name=name,
+                defaults={
+                    "description": name,
+                    "location": "Demo",
+                    "club": club,
+                    "association": association,
+                },
+            )
+            if team.association_id is None:
+                team.association = association
+                team.save(update_fields=["association"])
+            teams.append(team)
+        return club, teams
 
     def _ticks(self, game, home, away, user):
         TeamLog.objects.filter(gameinfo=game).delete()

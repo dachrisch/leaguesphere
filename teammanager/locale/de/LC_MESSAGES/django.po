@@ -149,6 +149,18 @@ msgstr ""
 msgid "teammanager.club_referees.unchanged %(name)s %(team)s"
 msgstr "%(name)s ist dem Team %(team)s bereits zugeordnet."
 
+msgid "teammanager.menu.create_team"
+msgstr "Team anlegen"
+
+msgid "teammanager.team_create.form_league"
+msgstr "Liga"
+
+msgid "teammanager.team_leave_rename.club_required"
+msgstr "Bitte wähle einen Zielverein aus oder lege einen neuen Verein an."
+
+msgid "teammanager.team_create.created"
+msgstr "Team angelegt."
+
 msgid "teammanager.team_leave_rename.form_destination_club"
 msgstr "Zielverein"
 
@@ -205,9 +217,6 @@ msgstr "Grund"
 
 msgid "teammanager.team_leave_rename.form_effective_date"
 msgstr "Wirksam ab"
-
-msgid "teammanager.team_leave_rename.club_required"
-msgstr "Bitte wähle einen Zielverein aus oder lege einen neuen Verein an."
 
 msgid "teammanager.team_leave_rename.request_created"
 msgstr "Antrag gestellt."
@@ -593,9 +602,15 @@ msgstr "Ablehnen"
 msgid "teammanager.team_leave_rename.back_to_list"
 msgstr "Zurück zur Übersicht"
 
+msgid "teammanager.team_create.title"
+msgstr "Neues Team anlegen"
+
 #, python-format
 msgid "teammanager.team_leave_rename.title %(name)s"
 msgstr "Team verlassen und umbenennen: %(name)s"
+
+msgid "teammanager.team_create.heading"
+msgstr "Neues Team anlegen"
 
 #, python-format
 msgid "teammanager.team_leave_rename.heading %(name)s"
@@ -619,6 +634,9 @@ msgstr "Neuer Teamname"
 msgid "teammanager.team_leave_rename.club_heading"
 msgstr "Vereinswechsel"
 
+msgid "teammanager.team_create.club_help"
+msgstr "W?hle einen bestehenden Verein oder lege einen neuen Verein an. Jedes Team geh?rt zu einem Verein."
+
 msgid "teammanager.team_leave_rename.club_help"
 msgstr ""
 "Wähle einen bestehenden Zielverein oder lege einen neuen an. Leer lassen für "
@@ -629,6 +647,9 @@ msgstr "Neuen Verein anlegen"
 
 msgid "teammanager.team_leave_rename.reason_heading"
 msgstr "Begründung und Wirksamkeit"
+
+msgid "teammanager.team_create.submit"
+msgstr "Team anlegen"
 
 msgid "teammanager.team_leave_rename.submit"
 msgstr "Antrag stellen"

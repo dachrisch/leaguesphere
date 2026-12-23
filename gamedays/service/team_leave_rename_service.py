@@ -17,9 +17,16 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from gamedays.models import Club, Team, TeamLeaveRenameRequest, TeamNameHistory
+from gamedays.models import (
+    Club,
+    SeasonLeagueTeam,
+    Team,
+    TeamLeaveRenameRequest,
+    TeamNameHistory,
+)
 from gamedays.service.club_history_service import ClubHistoryService
 from gamedays.service.fan_display import normalize_display_name
+from gamedays.service.season import current_season
 from gamedays.service.team_name_history import (
     validate_effective_date,
     validate_name_history,
@@ -262,6 +269,83 @@ def create_team_leave_rename_request(
         effective_date=values["effective_date"],
         requested_by=actor,
     )
+
+
+def create_team_for_club(
+    actor,
+    *,
+    league,
+    destination_club=None,
+    new_club_data=None,
+    new_name=None,
+    new_description=None,
+    new_display_name="",
+    location="",
+    category="",
+):
+    """Create and return a new team belonging to an existing or new club.
+
+    The team enters the current season of ``league``. At least one club
+    target is required because every team belongs to a club.
+    """
+    if league is None:
+        raise TeamLeaveRenameError(_("gamedays.team_leave_rename.league_required"))
+    season = current_season(league)
+    if season is None:
+        raise TeamLeaveRenameError(
+            _("gamedays.team_leave_rename.league_without_season")
+            % {"league": getattr(league, "name", league)}
+        )
+    has_existing = destination_club is not None
+    has_new = bool(new_club_data)
+    if has_existing and has_new:
+        raise TeamLeaveRenameError(
+            _("gamedays.team_leave_rename.destination_or_new_club")
+        )
+    if not has_existing and not has_new:
+        raise TeamLeaveRenameError(_("gamedays.team_leave_rename.club_required"))
+    if has_new:
+        _clean_new_club_data(new_club_data)
+    elif (
+        getattr(destination_club, "pk", None) is None
+        or not Club.objects.filter(pk=destination_club.pk).exists()
+    ):
+        raise TeamLeaveRenameError(_("gamedays.team_leave_rename.invalid_destination"))
+    dummy = Team(
+        name=new_name or "",
+        description=new_description or "",
+        display_name=new_display_name or "",
+    )
+    name, description, display_name = _target_identity(
+        dummy, new_name, new_description, new_display_name
+    )
+    _validate_uniqueness(dummy, name, description)
+    with transaction.atomic():
+        club = destination_club
+        if has_new:
+            club = _build_new_club(new_club_data)
+        team = Team(
+            name=name,
+            description=description,
+            display_name=display_name,
+            location=location or "",
+            club=club,
+            association_id=club.association_id,
+            category=category or "",
+        )
+        team.save()
+        ClubHistoryService.record(
+            actor=actor,
+            action="team_added",
+            club=club,
+            changes={"team": {"id": team.pk, "name": team.description}},
+            note="",
+        )
+        row, _created = SeasonLeagueTeam.objects.get_or_create(
+            season=season, league=league
+        )
+        row.teams.add(team)
+    return team
 
 
 def _club_history_payload(team, values):

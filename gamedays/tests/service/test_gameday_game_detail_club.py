@@ -80,7 +80,9 @@ class TestGamedayGameDetailClubDisplay(ClubDisplayCase):
 
     # query-assertion-exempt: asserts the display values of the service, not a query budget
     def test_a_category_without_a_club_does_not_duplicate_the_badge(self):
-        Team.objects.filter(pk=self.home.pk).update(category=TeamCategory.YOUTH_U13)
+        Team.objects.filter(pk=self.home.pk).update(
+            category=TeamCategory.YOUTH_U13, is_sg=True, club=None
+        )
 
         display = self.service().fan_display
 

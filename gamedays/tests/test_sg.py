@@ -254,7 +254,7 @@ class TestSGMembershipAudit(TestCase):
 
     def test_clearing_memberships_of_a_former_sg_is_audited(self):
         set_sg_clubs(self.team, [self.club_a, self.club_b], actor=self.actor)
-        Team.objects.filter(pk=self.team.pk).update(is_sg=False)
+        Team.objects.filter(pk=self.team.pk).update(is_sg=False, club=self.club_a)
         self.team.refresh_from_db()
         with self.assertNumQueries(7):
             set_sg_clubs(self.team, [], actor=self.actor)

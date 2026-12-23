@@ -344,7 +344,7 @@ class TestMockTeams(Base):
 
     def test_on_the_system_admin_creates_them_and_staff_alone_does_not(self):
         self.on()
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(9):
             response = self.create(self.sa)
         assert response.status_code == HTTPStatus.CREATED
         response = self.create(self.staff, "Mock 2")

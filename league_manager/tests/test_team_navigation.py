@@ -51,7 +51,7 @@ class TestTeamNavigation(TestCase):
         assert "Testverein 2" in html
 
     def test_a_team_without_a_club_has_no_club_dropdown(self):
-        team = TeamFactory(name="Clublos", description="Clublos")
+        team = TeamFactory(name="Clublos", description="Clublos", is_sg=True)
         assert team.club_id is None
 
         with self.assertNumQueries(1):
