@@ -89,7 +89,7 @@ class Dashboard:
     league_slug: str
     season_slug: str
     # The league's calendar feed, for copying and for subscribing; "" if the
-    # league is unknown.
+    # year names no league: no visible gameday and no config in it.
     calendar_url: str
     webcal_url: str
 

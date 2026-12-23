@@ -44,6 +44,10 @@ keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen.
 abonnieren** öffnet deine Kalender-App. Klappt das nicht, nutze **Link
 kopieren** und füge den Link dort unter „Abonnieren“ ein.
 
+**Android:** Google Kalender kann am Handy keine Adresse abonnieren. Öffne Google
+Kalender am Computer und füge den kopierten Link unter **Weitere Kalender → Per
+URL** hinzu; danach erscheint der Kalender auch auf dem Handy.
+
 ## Liga-Statistiken
 
 Der Link **Alle Statistiken** führt zur Statistik-Seite der Liga mit den Reitern

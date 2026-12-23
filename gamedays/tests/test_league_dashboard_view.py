@@ -200,7 +200,13 @@ class LeagueDashboardViewTest(TestCase):
         assert "Field 1: Home Wolves 18 : 12 Away Bears" in plain
         assert "Field 1: Home Wolves 6 : 0 Away Bears" in plain
         assert response.content.decode().count("gb gb--live") == 2
+        # Each gameday shows its own game, not the other one's.
+        assert {
+            row.name: [game["home"]["score"] for game in row.running]
+            for row in response.context["dashboard"].today
+        } == {"Live North": [18], "Live South": [6]}
 
+    @override_settings(SITEMAP_DOMAIN="example.com")
     def test_header_offers_the_league_calendar_subscription(self):
         gameday = self._gameday(month=9, day=1)
 
@@ -208,9 +214,9 @@ class LeagueDashboardViewTest(TestCase):
             response = self._get()
 
         feed = f"/liveticker/calendar/league/{gameday.league_id}.ics"
-        self.assertContains(response, f'href="webcal://')
-        self.assertContains(response, f'{feed}"')
-        self.assertContains(response, f'data-calendar-url="http')
+        self.assertContains(response, f'href="webcal://example.com{feed}"')
+        self.assertContains(response, f'data-calendar-url="https://example.com{feed}"')
+        self.assertContains(response, "Google Calendar on a computer")
         self.assertContains(response, "Subscribe in calendar")
         self.assertContains(response, "Copy link")
 

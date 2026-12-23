@@ -908,8 +908,9 @@ msgstr "Link kopieren"
 
 msgid "gamedays.dashboard.calendar_hint"
 msgstr ""
-"Alle Spiele der Liga. Im Handy-Kalender „Abonnieren“ wählen und den Link "
-"einfügen."
+"Alle Spiele der Liga. In der Kalender-App „Abonnieren“ wählen und den Link "
+"einfügen. Android: Google Kalender kann das nicht am Handy, füge den Link in "
+"Google Kalender am Computer unter „Per URL“ hinzu."
 
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"

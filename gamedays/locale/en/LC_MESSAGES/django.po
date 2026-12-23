@@ -882,8 +882,9 @@ msgstr "Copy link"
 
 msgid "gamedays.dashboard.calendar_hint"
 msgstr ""
-"All games of the league. In your phone calendar choose \"Subscribe\" and "
-"paste the link."
+"All games of the league. In your calendar app choose \"Subscribe\" and "
+"paste the link. Android: Google Calendar cannot do this on a phone, add the "
+"link in Google Calendar on a computer under \"From URL\"."
 
 #, python-format
 msgid "gamedays.dashboard.team_count %(counter)s"
