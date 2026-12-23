@@ -145,6 +145,15 @@ class StandingsAndTeamsPageTest(TestCase):
             assert re.search(rf">\s*Gruppe {number}\s*</button>", tile)
         assert tile.count("nav-link active") == 1
         assert tile.count("show active") == 1
+        contents = tile.split('class="tab-pane')[1:]
+        for number, content in enumerate(contents, start=1):
+            letter = "ABC"[number - 1]
+            assert self._rows(content) == [
+                "# Team GP W L Diff Pct",
+                f"1 {letter}1 1 1 0 +7 1.000",
+                f"2 {letter}2 1 0 1 -7 0.000",
+            ]
+        assert len(contents) == 3
 
     def test_without_a_config_there_is_no_standings_tile(self):
         self._game(self._team("Wolves"), self._team("Bears"))
