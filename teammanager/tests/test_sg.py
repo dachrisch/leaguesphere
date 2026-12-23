@@ -77,7 +77,7 @@ class TestSGClubDetail(TestCase):
     def test_sg_appears_on_every_member_club_with_marker_members_and_roster_link(self):
         for club in (self.club_a, self.club_b):
             self.client.get(club_url(club))  # warm the process-wide caches
-            with self.assertNumQueries(11):
+            with self.assertNumQueries(12):
                 response = self.client.get(club_url(club))
             content = response.content.decode()
             assert response.status_code == 200
@@ -107,7 +107,7 @@ class TestSGClubDetail(TestCase):
             entry.team.pk for entry in response.context["team_entries"]
         ]
         response = self.client.get(club_url(self.club_a))
-        assert response.context["metrics"]["referees"] == 1
+        assert response.context["metrics"]["referees"] == 0
         assert response.context["can_view_referees"] is False
         assert response.context["referee_groups"] == []
         assert "Alpha, Anna" not in response.content.decode()
@@ -122,7 +122,7 @@ class TestSGClubDetail(TestCase):
         )
         extra.sg_clubs.add(self.club_a, self.club_b)
         self.client.get(club_url(self.club_a))  # warm process-wide caches
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(12):
             response = self.client.get(club_url(self.club_a))
         assert {entry.team.pk for entry in response.context["team_entries"]} >= {
             self.sg.pk,

@@ -123,3 +123,22 @@ class SeedLiveTickerDemoTest(TestCase):
         TeamFactory(name="Einzel Team", description="Einzel Team", club=club)
         with self.assertRaises(CommandError):
             self._seed(club=club.slug)
+
+    # query-assertion-exempt: management command association backfill outcome
+    def test_existing_demo_club_and_team_without_association_get_one(self):
+        club = ClubFactory(name=DEMO_CLUB_NAME, association=None)
+        TeamFactory(
+            name=DEMO_HOME_NAME,
+            description=DEMO_HOME_NAME,
+            location="Demo",
+            club=club,
+            association=None,
+        )
+        day = date(2026, 12, 23)
+
+        self._seed(date=day)
+
+        club.refresh_from_db()
+        team = Team.objects.get(name=DEMO_HOME_NAME)
+        assert club.association is not None
+        assert team.association_id == club.association_id

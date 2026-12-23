@@ -280,6 +280,12 @@ msgstr "Club address"
 msgid "teammanager.club_detail.venue_address"
 msgstr "Venue"
 
+msgid "teammanager.club_detail.venue_map_title"
+msgstr "Venue map"
+
+msgid "teammanager.club_detail.venue_map_open"
+msgstr "Open in OpenStreetMap"
+
 msgid "teammanager.club_detail.live_ticker"
 msgstr "Liveticker"
 
@@ -290,7 +296,7 @@ msgid "teammanager.club_detail.metrics"
 msgstr "Key figures"
 
 msgid "teammanager.club_detail.referees"
-msgstr "Referees"
+msgstr "Officials"
 
 msgid "teammanager.club_detail.players_neutral"
 msgstr "Players"
@@ -330,7 +336,7 @@ msgid "teammanager.club_detail.no_teams"
 msgstr "No teams yet"
 
 msgid "teammanager.club_detail.referees_section"
-msgstr "Club referees"
+msgstr "Club officials"
 
 #, python-format
 msgid "teammanager.club_detail.license_valid %(license)s %(date)s"

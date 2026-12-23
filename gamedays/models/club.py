@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
@@ -141,6 +141,39 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         verbose_name = _("Club")
         verbose_name_plural = _("Clubs")
         ordering = ["name"]
+
+
+DUMMY_CLUB_NAME = "dummy"
+DUMMY_LOCATION = "dummy"
+
+
+def is_dummy_value(value) -> bool:
+    return str(value or "").strip().casefold() == DUMMY_LOCATION
+
+
+def is_dummy_location(location) -> bool:
+    return is_dummy_value(location)
+
+
+def is_dummy_club(club) -> bool:
+    return club is not None and (
+        is_dummy_value(getattr(club, "name", ""))
+        or is_dummy_value(getattr(club, "slug", ""))
+    )
+
+
+def get_or_create_dummy_club() -> Club:
+    """Return the shared placeholder club for teams with location ``dummy``."""
+    dummy = (
+        Club.objects.filter(
+            Q(name__iexact=DUMMY_CLUB_NAME) | Q(slug__iexact=DUMMY_CLUB_NAME)
+        )
+        .order_by("pk")
+        .first()
+    )
+    if dummy is not None:
+        return dummy
+    return Club.objects.create(name=DUMMY_CLUB_NAME, slug=DUMMY_CLUB_NAME)
 
 
 def create_club_for_team(description, association_id=None) -> Club:

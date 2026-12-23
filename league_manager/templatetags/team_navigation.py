@@ -5,6 +5,8 @@ from django.db.models import Q, Subquery
 from django.urls import reverse
 
 from gamedays.models import Team
+from gamedays.models.club import is_dummy_club, is_dummy_location
+from gamedays.service.club_visibility import dummy_team_q, public_teams
 from roster.constants import ROSTER_TEAM_GAMEDAYS, ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 
 register = template.Library()
@@ -21,7 +23,7 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
                 "club_teams": (
                     list(club_teams)
                     if club_teams is not None
-                    else list(club.teams.order_by("description"))
+                    else list(public_teams(club.teams.all()).order_by("description"))
                 ),
                 "nav_spieltage_url": "",
             }
@@ -29,7 +31,10 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
     same_club = Subquery(Team.objects.filter(pk=team_id).values("club_id")[:1])
     rows = list(
         Team.objects.select_related("club")
-        .filter(Q(pk=team_id) | Q(club_id__isnull=False, club_id=same_club))
+        .filter(
+            Q(pk=team_id)
+            | (Q(club_id__isnull=False, club_id=same_club) & ~dummy_team_q())
+        )
         .order_by("description")
     )
     team = next((row for row in rows if row.pk == team_id), None)
@@ -41,7 +46,14 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
         season_id = context.get("season_id")
     club = team.club if team.club_id else None
     club_teams = (
-        [row for row in rows if club is not None and row.club_id == club.pk]
+        [
+            row
+            for row in rows
+            if club is not None
+            and row.club_id == club.pk
+            and not is_dummy_location(row.location)
+            and not is_dummy_club(row.club)
+        ]
         if club is not None
         else []
     )

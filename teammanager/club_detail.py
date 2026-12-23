@@ -18,6 +18,7 @@ from typing import Dict, Optional, Tuple
 from urllib.parse import quote_plus
 
 from django.db.models import Prefetch
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
@@ -35,6 +36,7 @@ from gamedays.models import (
     Season,
     Team,
 )
+from gamedays.models.club import is_dummy_club
 from gamedays.service.club_metrics import (
     ADULTS,
     UNKNOWN,
@@ -277,8 +279,36 @@ def _referee_display_name(revealed: bool, first_name: str, last_name: str) -> st
     return f"{Obfuscator.obfuscate(last_name)}, {Obfuscator.obfuscate(first_name)}"
 
 
+def _venue_map_card(club: Club) -> Optional[dict]:
+    """OpenStreetMap embed centred on the club's venue coordinates."""
+    if club.venue_latitude is None or club.venue_longitude is None:
+        return None
+    latitude = float(club.venue_latitude)
+    longitude = float(club.venue_longitude)
+    delta_latitude = 0.004
+    delta_longitude = 0.006
+    bbox = (
+        f"{longitude - delta_longitude:.6f},{latitude - delta_latitude:.6f},"
+        f"{longitude + delta_longitude:.6f},{latitude + delta_latitude:.6f}"
+    )
+    marker = f"{latitude:.6f},{longitude:.6f}"
+    return {
+        "embed_url": (
+            "https://www.openstreetmap.org/export/embed.html"
+            f"?bbox={bbox}&layer=mapnik&marker={marker}"
+        ),
+        "url": (
+            "https://www.openstreetmap.org/"
+            f"?mlat={latitude:.6f}&mlon={longitude:.6f}"
+            f"#map=17/{latitude:.6f}/{longitude:.6f}"
+        ),
+        "latitude": latitude,
+        "longitude": longitude,
+    }
+
+
 def _license_stats(referees) -> Tuple[int, list[LicenseStat]]:
-    """Valid license counts (and no-license officials) above a team's list."""
+    """Valid license counts above a team's official list."""
     counts = {level: 0 for level in LICENSE_LEVELS}
     no_license = 0
     for referee in referees:
@@ -286,7 +316,7 @@ def _license_stats(referees) -> Tuple[int, list[LicenseStat]]:
             no_license += 1
         elif referee.is_valid:
             counts[referee.license] += 1
-    total = sum(counts.values()) + no_license
+    total = sum(counts.values())
     stats = [
         LicenseStat("total", _("teammanager.club_detail.referee_stats_total"), total)
     ]
@@ -336,14 +366,17 @@ def _club_referees(
         or kernel_allowed
         or any(reveals.values())
     )
-    if not can_view_referees:
-        return [], len(officials), False
-
     licenses = (
         resolve_current_licenses([official.pk for official in officials])
         if officials
         else {}
     )
+    valid_count = sum(
+        1 for official in officials if licenses.get(official.pk, {}).get("is_valid")
+    )
+    if not can_view_referees:
+        return [], valid_count, False
+
     by_team: Dict[int, list[ClubReferee]] = {}
     for official in officials:
         license_info = licenses.get(
@@ -391,7 +424,7 @@ def _club_referees(
         groups.append(
             RefereeGroup(team=team, referees=team_referees, stats=stats, total=total)
         )
-    return groups, len(officials), True
+    return groups, valid_count, True
 
 
 def _live_game_cards(team_ids) -> list[LiveGameCard]:
@@ -503,6 +536,7 @@ def club_detail_context(
         "club_address_osm_url": _osm_url(club_address),
         "venue_address": venue_address,
         "venue_address_osm_url": _osm_url(venue_address),
+        "venue_map": _venue_map_card(club),
         "club_season": club_season,
         "team_entries": _team_entries(
             teams,
@@ -537,6 +571,8 @@ def clubdetail(request, slug):
     switch involved.
     """
     club = get_object_or_404(Club.objects.select_related("association"), slug=slug)
+    if is_dummy_club(club):
+        raise Http404("club not found")
     return render(
         request,
         "club_detail.html",

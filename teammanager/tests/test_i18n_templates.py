@@ -83,11 +83,11 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
         english = _render("club_detail.html", "en", context)
 
         assert "Kennzahlen" in german
-        assert "Schiedsrichter" in german
+        assert "Offizielle" in german
         assert "Noch keine Teams" in german
 
         assert "Key figures" in english
-        assert "Referees" in english
+        assert "Officials" in english
         assert "No teams yet" in english
 
         assert "teammanager.club_detail" not in german + english

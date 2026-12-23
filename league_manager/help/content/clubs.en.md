@@ -5,16 +5,16 @@ Every club has a public page at `/club/<slug>/`: profile, venue, key figures and
 The page shows:
 
 - the club profile with logo, name, homepage, e-mail, Facebook, Instagram, YouTube and association,
-- the **club navigation** at the top with the club, its teams and the entry to the gamedays,
-- the club address and the **venue** where games are played, each on one line and linked to OpenStreetMap,
-- **key figures**: the club's referees, **Spielende** (players), gamedays hosted at the venue and games played; the **Gamedays at the venue** and **Games this season** cards open the season's lists,
+- the **club navigation** at the top with the club, its teams, the teams' officials pages and the entry to the gamedays,
+- the club address and the **venue** where games are played, each on one line and linked to OpenStreetMap, with an OpenStreetMap map card below it once coordinates are stored,
+- **key figures**: the club's valid officials, **Spielende** (players), gamedays hosted at the venue and games played; the **Gamedays at the venue** and **Games this season** cards open the season's lists,
 - **teams, players and sideline personnel by category** (adults, women, youth),
 - **teams** with category and league badges; without a display name the team description is shown, and the league badges link to the current season's table,
 - **liveticker cards** with the scores of the club's live games while a game is running,
-- the **club's referees** at the end of the page, grouped by their assigned team with license badges and per-team statistics,
+- the **club's officials** at the end of the page, grouped by their assigned team with license badges and per-team statistics; each team heading opens the team's officials page,
 - all club teams: one click opens the current season's [roster](/help/roster/); authorised users can open the **Rename or move team** workflow for a team directly via its icon.
 
-The complete referee list is visible only to signed-in staff, league, club and team managers (the `officials.read_unmasked` permission for a team of the club); guests and other accounts see only the referee metric, not the list. Authorised users see each referee's current license as a blue badge with its valid-until date (red when expired), the name linked to that season's game list, and a card summary of the license distribution per team. The license cards filter only that team's referee list (F1 to F4 and **No license**; expired licenses stay visible under their license but are not counted in the license statistics); clicking the same card again or **Schiedsrichter** clears the filter.
+The complete officials list is visible only to signed-in staff, league, club and team managers (the `officials.read_unmasked` permission for a team of the club); guests and other accounts see only the officials metric, not the list. Authorised users see each official's current license as a blue badge with its valid-until date (red when expired), the name linked to that season's game list, and a card summary of the license distribution per team. The license cards filter only that team's official list (F1 to F4 and **No license**; expired licenses stay visible under their license but are not counted in the license statistics); clicking the same card again or **Officials** clears the filter.
 
 ## Spielgemeinschaften (SG)
 

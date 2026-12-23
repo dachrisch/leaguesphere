@@ -351,8 +351,17 @@ msgstr "Are you sure you want to delete this item?"
 msgid "league_manager.actions.cancel"
 msgstr "Cancel"
 
-msgid "league_manager.team.select"
-msgstr "Please select a team"
+msgid "league_manager.team_directory.title"
+msgstr "Clubs"
+
+msgid "league_manager.team_directory.intro"
+msgstr "Please select a club and team."
+
+msgid "league_manager.team_directory.no_teams"
+msgstr "No teams"
+
+msgid "league_manager.team_directory.no_clubs"
+msgstr "No clubs available."
 
 msgid "league_manager.team_navigation.brand"
 msgstr "Club Navigation"
@@ -362,6 +371,9 @@ msgstr "Toggle Team navigation"
 
 msgid "league_manager.team_navigation.teams"
 msgstr "Teams"
+
+msgid "league_manager.team_navigation.officials"
+msgstr "Officials"
 
 msgid "league_manager.team_navigation.overview"
 msgstr "Overview"

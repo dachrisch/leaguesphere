@@ -47,8 +47,27 @@ class TestTeamNavigation(TestCase):
         assert "Teams" in html
         assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
         assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html
+        )
+        assert "Offizielle" in html
         assert "Testverein 1" in html
         assert "Testverein 2" in html
+
+    def test_club_navigation_hides_dummy_location_teams(self):
+        TeamFactory(
+            name="Testverein Dummy",
+            description="Testverein Dummy",
+            location="dummy",
+            club=self.club,
+        )
+        template = Template("{% load team_navigation %}{% team_navigation club=club %}")
+        with self.assertNumQueries(1):
+            html = template.render(Context({"club": self.club}))
+        assert "Testverein Dummy" not in html
+        assert "Testverein 1" in html
+        assert "Testverein 2" in html
+        assert "Offizielle" in html
 
     def test_a_team_without_a_club_has_no_club_dropdown(self):
         team = TeamFactory(name="Clublos", description="Clublos", is_sg=True)
@@ -80,6 +99,14 @@ class TestTeamNavigation(TestCase):
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
         assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
         assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html
+        )
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.other.pk})
+            in html
+        )
+        assert "Offizielle" in html
 
     def test_empty_context_and_unknown_team_render_nothing(self):
         template = Template("{% load team_navigation %}{% team_navigation %}")

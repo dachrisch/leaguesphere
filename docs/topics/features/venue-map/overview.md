@@ -89,16 +89,16 @@ for colouring markers by league or association: two colour-mode buttons
 (**Liga**/**Landesverband**, at most one active, default **Landesverband**)
 switch the marker colours and legend; selecting a league filter activates
 association colouring, selecting an association filter activates league
-colouring, and selecting both deactivates colouring.
+colouring, and selecting both deactivates colouring. Colours come from a fixed
+distinguishable palette assigned per visible category, so legend entries stay
+visibly different instead of colliding on similar hues. The `dummy` placeholder
+club, teams with location `dummy` and teams whose club is `dummy` are excluded
+from the map and its coverage list.
 
 Clubs without coordinates are listed in `coverage` with reason
 `missing_venue` (no venue address at all) or `missing_coordinates` (address
 present, coordinates blank — including geocoding failures), so the data can be
-completed incrementally.
-
-Marker popups show the venue address in an OpenStreetMap card when a venue
-address is present, with a direct link to the venue coordinates on
-OpenStreetMap (`/?mlat=…&mlon=…`). On the page, the coverage section is only rendered
+completed incrementally. On the page, the coverage section is only rendered
 for admins (staff / system admin) and league admins; for everyone else it is
 not rendered. Its club links open the club edit form (`/club/<slug>/edit/`)
 directly; the map intro links to OpenStreetMap in a new tab.

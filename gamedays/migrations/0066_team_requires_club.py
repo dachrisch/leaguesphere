@@ -2,9 +2,10 @@
 
 The relationship migration (``passcheck.0014``) grouped linked teams into
 clubs but left unassigned teams without one. Create a standalone club for each
-remaining non-SG team and link it, then enforce the invariant in the database.
-SG teams stay without a single club: they belong to their member clubs through
-``sg_clubs``.
+remaining real team and link it. Teams whose location is the ``dummy``
+placeholder all go to one shared ``dummy`` club. Then enforce the invariant in
+the database. SG teams stay without a single club: they belong to their member
+clubs through ``sg_clubs``.
 """
 
 from django.db import migrations, models
@@ -34,22 +35,55 @@ def _unique_slug(Club, name, suffix):
     return slug
 
 
+def _is_dummy_location(location):
+    return str(location or "").strip().casefold() == "dummy"
+
+
+def _get_or_create_dummy_club(Club):
+    dummy = (
+        Club.objects.filter(name__iexact="dummy").order_by("pk").first()
+        or Club.objects.filter(slug__iexact="dummy").order_by("pk").first()
+    )
+    if dummy is not None:
+        return dummy
+    slug = "dummy"
+    counter = 2
+    while Club.objects.filter(slug=slug).exists():
+        slug = f"dummy-{counter}"
+        counter += 1
+    return Club.objects.create(name="dummy", slug=slug)
+
+
 def assign_standalone_clubs(apps, schema_editor):
     Team = apps.get_model("gamedays", "Team")
     Club = apps.get_model("gamedays", "Club")
-    for team in Team.objects.filter(club__isnull=True, is_sg=False).order_by("pk"):
-        name = _unique_name(Club, team.description, team.pk)
-        club = Club.objects.create(
-            name=name,
-            slug=_unique_slug(Club, name, team.pk),
-            association_id=team.association_id,
-        )
-        Team.objects.filter(pk=team.pk).update(club=club)
+    dummy_club = None
+    for team in Team.objects.filter(is_sg=False).order_by("pk"):
+        if _is_dummy_location(team.location):
+            if dummy_club is None:
+                dummy_club = _get_or_create_dummy_club(Club)
+            Team.objects.filter(pk=team.pk).update(club=dummy_club)
+        elif team.club_id is None:
+            name = _unique_name(Club, team.description, team.pk)
+            club = Club.objects.create(
+                name=name,
+                slug=_unique_slug(Club, name, team.pk),
+                association_id=team.association_id,
+            )
+            Team.objects.filter(pk=team.pk).update(club=club)
 
 
 def clear_standalone_clubs(apps, schema_editor):
     Team = apps.get_model("gamedays", "Team")
     Club = apps.get_model("gamedays", "Club")
+    dummy = (
+        Club.objects.filter(name__iexact="dummy").order_by("pk").first()
+        or Club.objects.filter(slug__iexact="dummy").order_by("pk").first()
+    )
+    if dummy is not None:
+        Team.objects.filter(club=dummy, is_sg=False).update(club=None)
+        if not Team.objects.filter(club=dummy).exists():
+            Club.objects.filter(pk=dummy.pk).delete()
     standalone = []
     for club in Club.objects.all():
         teams = list(Team.objects.filter(club_id=club.pk).values_list("pk", "is_sg"))

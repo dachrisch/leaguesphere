@@ -396,7 +396,11 @@ def _gate_visible_team(request, team):
 
 
 def showteams(request):
-    all_teams = gamedays.models.Team.objects.prefetch_related("name_history")
+    from gamedays.service.club_visibility import public_teams
+
+    all_teams = public_teams(
+        gamedays.models.Team.objects.prefetch_related("name_history")
+    )
     # R5-2: with the ``visibility`` area *on* for the request's league, the
     # team list is the actor's visible set; *off* is today's full list.
     actor, league = actor_for(request)

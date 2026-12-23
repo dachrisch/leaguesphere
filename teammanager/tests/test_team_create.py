@@ -1,7 +1,7 @@
 """League-manager team creation reusing the leave-rename form template."""
 
-from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.contrib.auth.models import AnonymousUser, User
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import override
 
@@ -9,6 +9,7 @@ from access.service.rollout import set_rollout
 from access.tests.world import World
 from gamedays.models import Club, ClubHistoryEntry, SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from teammanager.team_create import TeamCreateForm, manageable_leagues
 
 
 @override_settings(AUTHZ_CONTEXT=True)
@@ -168,3 +169,16 @@ class TeamCreateViewTest(TestCase):
             self.client.force_login(user)
             assert self.client.post(self.url(), self.form_data()).status_code == 403
         assert not Team.objects.filter(name="Neues Team").exists()
+
+
+class TestTeamCreateHelpers(TestCase):
+    # query-assertion-exempt: form helper default outcome; no query budget
+    def test_form_without_leagues_argument_keeps_empty_league_queryset(self):
+        form = TeamCreateForm()
+        assert list(form.fields["league"].queryset) == []
+
+    # query-assertion-exempt: anonymous helper outcome; no query budget
+    def test_manageable_leagues_is_empty_for_anonymous_request(self):
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        assert list(manageable_leagues(request)) == []

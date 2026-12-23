@@ -1,30 +1,36 @@
-// Filters the team cards on the "all teams" list by name, and hides any
-// letter-group heading whose cards have all been filtered out.
+// Filters the club/team cards on the "all teams" list by club or team name,
+// hiding team rows that do not match and clubs with no visible team.
 document.addEventListener("DOMContentLoaded", function () {
     const searchInput = document.getElementById("team-search");
     if (!searchInput) {
         return;
     }
 
-    const letterGroups = document.querySelectorAll(".team-letter-group");
+    const clubCards = document.querySelectorAll(".club-card");
 
     searchInput.addEventListener("input", function () {
         const query = searchInput.value.trim().toLowerCase();
 
-        letterGroups.forEach(function (group) {
-            const cards = group.querySelectorAll(".team-card");
+        clubCards.forEach(function (card) {
+            const clubName = card.getAttribute("data-club-name") || "";
+            const clubMatches = !query || clubName.indexOf(query) !== -1;
+            const teamRows = card.querySelectorAll(".team-card");
             let visibleCount = 0;
 
-            cards.forEach(function (card) {
-                const teamName = card.getAttribute("data-team-name") || "";
-                const isMatch = teamName.indexOf(query) !== -1;
-                card.style.display = isMatch ? "" : "none";
+            teamRows.forEach(function (row) {
+                const teamName = row.getAttribute("data-team-name") || "";
+                const isMatch = !query || clubMatches || teamName.indexOf(query) !== -1;
+                row.style.display = isMatch ? "" : "none";
                 if (isMatch) {
                     visibleCount += 1;
                 }
             });
 
-            group.style.display = visibleCount > 0 ? "" : "none";
+            if (!teamRows.length) {
+                card.style.display = !query || clubMatches ? "" : "none";
+                return;
+            }
+            card.style.display = visibleCount > 0 ? "" : "none";
         });
     });
 });

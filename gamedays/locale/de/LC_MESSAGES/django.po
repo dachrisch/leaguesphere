@@ -1833,12 +1833,6 @@ msgstr "Keine Teams"
 msgid "gamedays.venue_map.no_markers"
 msgstr "Keine Spielorte gefunden."
 
-msgid "gamedays.venue_map.venue_heading"
-msgstr "Spielort"
-
-msgid "gamedays.venue_map.open_in_osm"
-msgstr "In OpenStreetMap öffnen"
-
 msgid "gamedays.views.create_gameday_action"
 msgstr "Spieltag erstellen"
 

@@ -6,6 +6,7 @@ rows the club has.
 """
 
 from datetime import date, timedelta
+from decimal import Decimal
 from html.parser import HTMLParser
 from urllib.parse import quote_plus, urlsplit
 
@@ -43,7 +44,7 @@ from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 # One club page load: club, teams, season rows, season, officials, gamedays at
 # the venue, games, roster aggregate, plus the site menu. Every test that
 # renders a full club pins the same number: the page's cost is flat.
-CLUB_PAGE_QUERIES = 11
+CLUB_PAGE_QUERIES = 12
 
 
 def club_url(club):
@@ -287,7 +288,7 @@ class ClubDetailTest(TestCase):
             response = self.client.get(club_url(self.club))
 
         metrics = response.context["metrics"]
-        assert metrics["referees"] == 2
+        assert metrics["referees"] == 0
         assert metrics["gamedays_hosted"] == 1
         assert metrics["games_played"] == 1
         rows = {row.key: row for row in response.context["category_rows"]}
@@ -506,18 +507,18 @@ class ClubRefereeListTest(TestCase):
     # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
     def test_anonymous_sees_no_referee_section(self):
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             response = self.client.get(self.url())
 
         assert response.status_code == 200
         assert response.context["referee_groups"] == []
         assert response.context["can_view_referees"] is False
-        assert response.context["metrics"]["referees"] == 3
+        assert response.context["metrics"]["referees"] == 0
         content = response.content.decode()
         assert "Anna Alpha" not in content
         assert "Alpha, Anna" not in content
         assert "A****" not in content
-        assert "Schiedsrichter des Vereins" not in content
+        assert "Offizielle des Vereins" not in content
         assert "Zuweisen" not in content
 
     # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
@@ -810,12 +811,34 @@ class ClubDetailFeedbackTest(TestCase):
         response = self.client.get(club_url(self.club))
         content = response.content.decode()
 
-        assert response.context["metrics"]["referees"] == 3
+        assert response.context["metrics"]["referees"] == 2
         assert response.context["can_view_referees"] is False
         assert "Alpha, Anna" not in content
-        assert "Schiedsrichter des Vereins" not in content
+        assert "Offizielle des Vereins" not in content
         assert "Zuweisen" not in content
         assert "Team umbenennen oder verschieben" not in content
+
+    # query-assertion-exempt: page budget pinned in ClubDetailTest
+    def test_dummy_team_is_hidden_from_a_real_club_page(self):
+        dummy_team = TeamFactory(
+            name="Dummy Club Team",
+            description="Dummy Club Team",
+            club=self.club,
+            location="dummy",
+        )
+        self.client.get(club_url(self.club))  # warm the process-wide caches
+        response = self.client.get(club_url(self.club))
+        entries = {entry.team.pk for entry in response.context["team_entries"]}
+        assert dummy_team.pk not in entries
+        assert "Dummy Club Team" not in response.content.decode()
+
+    # query-assertion-exempt: 404 outcome, no page payload rendered
+    def test_dummy_club_page_is_not_found(self):
+        dummy = ClubFactory(name="dummy", slug="dummy")
+        self.client.get(club_url(dummy))  # warm the process-wide caches
+        with self.assertNumQueries(2):
+            response = self.client.get(club_url(dummy))
+        assert response.status_code == 404
 
 
 class ClubDetailRound2FeedbackTest(TestCase):
@@ -839,6 +862,8 @@ class ClubDetailRound2FeedbackTest(TestCase):
             venue_postal_code="86159",
             venue_city="Augsburg",
             venue_country="Deutschland",
+            venue_latitude=Decimal("48.994882"),
+            venue_longitude=Decimal("8.378030"),
         )
         cls.league = LeagueFactory(name="Runde Liga")
         cls.season = SeasonFactory(name="2032")
@@ -982,6 +1007,30 @@ class ClubDetailRound2FeedbackTest(TestCase):
             reverse("club-venue-gamedays", kwargs={"slug": self.club.slug}) in content
         )
         assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in content
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk})
+            in content
+        )
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.other_team.pk})
+            in content
+        )
+        assert "Offizielle" in content
+        venue_map = response.context["venue_map"]
+        assert venue_map["latitude"] == 48.994882
+        assert venue_map["longitude"] == 8.37803
+        assert venue_map["embed_url"].startswith(
+            "https://www.openstreetmap.org/export/embed.html?"
+        )
+        assert "marker=48.994882,8.378030" in venue_map["embed_url"]
+        assert "layer=mapnik" in venue_map["embed_url"]
+        assert "bbox=" in venue_map["embed_url"]
+        assert "https://www.openstreetmap.org/?mlat=48.994882&mlon=8.378030" in (
+            venue_map["url"]
+        )
+        assert "openstreetmap.org/export/embed.html" in content
+        assert 'class="card venue-osm-card' in content
+        assert content.index('class="card venue-osm-card') > content.index(venue_line)
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in ClubDetailTest
     def test_league_badges_link_to_the_current_season_table(self):
@@ -1022,14 +1071,14 @@ class ClubDetailRound2FeedbackTest(TestCase):
         assert by_id[self.ref_expired.pk].is_valid is False
         assert by_id[self.ref_none.pk].license_key == "no_license"
         assert {stat.key: stat.count for stat in group.stats} == {
-            "total": 2,
+            "total": 1,
             "F1": 1,
             "F2": 0,
             "F3": 0,
             "F4": 0,
             "no_license": 1,
         }
-        assert group.total == 2
+        assert group.total == 1
         for key in ("total", "F1", "F2", "F3", "F4", "no_license"):
             assert f'data-referee-filter="{key}"' in content
         assert f'data-referee-group="{self.team.pk}"' in content
@@ -1037,6 +1086,11 @@ class ClubDetailRound2FeedbackTest(TestCase):
         assert 'data-referee-license="F2"' in content
         assert 'data-referee-license="no_license"' in content
         assert 'aria-pressed="false"' in content
+        assert "Offizielle des Vereins" in content
+        assert (
+            f'<a href="{reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk})}">Runde Zwei Herren</a>'
+            in content
+        )
         assert "applyFilter(group" in content
         assert 'key === "total"' in content
         assert "current === key" in content

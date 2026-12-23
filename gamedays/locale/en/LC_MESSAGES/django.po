@@ -1794,12 +1794,6 @@ msgstr "No teams"
 msgid "gamedays.venue_map.no_markers"
 msgstr "No venues found."
 
-msgid "gamedays.venue_map.venue_heading"
-msgstr "Venue"
-
-msgid "gamedays.venue_map.open_in_osm"
-msgstr "Open in OpenStreetMap"
-
 msgid "gamedays.views.create_gameday_action"
 msgstr "Create gameday"
 

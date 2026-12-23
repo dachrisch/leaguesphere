@@ -9,7 +9,13 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
-from gamedays.models.club import Club, ClubHistoryEntry, create_club_for_team
+from gamedays.models.club import (
+    Club,
+    ClubHistoryEntry,
+    create_club_for_team,
+    get_or_create_dummy_club,
+    is_dummy_location,
+)
 from gamedays.models.team_leave import TeamFormerNamesMixin
 from gamedays.service.fan_display import (
     club_brand,
@@ -104,7 +110,10 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     def save(self, *args, **kwargs):
         self.display_name = normalize_display_name(self.display_name or "")
         if not self.is_sg and self.club_id is None:
-            self.club = create_club_for_team(self.description, self.association_id)
+            if is_dummy_location(self.location):
+                self.club = get_or_create_dummy_club()
+            else:
+                self.club = create_club_for_team(self.description, self.association_id)
         super().save(*args, **kwargs)
 
     @property

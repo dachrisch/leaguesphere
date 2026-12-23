@@ -5,16 +5,16 @@ Jeder Verein hat eine öffentliche Seite unter `/club/<slug>/`: Profil, Spielort
 Die Seite zeigt:
 
 - das Vereinsprofil mit Logo, Name, Homepage, E-Mail, Facebook, Instagram, YouTube und Verband,
-- die **Vereins-Navigation** oben mit dem Verein, seinen Teams und dem Einstieg in die Spieltage,
-- die Vereinsadresse und den **Spielort**, an dem gespielt wird, jeweils einzeilig und als Link auf OpenStreetMap,
-- **Kennzahlen**: Schiedsrichter des Vereins, **Spielende** (Spieler:innen), ausgerichtete Spieltage am Spielort und gespielte Spiele; die Karten **Spieltage am Spielort** und **Spiele diese Saison** öffnen die Listen der Saison,
+- die **Vereins-Navigation** oben mit dem Verein, seinen Teams, den Offiziellen-Seiten der Teams und dem Einstieg in die Spieltage,
+- die Vereinsadresse und den **Spielort**, an dem gespielt wird, jeweils einzeilig und als Link auf OpenStreetMap; darunter eine OpenStreetMap-Karte des Spielorts, sobald Koordinaten hinterlegt sind,
+- **Kennzahlen**: Offizielle des Vereins mit gültiger Lizenz, **Spielende** (Spieler:innen), ausgerichtete Spieltage am Spielort und gespielte Spiele; die Karten **Spieltage am Spielort** und **Spiele diese Saison** öffnen die Listen der Saison,
 - **Teams, Spieler und Sideline-Personal nach Kategorie** (Erwachsene, Damen, Jugend),
 - **Teams** mit Kategorie- und Liga-Abzeichen; ohne gepflegten Anzeigenamen wird die Team-Beschreibung angezeigt, die Liga-Abzeichen führen zur Tabelle der laufenden Saison,
 - **Liveticker-Karten** mit den Ergebnissen laufender Spiele des Vereins, solange ein Spiel live ist,
-- **Schiedsrichter des Vereins** am Seitenende, gruppiert nach ihrem zugeordneten Team mit Lizenz-Abzeichen und Team-Statistik,
+- **Offizielle des Vereins** am Seitenende, gruppiert nach ihrem zugeordneten Team mit Lizenz-Abzeichen und Team-Statistik; der Teamname führt zur Offiziellen-Seite des Teams,
 - alle Teams des Vereins: ein Klick führt in den [Roster](/help/roster/) der laufenden Saison; Berechtigte können ein Team direkt über das Symbol **Team umbenennen oder verschieben** in den Vereinswechsel-Workflow führen.
 
-Die vollständige Schiedsrichter-Liste sehen nur angemeldete Staff-, Liga-, Vereins- und Teamverantwortliche (die Schnittstelle `officials.read_unmasked` für ein Team des Vereins); Gäste und andere Konten sehen nur die Schiedsrichter-Kennzahl, nicht die Liste. Berechtigte sehen bei jedem Schiedsrichter die aktuelle Lizenz als blaues Abzeichen mit Gültigkeitsdatum (rot bei abgelaufener Lizenz), den Namen verlinkt auf die Einsatzliste der Saison und pro Team eine Karten-Übersicht der Lizenzverteilung. Die Lizenzkarten filtern nur die Schiedsrichterliste des jeweiligen Teams (F1 bis F4 und **Keine Lizenz**; abgelaufene Lizenzen bleiben bei ihrer Lizenz sichtbar, zählen aber nicht in den Lizenzstatistiken); ein erneuter Klick auf dieselbe Karte oder auf **Schiedsrichter** hebt den Filter auf.
+Die vollständige Offiziellen-Liste sehen nur angemeldete Staff-, Liga-, Vereins- und Teamverantwortliche (die Schnittstelle `officials.read_unmasked` für ein Team des Vereins); Gäste und andere Konten sehen nur die Offiziellen-Kennzahl, nicht die Liste. Berechtigte sehen bei jedem Offiziellen die aktuelle Lizenz als blaues Abzeichen mit Gültigkeitsdatum (rot bei abgelaufener Lizenz), den Namen verlinkt auf die Einsatzliste der Saison und pro Team eine Karten-Übersicht der Lizenzverteilung. Die Lizenzkarten filtern nur die Liste des jeweiligen Teams (F1 bis F4 und **Keine Lizenz**; abgelaufene Lizenzen bleiben bei ihrer Lizenz sichtbar, zählen aber nicht in den Lizenzstatistiken); ein erneuter Klick auf dieselbe Karte oder auf **Offizielle** hebt den Filter auf.
 
 ## Spielgemeinschaften (SG)
 

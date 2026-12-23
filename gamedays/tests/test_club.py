@@ -11,6 +11,8 @@ from django.db.models import ProtectedError
 from django.test import SimpleTestCase, TestCase
 
 from gamedays.models import Club, Team, TeamCategory
+from gamedays.models.club import is_dummy_club, is_dummy_location, is_dummy_value
+from gamedays.service.club_visibility import public_clubs, public_teams
 from gamedays.tests.setup_factories.factories import (
     AssociationFactory,
     ClubFactory,
@@ -198,6 +200,55 @@ class TestTeamClubRequired(TestCase):
         )
         assert other.club.name == "Other Team"
         assert other.club.slug == "other-team-2"
+
+    # query-assertion-exempt: dummy placeholder club outcome
+    def test_dummy_location_teams_share_the_dummy_club(self):
+        first = Team.objects.create(
+            name="Dummy One",
+            description="Dummy One",
+            location="dummy",
+        )
+        second = Team.objects.create(
+            name="Dummy Two",
+            description="Dummy Two",
+            location="dummy",
+        )
+        assert first.club.name == "dummy"
+        assert first.club.slug == "dummy"
+        assert second.club_id == first.club_id
+        assert Club.objects.filter(name="dummy").count() == 1
+
+    # query-assertion-exempt: visibility predicate outcomes; the default/queryset helper queries are pinned below
+    def test_dummy_predicates_accept_placeholder_values_and_reject_real_ones(self):
+        assert is_dummy_value(None) is False
+        assert is_dummy_location(" DuMmY ") is True
+        assert is_dummy_club(None) is False
+        dummy = Club.objects.create(name="dummy", slug="dummy")
+        assert is_dummy_club(dummy) is True
+        assert is_dummy_club(Club.objects.create(name="Real", slug="real")) is False
+        assert is_dummy_club(Club(name="ByName", slug="dummy")) is True
+        assert is_dummy_club(Club(name="dummy", slug="real")) is True
+
+    def test_visibility_helpers_default_to_all_rows_and_accept_querysets(self):
+        real_club = ClubFactory(name="Visibility Club")
+        TeamFactory(
+            name="Visibility Team", description="Visibility Team", club=real_club
+        )
+        dummy_club = Club.objects.create(name="dummy", slug="dummy")
+        TeamFactory(
+            name="Visibility Dummy",
+            description="Visibility Dummy",
+            location="dummy",
+            club=dummy_club,
+        )
+
+        with self.assertNumQueries(4):
+            assert list(public_clubs()) == [real_club]
+            assert list(public_clubs(Club.objects.all())) == [real_club]
+            assert [team.name for team in public_teams()] == ["Visibility Team"]
+            assert [team.name for team in public_teams(Team.objects.all())] == [
+                "Visibility Team"
+            ]
 
     # query-assertion-exempt: schema check constraint outcome
     def test_a_non_sg_team_cannot_be_made_clubless(self):

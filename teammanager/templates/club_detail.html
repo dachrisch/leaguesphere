@@ -97,6 +97,22 @@
                 <a href="{{ venue_address_osm_url }}" rel="noopener" target="_blank">{{ venue_address }}</a>
             </address>
         {% endif %}
+        {% if venue_map %}
+            <div class="card venue-osm-card mb-2">
+                <div class="card-body p-2">
+                    <iframe class="w-100 border-0 rounded"
+                            src="{{ venue_map.embed_url }}"
+                            style="height: 240px;"
+                            title="{% translate 'teammanager.club_detail.venue_map_title' %}"
+                            loading="lazy"
+                            referrerpolicy="no-referrer"></iframe>
+                    <a class="small d-inline-block mt-1"
+                       href="{{ venue_map.url }}" rel="noopener" target="_blank">
+                        {% translate "teammanager.club_detail.venue_map_open" %}
+                    </a>
+                </div>
+            </div>
+        {% endif %}
     </div>
 </article>
 
@@ -236,7 +252,9 @@
     <h2>{% translate "teammanager.club_detail.referees_section" %}</h2>
     {% for group in referee_groups %}
         <div class="mb-4" data-referee-group="{{ group.team.pk }}">
-            <h3 class="h5">{{ group.team.description }}</h3>
+            <h3 class="h5">
+                <a href="{% url 'view-officials-list-for-team' pk=group.team.pk %}">{{ group.team.description }}</a>
+            </h3>
             <div class="row g-2 mb-2">
                 {% for stat in group.stats %}
                     <div class="col-6 col-md-4 col-lg-2">

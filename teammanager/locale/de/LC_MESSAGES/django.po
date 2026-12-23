@@ -31,7 +31,7 @@ msgid "teammanager.club_detail.category_unknown"
 msgstr "Ohne Kategorie"
 
 msgid "teammanager.club_detail.referee_stats_total"
-msgstr "Schiedsrichter"
+msgstr "Offizielle"
 
 msgid "teammanager.club_detail.no_license"
 msgstr "Keine Lizenz"
@@ -284,6 +284,12 @@ msgstr "Vereinsadresse"
 msgid "teammanager.club_detail.venue_address"
 msgstr "Spielort"
 
+msgid "teammanager.club_detail.venue_map_title"
+msgstr "Karte des Spielorts"
+
+msgid "teammanager.club_detail.venue_map_open"
+msgstr "In OpenStreetMap öffnen"
+
 msgid "teammanager.club_detail.live_ticker"
 msgstr "Liveticker"
 
@@ -294,7 +300,7 @@ msgid "teammanager.club_detail.metrics"
 msgstr "Kennzahlen"
 
 msgid "teammanager.club_detail.referees"
-msgstr "Schiedsrichter"
+msgstr "Offizielle"
 
 msgid "teammanager.club_detail.players_neutral"
 msgstr "Spielende"
@@ -334,7 +340,7 @@ msgid "teammanager.club_detail.no_teams"
 msgstr "Noch keine Teams"
 
 msgid "teammanager.club_detail.referees_section"
-msgstr "Schiedsrichter des Vereins"
+msgstr "Offizielle des Vereins"
 
 #, python-format
 msgid "teammanager.club_detail.license_valid %(license)s %(date)s"

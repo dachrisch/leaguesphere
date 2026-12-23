@@ -730,6 +730,12 @@ msgstr "Search teams …"
 msgid "officials.common.officials"
 msgstr "Officials"
 
+msgid "officials.teams.no_teams"
+msgstr "No teams"
+
+msgid "officials.teams.no_clubs"
+msgstr "No clubs available."
+
 msgid "officials.association.levels_title"
 msgstr "Meaning of the licence levels:"
 

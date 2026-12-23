@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from django.test import TestCase
 
@@ -59,7 +59,8 @@ class TestOfficialsRepositoryService(TestCase):
 
 
 class TestGetTeamLicenseBreakdown(TestCase):
-    def test_breaks_down_officials_by_team_using_best_ranked_most_recent_license(self):
+    # query-assertion-exempt: breakdown fixture outcome; flat query count pinned below
+    def test_counts_only_currently_valid_licenses_by_best_rank(self):
         no_team = placeholder_team()  # first: see placeholder_team()
         team_a = TeamFactory(name="Team A")
         team_b = TeamFactory(name="Team B")
@@ -67,8 +68,7 @@ class TestGetTeamLicenseBreakdown(TestCase):
         license_f1 = OfficialLicenseFactory(id=1, name="F1")
         license_f2 = OfficialLicenseFactory(id=3, name="F2")
 
-        # Two licenses taken in the same year - the higher rank (F1) must
-        # win, even though the lower-ranked (F2) one is more recent.
+        # Two valid licenses - the higher rank (F1) must win.
         official_1 = OfficialFactory(
             first_name="A",
             last_name="One",
@@ -79,16 +79,15 @@ class TestGetTeamLicenseBreakdown(TestCase):
         OfficialLicenseHistoryFactory(
             official=official_1,
             license=license_f2,
-            created_at="2020-02-01",
+            created_at=date.today() - timedelta(days=10),
         )
         OfficialLicenseHistoryFactory(
             official=official_1,
             license=license_f1,
-            created_at="2020-08-01",
+            created_at=date.today() - timedelta(days=20),
         )
 
-        # No license history at all -> not counted in any license bucket,
-        # only towards the team's total.
+        # No license history at all: no-license is not a valid official.
         OfficialFactory(
             first_name="B",
             last_name="Two",
@@ -97,10 +96,7 @@ class TestGetTeamLicenseBreakdown(TestCase):
             external_id="2",
         )
 
-        # A license taken years ago is still their "current" one - there
-        # is no expiration cutoff here, matching the same convention
-        # already used by the per-team officials list / profile pages
-        # (OfficialSerializer._get_license_history).
+        # Expired license: not a valid official either.
         official_3 = OfficialFactory(
             first_name="C",
             last_name="Three",
@@ -111,27 +107,44 @@ class TestGetTeamLicenseBreakdown(TestCase):
         OfficialLicenseHistoryFactory(
             official=official_3,
             license=license_f1,
-            created_at="2015-01-01",
+            created_at=date.today() - timedelta(days=400),
+        )
+
+        # A current valid F2 on team_b.
+        official_4 = OfficialFactory(
+            first_name="E",
+            last_name="Five",
+            team=team_b,
+            association=association,
+            external_id="5",
+        )
+        OfficialLicenseHistoryFactory(
+            official=official_4,
+            license=license_f2,
+            created_at=date.today(),
         )
 
         # Officials reassigned to the "no team" placeholder must not be
         # counted against any real team.
-        OfficialFactory(
+        no_team_official = OfficialFactory(
             first_name="D",
             last_name="Four",
             team=no_team,
             association=association,
             external_id="4",
         )
+        OfficialLicenseHistoryFactory(
+            official=no_team_official,
+            license=license_f1,
+            created_at=date.today(),
+        )
 
         service = OfficialsRepositoryService()
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             breakdown = service.get_team_license_breakdown()
 
-        assert breakdown[team_a.pk]["total"] == 2
-        assert breakdown[team_a.pk]["F1"] == 1
-        assert "F2" not in breakdown[team_a.pk]
-        assert breakdown[team_b.pk] == {"total": 1, "F1": 1}
+        assert breakdown[team_a.pk] == {"total": 1, "F1": 1}
+        assert breakdown[team_b.pk] == {"total": 1, "F2": 1}
         assert Official.OHNE_TEAM_ID not in breakdown
 
     def test_query_count_does_not_scale_with_number_of_teams_or_officials(self):
@@ -151,11 +164,11 @@ class TestGetTeamLicenseBreakdown(TestCase):
                     OfficialLicenseHistoryFactory(
                         official=official,
                         license=license_f1,
-                        created_at="2021-06-01",
+                        created_at=date.today(),
                     )
 
         service = OfficialsRepositoryService()
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             service.get_team_license_breakdown()
 
 

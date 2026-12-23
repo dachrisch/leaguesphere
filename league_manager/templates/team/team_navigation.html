@@ -27,6 +27,21 @@
                             {% endfor %}
                         </ul>
                     </li>
+                    {% if not team_id %}
+                    <li class="nav-item dropdown">
+                        <a aria-expanded="false" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#"
+                           role="button">
+                            {% translate "league_manager.team_navigation.officials" %}
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% for club_team in club_teams %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=club_team.pk %}">{{ club_team.description }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    {% endif %}
                 {% endif %}
                 {% if team_id %}
                 {% url 'view-officials-list-for-team' pk=team_id as officials_list_for_team %}
@@ -34,7 +49,7 @@
                 <li class="nav-item dropdown">
                     <a aria-expanded="false" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#"
                        role="button">
-                        Officials
+                        {% translate "league_manager.team_navigation.officials" %}
                     </a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" href="{{ officials_list_for_team }}">{% translate "league_manager.team_navigation.overview" %}</a></li>

@@ -60,8 +60,6 @@ def venue_map_page(request):
                 "teams_heading": _("gamedays.venue_map.teams_heading"),
                 "no_teams": _("gamedays.venue_map.no_teams"),
                 "no_markers": _("gamedays.venue_map.no_markers"),
-                "venue_heading": _("gamedays.venue_map.venue_heading"),
-                "open_in_osm": _("gamedays.venue_map.open_in_osm"),
                 "club_edit_url_template": reverse(
                     "club-edit", kwargs={"slug": "__club_slug__"}
                 ),
