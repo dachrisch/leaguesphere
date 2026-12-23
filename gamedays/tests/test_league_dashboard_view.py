@@ -237,7 +237,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(year=YEAR - 2)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -245,7 +245,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_keeps_the_query_string(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self._get(self._url() + "?showAllGames=true")
 
         assert response.url == self._url(YEAR - 1) + "?showAllGames=true"
@@ -253,7 +253,7 @@ class LeagueDashboardViewTest(TestCase):
     def test_redirect_drops_everything_the_dashboard_does_not_read(self):
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self._get(
                 self._url() + "?next=//evil.example&showAllGames=%2F%2Fevil.example"
             )
@@ -264,7 +264,7 @@ class LeagueDashboardViewTest(TestCase):
         self._gameday(month=9, day=1, status=Gameday.STATUS_DRAFT)
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self._get()
 
         assert (response.status_code, response.url) == (302, self._url(YEAR - 1))
@@ -314,11 +314,34 @@ class LeagueDashboardViewTest(TestCase):
     def test_drafts_stay_hidden_from_visitors(self):
         self._gameday(month=9, day=1, name="Secret Day", status=Gameday.STATUS_DRAFT)
 
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(18):
             response = self._get()
 
         self.assertNotContains(response, "Secret Day")
         assert "0 gamedays" in self._text(response)
+
+    def test_a_draft_of_today_stays_out_of_the_today_tile(self):
+        draft = self._gameday(name="Secret Today", status=Gameday.STATUS_DRAFT)
+        self._game(draft, status="1. Halbzeit")
+
+        with self.assertNumQueries(18):
+            response = self._get()
+
+        self.assertNotContains(response, "Secret Today")
+        assert response.context["dashboard"].today == []
+
+    def test_the_league_drop_down_marks_the_current_league_for_screen_readers(self):
+        self._gameday()
+
+        with self.assertNumQueries(16):
+            response = self._get()
+
+        self.assertContains(
+            response,
+            f'<a class="dropdown-item active" href="{self._url()}" '
+            f'aria-current="page">{LEAGUE} <span aria-hidden="true">✓</span></a>',
+            html=True,
+        )
 
     def test_manage_seasons_button_is_for_admins(self):
         self._gameday()
@@ -331,6 +354,7 @@ class LeagueDashboardViewTest(TestCase):
             staff = self._get()
 
         body = lambda response: response.content.decode().split("</header>", 1)[-1]
+        self.assertContains(staff, '<i class="bi bi-calendar3" aria-hidden="true">')
         assert f'href="{url}"' not in body(visitor)
         assert f'href="{url}"' in body(staff)
 
