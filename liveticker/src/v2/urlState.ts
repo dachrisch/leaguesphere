@@ -75,6 +75,16 @@ export function resultCardUrl(gameId: number): string {
   return `${window.location.origin}/liveticker/v2/result-card/${gameId}.png`;
 }
 
+/**
+ * Absolute URL of a gameday's schedule page (Spielplan tab, #3038 item 9).
+ * `gamedays.urls` is mounted at `/gamedays/` in the root `urls.py` and
+ * defines `gameday/<int:pk>/` itself, so the resolved path is
+ * `/gamedays/gameday/<id>/`.
+ */
+export function gamedayDetailUrl(gamedayId: number): string {
+  return `${window.location.origin}/gamedays/gameday/${gamedayId}/`;
+}
+
 function notify(): void {
   for (const listener of [...listeners]) listener();
 }

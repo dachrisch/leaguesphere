@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
+import { gamedayDetailUrl } from "../urlState";
 import { EventList } from "./EventList";
 
 type TabKey = "log" | "stats" | "schedule";
@@ -15,8 +16,9 @@ interface GameTabsProps {
   highlighted?: ReadonlySet<string>;
 }
 
-/** The game detail's tab shell: Verlauf (today's EventList), Statistik and
- *  Spielplan (both stubs here -- Task 9/15 fill in their real content). */
+/** The game detail's tab shell: Verlauf (today's EventList), Statistik
+ *  (stub here -- Task 15 fills in its real content) and Spielplan (a link
+ *  to the gameday schedule page). */
 export function GameTabs({
   game,
   allExpanded,
@@ -85,7 +87,11 @@ export function GameTabs({
             {selected && key === "stats" && (
               <p>{t("ui:tabs.statsComingSoon")}</p>
             )}
-            {selected && key === "schedule" && null}
+            {selected && key === "schedule" && (
+              <a href={gamedayDetailUrl(game.gameday.id)}>
+                {t("ui:tabs.scheduleLink")}
+              </a>
+            )}
           </div>
         );
       })}

@@ -76,6 +76,17 @@ describe("GameTabs", () => {
     );
   });
 
+  it("links to the gameday schedule from the Spielplan tab", () => {
+    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Spielplan/i }));
+
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      expect.stringContaining(`/gamedays/gameday/${game.gameday.id}/`),
+    );
+  });
+
   it("keeps every tab's aria-controls resolvable, even while hidden", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 
