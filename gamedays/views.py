@@ -195,8 +195,11 @@ class GamedayListView(View):
                 LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
                 kwargs={"season": dashboard.years[0], "league": league},
             )
-            query = request.META.get("QUERY_STRING")
-            return redirect(f"{url}?{query}" if query else url)
+            # Only what this page reads is carried over, as a constant: the
+            # visitor's query string never reaches the redirect target.
+            if show_all:
+                url += "?showAllGames=true"
+            return redirect(url)
         statistics = compute_league_statistics(league, year, actor)
         return render(
             request,

@@ -250,6 +250,16 @@ class LeagueDashboardViewTest(TestCase):
 
         assert response.url == self._url(YEAR - 1) + "?showAllGames=true"
 
+    def test_redirect_drops_everything_the_dashboard_does_not_read(self):
+        self._gameday(year=YEAR - 1)
+
+        with self.assertNumQueries(8):
+            response = self._get(
+                self._url() + "?next=//evil.example&showAllGames=%2F%2Fevil.example"
+            )
+
+        assert response.url == self._url(YEAR - 1)
+
     def test_a_draft_only_current_year_redirects_visitors(self):
         self._gameday(month=9, day=1, status=Gameday.STATUS_DRAFT)
         self._gameday(year=YEAR - 1)
