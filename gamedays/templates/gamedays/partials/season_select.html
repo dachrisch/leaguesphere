@@ -1,13 +1,16 @@
 {% load i18n %}
-{# Context: years, selected_year, season_url_name, league_name #}
-<label class="d-flex align-items-center gap-2 mb-0">
-    <span class="small text-body-secondary">{% translate "gamedays.statistics.season" %}</span>
-    <select class="form-select w-auto" onchange="window.location.href = this.value">
+{# Context: years, selected_year, season_url_name, league_name (empty: the URL has no league) #}
+{# Plain links: no script navigates from a DOM value, and arrow keys do not leave the page. #}
+<div class="dropdown">
+    <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        {% translate "gamedays.statistics.season" %}: {{ selected_year }}
+    </button>
+    <ul class="dropdown-menu">
         {% if selected_year not in years %}
-            <option value="{% url season_url_name season=selected_year league=league_name %}" selected>{{ selected_year }}</option>
+            {% include "gamedays/partials/season_link.html" with year=selected_year %}
         {% endif %}
         {% for year in years %}
-            <option value="{% url season_url_name season=year league=league_name %}"{% if year == selected_year %} selected{% endif %}>{{ year }}</option>
+            {% include "gamedays/partials/season_link.html" %}
         {% endfor %}
-    </select>
-</label>
+    </ul>
+</div>

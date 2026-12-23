@@ -1,8 +1,10 @@
 """The league statistics page."""
 
 import datetime
+import re
 
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import translation
@@ -16,6 +18,7 @@ from gameevents.service.vocabulary import (
 )
 from gamedays.constants import (
     LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+    LEAGUE_GAMEDAY_LIST_AND_YEAR,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
 )
 from gamedays.models import Gameday, Gameinfo
@@ -211,6 +214,15 @@ class LeagueStatisticsViewTest(TestCase):
         self.assertNotContains(response, "Home Team")
         assert response.context["years"] == [YEAR - 1]
 
+    def _entry(self, year):
+        return f'<a class="dropdown-item" href="{self._url(year)}">{year}</a>'
+
+    def _active(self, year):
+        return (
+            f'<a class="dropdown-item active" href="{self._url(year)}" '
+            f'aria-current="page">{year}</a>'
+        )
+
     def test_season_drop_down_and_back_link(self):
         self._game(self._gameday(year=YEAR - 1))
         self._game(self._gameday())
@@ -218,12 +230,9 @@ class LeagueStatisticsViewTest(TestCase):
         with self.assertNumQueries(11):
             response = self._get()
 
-        self.assertContains(
-            response, f'<option value="{self._url()}" selected>{YEAR}</option>'
-        )
-        self.assertContains(
-            response, f'<option value="{self._url(YEAR - 1)}">{YEAR - 1}</option>'
-        )
+        self.assertContains(response, self._active(YEAR), html=True)
+        self.assertContains(response, self._entry(YEAR - 1), html=True)
+        self.assertNotContains(response, "onchange")
         self.assertContains(
             response,
             reverse(
@@ -238,9 +247,7 @@ class LeagueStatisticsViewTest(TestCase):
         with self.assertNumQueries(9):
             response = self._get()
 
-        self.assertContains(
-            response, f'<option value="{self._url()}" selected>{YEAR}</option>'
-        )
+        self.assertContains(response, self._active(YEAR), html=True)
 
     def test_query_count_does_not_grow_with_gamedays_and_players(self):
         for year_round in range(3):
@@ -270,3 +277,34 @@ class LeagueStatisticsViewTest(TestCase):
                     response = self._get(year=year)
 
                 self.assertContains(response, NOT_AVAILABLE, count=len(TABS) + 1)
+
+
+class SeasonSelectPartialTest(TestCase):
+    def _hrefs(self, **context):
+        with self.assertNumQueries(0):
+            html = render_to_string(
+                "gamedays/partials/season_select.html",
+                {"selected_year": 2025, "years": [2025, 2024], **context},
+            )
+        return re.findall(r'href="([^"]*)"', html)
+
+    def test_links_keep_the_league(self):
+        hrefs = self._hrefs(
+            season_url_name=LEAGUE_GAMEDAY_LEAGUE_STATISTICS, league_name=LEAGUE
+        )
+
+        assert hrefs == [
+            reverse(
+                LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
+                kwargs={"season": year, "league": LEAGUE},
+            )
+            for year in (2025, 2024)
+        ]
+
+    def test_links_without_a_league(self):
+        hrefs = self._hrefs(season_url_name=LEAGUE_GAMEDAY_LIST_AND_YEAR)
+
+        assert hrefs == [
+            reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": year})
+            for year in (2025, 2024)
+        ]

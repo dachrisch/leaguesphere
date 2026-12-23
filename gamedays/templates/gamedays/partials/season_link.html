@@ -1,0 +1,6 @@
+{# One entry of ``season_select.html``. Context: year, selected_year, season_url_name, league_name #}
+<li>
+    <a class="dropdown-item{% if year == selected_year %} active{% endif %}"
+       href="{% if league_name %}{% url season_url_name season=year league=league_name %}{% else %}{% url season_url_name season=year %}{% endif %}"{% if year == selected_year %}
+       aria-current="page"{% endif %}>{{ year }}</a>
+</li>
