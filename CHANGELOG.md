@@ -1,5 +1,40 @@
 # Changelog
 
+## [6.44.0](https://github.com/dachrisch/leaguesphere/compare/v6.43.0...v6.44.0) (2026-12-24)
+
+
+### Features
+
+* **api:** license the public snapshot data under CC BY-NC 4.0 ([0cde0b2](https://github.com/dachrisch/leaguesphere/commit/0cde0b28ec655fd7bcd24989047fa9016f143c5b))
+* **api:** publish an OpenAPI schema and data licence for the public snapshot API ([97709e4](https://github.com/dachrisch/leaguesphere/commit/97709e4d664afd2aff70d4cbed299be6f7466a1d))
+* **api:** publish an OpenAPI schema for the public snapshot API ([6b94b73](https://github.com/dachrisch/leaguesphere/commit/6b94b7356d4aff16d74095adcce1743b2de26915))
+* **ui:** bring all pages in line with the navy and orange header ([3acf0e8](https://github.com/dachrisch/leaguesphere/commit/3acf0e828b22f4015f9ec195a7a37e590148df02))
+
+
+### Bug Fixes
+
+* answer bad requests with 404/400 instead of a 500 ([64ed5a5](https://github.com/dachrisch/leaguesphere/commit/64ed5a5bcddcc8c8d51bd78924a8e62de7181d00))
+* answer bad requests with 404/400 instead of a 500 ([776103a](https://github.com/dachrisch/leaguesphere/commit/776103a816e129ae42d384e99b37dcbaa2310d72))
+* **i18n:** address people with du everywhere ([1a4c78d](https://github.com/dachrisch/leaguesphere/commit/1a4c78d393cb7f41cbe69306a4d45da6d3b7c6b8))
+* **i18n:** address people with du everywhere ([885f15a](https://github.com/dachrisch/leaguesphere/commit/885f15ade8cce7ae99faa09fba6159928fe2a920))
+* **i18n:** correct wrong wording in the German and English catalogs ([d99c1fa](https://github.com/dachrisch/leaguesphere/commit/d99c1fa252e7111b9b899090945ec872bef64eaf))
+* **i18n:** correct wrong wording in the German and English catalogs ([dd08b71](https://github.com/dachrisch/leaguesphere/commit/dd08b71029aaf8e23224bea59b563e7a659c36f0))
+* **i18n:** put the new catalog entries where makemessages does ([ecc5fdf](https://github.com/dachrisch/leaguesphere/commit/ecc5fdfd6e81bd2e06485637dbfea6e448c07a88))
+* **i18n:** restore catalog entries dropped by an old gettext ([e26111e](https://github.com/dachrisch/leaguesphere/commit/e26111e246e1ffa887897fa39fd9ed4f3001974c))
+* **i18n:** translate the German texts that were still English ([bd34ed4](https://github.com/dachrisch/leaguesphere/commit/bd34ed48fc145da2ce9112d8b23ddfde07be50cd))
+* **i18n:** translate the German texts that were still English ([3d5577e](https://github.com/dachrisch/leaguesphere/commit/3d5577e1a20211c9cc642bdfb9c5e8dd8933220e))
+* **i18n:** use Erwachsene/Adults and Ballverlust consistently ([3fc97eb](https://github.com/dachrisch/leaguesphere/commit/3fc97ebc07e126bfb9e71559300314b4181b400a))
+* **i18n:** use Erwachsene/Adults and Ballverlust consistently ([7273c76](https://github.com/dachrisch/leaguesphere/commit/7273c764e8aafc4b2c9c402f234b8246956f7efe))
+* **i18n:** use one English spelling in the catalogs and help pages ([ae80a9e](https://github.com/dachrisch/leaguesphere/commit/ae80a9e1db54bf4486b0ffd585118c19c3d1a9c8))
+* **i18n:** use one English spelling in the catalogs and help pages ([f169b33](https://github.com/dachrisch/leaguesphere/commit/f169b3354db770499075514010188320e426adcc))
+* **i18n:** wrap the catalogs the way CI's gettext does ([06081dc](https://github.com/dachrisch/leaguesphere/commit/06081dc3febf4ac33ccafe7141107ccf7f96b5d5))
+* **ui:** keep the second button of a form row on the phone screen ([ba8f766](https://github.com/dachrisch/leaguesphere/commit/ba8f766e1c1e1a3d0a67e75a20aa707c3f08bcb2))
+
+
+### Documentation
+
+* **ui:** one main button per form, and name btn-outline-light ([7c2cec5](https://github.com/dachrisch/leaguesphere/commit/7c2cec5959d784575b5ee182af1d0d2958358cd8))
+
 ## [6.43.0](https://github.com/dachrisch/leaguesphere/compare/v6.42.1...v6.43.0) (2026-12-24)
 
 
