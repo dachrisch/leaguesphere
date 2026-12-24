@@ -87,33 +87,33 @@ export function Scoreboard({ game, actions }: ScoreboardProps) {
 
   return (
     <section className="lt-board-card" aria-label={t("ui:scoreboard.aria")}>
-      <div
-        className={finished ? "lt-board-meta lt-final" : "lt-board-meta"}
-      >
-        <div className="lt-board-meta-text">
+      <div className="lt-board-head">
+        <div className={finished ? "lt-board-meta lt-final" : "lt-board-meta"}>
           {!finished && <span className="lt-live-dot" aria-hidden="true" />}
-          <span className="lt-meta-status">
-            <span className="lt-meta-nowrap">{status}</span>
-            {half && <span className="lt-meta-nowrap"> · {half}</span>}
-          </span>
-          <span className="lt-meta-context">
-            {field && (
+          <div className="lt-board-meta-text">
+            <span className="lt-meta-status">
+              <span className="lt-meta-nowrap">{status}</span>
+              {half && <span className="lt-meta-nowrap"> · {half}</span>}
+            </span>
+            <span className="lt-meta-context">
+              {field && (
+                <span className="lt-meta-nowrap">
+                  {" · "}
+                  {field}
+                </span>
+              )}
+              {game.stage ? (
+                <span className="lt-meta-nowrap lt-meta-stage">
+                  {" · "}
+                  {game.stage}
+                </span>
+              ) : null}
               <span className="lt-meta-nowrap">
                 {" · "}
-                {field}
+                {t("ui:scoreboard.tipoff", { time: kickoff })}
               </span>
-            )}
-            {game.stage ? (
-              <span className="lt-meta-nowrap lt-meta-stage">
-                {" · "}
-                {game.stage}
-              </span>
-            ) : null}
-            <span className="lt-meta-nowrap">
-              {" · "}
-              {t("ui:scoreboard.tipoff", { time: kickoff })}
             </span>
-          </span>
+          </div>
         </div>
         {actions && <div className="lt-board-actions">{actions}</div>}
       </div>
