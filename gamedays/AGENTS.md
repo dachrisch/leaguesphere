@@ -67,6 +67,8 @@ This is where the real logic lives — read it before changing behavior:
   alias lookups for Moodle and legacy account names, and the contiguous
   non-overlapping half-open window validation.
 - `venue.py` — pure venue address formatting/geocode query helpers (#3245).
+- `deploy_gate.py` — `deploy_gate_counts(now=None)`: active/upcoming game counts for the CI
+  production deploy gate (one aggregate query; mirrors the former jq rule; drafts included, fail safe).
 - `club_visibility.py` — the shared `dummy` placeholder visibility rule: hides
   the `dummy` club, teams with `location="dummy"` and teams whose club is
   `dummy` from public lists and aggregates (venue map, club directory, club
@@ -102,6 +104,10 @@ additive-only within `schema_version` 1; contract in
 [docs/topics/features/public-api/snapshot-v1.md](../docs/topics/features/public-api/snapshot-v1.md)).
 `api/venue_map.py` (`/api/venues/map/`) is the public read-only venue map endpoint
 (anonymous, query-flat, ETag over canonical query + payload; #3245).
+`api/deploy_gate.py` (`/api/deploy-gate/`, `api-deploy-gate`) is the public, anonymous, GET-only deploy gate
+CircleCI's `auto_approve_hold_production` job reads before auto-approving a prod deploy: counts only
+(`active_games`, `upcoming_games`, `window_hours`, `checked_at`), one aggregate query, never cached; the rule
+(Europe/Berlin today, 4 h window, drafts included) lives in `service/deploy_gate.py`. Keep it name-free.
 All other `/api/` endpoints are internal: anonymous where our pages need them, no CORS, no promise.
 **ETag caching is implemented here** — see root AGENTS.md § Query Optimization. Read-heavy
 endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints on that pattern.

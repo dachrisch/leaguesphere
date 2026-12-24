@@ -77,7 +77,7 @@ const GamedayCard: React.FC<GamedayCardProps> = ({ gameday, isLive = false }) =>
           })}
         </span>
         <span className={styles.timeRange}>
-          {gameday.start}–{endTime}
+          {gameday.start?.slice(0, 5)}–{endTime}
         </span>
       </div>
 

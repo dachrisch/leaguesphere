@@ -16,6 +16,7 @@ from datetime import timedelta
 
 from django.db.models import Count, Q
 from django.utils import timezone
+from django.utils.cache import get_conditional_response
 from django.utils.translation import gettext as _
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -697,6 +698,8 @@ class RosterManagementStatsView(APIView):
         )
         etag = build_etag(json.dumps(payload, sort_keys=True, separators=(",", ":")))
         headers = {"ETag": etag}
-        if request.headers.get("If-None-Match") == etag:
-            return Response(status=status.HTTP_304_NOT_MODIFIED, headers=headers)
+        conditional = get_conditional_response(request, etag=etag)
+        if conditional is not None:
+            conditional["ETag"] = etag
+            return conditional
         return Response(payload, headers=headers)

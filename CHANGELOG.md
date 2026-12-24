@@ -1,5 +1,31 @@
 # Changelog
 
+## [6.42.1](https://github.com/dachrisch/leaguesphere/compare/v6.42.0...v6.42.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([6b627dc](https://github.com/dachrisch/leaguesphere/commit/6b627dcf5cbb68fa3c5c1556fbbdec84c1f7ce11))
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([bd52d8f](https://github.com/dachrisch/leaguesphere/commit/bd52d8f3386320c1ce72a054bd7ef1bacd860fc0)), refs [#3208](https://github.com/dachrisch/leaguesphere/issues/3208)
+* four UI bugs from the design review ([59c9f6f](https://github.com/dachrisch/leaguesphere/commit/59c9f6f0b6be44b46faab014c3894e74d019084d))
+
+## [6.42.0](https://github.com/dachrisch/leaguesphere/compare/v6.41.1...v6.42.0) (2026-12-24)
+
+
+### Features
+
+* **gamedays:** add public counts-only deploy gate endpoint ([8877314](https://github.com/dachrisch/leaguesphere/commit/8877314c8349f794cdc53e87a571d71a6dcfb069))
+
+
+### Bug Fixes
+
+* **ci:** avoid here-string in auto_approve_hold_production ([6530072](https://github.com/dachrisch/leaguesphere/commit/6530072f15dad1834f94860b8f9e2570ca41b056))
+* **ci:** read the deploy gate in auto_approve_hold_production ([c2d8fea](https://github.com/dachrisch/leaguesphere/commit/c2d8fea902928ce3c88f2890300bbe76ccfdaf85))
+* **ci:** restore prod auto-approve via public deploy-gate endpoint ([5becb93](https://github.com/dachrisch/leaguesphere/commit/5becb9307de2cb0bb29aa41e7eb6b8ab515f9708))
+* **deps:** update dependency react-redux to v9.3.3 ([#3372](https://github.com/dachrisch/leaguesphere/issues/3372)) ([0cd25bf](https://github.com/dachrisch/leaguesphere/commit/0cd25bf546de98e0b87386691361d76fd05fa46c))
+* **journey:** honour weak and listed ETags on the stats endpoints ([e38720d](https://github.com/dachrisch/leaguesphere/commit/e38720dc2fea924489f858ae170d5ecd7cfeaa07))
+* **journey:** honour weak and listed ETags on the stats endpoints ([791164d](https://github.com/dachrisch/leaguesphere/commit/791164d64e68137f2d88f7e59dd23b6baea0deec)), refs [#3285](https://github.com/dachrisch/leaguesphere/issues/3285)
+
 ## [6.41.1](https://github.com/dachrisch/leaguesphere/compare/v6.41.0...v6.41.1) (2026-12-24)
 
 
