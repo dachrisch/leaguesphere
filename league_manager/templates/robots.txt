@@ -10,6 +10,7 @@
 # Information for AI agents:
 #   /llms.txt        - curated site overview (llmstxt.org spec)
 #   /llms-full.txt   - extended page and API descriptions
+#   /openapi.json    - OpenAPI schema of the public API
 
 # --- AI training crawlers: blocked ---
 User-agent: GPTBot

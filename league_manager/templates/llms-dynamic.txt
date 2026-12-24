@@ -4,7 +4,7 @@
 
 ## The public API: GET /api/snapshot/
 
-LeagueSphere has one **official public API**: `/api/snapshot/`. It is anonymous, read-only, returns JSON, and may be read cross-origin from any website (CORS `*`, no credentials). Use it instead of fetching HTML pages. Other `/api/` paths are internal to LeagueSphere's own pages and may change without notice.
+LeagueSphere has one **official public API**: `/api/snapshot/`. It is anonymous, read-only, returns JSON, and may be read cross-origin from any website (CORS `*`, no credentials). Use it instead of fetching HTML pages. Other `/api/` paths are internal to LeagueSphere's own pages and may change without notice. Every parameter and response field is described in the OpenAPI schema: /openapi.json
 
 ### Scope (filters; repeat a parameter for OR, combine parameters for AND)
 
@@ -12,13 +12,15 @@ LeagueSphere has one **official public API**: `/api/snapshot/`. It is anonymous,
 - `?league=<id>`, `?season=<id>` — by league / season id
 - `?year=YYYY` — seasons whose name starts with the year (`2025` also matches `2025/2026`); an unknown year returns an empty scope
 - `?date_from=YYYY-MM-DD`, `?date_to=YYYY-MM-DD` — by gameday date
-- `?status=PUBLISHED` (etc.) — gameday status; drafts are excluded by default
+- `?status=PUBLISHED` (etc.) — gameday status; drafts are never served
+
+Invalid values answer `400` with a message per parameter. Unknown parameter names are ignored, so check `scope` in the response: it echoes the filters that were applied.
 
 ### Includes (`?include=`, comma-separated; everything is opt-in)
 
 - `games` — every game with status, schedule, `results` (team id, short name, scores) and `final_score`
 - `logs` — the full event log per game (touchdowns, extra points, penalties)
-- `teams` — one map `{"<team id>": {name, description, logo}}`; `description` is the full team name, `logo` an absolute URL or null
+- `teams` — one map `{"<team id>": {name, description, logo, club, club_name, category, display_name, display_badge, display_suffix, former_names}}`; `description` is the full team name, `display_name` the fan-facing label, `logo` an absolute URL or null, `former_names` earlier names with their validity dates
 - `standings` — one table per league-season in scope that has a table: `league`, `season`, `ranking` (tie-break steps in order) and `rows` (rank, group, team, wins, draws, losses, games_played, pf, pa, diff, win_points, win_quotient). Cups and tournaments have no table.
 - `live` — for today's open games, a `live` block (status, current score, possession, latest ticker events); implies `games`
 

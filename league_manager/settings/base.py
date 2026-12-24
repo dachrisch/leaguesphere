@@ -31,7 +31,9 @@ BUILD_SHA = os.environ.get("LEAGUESPHERE_GIT_SHA", "unknown")
 # trailing-slash URL. For /dal/team the pattern accepts both spellings: the
 # Moodle footer was written against the slashless URI, and the 301 it produces
 # then carries the headers through to the redirect target.
-CORS_URLS_REGEX = r"^(/api/snapshot/|/dal/team/?)$"
+# /openapi.json is the snapshot's static description: browser-based API tools
+# load it cross-origin.
+CORS_URLS_REGEX = r"^(/api/snapshot/|/openapi\.json|/dal/team/?)$"
 CORS_ALLOW_ALL_ORIGINS = True  # only on CORS_URLS_REGEX
 # Vestigial deny-by-default: ALLOW_ALL takes precedence on matched paths;
 # unmatched paths get nothing either way. Kept empty so a future

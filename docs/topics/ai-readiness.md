@@ -10,6 +10,7 @@ LeagueSphere exposes static and dynamic signals so AI agents (ChatGPT, Perplexit
 | `/llms.txt` | Curated site overview following the [llmstxt.org](https://llmstxt.org) spec |
 | `/llms-full.txt` | Extended page + API descriptions |
 | `/llms-dynamic.txt` | Dynamic data guide: endpoints, freshness, status vocabulary, citation policy |
+| `/openapi.json` | OpenAPI schema of the public API (`/api/snapshot/` only) |
 | `/facts.json` | Machine-readable brand facts + endpoint catalog with update frequencies |
 | `/agents.md` | Welcome file and navigation guide for AI agents (`/agents/` redirects here) |
 | `/.well-known/security.txt` | RFC 9116 security contact |
@@ -18,14 +19,10 @@ LeagueSphere exposes static and dynamic signals so AI agents (ChatGPT, Perplexit
 
 Most valuable data (live scores, standings) changes during gamedays and cannot be crawled effectively. Strategy:
 
-1. **Public read-only JSON API** — agents query current state instead of scraping HTML:
-   - `/api/liveticker/` — live scores, cached ~60s, ETag
-   - `/api/gamedays/`, `/api/gamedays/{id}/games/` — gameday metadata & results, ETag
-   - `/api/league-table/{league}/[{season}/]` — standings (added for agents; thin wrapper over `LeagueTableService`, see `league_table/api/`)
-   - `/api/gameday/{id}/details/?get=schedule`, `/api/game-progress/`
-2. **Freshness signals** — `Cache-Control` from `cache_page` + ETags (`condition` decorators) let agents revalidate cheaply
+1. **One public read-only JSON API**: agents query `/api/snapshot/` instead of scraping HTML. It covers gamedays, games, event logs, teams, standings and live scores; see the [contract](features/public-api/snapshot-v1.md). Every other `/api/` path is internal and must not be advertised in the agent files.
+2. **Freshness signals**: the snapshot's `ETag` + `If-None-Match` let agents revalidate cheaply
 3. **Snapshot policy** — a game is final when its status is `beendet`; finalized gameday data is stable and safe to cite (documented in `/llms-dynamic.txt`)
-4. **Throttling** — anonymous API traffic is rate limited (`AnonRateThrottle`, 120/min) in `league_manager/settings/base.py`
+4. **Throttling** — anonymous API traffic is rate limited (`AnonRateThrottle`, 120/min), snapshot rebuilds additionally (`snapshot`, `snapshot_rebuild`), in `league_manager/settings/base.py`
 
 ## Structured data
 
@@ -34,11 +31,11 @@ Most valuable data (live scores, standings) changes during gamedays and cannot b
 
 ## Availability during incidents
 
-All agent files and endpoints stay reachable during maintenance mode and database outages: `MaintenanceModeMiddleware._is_exempt` and `DatabaseGuardMiddleware` skip `/robots.txt`, `/sitemap.xml`, `/llms*.txt` and `/.well-known/`.
+All agent files and endpoints stay reachable during maintenance mode and database outages: `MaintenanceModeMiddleware._is_exempt` and `DatabaseGuardMiddleware` skip every path in `STATIC_INFO_PATHS` (`league_manager/constants.py`) and `/.well-known/`.
 
 ## Testing
 
 - `league_manager/tests/test_ai_readiness.py` — tier 1 files & middleware exemptions
 - `league_manager/tests/test_ai_readiness_dynamic.py` — dynamic files, JSON-LD, throttling
-- `league_table/api/tests/test_league_table_api.py` — standings API
-- `liveticker/tests/api/test_liveticker_etag.py` — liveticker ETag
+- `league_manager/tests/test_public_openapi.py` — `/openapi.json`
+- `gamedays/api/tests/test_snapshot_schema.py` — the schema matches real payloads

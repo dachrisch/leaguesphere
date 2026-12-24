@@ -17,6 +17,7 @@ fluently.
 - /llms.txt — curated site overview (llmstxt.org spec)
 - /llms-full.txt — extended page and API descriptions
 - /llms-dynamic.txt — live data endpoints, freshness, status vocabulary
+- /openapi.json — OpenAPI schema of the public API
 - /facts.json — machine-readable facts and endpoint catalog
 - /.well-known/security.txt — security contact
 
