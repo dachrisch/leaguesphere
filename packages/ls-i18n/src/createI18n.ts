@@ -21,6 +21,7 @@ export interface CreateI18nOptions {
   fallbackLng?: Language;
   namespaces?: readonly Namespace[];
   detectionOrder?: readonly string[];
+  caches?: readonly string[];
   strict?: boolean;
 }
 
@@ -30,6 +31,7 @@ export async function createI18n({
   fallbackLng = 'de',
   namespaces = I18N_NAMESPACES,
   detectionOrder = ['cookie', 'localStorage', 'navigator'],
+  caches = ['localStorage'],
   strict = false,
 }: CreateI18nOptions) {
   const instance = i18next.createInstance();
@@ -43,7 +45,7 @@ export async function createI18n({
       order: [...detectionOrder],
       lookupCookie: 'django_language',
       lookupLocalStorage: 'i18nextLng',
-      caches: ['localStorage'],
+      caches: [...caches],
       // The catalogs exist per language, not per region: a detected "en-US"
       // or "de-DE" becomes "en" / "de" so i18n.language and <html lang> match
       // the keys the selector and the catalogs use.
