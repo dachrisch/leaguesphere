@@ -512,7 +512,9 @@ def gc_shared(
                 slug_resolved = slug.resolve()
             except (OSError, RuntimeError):
                 continue
-            if not slug_resolved.is_relative_to(npm_root):
+            if not slug_resolved.is_relative_to(
+                npm_root
+            ):  # pragma: no branch -- TOCTOU guard: slug replaced after is_dir check
                 continue
             for hashdir in slug.iterdir():
                 _gc_candidate(

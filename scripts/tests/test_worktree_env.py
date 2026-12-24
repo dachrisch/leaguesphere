@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -1335,3 +1336,306 @@ def test_main_root_non_git_dir_returns_friendly_error(tmp_path, capsys):
         stderr = capsys.readouterr().err
         assert stderr.startswith("error:")
         assert "Traceback" not in stderr
+
+
+def test_find_uv_falls_back_to_home_local_bin(monkeypatch, tmp_path):
+    module = load_module()
+    home = tmp_path / "home"
+    uv = home / ".local/bin/uv"
+    uv.parent.mkdir(parents=True)
+    uv.write_text("#!/bin/sh\n")
+    empty_bin = tmp_path / "empty-bin"
+    empty_bin.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", str(empty_bin))
+
+    assert module.find_uv() == str(uv)
+
+
+def test_npm_inputs_skips_missing_dependency_manifest(tmp_path):
+    module = load_module()
+    root = tmp_path
+    app = Path("liveticker")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text("{}")
+    (root / app / "package-lock.json").write_text("{}")
+    present = root / "packages" / "present"
+    present.mkdir(parents=True)
+    (present / "package.json").write_text("{}")
+    missing = root / "packages" / "missing"
+    missing.mkdir(parents=True)
+
+    inputs = module.npm_inputs(root, app, {"present": present, "missing": missing})
+    assert inputs == [
+        root / app / "package.json",
+        root / app / "package-lock.json",
+        present / "package.json",
+    ]
+
+
+@pytest.mark.parametrize("kind", ["symlink", "file"])
+def test_ensure_npm_replaces_non_directory_store(tmp_path, monkeypatch, kind):
+    module = load_module()
+    root, shared, log = make_node_project(tmp_path, monkeypatch)
+    app = Path("liveticker")
+    key = module.content_hash(
+        module.npm_inputs(root, app, module.file_dependencies(root, app))
+    )
+    store = shared / "npm" / "liveticker" / key / "node_modules"
+    store.parent.mkdir(parents=True)
+    outside = None
+    if kind == "symlink":
+        outside = tmp_path / "outside-store"
+        outside.mkdir()
+        (outside / "keep.txt").write_text("keep")
+        store.symlink_to(outside)
+    else:
+        store.write_text("stale")
+
+    module.ensure_npm(root, shared, app, relink=False)
+
+    assert store.is_dir()
+    assert not store.is_symlink()
+    assert (store / ".package-lock.json").is_file()
+    assert len(parse_fake_npm_log(log)) == 1
+    if outside is not None:
+        assert (outside / "keep.txt").read_text() == "keep"
+
+
+def test_remove_path_ignores_missing_path(tmp_path):
+    module = load_module()
+    missing = tmp_path / "missing"
+
+    module.remove_path(missing)
+
+    assert not missing.exists()
+
+
+def test_shared_npm_root_falls_back_for_non_npm_store(tmp_path):
+    module = load_module()
+    store = tmp_path / "plain" / "node_modules"
+
+    assert module.shared_npm_root(store) == store.parent
+
+
+def test_materialize_bin_covers_regular_external_and_scoped_entries(tmp_path):
+    module = load_module()
+    store = tmp_path / "shared" / "npm" / "app" / "key" / "node_modules"
+    store_bin = store / ".bin"
+    store_bin.mkdir(parents=True)
+    regular = store_bin / "regular"
+    regular.write_text("#!/bin/sh\n")
+    outside = tmp_path / "outside" / "cli.js"
+    outside.parent.mkdir()
+    outside.write_text("outside\n")
+    (store_bin / "escaped").symlink_to(outside)
+    (store / "@scope" / "pkg").mkdir(parents=True)
+    (store / "@scope" / "pkg" / "cli.js").write_text("scoped\n")
+    (store_bin / "scoped").symlink_to("../@scope/pkg/cli.js")
+    tmp = tmp_path / "tmp"
+    tmp.mkdir()
+    deps = {"@scope/pkg": tmp_path / "dep"}
+
+    module.materialize_bin(store, tmp, deps)
+
+    dest_bin = tmp / ".bin"
+    store_bin_abs = store.resolve() / ".bin"
+    assert os.readlink(dest_bin / "regular") == str(store_bin_abs / "regular")
+    assert os.readlink(dest_bin / "escaped") == str(store_bin_abs / "escaped")
+    assert os.readlink(dest_bin / "scoped") == "../@scope/pkg/cli.js"
+
+
+def test_link_node_modules_skips_cleanup_when_tmp_vanishes(tmp_path, monkeypatch):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text("{}")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+
+    def vanishing_populate(tmp, store_arg, deps):
+        tmp.rmdir()
+        raise OSError("build failed")
+
+    monkeypatch.setattr(module, "populate_node_modules", vanishing_populate)
+    with pytest.raises(OSError, match="build failed"):
+        module.link_node_modules(root, app, store, relink=False)
+
+    assert not (root / app / "node_modules").exists()
+    assert not list((root / app).glob(".node_modules.*"))
+
+
+def test_link_node_modules_failure_without_previous_destination(tmp_path, monkeypatch):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text("{}")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+
+    def failing_populate(tmp, store_arg, deps):
+        raise OSError("build failed")
+
+    monkeypatch.setattr(module, "populate_node_modules", failing_populate)
+    with pytest.raises(OSError, match="build failed"):
+        module.link_node_modules(root, app, store, relink=False)
+
+    assert not (root / app / "node_modules").exists()
+    assert not list((root / app).glob(".node_modules.*"))
+
+
+def test_referenced_stores_skips_worktree_that_is_not_directory(monkeypatch, tmp_path):
+    module = load_module()
+    primary = tmp_path / "primary"
+    primary.mkdir()
+    not_a_dir = tmp_path / "not-a-dir"
+    not_a_dir.write_text("file")
+    monkeypatch.setattr(module, "linked_worktrees", lambda root: [not_a_dir])
+
+    assert module.referenced_stores(primary, tmp_path / "shared") == (set(), set())
+
+
+def test_referenced_stores_rejects_non_string_store_marker(git_worktree, tmp_path):
+    module = load_module()
+    primary, linked = git_worktree
+    marker_dir = linked / "app" / "node_modules"
+    marker_dir.mkdir()
+    (marker_dir / module.LINK_MARKER).write_text(json.dumps({"store": 123}) + "\n")
+
+    with pytest.raises(RuntimeError, match="store must be a string"):
+        module.referenced_stores(primary, tmp_path / "shared")
+
+
+def test_referenced_stores_ignores_marker_store_outside_shared_npm(
+    git_worktree, tmp_path
+):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    outside_store = tmp_path / "outside" / "node_modules"
+    outside_store.mkdir(parents=True)
+    outside_marker = linked / "app" / "node_modules"
+    outside_marker.mkdir()
+    (outside_marker / module.LINK_MARKER).write_text(
+        json.dumps({"store": str(outside_store)}) + "\n"
+    )
+    included_store = shared / "npm" / "app" / "key" / "node_modules"
+    included_store.mkdir(parents=True)
+    included_marker = linked / "packages" / "pkg" / "node_modules"
+    included_marker.mkdir(parents=True)
+    (included_marker / module.LINK_MARKER).write_text(
+        json.dumps({"store": str(included_store)}) + "\n"
+    )
+
+    py_refs, npm_refs = module.referenced_stores(primary, shared)
+
+    assert py_refs == set()
+    assert npm_refs == {included_store.resolve()}
+    assert outside_store.resolve() not in npm_refs
+
+
+def test_gc_candidate_skips_candidate_resolving_outside_root(tmp_path):
+    module = load_module()
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    candidate_outside = outside / "candidate"
+    candidate_outside.mkdir(parents=True)
+    (root / "escaped").symlink_to(outside, target_is_directory=True)
+    candidate = root / "escaped" / "candidate"
+
+    module._gc_candidate(
+        candidate, root, candidate, set(), tmp_path / "locks" / "x.lock"
+    )
+
+    assert candidate_outside.is_dir()
+
+
+def test_gc_candidate_skips_candidate_that_becomes_symlink_under_lock(
+    tmp_path, monkeypatch
+):
+    module = load_module()
+    root = tmp_path / "root"
+    candidate = root / "candidate"
+    candidate.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    @contextmanager
+    def replacing_lock(path):
+        candidate.rmdir()
+        candidate.symlink_to(outside, target_is_directory=True)
+        yield True
+
+    monkeypatch.setattr(module, "try_locked_lockfile", replacing_lock)
+
+    module._gc_candidate(
+        candidate, root, candidate, set(), tmp_path / "locks" / "x.lock"
+    )
+
+    assert candidate.is_symlink()
+    assert outside.is_dir()
+
+
+def test_gc_candidate_skips_candidate_referenced_under_lock(tmp_path, monkeypatch):
+    module = load_module()
+    root = tmp_path / "root"
+    candidate = root / "candidate"
+    candidate.mkdir(parents=True)
+    references = set()
+
+    @contextmanager
+    def adding_lock(path):
+        references.add(candidate.resolve())
+        yield True
+
+    monkeypatch.setattr(module, "try_locked_lockfile", adding_lock)
+
+    module._gc_candidate(
+        candidate, root, candidate, references, tmp_path / "locks" / "x.lock"
+    )
+
+    assert candidate.is_dir()
+
+
+def test_gc_shared_handles_missing_py_root(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    npm_hash = shared / "npm" / "app" / "key"
+    (npm_hash / "node_modules").mkdir(parents=True)
+
+    module.gc_shared(shared, set(), set())
+
+    assert not npm_hash.exists()
+
+
+def test_gc_shared_handles_missing_npm_root(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    py_key = shared / "py" / "key"
+    (py_key / "bin").mkdir(parents=True)
+
+    module.gc_shared(shared, set(), set())
+
+    assert not py_key.exists()
+
+
+def test_main_deduplicates_repeated_app_selection(monkeypatch, git_worktree, tmp_path):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(shared))
+    npm_calls = []
+    monkeypatch.setattr(
+        module,
+        "ensure_npm",
+        lambda root, shared_arg, app, relink: npm_calls.append(app),
+    )
+
+    assert (
+        module.main(["--root", str(linked), "--node", "--app", "app", "--app", "app"])
+        == 0
+    )
+    assert npm_calls == [Path("app")]
