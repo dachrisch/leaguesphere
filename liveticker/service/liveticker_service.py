@@ -10,6 +10,7 @@ from django.utils import timezone
 from gameevents.models import GameEvent, GameState
 from gamedays.models import League, Gameday, Gameinfo, Gameresult, TeamLog
 from gamedays.service import league_table_hooks, roster_hooks
+from gamedays.service.logos import resolve_team_logo_path
 from gamedays.service.team_name_history import (
     former_names_from_rows,
     history_by_team_ids,
@@ -86,6 +87,7 @@ class LivetickerService:
         self._apply_event_projection(next_games_list)
         self._update_next_games_with_teamlog(next_games_list)
         self._apply_player_names(next_games_list)
+        self._apply_team_logos(next_games_list)
         self._apply_fan_display_names(next_games_list)
         self._apply_formerly_names(next_games_list)
         # One reference instant per response: every tick and gameStarted
@@ -93,6 +95,20 @@ class LivetickerService:
         return LivetickerSerializer(
             instance=next_games_list, many=True, ref_now=timezone.now()
         ).data
+
+    def _apply_team_logos(self, next_games_list):
+        """Serve only logo files that exist; fall back to the club logo."""
+        for game in next_games_list:
+            game[LivetickerSerializer.LOGO_HOME] = resolve_team_logo_path(
+                game.get(LivetickerSerializer.LOGO_HOME),
+                game.get(LivetickerSerializer.CLUB_LOGO_HOME),
+                bool(game.get(LivetickerSerializer.IS_SG_HOME)),
+            )
+            game[LivetickerSerializer.LOGO_AWAY] = resolve_team_logo_path(
+                game.get(LivetickerSerializer.LOGO_AWAY),
+                game.get(LivetickerSerializer.CLUB_LOGO_AWAY),
+                bool(game.get(LivetickerSerializer.IS_SG_AWAY)),
+            )
 
     def _apply_fan_display_names(self, next_games_list):
         """Use the team's own display name, else its description, as the label."""
@@ -393,6 +409,12 @@ class LivetickerService:
                 ),
                 logo_away=self._get_gameresult_team_subquery(
                     is_home=False, team_column="team__logo"
+                ),
+                club_logo_home=self._get_gameresult_team_subquery(
+                    is_home=True, team_column="team__club__logo"
+                ),
+                club_logo_away=self._get_gameresult_team_subquery(
+                    is_home=False, team_column="team__club__logo"
                 ),
                 fh_home=self._get_gameresult_half_subquery(is_home=True, column="fh"),
                 sh_home=self._get_gameresult_half_subquery(is_home=True, column="sh"),
