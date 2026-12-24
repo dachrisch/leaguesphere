@@ -1,5 +1,27 @@
 # Changelog
 
+## [6.41.0](https://github.com/dachrisch/leaguesphere/compare/v6.40.0...v6.41.0) (2026-12-24)
+
+
+### Features
+
+* add club management metrics and venue OSM card ([75b2bef](https://github.com/dachrisch/leaguesphere/commit/75b2befae17946c34aaaedd7f642c9476a4af081))
+* club page, roster gamedays and leave-rename feedback ([988a32f](https://github.com/dachrisch/leaguesphere/commit/988a32fb85214d58ea754321f0438f5b99315825))
+* complete club epic verification follow-ups ([#3240](https://github.com/dachrisch/leaguesphere/issues/3240)) ([6c265e0](https://github.com/dachrisch/leaguesphere/commit/6c265e007097b7f79e5573dc4eac9bad3c5567b6))
+* finalize club visibility and club list feedback ([2748182](https://github.com/dachrisch/leaguesphere/commit/274818273a81bf30ed59a6f2a0e21fc04cd5c99f))
+* refine team search, officials layout and club gamedays navigation ([0cd09b5](https://github.com/dachrisch/leaguesphere/commit/0cd09b5bbfabe67b2998a0ffac7ae16dfbf028b3))
+* require club for teams and add Orga team creation ([9e3dac3](https://github.com/dachrisch/leaguesphere/commit/9e3dac3fff57db2d783f8092d8aa07f8712bc471))
+
+
+### Bug Fixes
+
+* attach gameday designer placeholder teams to dummy club ([6cfdf90](https://github.com/dachrisch/leaguesphere/commit/6cfdf9022903cff23ea9555578fd79068d14ed0f))
+* cover changed service branches and keep demo seed emails synthetic ([7ffb686](https://github.com/dachrisch/leaguesphere/commit/7ffb6869b102d6e824651e27fdcc5814642d470d))
+* refresh i18n catalogs and query assertions for CI ([fcf3340](https://github.com/dachrisch/leaguesphere/commit/fcf33407d1d0b2b89b5de1703b3786fa909f67fe))
+* resolve CI navigation, seed, logo and catalog failures ([d15baf9](https://github.com/dachrisch/leaguesphere/commit/d15baf98a4b58ab26c9757433eef237bd5dfd6f0))
+* serve only existing liveticker logos with club fallback ([2a169d1](https://github.com/dachrisch/leaguesphere/commit/2a169d1dfcd2aa838a891eb34cb36db7ac993b2d))
+* show team display names in liveticker instead of roman suffixes ([337ccb4](https://github.com/dachrisch/leaguesphere/commit/337ccb44789999557db05ffe95f0675a942eb06b))
+
 ## [6.40.0](https://github.com/dachrisch/leaguesphere/compare/v6.39.1...v6.40.0) (2026-12-24)
 
 
