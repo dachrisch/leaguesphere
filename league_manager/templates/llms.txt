@@ -15,7 +15,7 @@ LeagueSphere serves amateur flag-football leagues. League administrators plan ga
 - [Gameday overview](https://leaguesphere.app/gamedays/): all league gamedays with dates and status
 - [League dashboard](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/): one league season on one page: upcoming and past gamedays, standings, teams, top teams and players `{league}` is the URL-encoded league name (not a slug), `{year}` the calendar year.
 - [League statistics](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/statistics): player and team statistics of one league season Same `{league}` and `{year}` as the dashboard.
-- [Liveticker](https://leaguesphere.app/liveticker/): live-updating scores for today's games
+- [Liveticker](https://leaguesphere.app/liveticker/v2/): live-updating scores for today's games
 - [League table](https://leaguesphere.app/leaguetable/): standings per league and season
 - [Gameday detail](https://leaguesphere.app/gamedays/gameday/{id}/): schedule, results, and progress of one gameday
 - [Team roster](https://leaguesphere.app/roster/team/{id}/list/): public roster of a single team

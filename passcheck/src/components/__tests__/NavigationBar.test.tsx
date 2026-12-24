@@ -75,7 +75,7 @@ describe('NavigationBar', () => {
     );
     expect(screen.getByRole('link', { name: 'Scorecard' })).toHaveAttribute(
       'href',
-      '/scorecard/',
+      '/scorecard/v2/',
     );
     expect(
       screen.queryByRole('link', { name: 'Anmelden' }),
@@ -290,7 +290,7 @@ describe('NavigationBar', () => {
 
     expect(
       await screen.findByRole('link', { name: 'Liveticker: 1 live' }),
-    ).toHaveAttribute('href', '/liveticker/');
+    ).toHaveAttribute('href', '/liveticker/v2/');
   });
 
   it('ignores a live response that reports no live games', async () => {

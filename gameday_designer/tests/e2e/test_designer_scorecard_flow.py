@@ -35,7 +35,7 @@ def _login(page: Page, live_server_url: str) -> str:
     page.add_init_script(
         "try { localStorage.setItem('i18nextLng', 'de'); } catch (e) {}"
     )
-    page.goto(f"{live_server_url}/scorecard/#/login")
+    page.goto(f"{live_server_url}/scorecard/v1/#/login")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
 
@@ -244,7 +244,7 @@ def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Pag
     _finalize_game_via_api(live_server.url, token, gi_a, home_score=12, away_score=0)
 
     # Reload page to see partial resolution (UI would normally do this on navigation)
-    page.goto(f"{live_server.url}/scorecard/")
+    page.goto(f"{live_server.url}/scorecard/v1/")
     _navigate_to_games_list(page, gameday)
 
     # SF1 should still be unresolved because Vorrunde stage isn't finished (Gruppe B pending)
@@ -257,7 +257,7 @@ def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Pag
     )  # B2 wins, B1 is 2nd
 
     # ---- 6. Final Verification: SF1 Resolved in Scorecard UI ------------
-    page.goto(f"{live_server.url}/scorecard/")
+    page.goto(f"{live_server.url}/scorecard/v1/")
     _navigate_to_games_list(page, gameday)
 
     # SF1: Team A1 (1st Gruppe A) vs Team B1 (2nd Gruppe B)

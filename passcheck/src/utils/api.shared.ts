@@ -5,9 +5,15 @@
  * keeps the public import path stable. Error shape and the 401 policy stay
  * app-side.
  */
-import { createClient, LsApiError, readToken } from 'ls-client';
+import {
+  clearToken,
+  createClient,
+  LsApiError,
+  readLoginUrl,
+  readToken,
+} from 'ls-client';
 
-import { SCORECARD_URL } from '../common/routes';
+import { PASSCHECK_URL } from '../common/routes';
 import { t } from '../i18n/translate';
 
 export type ApiError = { message: string };
@@ -47,7 +53,10 @@ function client() {
       t('ui:api.requestFailed', { status: response.status }),
     onUnauthorized: () => {
       if (import.meta.env.MODE === 'production') {
-        window.location.href = SCORECARD_URL;
+        // The login page starts a session and issues no Knox token. A stale
+        // token would win over that session and send the user back here.
+        clearToken();
+        window.location.href = `${readLoginUrl()}?next=${encodeURIComponent(PASSCHECK_URL)}`;
         throw REDIRECTED;
       } else {
         alert(`localStorage.setItem('token', '${readToken()}')`);

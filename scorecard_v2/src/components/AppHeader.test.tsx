@@ -120,7 +120,7 @@ describe("AppHeader", () => {
     const live = screen.getByRole("link", {
       name: "Liveticker: 2 live",
     });
-    expect(live).toHaveAttribute("href", "/liveticker/");
+    expect(live).toHaveAttribute("href", "/liveticker/v2/");
     expect(live).toHaveTextContent("Live · 2");
     expect(screen.getByText("3 warten")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Konto" })).toBeInTheDocument();

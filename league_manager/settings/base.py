@@ -329,9 +329,10 @@ JOURNEY_INACTIVITY_MINUTES = int(os.environ.get("JOURNEY_INACTIVITY_MINUTES", 30
 # ship without touching the view.
 LIVETICKER_CACHE_SECONDS = int(os.environ.get("LIVETICKER_CACHE_SECONDS", "60"))
 # Version 2 of the public ticker (TypeScript app under /liveticker/v2/). It
-# switches the gameday page link and the site-menu target; the route itself
-# stays reachable either way so a shared link never 404s.
-LIVETICKER_V2_ENABLED = os.environ.get("LIVETICKER_V2_ENABLED", "false") == "true"
+# is the default: /liveticker/, the gameday page link and the header ticker lead
+# to it. "false" is the rollback and brings the legacy app back to those; the
+# v2 routes stay reachable either way so a shared link never 404s.
+LIVETICKER_V2_ENABLED = os.environ.get("LIVETICKER_V2_ENABLED", "true") == "true"
 
 # --- liveticker live stream (SSE) ------------------------------------------
 # Off by default: production keeps the 60 s polling until stage has proven the

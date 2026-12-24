@@ -61,13 +61,13 @@ msgid "passcheck.menu.create_player"
 msgstr "Create player"
 
 msgid "passcheck.menu.scorecard_passcheck"
-msgstr "Scorecard / Pass check"
+msgstr "Pass check"
 
 msgid "passcheck.menu.scorecard_v2"
-msgstr "📱 Scorecard v2 (Beta)"
+msgstr "📱 Scorecard"
 
 msgid "passcheck.menu.liveticker_v2"
-msgstr "📡 Liveticker v2"
+msgstr "📡 Liveticker"
 
 msgid "passcheck.menu.pass_number_requests"
 msgstr "Pass number requests"
