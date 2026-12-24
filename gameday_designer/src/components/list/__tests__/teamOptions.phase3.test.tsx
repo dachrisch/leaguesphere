@@ -137,11 +137,10 @@ describe('custom select styles and renderers', () => {
       cx: () => '',
     } as unknown as OptionProps<TeamOption, false, GroupBase<TeamOption>>;
     render(<CustomOption {...headerProps} />);
-    expect(screen.getByText('Header').parentElement).toHaveStyle({
-      borderLeft: '3px solid #abc',
-      backgroundColor: '#f8f9fa',
-      color: '#6c757d',
-    });
+    const header = screen.getByText('Header').parentElement as HTMLElement;
+    expect(header).toHaveStyle({ borderLeft: '3px solid #abc' });
+    expect(header.style.backgroundColor).toBe('var(--bs-tertiary-bg)');
+    expect(header.style.color).toBe('var(--bs-secondary-color)');
 
     render(
       <CustomOption
@@ -151,9 +150,9 @@ describe('custom select styles and renderers', () => {
         } as unknown as OptionProps<TeamOption, false, GroupBase<TeamOption>>)}
       />
     );
-    expect(screen.getByText('PlainHeader').parentElement).toHaveStyle({
-      borderLeft: '3px solid #dee2e6',
-    });
+    expect(screen.getByText('PlainHeader').parentElement?.style.borderLeft).toBe(
+      '3px solid var(--bs-border-color)'
+    );
 
     const teamProps = {
       ...headerProps,
