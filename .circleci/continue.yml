@@ -1676,37 +1676,28 @@ jobs:
           command: |
             sudo apt-get update -qq && sudo apt-get install -qq -y jq
 
-            # Fetch game progress data (unrestricted public API)
-            response=$(curl -sf "https://www.leaguesphere.app/api/game-progress/?page_size=100")
+            # Ask the public deploy gate (GET /api/deploy-gate/, counts only, no
+            # login) whether games are running or about to start. It applies the
+            # rule server-side (Europe/Berlin): active = games on today's
+            # gamedays that are neither "beendet" nor "Geplant"; upcoming = games
+            # scheduled within the next window_hours (4). Draft gamedays count.
+            # Any failure below leaves hold_production for manual approval.
+            response=$(curl -sf --max-time 30 "https://www.leaguesphere.app/api/deploy-gate/" || true)
             if [ -z "$response" ]; then
-              echo "Failed to fetch game progress API - leaving hold_production for manual approval"
+              echo "Failed to fetch the deploy gate API - leaving hold_production for manual approval"
               exit 0
             fi
+            if ! counts=$(echo "$response" | jq -er \
+              '[.active_games, .upcoming_games] | if all(type == "number" and . >= 0 and . == floor) then "\(.[0]) \(.[1])" else error("missing counts") end' 2>/dev/null); then
+              echo "Deploy gate returned an unexpected payload - leaving hold_production for manual approval"
+              exit 0
+            fi
+            read -r active_count upcoming_count <<< "$counts"
 
-            # Check for active games (status indicates in-progress on today's gamedays).
-            # Past gamedays with stale statuses (e.g. a game stuck in "2. Halbzeit")
-            # should not block deploys. "Geplant" games checked separately below.
-            today_date=$(TZ=Europe/Berlin date +%Y-%m-%d)
-            active_count=$(echo "$response" | jq \
-              --arg today "$today_date" \
-              '[.results[] | select(.date == $today) | .games[] | select(.status != "beendet" and .status != "Geplant")] | length')
             if [ "$active_count" -gt 0 ]; then
               echo "Active games detected ($active_count) - leaving hold_production for manual approval"
               exit 0
             fi
-
-            # Check for upcoming games within the next 4 hours (game times are CET/CEST)
-            now_epoch=$(TZ=Europe/Berlin date +%s)
-            window_epoch=$(TZ=Europe/Berlin date -d '+4 hours' +%s)
-
-            upcoming_count=0
-            while IFS= read -r dt; do
-              game_epoch=$(TZ=Europe/Berlin date -d "$dt" +%s 2>/dev/null) || continue
-              if [ "$game_epoch" -ge "$now_epoch" ] && [ "$game_epoch" -le "$window_epoch" ]; then
-                upcoming_count=$((upcoming_count + 1))
-              fi
-            done < <(echo "$response" | jq -r \
-              '.results[] | .date as $d | .games[] | select(.scheduled != null) | $d + " " + .scheduled')
 
             if [ "$upcoming_count" -gt 0 ]; then
               echo "Games scheduled within next 4 hours ($upcoming_count) - leaving hold_production for manual approval"
