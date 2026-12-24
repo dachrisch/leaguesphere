@@ -266,6 +266,9 @@ msgstr "+add .csv"
 msgid "teammanager.team_detail.add_member"
 msgstr "+add"
 
+msgid "teammanager.team_detail.delete_team_confirm"
+msgstr "Team wirklich löschen? Das lässt sich nicht rückgängig machen."
+
 msgid "teammanager.team_detail.delete_team"
 msgstr "Delete"
 
@@ -738,8 +741,19 @@ msgstr "Team-Anzeigename bearbeitet"
 msgid "teammanager.club_edit.saved"
 msgstr "Vereinsprofil gespeichert."
 
+msgid "teammanager.team_detail.delete_team_in_use"
+msgstr ""
+"Das Team hat noch Spiele oder andere verknüpfte Daten und kann nicht "
+"gelöscht werden."
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "THIS IS NOT A CSV FILE"
 
 msgid "teammanager.csv.team_not_found"
 msgstr "TEAM not Found"
+
+msgid "teammanager.csv.unreadable"
+msgstr "Die CSV-Datei ist leer oder nicht lesbar."
+
+msgid "teammanager.csv.invalid_row"
+msgstr "Zeile %(line)s ist ungültig. Es wurde nichts importiert."

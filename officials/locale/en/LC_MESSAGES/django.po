@@ -1607,3 +1607,9 @@ msgstr "The following entries were created:"
 
 msgid "officials.views.row_value_count"
 msgstr "Row must have exactly %(count)s values!"
+
+msgid "officials.license_check.moodle_unavailable"
+msgstr "Moodle is not configured or cannot be reached."
+
+msgid "officials.license_check.course_not_found"
+msgstr "Course not found."

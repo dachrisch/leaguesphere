@@ -78,7 +78,7 @@ class TestOff(_Case):
     # query-assertion-exempt: the request's count is asserted in send()
     def test_a_refused_edit_redirects_to_the_login_as_today(self):
         other = UserProfile.objects.create(team=self.w.y, firstname="Q")
-        response = self.send(self.legacy_tm, "edituser", {"user_id": other.pk}, 9)
+        response = self.send(self.legacy_tm, "edituser", {"user_id": other.pk}, 5)
         assert response.status_code == 302
         assert response["Location"] == reverse("login")
 
@@ -91,7 +91,7 @@ class TestOff(_Case):
     def test_a_refused_delete_returns_to_the_team_and_keeps_the_player(self):
         other = UserProfile.objects.create(team=self.w.y, firstname="Q")
         response = self.send(
-            self.legacy_tm, "deleteuser", {"user_id": other.pk}, 10, "post"
+            self.legacy_tm, "deleteuser", {"user_id": other.pk}, 6, "post"
         )
         assert response.status_code == 302
         assert response["Location"] == reverse(
@@ -129,7 +129,7 @@ class TestOffForms(_Case):
             self.legacy_tm,
             "createuser",
             {"team_id": self.w.x.pk},
-            9,
+            8,
             "post",
             {"firstname": "New", "lastname": "L", "playernumber": 7},
         )
@@ -141,7 +141,7 @@ class TestOffForms(_Case):
             self.legacy_tm,
             "createuser",
             {"team_id": self.w.x.pk},
-            8,
+            7,
             "post",
             {"playernumber": "x"},
         )
@@ -159,7 +159,7 @@ class TestOffForms(_Case):
             self.legacy_tm,
             "edituser",
             {"user_id": self.player.pk},
-            11,
+            9,
             "post",
             {"firstname": "Renamed", "lastname": "L", "playernumber": 7},
         )
@@ -172,7 +172,7 @@ class TestOffForms(_Case):
             self.legacy_tm,
             "edituser",
             {"user_id": self.player.pk},
-            11,
+            9,
             "post",
             {"playernumber": "x"},
         )

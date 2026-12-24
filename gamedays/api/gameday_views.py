@@ -529,8 +529,11 @@ class LeagueViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class TeamViewSet(viewsets.ReadOnlyModelViewSet):
-    """Public team directory: lets the embeddable widget resolve team ids to
-    names/logos and lets the generator search without scraping HTML."""
+    """Team directory for LeagueSphere's own pages (share generator, search).
+
+    Anonymous but internal. The public, cross-origin readable contract is
+    /api/snapshot/?include=teams.
+    """
 
     queryset = (
         Team.objects.select_related("club")

@@ -1,7 +1,12 @@
 # `GET /api/snapshot/`: contract, schema version 1
 
+Machine-readable: `/openapi.json`, described in
+`gamedays/api/snapshot_schema.py`. A payload change must update that file;
+`test_snapshot_schema.py` fails otherwise.
+
 Implementation: `gamedays/api/snapshot.py`. Tests:
 `gamedays/api/tests/test_snapshot.py`, `test_snapshot_public_api.py`,
+`test_snapshot_schema.py`,
 `league_manager/tests/test_cors.py`.
 
 ## Access
@@ -18,6 +23,14 @@ Implementation: `gamedays/api/snapshot.py`. Tests:
   plus a looser 600/hour per-IP rebuild rate.
   A `429` carries `Retry-After`.
 
+## Licence
+
+The data is licensed under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Logos, the
+LeagueSphere brand and personal data are excluded. The published text is
+`league_manager/templates/data-license.txt` (`/data-license.txt`); the id, URL
+and credit line are constants in `league_manager/constants.py`.
+
 ## Scope parameters
 
 A repeated parameter is OR, different parameters are AND.
@@ -29,10 +42,12 @@ A repeated parameter is OR, different parameters are AND.
 | `season=<id>` | Gamedays of the season. |
 | `year=YYYY` | Seasons whose name starts with the year (`2025` → `2025`, `2025/2026`). Merged into `season`. A well-formed year without a matching season gives an empty scope. |
 | `date_from`, `date_to` | `YYYY-MM-DD`, inclusive, on the gameday date. |
-| `status` | Gameday status (`DRAFT`, `PUBLISHED`, `IN_PROGRESS`, `COMPLETED`). Without it, drafts are excluded. |
+| `status` | Gameday status (`DRAFT`, `PUBLISHED`, `IN_PROGRESS`, `COMPLETED`). Drafts are never served: `DRAFT` is accepted but matches nothing. |
 
 Unknown ids, malformed dates/years and unknown statuses return `400` with a
-message per parameter.
+message per parameter. Unknown parameter *names* are ignored (cache-busters
+rely on it), so a typo such as `?leage=7` returns the unfiltered scope; clients
+can check the echoed `scope`.
 
 ## Includes (`include=a,b,…`)
 
@@ -40,11 +55,11 @@ All opt-in; without `include` the payload carries gameday entries only.
 
 | Token | Adds |
 |---|---|
-| `games` | `gamedays[].games[]`: id, scheduled, field, stage, standing, status, `results[]` (`team_id`, `team_name` short code or placeholder label — the short name valid on the gameday date (#3266), `fh`, `sh`, `pa`, `isHome`), `halftime_score`, `final_score`. |
-| `logs` | `games[].log`: the full event log, same shape as the game log page. It carries `inPossession` (team name or `null`) and `events[]`: every raw row, newest first, including the penalties, timeouts, first downs and time the per-half `entries` omit. Every `events[]` row has `id`, `sequence`, `team` (name or `null`), `event`, `player`, `input`, `half`, `cop`, `isDeleted` and `time` (UTC ISO-8601 on the gameday's date). The per-half `entries` keep their `sequence` and `time`, plus `isDeleted` when corrected; `cop` entries also carry `player` (jersey number or `null`). |
+| `games` | `gamedays[].games[]`: id, gameday, scheduled, field, officials (id of the officiating team), stage, standing, status, `results[]` (`team_id`, `team_name` short code or placeholder label — the short name valid on the gameday date (#3266), `fh`, `sh`, `pa`, `isHome`), `halftime_score`, `final_score`. |
+| `logs` | `games[].log`: the full event log, same shape as the game log page. It carries `inPossession` (team name or `null`) and `events[]`: every raw row, newest first, including the penalties, timeouts, first downs and time the per-half `entries` omit. Every `events[]` row has `id`, `sequence`, `seq` (event-store sequence, `null` for rows it did not write), `payload` (reserved, currently always `null` here), `team` (name or `null`), `event`, `player`, `input`, `half`, `cop`, `isDeleted` and `time` (UTC ISO-8601 on the gameday's date). The per-half `entries` keep their `sequence` and `time`, plus `isDeleted` when corrected; `cop` entries also carry `player` (jersey number or `null`). |
 | `teams` | Top-level `teams: {"<id>": {name, description, logo, club, club_name, category, display_name, display_badge, display_suffix, former_names}}` for every team in scope (result teams plus `team` filter). `description` is the full name; `logo` is an absolute URL or `null` (a team logo falls back to its club logo; an SG never falls back); `club` is the club id or `null`; `club_name` follows the club brand hierarchy (`Club.display_name` then `Club.name`, falling back to `description` while a team has no club/SG); `category` is the raw badge value (`""` when unset). Additive fan display fields (#3267): `display_name` is the resolved base (`Team.display_name` → `Club.display_name` → `Club.name`, or the team description for an SG/clubless team), `display_badge` is the raw category whose badge disambiguates the team (or the club team's normal category badge), and `display_suffix` is a stable Roman suffix derived from the team id when two teams still collide (every colliding peer carries one). All three are deliberately language-neutral, because the cached payload has no language in its key; clients translate the raw category themselves. Additive former-name history (#3266): `former_names` is a chronological list of `{description, name, display_name, valid_from, valid_until}` objects; `valid_from` is inclusive or `null` for the earliest recorded name, `valid_until` is the exclusive end (the rename's effective date). Existing teams without history rows serve `[]`. |
 | `standings` | Top-level `standings[]`: one entry per league-season in scope that has a table (`league {id, slug, name}`, `season {id, slug, name}`, `ranking` = tie-break step keys in order, `rows[]` with `rank` (within group), `group`, `standing`, `team_id`, `team__description`, `team__formerly`, `wins`, `draws`, `losses`, `games_played`, `pf`, `pa`, `diff`, `win_points`, `win_quotient`). `team__description` is the team name valid at the season's last gameday (#3266); `team__formerly` is the former-name hint on a current-season table and `""` on historical seasons. Covers the whole league-season, not just the scope's teams. Cups/tournaments have no table. |
-| `live` | Implies `games`. Today's games that are not `beendet` get `live {status, time, home {name, score, isInPossession}, away {…}, ticks[] {text, team, time}}` (latest 5 ticks, same text as the liveticker). |
+| `live` | Implies `games`. Today's games that are not `beendet` get `live {status, time, home {name, score, isInPossession}, away {…}, ticks[] {text, type, value, team, time}}` (latest 5 ticks, same text as the liveticker). Tick text contains a player's last name next to the jersey number where the league season enabled `show_player_names_in_liveticker`; everywhere else in the snapshot players are jersey numbers only. |
 
 `logs[].time` is the stored UTC time-of-day recombined with the gameday's
 date, not the response date, so historical snapshots stay correct.

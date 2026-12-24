@@ -77,6 +77,7 @@ class HealthVersionView(View):
 
 from league_manager.views import (
     facts_json_view,
+    public_openapi_view,
     agent_card_json_view,
     database_error_view,
     set_language,
@@ -150,6 +151,20 @@ urlpatterns = [
         static_info_url_pattern("facts"),
         facts_json_view,
         name="facts-json",
+    ),
+    path(
+        static_info_url_pattern("data-license"),
+        TemplateView.as_view(
+            template_name="data-license.txt", content_type="text/plain; charset=utf-8"
+        ),
+        name="data-license-txt",
+    ),
+    # Public OpenAPI document: /api/snapshot/ only. The full schema of the
+    # internal endpoints stays staff-only at /api/schema/.
+    path(
+        static_info_url_pattern("openapi"),
+        public_openapi_view,
+        name="public-openapi",
     ),
     path(
         static_info_url_pattern("agents"),

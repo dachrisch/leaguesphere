@@ -8,6 +8,8 @@ from .api.roster_management_stats import RosterManagementStatsView
 from .api.club_management_stats import ClubManagementStatsView
 
 router = DefaultRouter()
+# ``/x.json`` would hand every action an unexpected ``format`` argument (500)
+router.include_format_suffixes = False
 router.register(r"events", JourneyEventViewSet, basename="event")
 router.register(r"journeys", JourneyViewSet, basename="journey")
 router.register(
