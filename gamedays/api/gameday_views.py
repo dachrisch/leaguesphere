@@ -279,7 +279,7 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
         queryset = (
             Gameday.objects.all()
             .select_related("season", "league", "author", "designer_state")
-            .order_by("date", "name")
+            .order_by("date", "name", "pk")
         )
         if self._hides_drafts():
             queryset = queryset.visible_to(authz_actor(self.request))
@@ -415,9 +415,11 @@ class GamedayListAPIView(ActorDependentMixin, ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        queryset = Gameday.objects.select_related(
-            "league", "season", "author"
-        ).visible_to(authz_actor(self.request))
+        queryset = (
+            Gameday.objects.select_related("league", "season", "author")
+            .visible_to(authz_actor(self.request))
+            .order_by("date", "pk")
+        )
         if settings.DEBUG:
             return queryset.filter(date=settings.DEBUG_DATE)
         return queryset.filter(date=datetime.today())

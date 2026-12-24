@@ -441,6 +441,36 @@ class TestDraftVisibilityOn(TestCase):
         assert off.content == on.content
         assert off["ETag"] == on["ETag"]
 
+    # query-assertion-exempt: ordering regression; the list routes' query budget is pinned in test_off_costs_one_rollout_query_and_on_adds_the_grant_query.
+    def test_public_lists_order_same_date_and_name_by_pk(self):
+        anonymous = APIClient()
+        expected = [self.w.gd.pk, self.w.other_gd.pk, self.w.gd_b.pk]
+        off = anonymous.get("/api/gamedays/")
+        assert [row["id"] for row in off.json()["results"]] == expected
+        self._on(self.w.a, self.w.b)
+        on = anonymous.get("/api/gamedays/")
+        assert [row["id"] for row in on.json()["results"]] == expected
+        first = Gameday.objects.create(
+            name="today",
+            season=self.w.season,
+            league=self.w.a,
+            date=date.today(),
+            start=self.w.gd.start,
+            author=self.w.author,
+            status=Gameday.STATUS_PUBLISHED,
+        )
+        second = Gameday.objects.create(
+            name="today",
+            season=self.w.season,
+            league=self.w.a,
+            date=date.today(),
+            start=self.w.gd.start,
+            author=self.w.author,
+            status=Gameday.STATUS_PUBLISHED,
+        )
+        legacy = anonymous.get("/api/gameday/list/")
+        assert [row["id"] for row in legacy.json()] == [first.pk, second.pk]
+
     def test_off_costs_one_rollout_query_and_on_adds_the_grant_query(self):
         from core.authz import Actor
 
