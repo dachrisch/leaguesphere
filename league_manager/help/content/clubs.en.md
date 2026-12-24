@@ -10,7 +10,7 @@ The page shows:
 - **key figures**: the club's valid officials, **Spielende** (players), gamedays hosted at the venue and games played; the **Gamedays at the venue** and **Games this season** cards open the season's lists,
 - **teams, players and sideline personnel by category** (adults, women, youth),
 - **teams** with category and league badges; without a display name the team description is shown, and the league badges link to the current season's table,
-- **liveticker cards** with the scores of the club's live games while a game is running,
+- **live ticker cards** with the scores of the club's live games while a game is running,
 - the **club's officials** at the end of the page, grouped by their assigned team with license badges and per-team statistics; each team heading opens the team's officials page,
 - all club teams: one click opens the current season's [roster](/help/roster/); authorised users can open the **Rename or move team** workflow for a team directly via its icon.
 
@@ -38,7 +38,7 @@ The **club manager** of the club, league admins of a league in which a club team
 
 ## Fan-facing display names
 
-Fans see the **team's display name** (otherwise its `Team.description`) in the liveticker, result card, calendar and notifications. In the schedule, widget and map a **brand** is shown instead of the full team description. The brand resolution is deliberately simple and deterministic:
+Fans see the **team's display name** (otherwise its `Team.description`) in the live ticker, result card, calendar and notifications. In the schedule, widget and map a **brand** is shown instead of the full team description. The brand resolution is deliberately simple and deterministic:
 
 1. the **team's display name**, when set (e.g. "Lichtenberg Lions" or "Lichtenberg Lions II"),
 2. otherwise the **club's display name** without legal suffix (e.g. "Nürnberg Renegades" instead of "Nürnberg Renegades e.V."),

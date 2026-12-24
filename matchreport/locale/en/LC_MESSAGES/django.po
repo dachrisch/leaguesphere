@@ -86,10 +86,10 @@ msgid "matchreport.common.name"
 msgstr "Name"
 
 msgid "matchreport.common.license"
-msgstr "Licence"
+msgstr "License"
 
 msgid "matchreport.common.license_number"
-msgstr "Licence no."
+msgstr "License no."
 
 msgid "matchreport.common.action"
 msgstr "Action"
@@ -313,7 +313,7 @@ msgid "matchreport.common.venue"
 msgstr "Venue"
 
 msgid "matchreport.common.kickoff"
-msgstr "Kick-off"
+msgstr "Kickoff"
 
 msgid "matchreport.common.game_end"
 msgstr "End of game"

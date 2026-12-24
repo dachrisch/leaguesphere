@@ -182,8 +182,8 @@ msgstr "Check"
 
 msgid "home.cards.staff.readiness_licence_one"
 msgid_plural "home.cards.staff.readiness_licence_other"
-msgstr[0] "%(count)s licence expires"
-msgstr[1] "%(count)s licences expire"
+msgstr[0] "%(count)s license expires"
+msgstr[1] "%(count)s licenses expire"
 
 msgid "home.cards.staff.readiness_licence_reason"
 msgstr "No longer valid before the next gameday."
@@ -280,16 +280,16 @@ msgid "home.cards.official.signup_summary"
 msgstr "%(gameday)s · %(date)s · %(games)s games"
 
 msgid "home.cards.official.licence_title"
-msgstr "Licence"
+msgstr "License"
 
 msgid "home.cards.official.licence_valid"
 msgstr "Valid"
 
 msgid "home.cards.official.licence_summary"
-msgstr "Licence %(licence)s · recorded in the current licence year."
+msgstr "License %(licence)s · recorded in the current license year."
 
 msgid "home.cards.official.licence_missing"
-msgstr "No licence on record."
+msgstr "No license on record."
 
 msgid "home.cards.official.open_results_row"
 msgstr "%(gameday)s · Field %(field)s · %(games)s games"

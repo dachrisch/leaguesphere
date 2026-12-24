@@ -103,6 +103,7 @@ _LABEL_KEYS = {
     ("team", "Pass check"): "passcheck.menu.scorecard_passcheck",
     ("team", "📱 Scorecard"): "passcheck.menu.scorecard_v2",
     ("team", "📡 Liveticker"): "passcheck.menu.liveticker_v2",
+    ("team", "📡 Live ticker"): "passcheck.menu.liveticker_v2",
     ("team", "📺 Widget einbetten"): "share.menu.embed_widget",
     ("team", "📺 Embed widget"): "share.menu.embed_widget",
     ("orga", "Rollen verwalten"): "access.menu.rollen_verwalten",

@@ -103,7 +103,7 @@ msgid "liveticker.swiss.no_standings"
 msgstr "No Swiss standings exist (yet) for this gameday."
 
 msgid "liveticker.v2.og_title"
-msgstr "Liveticker – live results"
+msgstr "Live ticker – live results"
 
 msgid "liveticker.v2.noscript"
 msgstr "The live ticker requires JavaScript."

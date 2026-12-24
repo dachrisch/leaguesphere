@@ -379,7 +379,7 @@ msgid "gamedays.menu.team_map"
 msgstr "Team Map"
 
 msgid "gamedays.menu.admin_title"
-msgstr "Organisation"
+msgstr "Organization"
 
 msgid "gamedays.menu.create_gameday"
 msgstr "Create gameday"
@@ -1042,7 +1042,7 @@ msgstr "Gameday today"
 
 #, python-format
 msgid "gamedays.list.ticker_aria %(league)s %(name)s %(label)s"
-msgstr "Liveticker %(league)s %(name)s: %(label)s"
+msgstr "Live ticker %(league)s %(name)s: %(label)s"
 
 msgid "gamedays.dashboard.today_badge"
 msgstr "Today"
@@ -1750,7 +1750,7 @@ msgid "gamedays.venue_map.filter_category"
 msgstr "Category"
 
 msgid "gamedays.venue_map.color_filter_label"
-msgstr "Colour results by"
+msgstr "Color results by"
 
 msgid "gamedays.venue_map.color_by_league"
 msgstr "League"

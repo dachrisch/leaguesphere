@@ -72,7 +72,7 @@
     "optional": "{{label}} - number optional"
   },
   "login": {
-    "hint": "No login details? Oh no ... please contact your team management or league organisation.",
+    "hint": "No login details? Oh no ... please contact your team management or league organization.",
     "password": "Password",
     "submit": "Log in",
     "title": "Log in",
@@ -108,14 +108,14 @@
     "loadError": "The officials could not be loaded.",
     "loading": "Loading officials...",
     "lost": "Lost",
-    "noLicense": "No licence",
+    "noLicense": "No license",
     "placeholderDownJudge": "Down judge (first last name)",
     "placeholderFieldJudge": "Field judge (first last name)",
     "placeholderReferee": "Referee (first last name)",
     "placeholderScorecardJudge": "Scorecard judge (first last name)",
     "placeholderSideJudge": "Side judge (first last name)",
     "startGame": "Start game",
-    "validLicenses": "Of which with a valid licence: {{valid}}/{{count}}",
+    "validLicenses": "Of which with a valid license: {{valid}}/{{count}}",
     "won": "Won"
   },
   "penalty": {

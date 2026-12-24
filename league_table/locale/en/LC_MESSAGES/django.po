@@ -155,7 +155,7 @@ msgstr ""
 
 msgid "league_table.config.show_names_liveticker_help"
 msgstr ""
-"If TRUE, the liveticker shows the players' last names next to their jersey "
+"If TRUE, the live ticker shows the players' last names next to their jersey "
 "numbers. Default: OFF (GDPR)."
 
 msgid "league_table.config.top_n_gameday_help"
@@ -165,7 +165,7 @@ msgid ""
 "Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
 "= keine Benachrichtigung."
 msgstr ""
-"Address of the league organisation for notifications (e.g. transfers). Empty "
+"Address of the league organization for notifications (e.g. transfers). Empty "
 "= no notification."
 
 msgid ""
