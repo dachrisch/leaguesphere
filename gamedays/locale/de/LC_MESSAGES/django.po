@@ -704,16 +704,16 @@ msgstr "Spielstand"
 msgid "Endstand"
 msgstr "Endstand"
 
-msgid "gamedays.api.jersey_not_in_passcheck_selection"
-msgstr ""
-"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von %"
-"(team)s."
-
 msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
 msgstr ""
 "Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von %"
 "(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
 "korrigieren."
+
+msgid "gamedays.api.jersey_not_in_passcheck_selection"
+msgstr ""
+"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von %"
+"(team)s."
 
 msgid "gamedays.statistics.col_td"
 msgstr "TD"

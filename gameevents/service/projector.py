@@ -128,11 +128,41 @@ from gameevents.service.vocabulary import (
 
 
 class InvalidEnvelope(Exception):
-    """The event envelope cannot be projected (client error -> HTTP 400)."""
+    """The event envelope cannot be projected (client error -> HTTP 400).
+
+    ``reason`` is a stable code the API layer maps to a fixed client detail
+    with :func:`invalid_envelope_detail`; the message itself is internal and
+    only goes to the server log (CodeQL py/stack-trace-exposure).
+    """
+
+    def __init__(self, message, *, reason="invalid"):
+        super().__init__(message)
+        self.reason = reason
 
 
 class UnsupportedEventCode(InvalidEnvelope):
     """The envelope's ``code`` is unknown for its type (client error -> 400)."""
+
+
+# Fixed client-facing details per ``InvalidEnvelope.reason``: a response may
+# only carry one of these constants, never the exception's own text. The
+# fallback keeps the 400 useful (and stable) for every reason without a
+# dedicated detail. Reasons keep the words the scorecard already shows.
+INVALID_ENVELOPE_DETAILS = {
+    "correction-undo": (
+        "a result correction cannot be undone; edit the game result instead"
+    ),
+    "non-negative": "a result correction needs a non-negative integer for each side",
+    "correction-no-row": (
+        "the correction target has no row to change; rebuild the projection"
+    ),
+}
+INVALID_ENVELOPE_FALLBACK_DETAIL = "the event submission is invalid"
+
+
+def invalid_envelope_detail(reason: str) -> str:
+    """The fixed, client-safe detail for an ``InvalidEnvelope`` reason."""
+    return INVALID_ENVELOPE_DETAILS.get(reason, INVALID_ENVELOPE_FALLBACK_DETAIL)
 
 
 # The scoring values come from the sport definition; ``gamelog`` consumes the
@@ -610,7 +640,8 @@ def _correction_effect(correction: GameEventValue) -> _CorrectionEffect:
 
     if target.type == "correction" and target.code == RESULT_CORRECTION_CODE:
         raise InvalidEnvelope(
-            "a result correction cannot be undone; edit the game result instead"
+            "a result correction cannot be undone; edit the game result instead",
+            reason="correction-undo",
         )
 
     if target.type == "correction":
@@ -673,7 +704,8 @@ def _result_score(payload: dict, side: str) -> int:
     value = payload.get(side)
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise InvalidEnvelope(
-            f"a result correction needs payload.{side} as a non-negative integer"
+            f"a result correction needs payload.{side} as a non-negative integer",
+            reason="non-negative",
         )
     return value
 

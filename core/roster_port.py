@@ -34,7 +34,16 @@ class BannedPlayerSelected(RuntimeError):
 
     Raised by the registered writer (roster) so passcheck can refuse the write
     and show the ban message without importing roster.
+
+    ``entries`` is the structured, client-safe form of the same refusal --
+    ``(player_name, ban_message)`` pairs -- while the exception text is for
+    the server log only: an API response must never forward ``str(error)``
+    (CodeQL py/stack-trace-exposure).
     """
+
+    def __init__(self, message, *, entries=()):
+        super().__init__(message)
+        self.entries = tuple(entries)
 
 
 def register_roster_reader(reader) -> None:

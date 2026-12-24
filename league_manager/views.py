@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from django.http import HttpResponse, JsonResponse
 from django.utils.translation import get_language, gettext
 from django.views.generic import TemplateView
@@ -175,6 +177,57 @@ from league_manager.help.registry import (
 )
 
 
+def redirect_target(request) -> str:
+    """``next`` as a path on this site, or ``/``.
+
+    A relative target and an absolute target on this host are both accepted;
+    only their path, query and fragment are kept. The result is always built
+    with a constant ``/`` prefix (leading slashes and backslashes are
+    stripped), so the visitor can never choose the scheme or the host --
+    ``//evil.example`` and ``https://evil.example`` cannot survive.
+    """
+    next_url = (request.POST.get("next") or request.GET.get("next") or "").strip()
+    if not next_url:
+        return "/"
+    parsed = urlsplit(next_url)
+    if parsed.scheme or parsed.netloc:
+        # An absolute target is only followed on this host (and over https
+        # when the request is secure); anything else falls back to the root.
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return "/"
+    local = "/" + parsed.path.lstrip("/\\")
+    if parsed.query:
+        local += "?" + parsed.query
+    if parsed.fragment:
+        local += "#" + parsed.fragment
+    # Django's guard is the sanitizer CodeQL recognises for a redirect target.
+    # It is always True for the relative path built above.
+    if not url_has_allowed_host_and_scheme(
+        local, allowed_hosts=None
+    ):  # pragma: no branch -- always True for a relative path; CodeQL redirect sanitizer
+        return "/"
+    return local
+
+
+def enabled_language_code(requested) -> str | None:
+    """The enabled language code equal to ``requested``, or ``None``.
+
+    The request value is only compared: the code that is written to the
+    cookie always comes from settings.LANGUAGES, so a request can select an
+    enabled language but can never inject its own text into the cookie.
+    """
+    if not requested:
+        return None
+    for code, _label in settings.LANGUAGES:
+        if code == requested:
+            return code
+    return None
+
+
 @require_http_methods(["GET", "POST"])
 def set_language(request):
     """Change only the visitor's own language cookie.
@@ -187,21 +240,15 @@ def set_language(request):
     in this project are not language-prefixed, so no translated redirect
     is needed.
     """
-    next_url = request.POST.get("next", request.GET.get("next"))
-    if not url_has_allowed_host_and_scheme(
-        next_url,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        next_url = "/"
-    response = HttpResponseRedirect(next_url)
+    response = HttpResponseRedirect(redirect_target(request))
     # The header switcher is a pair of plain links (no form to shift the
     # page's form indices), so GET is accepted like Django's own language
     # URLs; a POST keeps working for the language-select widgets.
-    lang_code = request.POST.get(LANGUAGE_QUERY_PARAMETER) or request.GET.get(
-        LANGUAGE_QUERY_PARAMETER
+    lang_code = enabled_language_code(
+        request.POST.get(LANGUAGE_QUERY_PARAMETER)
+        or request.GET.get(LANGUAGE_QUERY_PARAMETER)
     )
-    if lang_code in dict(settings.LANGUAGES):
+    if lang_code is not None:
         response.set_cookie(
             settings.LANGUAGE_COOKIE_NAME,
             lang_code,

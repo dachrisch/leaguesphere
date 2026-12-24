@@ -362,7 +362,8 @@ def _apply_sequence_flags(game, projection: Projection, events_by_seq) -> None:
             if event is None or event.team_log_id is None:
                 raise InvalidEnvelope(
                     f"correction target seq {seq} has no row to change "
-                    "(recorded before rows were linked; rebuild the projection)"
+                    "(recorded before rows were linked; rebuild the projection)",
+                    reason="correction-no-row",
                 )
             ids.append(event.team_log_id)
         return ids

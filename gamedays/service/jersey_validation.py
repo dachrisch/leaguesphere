@@ -25,12 +25,34 @@ from gamedays.service import passcheck_hooks, roster_hooks
 # problem in the first place).
 
 
+REFUSED_NOT_IN_SELECTION = "not-in-selection"
+REFUSED_AMBIGUOUS = "ambiguous"
+
+
 class JerseySelectionRefused(Exception):
     """A jersey outside (or ambiguous in) the confirmed passcheck selection.
 
     A client error, not a server failure: both write paths answer it with a
-    ``400`` and this message, and nothing is written.
+    ``400`` and the fixed translated detail from :func:`refusal_detail`, and
+    nothing is written. ``reason``, ``jersey`` and ``team`` are the structured
+    form; the message text is for the server log only (CodeQL
+    py/stack-trace-exposure).
     """
+
+    def __init__(self, message, *, reason, jersey, team):
+        super().__init__(message)
+        self.reason = reason
+        self.jersey = jersey
+        self.team = team
+
+
+def refusal_detail(error: JerseySelectionRefused) -> str:
+    """The fixed translated detail for a refusal (never the raw message)."""
+    if error.reason == REFUSED_AMBIGUOUS:
+        template = _("gamedays.api.jersey_ambiguous_in_passcheck_selection")
+    else:
+        template = _("gamedays.api.jersey_not_in_passcheck_selection")
+    return template % {"jersey": error.jersey, "team": error.team}
 
 
 def team_ids_by_side(game) -> dict[str, int]:
@@ -141,10 +163,16 @@ def validate_jerseys(game, claims) -> None:
         if found == 0:
             raise JerseySelectionRefused(
                 _("gamedays.api.jersey_not_in_passcheck_selection")
-                % {"jersey": jersey, "team": team_name}
+                % {"jersey": jersey, "team": team_name},
+                reason=REFUSED_NOT_IN_SELECTION,
+                jersey=jersey,
+                team=team_name,
             )
         if found > 1:
             raise JerseySelectionRefused(
                 _("gamedays.api.jersey_ambiguous_in_passcheck_selection")
-                % {"jersey": jersey, "team": team_name}
+                % {"jersey": jersey, "team": team_name},
+                reason=REFUSED_AMBIGUOUS,
+                jersey=jersey,
+                team=team_name,
             )

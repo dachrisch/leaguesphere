@@ -31,7 +31,7 @@ from gameevents.service.log_payload import (
     event_payloads_for_rows,
     event_seqs_for_rows,
 )
-from gameevents.service.projector import InvalidEnvelope
+from gameevents.service.projector import InvalidEnvelope, invalid_envelope_detail
 from gameevents.service.result import NegativeResult
 from gameevents.service.undo import record_legacy_undo
 from core.authz import decide
@@ -279,7 +279,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                     data.get("half"),
                     client_id=client_id,
                 )
-                if applied:
+                if applied:  # pragma: no branch -- replays answered above
                     record_game_write(request)
             # Serialize the log after the write: ``GameLog`` builds its
             # ``events`` list lazily, so the answer a client gets for its own
@@ -300,11 +300,15 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 % {"team": request.data.get("team")}
             )
         except jersey_validation.JerseySelectionRefused as error:
-            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+            return Response(
+                {"detail": jersey_validation.refusal_detail(error)},
+                status=HTTPStatus.BAD_REQUEST,
+            )
         except InvalidEnvelope as error:
-            # An event name the store cannot represent (e.g. a client typo):
-            # the whole request is rolled back, rows included.
-            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+            return Response(
+                {"detail": invalid_envelope_detail(error.reason)},
+                status=HTTPStatus.BAD_REQUEST,
+            )
 
     def delete(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")

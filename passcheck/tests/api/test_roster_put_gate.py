@@ -135,3 +135,26 @@ class TestRosterPutGate(TestCase):
             response = self.put(self.users["OutsiderTeam"])
         assert response.status_code == 403
         assert PasscheckVerification.objects.count() == 0
+
+    # query-assertion-exempt: patched refusal raises before any write; pins the leak guard, not query shape.
+    def test_the_ban_detail_is_rebuilt_and_never_forwards_the_exception_text(self):
+        from unittest.mock import patch
+
+        from core.roster_port import BannedPlayerSelected
+
+        row = PlayerlistFactory(team=self.home)
+        with patch(
+            "roster.service.roster_service.RosterService._refuse_banned",
+            side_effect=BannedPlayerSelected(
+                "internal detail that must not leak",
+                entries=[("Alice", "Gesperrt bis 2027-01-01 (§147).")],
+            ),
+        ):
+            response = self.put_selection(
+                self.users["HomeTeam"], [{"id": row.pk, "jersey_number": 5}]
+            )
+
+        assert response.status_code == 400
+        body = str(response.data)
+        assert "§147" in body
+        assert "internal detail" not in body
