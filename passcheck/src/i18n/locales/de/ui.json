@@ -29,6 +29,20 @@
     "german": "Deutsch",
     "language": "Sprache"
   },
+  "nav": {
+    "account": "Mein Konto",
+    "accountWithRequests": "Mein Konto, {{count}} offene Anfragen",
+    "brandHome": "LeagueSphere Startseite",
+    "help": "Hilfe",
+    "livePrefix": "Live · ",
+    "liveTicker": "Liveticker: {{count}} live",
+    "logout": "Abmelden",
+    "myAccesses": "Meine Zugänge",
+    "navigation": "Hauptnavigation",
+    "requests": "Anfragen",
+    "search": "Suche",
+    "signIn": "Anmelden"
+  },
   "playerLine": {
     "foreignerTitle": "A – Ausländerkennzeichnung",
     "youthTitle": "J – Jugendpass"

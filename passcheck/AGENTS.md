@@ -59,6 +59,15 @@ team, to one of its member clubs — checked by the league-admin guard and by
 - `src/components/`, `src/common/`, `src/utils/`, `src/trackEvent.ts` (one-line
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
   keeps the original body).
+- `src/components/NavigationBar.tsx` renders the Option D navy header (60 px
+  desktop / 56 px mobile): the on-dark ball mark + light wordmark link home,
+  the search button links to `/?search=1`, the help button to `/help/`, the
+  live pill resolves `/liveticker/status/`, and the avatar menu (or "Anmelden"
+  for guests) resolves `/accounts/auth/user/`. App controls (the Scorecard
+  link and the guest language selector) sit in the toolbar below the bar; the
+  brand tokens and assets live in `src/brand.ts` and the header styles in
+  `static/passcheck/css/passcheck.css`. The component accepts `user` / `live`
+  props for tests and otherwise loads them itself.
 - Built with Vite (`vite.config.mts`) into `static/` for Django `collectstatic`.
 
 ---
@@ -102,8 +111,9 @@ Changes here run: **python-designer backend shard (pytest passcheck/tests/) + pa
   (validation messages, API fallbacks) use `src/i18n/translate.ts`.
 - `src/index.tsx` renders once `src/i18n/config.ts` resolves, then wires
   `setLanguageProvider` so every API call sends `Accept-Language`. `<html lang>`
-  follows the active language (ls-i18n); the shared language selector is rendered
-  in the navigation bar and detection is cookie-first (`django_language`).
+  follows the active language (ls-i18n); the shared language selector lives in
+  the header's avatar menu (signed in) or the toolbar below it (guests), and
+  detection is cookie-first (`django_language`).
 - Tests: `src/setupTests.ts` loads `src/i18n/testConfig.ts` (German default); an
   English test changes the language explicitly.
 - The static Vite shells (`index.html`, `public/index.html`) carry the German
