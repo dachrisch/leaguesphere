@@ -123,7 +123,7 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
 
     @property
     def category_badge(self) -> str:
-        """The short badge (Herren, Damen, U13, …) or "" without a category."""
+        """The short badge (Erwachsene, Damen, U13, …) or "" without a category."""
         return self.get_category_display() if self.category else ""
 
     @property

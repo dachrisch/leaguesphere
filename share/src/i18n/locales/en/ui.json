@@ -71,7 +71,7 @@
   },
   "loadError": "Data could not be loaded.",
   "category": {
-    "adults": "Men",
+    "adults": "Adults",
     "women": "Women",
     "u11": "U11",
     "u13": "U13",

@@ -10,7 +10,7 @@ Unter `/venues/map/` findest du alle Spielorte der Vereine auf einer OpenStreetM
 
 ## Filtern
 
-Wähle oben **Liga**, **Saison**, **Verband** oder **Kategorie** (Herren, Damen, Jugend). Die Marker und die Liste aktualisieren sich sofort. Liga und Saison kommen aus den Team-Zuordnungen der Saison, die Kategorie aus der Team-Kategorie.
+Wähle oben **Liga**, **Saison**, **Verband** oder **Kategorie** (Erwachsene, Damen, Jugend). Die Marker und die Liste aktualisieren sich sofort. Liga und Saison kommen aus den Team-Zuordnungen der Saison, die Kategorie aus der Team-Kategorie.
 
 Die beiden Schaltflächen **Liga** und **Landesverband** färben die Marker nach Liga bzw. Verband ein (höchstens eine ist aktiv, beide können aus sein). Standardmäßig ist **Landesverband** aktiv. Eine Auswahl im Liga-Filter aktiviert automatisch die Färbung nach **Landesverband**, eine Auswahl im Verbands-Filter automatisch nach **Liga**; sind beide Filter gewählt, ist keine Färbung aktiv. Eine Legende unter den Schaltflächen zeigt die verwendeten Farben.
 

@@ -13,7 +13,7 @@ const LABELS = {
   extra_point: 'Extrapunkt',
   overtime_score: 'Overtime',
   safety: 'Safety',
-  turnover: 'Ballabgabe',
+  turnover: 'Ballverlust',
   interception: 'Interception',
   first_down: 'First Down',
   penalty: 'Strafe',

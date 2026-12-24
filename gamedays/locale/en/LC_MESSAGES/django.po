@@ -875,7 +875,7 @@ msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "The effective date must be after the last rename."
 
 msgid "gamedays.venue_map.category_adults"
-msgstr "Men"
+msgstr "Adults"
 
 msgid "gamedays.venue_map.category_women"
 msgstr "Women"

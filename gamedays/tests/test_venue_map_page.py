@@ -116,7 +116,7 @@ class VenueMapPageTests(TestCase):
         assert "Liga Karte" in content
         assert "2026" in content
         assert "Bayern" in content
-        assert "Herren" in content
+        assert "Erwachsene" in content
         assert reverse("api-venue-map") in content
         assert "venues/venue_map.js?v=3" in content
         assert 'data-color-mode="league"' in content
