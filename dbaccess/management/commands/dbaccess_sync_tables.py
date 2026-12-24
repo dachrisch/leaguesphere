@@ -8,10 +8,18 @@ Rows for tables that no longer exist are pruned: the sidecar grants SELECT from
 every grantable row, and a dropped table (the old ``passcheck_*`` ones after the
 roster rewrite) aborted the whole mint with ERROR 1146.
 
+The sidecar's own ``bak_<table>_<date>`` copies are left out, and rows an earlier
+sync added for them are pruned: every session gets SELECT on every grantable
+row, so listing them opened all old copies to each new account. The copies stay
+in the database, and a session can still read the ones taken for its request -
+the sidecar grants those by name.
+
 Tables on ``NEVER_GRANTABLE`` are inserted with ``grantable=False`` rather than
 skipped, so the request form can explain why they are missing instead of the
 person inventing a name that the sidecar will reject three minutes later.
 """
+
+import re
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
@@ -50,9 +58,18 @@ NEVER_GRANTABLE = {
     "dbaccess_grantabletable": "the allow-list itself",
 }
 
+# `snapshot_for` in deployed/dba/tick.sh: `bak_<table>_<date>`, or
+# `bak_<shortened>_<hash>_<date>` when that would not fit an identifier.
+SNAPSHOT_NAME = re.compile(r"bak_.+_[0-9]{8}")
+
+
+def is_snapshot(name):
+    """Whether ``name`` is a copy the sidecar took before a session."""
+    return SNAPSHOT_NAME.fullmatch(name) is not None
+
 
 def prune_stale_tables(existing_names):
-    """Delete allow-list rows for tables that are no longer in the schema.
+    """Delete allow-list rows for tables that are not in ``existing_names``.
 
     A table dropped by a migration keeps its row otherwise - still
     ``grantable=True`` - and the sidecar grants SELECT from every grantable
@@ -77,7 +94,8 @@ class Command(BaseCommand):
         # Django's introspection instead of information_schema: the same call
         # works on MariaDB in prod and on SQLite in the test suite, so the
         # command is testable without a MySQL service.
-        names = sorted(connection.introspection.table_names())
+        found = connection.introspection.table_names()
+        names = sorted(name for name in found if not is_snapshot(name))
         if not names:
             # Pruning against an empty schema would empty the allow-list and
             # every mint would then fail with "the allow-list is empty". An
@@ -104,6 +122,7 @@ class Command(BaseCommand):
                 f"dbaccess_sync_tables: {len(names)} tables "
                 f"({created} new, {updated} existing), "
                 f"{len(removed)} stale removed, "
+                f"{len(found) - len(names)} snapshots skipped, "
                 f"{len(NEVER_GRANTABLE)} permanently withheld"
             )
         )
