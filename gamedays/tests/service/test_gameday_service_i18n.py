@@ -144,12 +144,12 @@ class TestGamedayServiceI18n(SimpleTestCase):
             assert (
                 unavailable.to_html()
                 == "Ereignisdaten für dieses Spiel sind nicht verfügbar. "
-                "Bitte kontaktieren Sie den Support."
+                "Bitte kontaktiere den Support."
             )
             assert inconsistent.to_html() == (
                 "Ereignisdaten für dieses Spiel sind inkonsistent. "
                 "Erwartet: Home vs Away, Gefunden: Other. "
-                "Bitte kontaktieren Sie den Support."
+                "Bitte kontaktiere den Support."
             )
             assert matching.to_html() == (
                 "Ereignisdaten für dieses Spiel sind inkonsistent. "
