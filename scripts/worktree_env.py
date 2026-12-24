@@ -182,11 +182,22 @@ def link_venv(root: Path, envdir: Path, relink: bool) -> None:
 
 def npm_inputs(root: Path, app: Path, deps: dict[str, Path]) -> list[Path]:
     inputs = [root / app / "package.json", root / app / "package-lock.json"]
+    npmrc = root / app / ".npmrc"
+    if npmrc.is_file():
+        inputs.append(npmrc)
     for target in deps.values():
         manifest = target / "package.json"
         if manifest.is_file():
             inputs.append(manifest)
     return inputs
+
+
+def npm_store_complete(store: Path) -> bool:
+    return (
+        not store.is_symlink()
+        and store.is_dir()
+        and (store / ".package-lock.json").is_file()
+    )
 
 
 def ensure_npm(root: Path, shared: Path, app: Path, relink: bool) -> None:
@@ -195,9 +206,13 @@ def ensure_npm(root: Path, shared: Path, app: Path, relink: bool) -> None:
     slug = str(app).replace("/", "__")
     store = shared / "npm" / slug / key / "node_modules"
     with locked_lockfile(shared / "locks" / f"npm-{slug}-{key}.lock"):
-        if not store.exists():
+        if not npm_store_complete(store):
+            if store.is_symlink() or store.is_file():
+                store.unlink()
+            elif store.exists():
+                shutil.rmtree(store)
             build_npm_store(root, app, deps, shared, store)
-    link_node_modules(root, app, store, relink)
+        link_node_modules(root, app, store, relink)
     print(f"node: {app}/node_modules -> {store}")
 
 
@@ -212,6 +227,9 @@ def build_npm_store(
         stage.mkdir(parents=True)
         shutil.copy2(root / app / "package.json", stage / "package.json")
         shutil.copy2(root / app / "package-lock.json", stage / "package-lock.json")
+        npmrc = root / app / ".npmrc"
+        if npmrc.is_file():
+            shutil.copy2(npmrc, stage / ".npmrc")
         for target in deps.values():
             relative = target.relative_to(root)
             link = tmp_root / relative
@@ -229,32 +247,53 @@ def build_npm_store(
         shutil.rmtree(tmp_root, ignore_errors=True)
 
 
-def link_node_modules(root: Path, app: Path, store: Path, relink: bool) -> None:
-    manifest = root / app / "package.json"
-    deps = file_dependencies(root, app) if manifest.is_file() else {}
-    app_root = root / app
-    dest = app_root / "node_modules"
-    generated = dest.is_dir() and (dest / LINK_MARKER).is_file()
-    if dest.is_symlink():
-        if not relink:
-            raise SystemExit(
-                f"{dest} is a plain symlink; rerun with --relink to replace it"
-            )
-        dest.unlink()
-    elif dest.exists() and not generated:
-        if not relink:
-            raise SystemExit(
-                f"{dest} exists and is not shared-linked; rerun with --relink"
-            )
-        if not (dest / ".package-lock.json").exists():
-            raise SystemExit(f"refusing to delete {dest}: not an npm install")
-        shutil.rmtree(dest)
-    tmp = app_root / f".node_modules.new.{os.getpid()}"
-    if tmp.exists():
-        shutil.rmtree(tmp)
-    tmp.mkdir()
+def remove_path(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+
+
+def shared_npm_root(store: Path) -> Path:
+    parents = store.parents
+    if len(parents) >= 3 and parents[2].name == "npm":
+        return parents[2]
+    return store.parent
+
+
+def materialize_bin(store: Path, tmp: Path, deps: dict[str, Path]) -> None:
+    store_bin = store / ".bin"
+    bin_dir = tmp / ".bin"
+    bin_dir.mkdir()
+    store_resolved = store.resolve()
+    store_bin_abs = store_resolved / ".bin"
+    for entry in sorted(store_bin.iterdir(), key=lambda item: item.name):
+        if entry.is_symlink():
+            raw_target = os.readlink(entry)
+            candidate = Path(os.path.normpath(str(store_bin_abs / raw_target)))
+            if candidate.is_relative_to(store_resolved):
+                relative = candidate.relative_to(store_resolved)
+                parts = relative.parts
+                if len(parts) >= 2 and parts[0].startswith("@"):
+                    package = "/".join(parts[:2])
+                    rest = parts[2:]
+                else:
+                    package = parts[0] if parts else ""
+                    rest = parts[1:]
+                if package in deps and rest:
+                    os.symlink(
+                        Path("..") / package / Path(*rest),
+                        bin_dir / entry.name,
+                    )
+                    continue
+        os.symlink(store_bin_abs / entry.name, bin_dir / entry.name)
+
+
+def populate_node_modules(tmp: Path, store: Path, deps: dict[str, Path]) -> None:
     for entry in sorted(store.iterdir(), key=lambda item: item.name):
-        if entry.name.startswith("@") and entry.is_dir():
+        if entry.name == ".bin" and entry.is_dir():
+            materialize_bin(store, tmp, deps)
+        elif entry.name.startswith("@") and entry.is_dir():
             scope = tmp / entry.name
             scope.mkdir()
             for child in sorted(entry.iterdir()):
@@ -264,7 +303,50 @@ def link_node_modules(root: Path, app: Path, store: Path, relink: bool) -> None:
         else:
             target = deps.get(entry.name, entry)
             os.symlink(target, tmp / entry.name)
-    (tmp / LINK_MARKER).write_text(json.dumps({"store": str(store)}) + "\n")
-    if dest.exists():
-        shutil.rmtree(dest)
-    tmp.rename(dest)
+
+
+def link_node_modules(root: Path, app: Path, store: Path, relink: bool) -> None:
+    manifest = root / app / "package.json"
+    deps = file_dependencies(root, app) if manifest.is_file() else {}
+    app_root = root / app
+    dest = app_root / "node_modules"
+    store_resolved = store.resolve()
+    if dest.is_symlink():
+        target = dest.resolve()
+        npm_root = shared_npm_root(store).resolve()
+        if not relink and not (
+            target == store_resolved or target.is_relative_to(npm_root)
+        ):
+            raise SystemExit(
+                f"{dest} points to {target}, outside the shared npm store; "
+                "rerun with --relink"
+            )
+    elif dest.exists():
+        generated = dest.is_dir() and (dest / LINK_MARKER).is_file()
+        if not generated:
+            if not relink:
+                raise SystemExit(
+                    f"{dest} exists and is not shared-linked; rerun with --relink"
+                )
+            if not (dest / ".package-lock.json").is_file():
+                raise SystemExit(f"refusing to delete {dest}: not an npm install")
+    old: Path | None = None
+    tmp: Path | None = None
+    try:
+        if dest.exists() or dest.is_symlink():
+            old = unique_sibling(dest, ".node_modules.old")
+            dest.rename(old)
+        tmp = unique_sibling(dest, ".node_modules.new")
+        tmp.mkdir()
+        populate_node_modules(tmp, store, deps)
+        (tmp / LINK_MARKER).write_text(json.dumps({"store": str(store)}) + "\n")
+        tmp.rename(dest)
+        tmp = None
+    except BaseException:
+        if tmp is not None and (tmp.exists() or tmp.is_symlink()):
+            remove_path(tmp)
+        if old is not None and not (dest.exists() or dest.is_symlink()):
+            old.rename(dest)
+        raise
+    if old is not None:
+        remove_path(old)

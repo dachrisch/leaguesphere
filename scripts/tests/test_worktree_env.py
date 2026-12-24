@@ -524,3 +524,433 @@ def test_link_node_modules_refuses_real_dir_without_relink(tmp_path):
 
     module.link_node_modules(root, app, store, relink=True)
     assert (dest / module.LINK_MARKER).is_file()
+    assert not list((root / app).glob(".node_modules.old.*"))
+
+
+def test_npm_inputs_includes_npmrc_only_when_present_and_changes_hash(tmp_path):
+    module = load_module()
+    root = tmp_path
+    app = Path("liveticker")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text("{}")
+    (root / app / "package-lock.json").write_text("{}")
+
+    inputs = module.npm_inputs(root, app, {})
+    assert inputs == [root / app / "package.json", root / app / "package-lock.json"]
+    first_hash = module.content_hash(inputs)
+
+    (root / app / ".npmrc").write_text("legacy-peer-deps=true\n")
+    inputs_with_npmrc = module.npm_inputs(root, app, {})
+    assert root / app / ".npmrc" in inputs_with_npmrc
+    second_hash = module.content_hash(inputs_with_npmrc)
+    assert second_hash != first_hash
+
+    (root / app / ".npmrc").write_text("legacy-peer-deps=false\n")
+    assert module.content_hash(module.npm_inputs(root, app, {})) != second_hash
+
+
+FAKE_NPM = """#!/bin/sh
+{
+  printf 'cwd=%s\\n' "$PWD"
+  printf 'args=%s\\n' "$*"
+  printf 'CI=%s\\n' "$CI"
+  printf 'npmrc=%s\\n' "$(cat .npmrc 2>/dev/null || true)"
+  printf 'package=%s\\n' "$(cat package.json)"
+  printf 'lock=%s\\n' "$(cat package-lock.json)"
+  printf 'dep_link=%s\\n' "$(readlink ../packages/ls-client 2>/dev/null || echo missing)"
+} >> "$FAKE_NPM_LOG"
+if [ "$FAKE_NPM_FAIL" = "1" ]; then
+  mkdir -p node_modules/react
+  printf stale > node_modules/react/index.js
+  exit 7
+fi
+mkdir -p node_modules/react node_modules/@vitejs/plugin-react node_modules/.bin node_modules/ls-client
+printf '{}' > node_modules/react/package.json
+printf '{}' > node_modules/@vitejs/plugin-react/package.json
+printf '{}' > node_modules/ls-client/package.json
+printf '{}' > node_modules/.package-lock.json
+printf 'cli\\n' > node_modules/ls-client/cli.js
+printf 'cli\\n' > node_modules/react/cli.js
+ln -s ../ls-client/cli.js node_modules/.bin/ls-client
+ln -s ../react/cli.js node_modules/.bin/react
+"""
+
+
+def install_fake_npm(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "fake-npm-bin"
+    bin_dir.mkdir()
+    npm = bin_dir / "npm"
+    npm.write_text(FAKE_NPM)
+    npm.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return npm
+
+
+def make_node_project(
+    tmp_path, monkeypatch, app=Path("liveticker"), deps=None, npmrc=None
+):
+    root = tmp_path / "wt"
+    app_dir = root / app
+    app_dir.mkdir(parents=True)
+    if deps is None:
+        deps = {"ls-client": "file:../packages/ls-client"}
+    (app_dir / "package.json").write_text(json.dumps({"dependencies": deps}))
+    (app_dir / "package-lock.json").write_text('{"lockfileVersion": 3}')
+    if npmrc is not None:
+        (app_dir / ".npmrc").write_text(npmrc)
+    for spec in deps.values():
+        if not spec.startswith("file:"):
+            continue
+        target = (root / app / spec[len("file:") :]).resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        if not (target / "package.json").exists():
+            (target / "package.json").write_text("{}")
+        if not (target / "cli.js").exists():
+            (target / "cli.js").write_text("cli\n")
+    shared = tmp_path / "shared"
+    log = tmp_path / "npm.log"
+    monkeypatch.setenv("FAKE_NPM_LOG", str(log))
+    monkeypatch.delenv("FAKE_NPM_FAIL", raising=False)
+    install_fake_npm(tmp_path, monkeypatch)
+    return root, shared, log
+
+
+def parse_fake_npm_log(log):
+    runs = []
+    for line in log.read_text().splitlines():
+        key, _, value = line.partition("=")
+        if key == "cwd":
+            runs.append({})
+        runs[-1][key] = value
+    return runs
+
+
+def test_ensure_npm_builds_stages_links_and_reuses_store(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_node_project(
+        tmp_path, monkeypatch, npmrc="legacy-peer-deps=true\n"
+    )
+    app = Path("liveticker")
+
+    module.ensure_npm(root, shared, app, relink=False)
+
+    deps = module.file_dependencies(root, app)
+    key = module.content_hash(module.npm_inputs(root, app, deps))
+    store = shared / "npm" / "liveticker" / key / "node_modules"
+    assert (store / "react" / "package.json").is_file()
+    assert (store / ".package-lock.json").is_file()
+    assert list((shared / "tmp").iterdir()) == []
+
+    runs = parse_fake_npm_log(log)
+    assert len(runs) == 1
+    run = runs[0]
+    stage = Path(run["cwd"])
+    assert stage.name == "liveticker"
+    assert stage.parent.parent == (shared / "tmp").resolve()
+    assert run["args"] == "ci --no-audit --no-fund --prefer-offline"
+    assert run["CI"] == "1"
+    assert run["npmrc"] == "legacy-peer-deps=true"
+    assert json.loads(run["package"]) == {
+        "dependencies": {"ls-client": "file:../packages/ls-client"}
+    }
+    assert run["lock"] == '{"lockfileVersion": 3}'
+    assert run["dep_link"] == str((root / "packages" / "ls-client").resolve())
+
+    dest = root / app / "node_modules"
+    assert (dest / "react").is_symlink()
+    assert (dest / "react").resolve() == (store / "react").resolve()
+    assert (dest / ".bin").is_dir()
+    assert not (dest / ".bin").is_symlink()
+    assert (dest / ".bin" / "ls-client").is_symlink()
+    assert os.readlink(dest / ".bin" / "ls-client") == "../ls-client/cli.js"
+    assert (dest / ".bin" / "ls-client").resolve() == (
+        root / "packages" / "ls-client" / "cli.js"
+    ).resolve()
+    assert (dest / ".bin" / "react").is_symlink()
+    assert (dest / ".bin" / "react").resolve() == (store / "react" / "cli.js").resolve()
+    assert (dest / "ls-client").resolve() == (root / "packages" / "ls-client").resolve()
+    assert json.loads((dest / module.LINK_MARKER).read_text()) == {"store": str(store)}
+
+    module.ensure_npm(root, shared, app, relink=False)
+    assert len(parse_fake_npm_log(log)) == 1
+
+    (root / "packages" / "ls-client" / "package.json").write_text('{"version":"2"}')
+    module.ensure_npm(root, shared, app, relink=False)
+    assert len(parse_fake_npm_log(log)) == 2
+    deps = module.file_dependencies(root, app)
+    changed_key = module.content_hash(module.npm_inputs(root, app, deps))
+    changed_store = shared / "npm" / "liveticker" / changed_key / "node_modules"
+    assert changed_key != key
+    assert (changed_store / ".package-lock.json").is_file()
+    assert json.loads((dest / module.LINK_MARKER).read_text()) == {
+        "store": str(changed_store)
+    }
+    assert (dest / "ls-client").resolve() == (root / "packages" / "ls-client").resolve()
+    assert list((shared / "tmp").iterdir()) == []
+
+
+def test_ensure_npm_failure_cleans_temp_and_leaves_store_absent(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_node_project(tmp_path, monkeypatch)
+    app = Path("liveticker")
+    key = module.content_hash(
+        module.npm_inputs(root, app, module.file_dependencies(root, app))
+    )
+    store = shared / "npm" / "liveticker" / key / "node_modules"
+    monkeypatch.setenv("FAKE_NPM_FAIL", "1")
+
+    with pytest.raises(subprocess.CalledProcessError):
+        module.ensure_npm(root, shared, app, relink=False)
+
+    assert not store.exists()
+    assert not (root / app / "node_modules").exists()
+    assert list((shared / "tmp").iterdir()) == []
+
+    monkeypatch.delenv("FAKE_NPM_FAIL")
+    module.ensure_npm(root, shared, app, relink=False)
+    assert (store / ".package-lock.json").is_file()
+    assert len(parse_fake_npm_log(log)) == 2
+
+
+def test_ensure_npm_rebuilds_incomplete_store(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_node_project(tmp_path, monkeypatch)
+    app = Path("liveticker")
+    key = module.content_hash(
+        module.npm_inputs(root, app, module.file_dependencies(root, app))
+    )
+    store = shared / "npm" / "liveticker" / key / "node_modules"
+    (store / "stale").mkdir(parents=True)
+    (store / "stale" / "old.txt").write_text("old")
+
+    module.ensure_npm(root, shared, app, relink=False)
+
+    assert len(parse_fake_npm_log(log)) == 1
+    assert not (store / "stale").exists()
+    assert (store / ".package-lock.json").is_file()
+    assert (store / "react").is_dir()
+
+
+def test_ensure_npm_slug_for_nested_app(tmp_path, monkeypatch):
+    module = load_module()
+    app = Path("packages/ls-client")
+    root, shared, log = make_node_project(tmp_path, monkeypatch, app=app, deps={})
+
+    module.ensure_npm(root, shared, app, relink=False)
+
+    key = module.content_hash(module.npm_inputs(root, app, {}))
+    store = shared / "npm" / "packages__ls-client" / key / "node_modules"
+    assert (store / ".package-lock.json").is_file()
+    dest = root / app / "node_modules"
+    assert json.loads((dest / module.LINK_MARKER).read_text()) == {"store": str(store)}
+    assert len(parse_fake_npm_log(log)) == 1
+
+
+def test_ensure_npm_holds_lock_during_linking(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_node_project(tmp_path, monkeypatch)
+    app = Path("liveticker")
+    key = module.content_hash(
+        module.npm_inputs(root, app, module.file_dependencies(root, app))
+    )
+    lock_file = shared / "locks" / f"npm-liveticker-{key}.lock"
+    original = module.link_node_modules
+    seen = []
+
+    def wrapped(root_arg, app_arg, store_arg, relink_arg):
+        with open(lock_file, "a+") as handle:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        seen.append(True)
+        return original(root_arg, app_arg, store_arg, relink_arg)
+
+    monkeypatch.setattr(module, "link_node_modules", wrapped)
+    module.ensure_npm(root, shared, app, relink=False)
+    assert seen == [True]
+
+
+def test_link_node_modules_materializes_bin_with_file_dep_override(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("liveticker")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text(
+        json.dumps({"dependencies": {"lp": "file:../packages/lp"}})
+    )
+    (root / "packages" / "lp").mkdir(parents=True)
+    (root / "packages" / "lp" / "cli.js").write_text("worktree\n")
+    store = tmp_path / "store" / "node_modules"
+    (store / "lp").mkdir(parents=True)
+    (store / "lp" / "cli.js").write_text("stale\n")
+    (store / "react").mkdir(parents=True)
+    (store / "react" / "cli.js").write_text("react\n")
+    (store / ".bin").mkdir()
+    (store / ".bin" / "lp").symlink_to("../lp/cli.js")
+    (store / ".bin" / "react").symlink_to("../react/cli.js")
+    (store / ".package-lock.json").write_text("{}")
+
+    module.link_node_modules(root, app, store, relink=False)
+
+    dest = root / app / "node_modules"
+    assert (dest / ".bin").is_dir()
+    assert not (dest / ".bin").is_symlink()
+    assert (dest / ".bin" / "lp").is_symlink()
+    assert os.readlink(dest / ".bin" / "lp") == "../lp/cli.js"
+    assert (dest / ".bin" / "lp").resolve() == (
+        root / "packages" / "lp" / "cli.js"
+    ).resolve()
+    assert (dest / ".bin" / "react").is_symlink()
+    assert Path(os.readlink(dest / ".bin" / "react")) == (
+        store.resolve() / ".bin" / "react"
+    )
+    assert (dest / ".bin" / "react").resolve() == (store / "react" / "cli.js").resolve()
+
+
+def test_link_node_modules_resolves_scoped_file_dep_override(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text(
+        json.dumps({"dependencies": {"@acme/ls-client": "file:../packages/ls-client"}})
+    )
+    (root / "packages" / "ls-client").mkdir(parents=True)
+    store = tmp_path / "store" / "node_modules"
+    (store / "@acme" / "ls-client").mkdir(parents=True)
+    (store / "@acme" / "ls-client" / "package.json").write_text("{}")
+
+    module.link_node_modules(root, app, store, relink=False)
+
+    dest = root / app / "node_modules"
+    assert (dest / "@acme").is_dir()
+    assert not (dest / "@acme").is_symlink()
+    assert (dest / "@acme" / "ls-client").is_symlink()
+    assert (dest / "@acme" / "ls-client").resolve() == (
+        root / "packages" / "ls-client"
+    ).resolve()
+
+
+def test_link_node_modules_refuses_unknown_real_dir_even_with_relink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    dest = root / app / "node_modules"
+    (dest / "react").mkdir(parents=True)
+    (dest / "notes.txt").write_text("keep me")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+
+    with pytest.raises(SystemExit, match="not an npm install"):
+        module.link_node_modules(root, app, store, relink=True)
+    assert (dest / "notes.txt").read_text() == "keep me"
+
+
+def test_link_node_modules_replaces_symlink_inside_shared_npm_store(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    store = shared / "npm" / "share" / "key" / "node_modules"
+    make_fake_npm_store(store)
+    old_store = shared / "npm" / "share" / "old" / "node_modules"
+    old_store.mkdir(parents=True)
+    root = tmp_path / "wt"
+
+    for name, target in (("same", store), ("old", old_store)):
+        app = Path(name)
+        (root / app).mkdir(parents=True)
+        (root / app / "package.json").write_text("{}")
+        dest = root / app / "node_modules"
+        dest.symlink_to(target)
+
+        module.link_node_modules(root, app, store, relink=False)
+
+        assert not dest.is_symlink()
+        assert (dest / module.LINK_MARKER).is_file()
+        assert (dest / "react").resolve() == (store / "react").resolve()
+
+
+def test_link_node_modules_requires_relink_for_external_symlink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text("{}")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    dest = root / app / "node_modules"
+    dest.symlink_to(elsewhere)
+    shared = tmp_path / "shared"
+    store = shared / "npm" / "share" / "key" / "node_modules"
+    make_fake_npm_store(store)
+
+    try:
+        module.link_node_modules(root, app, store, relink=False)
+    except SystemExit as exc:
+        assert "--relink" in str(exc)
+        assert "outside the shared npm store" in str(exc)
+    else:
+        raise AssertionError("expected refusal")
+    assert dest.is_symlink()
+    assert dest.resolve() == elsewhere.resolve()
+
+    module.link_node_modules(root, app, store, relink=True)
+    assert not dest.is_symlink()
+    assert (dest / module.LINK_MARKER).is_file()
+    assert elsewhere.is_dir()
+
+
+def test_link_node_modules_rolls_back_on_build_failure_and_cleans_tmp(
+    tmp_path, monkeypatch
+):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("liveticker")
+    dest = root / app / "node_modules"
+    (dest / "react").mkdir(parents=True)
+    (dest / "keep.txt").write_text("old")
+    (dest / module.LINK_MARKER).write_text("{}")
+    (root / app / "package.json").write_text("{}")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+    stale = root / app / f".node_modules.new.{os.getpid()}"
+    stale.write_text("stale")
+
+    def failing_symlink(src, dst, *args, **kwargs):
+        raise OSError("boom")
+
+    monkeypatch.setattr(module.os, "symlink", failing_symlink)
+    with pytest.raises(OSError, match="boom"):
+        module.link_node_modules(root, app, store, relink=False)
+
+    assert (dest / "keep.txt").read_text() == "old"
+    assert (dest / module.LINK_MARKER).read_text() == "{}"
+    assert stale.read_text() == "stale"
+    assert not list((root / app).glob(".node_modules.old.*"))
+    assert not list((root / app).glob(".node_modules.new.*.1"))
+
+
+def test_link_node_modules_rolls_back_when_swap_fails(tmp_path, monkeypatch):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("liveticker")
+    dest = root / app / "node_modules"
+    (dest / "react").mkdir(parents=True)
+    (dest / "keep.txt").write_text("old")
+    (dest / module.LINK_MARKER).write_text("{}")
+    (root / app / "package.json").write_text("{}")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+    original_rename = Path.rename
+
+    def failing_rename(self, target):
+        if self.name.startswith(".node_modules.new") and Path(target) == dest:
+            raise OSError("swap failed")
+        return original_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing_rename)
+    with pytest.raises(OSError, match="swap failed"):
+        module.link_node_modules(root, app, store, relink=False)
+
+    assert (dest / "keep.txt").read_text() == "old"
+    assert (dest / module.LINK_MARKER).read_text() == "{}"
+    assert not list((root / app).glob(".node_modules.new.*"))
+    assert not list((root / app).glob(".node_modules.old.*"))
