@@ -6,8 +6,8 @@ This file provides guidance to all autonomous agents working in this repository.
 
 ### Backend (Python/Django)
 ```bash
-# Install dependencies
-uv sync --extra test
+# Install dependencies (primary checkout; linked worktrees run python3 scripts/worktree_env.py)
+uv sync --extra test  # primary checkout only
 
 # Run migrations
 python manage.py migrate
@@ -115,6 +115,26 @@ uv run pytest gameday_designer/tests/e2e/ -v --ds=test_settings
 Key config: `pyproject.toml` (deps, versions, packaging), `pytest.ini`, `test_settings.py`,
 `league_manager/settings/` (`base.py` + env-selected `dev.py`/`prod.py`/`test_sqlite.py`),
 `.circleci/scope-mapping.txt`/`scope-exclude.txt`, `renovate.json`.
+
+### Linked git worktrees: shared Python/Node env
+
+A linked worktree (`git rev-parse --git-dir` != `--git-common-dir`) must not
+run `uv sync` or `npm ci`: its dependencies are shared, lockfile-keyed and
+linked by the repo helper:
+
+```bash
+python3 scripts/worktree_env.py           # after `git worktree add` or lockfile changes
+python3 scripts/worktree_env.py --relink  # convert an existing worktree
+```
+
+After that use `.venv/bin/python -m pytest ...` / `.venv/bin/python manage.py
+...` and the normal `npm --prefix <app> run ...` commands. If a branch changes
+`pyproject.toml`/`uv.lock`, run `uv lock` and re-run the helper; if it changes
+an app's `package.json`/`package-lock.json`, update the lockfile with
+`npm --prefix <app> install --package-lock-only` and re-run the helper.
+Shared stores live in `../.leaguesphere-shared` beside the primary checkout;
+the primary checkout keeps its own `.venv` and `node_modules` and may still
+use `uv sync` / `npm ci`.
 
 ---
 

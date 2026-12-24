@@ -21,11 +21,17 @@ Running tests in LeagueSphere requires proper database setup, dependency install
 
 ### 1. Install Dependencies
 
+**Primary checkout:**
 ```bash
-uv sync --extra test
+uv sync --extra test  # primary checkout only
 ```
 
 Installs all Python dependencies including test extras (pytest, pytest-cov, pytest-xdist).
+
+**Linked worktree:** do not run `uv sync` there; its dependencies are shared
+and keyed by the lockfile. In a linked worktree run
+`python3 scripts/worktree_env.py` instead and use `.venv/bin/python -m pytest ...`
+(the setup is described in `AGENTS.md` → "Linked git worktrees: shared Python/Node env").
 
 ### 2. Set Up Test Database
 
@@ -47,51 +53,56 @@ Extracts test database IP and sets MYSQL_HOST environment variable.
 
 ### 4. Run Tests
 
+The same commands run in the primary checkout and in a linked worktree once its
+venv is set up. Use `.venv/bin/python -m pytest ...`; an activated venv
+(`source .venv/bin/activate`) makes plain `pytest` work too.
+
 **Full suite:**
 ```bash
-pytest
+.venv/bin/python -m pytest
 ```
 
 **Specific file:**
 ```bash
-pytest gameday_designer/tests/test_api.py -v
+.venv/bin/python -m pytest gameday_designer/tests/test_api.py -v
 ```
 
 **Specific test:**
 ```bash
-pytest gameday_designer/tests/test_api.py::TestTemplateDetailEndpoint::test_detail_includes_nested_slots -v
+.venv/bin/python -m pytest gameday_designer/tests/test_api.py::TestTemplateDetailEndpoint::test_detail_includes_nested_slots -v
 ```
 
 **With coverage:**
 ```bash
-pytest --cov=. --cov-report=html
+.venv/bin/python -m pytest --cov=. --cov-report=html
 ```
 
 **Backend only (no E2E):**
 ```bash
-pytest --ignore=scorecard/tests/e2e --ignore=gameday_designer/tests/e2e -v
+.venv/bin/python -m pytest --ignore=scorecard/tests/e2e --ignore=gameday_designer/tests/e2e -v
 ```
 
 ## Quick Reference
 
 | Task | Command |
 |------|---------|
-| Install deps | `uv sync --extra test` |
+| Install deps (primary) | `uv sync --extra test` |
+| Shared worktree deps | `python3 scripts/worktree_env.py` |
 | Fresh DB | `./container/spinup_test_db.sh --fresh` |
 | Get DB IP | `lxc list servyy-test --format json \| jq -r '.[0].state.network.eth0.addresses[] \| select(.family=="inet") \| .address'` |
-| All tests | `pytest` |
-| Single file | `pytest path/to/test.py -v` |
-| Single test | `pytest path/to/test.py::TestClass::test_name -v` |
-| With coverage | `pytest --cov=. --cov-report=html` |
-| Parallel (4 workers) | `pytest -n 4` |
-| Stop on first fail | `pytest -x` |
+| All tests | `.venv/bin/python -m pytest` |
+| Single file | `.venv/bin/python -m pytest path/to/test.py -v` |
+| Single test | `.venv/bin/python -m pytest path/to/test.py::TestClass::test_name -v` |
+| With coverage | `.venv/bin/python -m pytest --cov=. --cov-report=html` |
+| Parallel (4 workers) | `.venv/bin/python -m pytest -n 4` |
+| Stop on first fail | `.venv/bin/python -m pytest -x` |
 
 ## Complete Workflow
 
 **One-time setup:**
 ```bash
 cd leaguesphere
-uv sync --extra test
+uv sync --extra test  # primary checkout only; in a linked worktree run python3 scripts/worktree_env.py
 ./container/spinup_test_db.sh --fresh
 export MYSQL_HOST=$(lxc list servyy-test --format json | jq -r '.[0].state.network.eth0.addresses[] | select(.family=="inet") | .address' | head -n 1)
 ```
@@ -103,7 +114,7 @@ export MYSQL_HOST=$(lxc list servyy-test --format json | jq -r '.[0].state.netwo
 
 **Run tests:**
 ```bash
-pytest gameday_designer/tests/test_api.py -v
+.venv/bin/python -m pytest gameday_designer/tests/test_api.py -v
 ```
 
 ## Common Mistakes
@@ -118,7 +129,7 @@ pytest gameday_designer/tests/test_api.py -v
 
 **❌ Dependencies not installed**
 - Error: `ModuleNotFoundError: No module named 'pytest'`
-- Fix: `uv sync --extra test`
+- Fix: `uv sync --extra test` (primary checkout) or `python3 scripts/worktree_env.py` (linked worktree)
 
 **❌ Running with pytest.ini set to wrong database**
 - Error: Tests connect to production database instead of test DB
@@ -138,7 +149,7 @@ pkill -9 pytest
 # Restart database
 ./container/spinup_test_db.sh --fresh
 export MYSQL_HOST=...
-pytest
+.venv/bin/python -m pytest
 ```
 
 **Database connection refused:**
@@ -154,17 +165,17 @@ lxc list servyy-test
 ```bash
 # Fresh database cleans all state
 ./container/spinup_test_db.sh --fresh
-pytest
+.venv/bin/python -m pytest
 ```
 
 ## Integration with Verification
 
 Before committing code, run the complete verification checklist:
 
-1. **Install dependencies**: `uv sync --extra test`
+1. **Install dependencies**: `uv sync --extra test` (primary checkout) or `python3 scripts/worktree_env.py` (linked worktree)
 2. **Set up database**: `./container/spinup_test_db.sh --fresh`
 3. **Configure environment**: Set MYSQL_HOST
-4. **Run backend tests**: `pytest --ignore=scorecard/tests/e2e --ignore=gameday_designer/tests/e2e`
+4. **Run backend tests**: `.venv/bin/python -m pytest --ignore=scorecard/tests/e2e --ignore=gameday_designer/tests/e2e`
 5. **Check code quality**:
    - Backend: `black .` (formatting required)
    - Frontend (per app): `npm run eslint` (ZERO errors)
@@ -172,7 +183,7 @@ Before committing code, run the complete verification checklist:
 
 ## Test Coverage Reports
 
-After running `pytest --cov=. --cov-report=html`:
+After running `.venv/bin/python -m pytest --cov=. --cov-report=html`:
 
 1. Open `htmlcov/index.html` in browser
 2. Look for <90% coverage areas

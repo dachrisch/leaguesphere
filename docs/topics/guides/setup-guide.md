@@ -16,8 +16,8 @@ This project uses [uv](https://docs.astral.sh/uv/) for Python dependency managem
 git clone https://github.com/dachrisch/leaguesphere.git
 cd leaguesphere
 
-# Install dependencies (including test dependencies)
-uv sync --extra test
+# Install dependencies (including test dependencies; primary checkout only — linked worktrees: python3 scripts/worktree_env.py)
+uv sync --extra test  # primary checkout only
 
 # Activate the virtual environment
 source .venv/bin/activate
@@ -38,9 +38,30 @@ uv add --extra test <package>
 # Update lock file
 uv lock
 
-# Sync environment after pyproject.toml changes
-uv sync
+# Sync environment after pyproject.toml changes (primary checkout only; linked worktrees: python3 scripts/worktree_env.py)
+uv sync  # primary checkout only
 ```
+
+### Linked worktrees
+
+A linked worktree must not run `uv sync` or `npm ci`. Its Python and Node
+dependencies are shared, lockfile-keyed and linked by the repo helper:
+
+```bash
+python3 scripts/worktree_env.py           # after `git worktree add` or lockfile changes
+python3 scripts/worktree_env.py --relink  # convert an existing worktree
+```
+
+After that use `.venv/bin/python -m pytest ...` / `.venv/bin/python manage.py ...`
+and the normal `npm --prefix <app> run ...` commands. Shared stores live in
+`../.leaguesphere-shared` beside the primary checkout; the primary checkout
+keeps its own `.venv` and `node_modules` and may still use `uv sync` / `npm ci`.
+
+If a branch changes `pyproject.toml`/`uv.lock`, run `uv lock` and re-run the
+helper. If it changes an app's `package.json`/`package-lock.json` (including its
+`file:` dependency on `packages/ls-client`), update the lockfile with
+`npm --prefix <app> install --package-lock-only` and re-run the helper — the
+lockfile keys which shared store the app's `node_modules` links to.
 
 ### Database Setup
 

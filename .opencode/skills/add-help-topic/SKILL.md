@@ -58,7 +58,9 @@ league_manager/
    the exception: they are not listed in the public `llms-full.txt` (and the
    test skips them).
 6. **Run the tests** (they enforce registry↔content, image existence and the
-   llms-full list):
+   llms-full list). In a linked worktree, set up the shared environment first
+   with `python3 scripts/worktree_env.py` (see `AGENTS.md` → "Linked git
+   worktrees: shared Python/Node env"); the commands below use `.venv/bin/python`:
    ```bash
    .venv/bin/python -m pytest league_manager/tests/test_help.py --ds=test_settings -q
    .venv/bin/python -m black --fast league_manager/help/ league_manager/tests/test_help.py
