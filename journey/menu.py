@@ -25,5 +25,6 @@ class JourneyMenu(BaseMenu):
                 name=_("journey.menu.dashboard"),
                 url="journey-dashboard",
                 permissions=[],
+                key="journey.menu.dashboard",
             )
         ]

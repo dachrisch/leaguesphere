@@ -1,0 +1,15 @@
+{
+  "search": {
+    "label": "Search",
+    "placeholder": "Search: pages, teams, gamedays, actions",
+    "hint": "Ctrl K",
+    "results": "Search results",
+    "loading": "Searching …",
+    "error": "Search is currently unavailable",
+    "noResults": "No results for “{{query}}”",
+    "noResultsHint": "Try “All areas” instead.",
+    "footer": "↑↓ select · ↵ open · Esc close · {{count}} results",
+    "cancel": "Cancel",
+    "recent": "Recently visited"
+  }
+}

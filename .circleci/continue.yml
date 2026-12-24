@@ -3,7 +3,7 @@ version: 2.1
 orbs:
   node: circleci/node@7.3.0
   github-cli: circleci/github-cli@3.0.1
-  codecov: codecov/codecov@6.1.0
+  codecov: codecov/codecov@6.2.0
 
 # Scoped-CI pipeline parameters, set by the path-filtering `scope` job
 # in config.yml (setup workflow) from .circleci/scope-mapping.txt.
@@ -48,6 +48,9 @@ parameters:
     type: boolean
     default: false
   run-help-chat:
+    type: boolean
+    default: false
+  run-omnisearch:
     type: boolean
     default: false
   run-share:
@@ -719,6 +722,40 @@ jobs:
             - run:
                 name: "JavaScript Build"
                 command: npm --prefix help_chat/ run build
+
+  omnisearch_js:
+    parameters:
+      needed:
+        type: boolean
+        default: true
+    executor:
+      name: node/default
+      tag: "24.17"
+    working_directory: ~/repo
+    steps:
+      - scoped_job:
+          job_name: omnisearch_js
+          needed: << parameters.needed >>
+          steps:
+            - checkout
+            - node/install-packages:
+                app-dir: omnisearch/
+            - run:
+                name: "JavaScript Test Suite"
+                command: npm --prefix omnisearch/ run test:run
+            - run:
+                name: "TypeScript Typecheck"
+                command: npm --prefix omnisearch/ run typecheck
+            - run:
+                name: "JavaScript Linter"
+                command: |
+                  mkdir -p /tmp/eslint
+                  npm --prefix omnisearch/ run eslint:junit
+            - store_test_results:
+                path: /tmp/eslint
+            - run:
+                name: "JavaScript Build"
+                command: npm --prefix omnisearch/ run build
 
   share_js:
     parameters:
@@ -1824,6 +1861,11 @@ workflows:
           filters:
             tags:
               only: /.*/
+      - omnisearch_js:
+          needed: << pipeline.parameters.run-omnisearch >>
+          filters:
+            tags:
+              only: /.*/
       - share_js:
           needed: << pipeline.parameters.run-share >>
           filters:
@@ -1950,6 +1992,7 @@ workflows:
             - gameday_designer_js
             - journey_dashboard_js
             - help_chat_js
+            - omnisearch_js
             - share_js
             - e2e_scorecard
             - e2e_scorecard_v2

@@ -1,0 +1,15 @@
+{
+  "search": {
+    "label": "Suche",
+    "placeholder": "Suchen: Seiten, Teams, Spieltage, Aktionen",
+    "hint": "Strg K",
+    "results": "Suchergebnisse",
+    "loading": "Suche läuft …",
+    "error": "Suche gerade nicht verfügbar",
+    "noResults": "Keine Treffer für „{{query}}“",
+    "noResultsHint": "Sieh in „Alle Bereiche“ nach.",
+    "footer": "↑↓ auswählen · ↵ öffnen · Esc schließen · {{count}} Treffer",
+    "cancel": "Abbrechen",
+    "recent": "Zuletzt besucht"
+  }
+}
