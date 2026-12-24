@@ -509,8 +509,8 @@ msgstr ""
 
 msgid "officials.entries.entry_created"
 msgstr ""
-"ID: %(id)s -> Spiel %(gameinfo_id)s - %(first_name)s %(last_name)s als "
-"%(position)s"
+"ID: %(id)s -> Spiel %(gameinfo_id)s - %(first_name)s %(last_name)s als %"
+"(position)s"
 
 msgid "officials.entries.ambiguous"
 msgstr ""
@@ -612,6 +612,21 @@ msgid "officials.moodle.no_quiz"
 msgstr ""
 "Kurs hat kein Quiz (oder keine Ergebnisse im Quiz) mit Namen 'Lizenzprüfung' "
 "oder 'Exam'."
+
+#, fuzzy
+#| msgid "officials.profile.missing_prefix"
+msgid "officials.moodle.missing_team"
+msgstr "Fehlende Einsätze kannst du in der"
+
+#, fuzzy
+#| msgid "officials.import.official_not_found"
+msgid "officials.moodle.association_not_found"
+msgstr "official_id nicht gefunden!"
+
+#, fuzzy
+#| msgid "officials.profile.license_valid"
+msgid "officials.moodle.license_label"
+msgstr "Lizenz gültig"
 
 msgid "officials.official.never_attended_course"
 msgstr "Person hat noch nie an einem Kurs teilgenommen"

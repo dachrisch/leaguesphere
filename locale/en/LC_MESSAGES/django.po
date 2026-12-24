@@ -79,8 +79,8 @@ msgstr "Custom (use page patterns below)"
 
 msgid "league_manager.maintenance.pages_help"
 msgstr ""
-"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/api/."
-"*\", \"^/dashboard/.*\"]"
+"List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
+"api/.*\", \"^/dashboard/.*\"]"
 
 msgid "league_manager.nav.actions_section"
 msgstr "Actions"

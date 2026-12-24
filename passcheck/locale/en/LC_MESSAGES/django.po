@@ -86,8 +86,8 @@ msgstr "Eligibilities"
 
 msgid "passcheck.eligibility.max_gamedays_reached"
 msgstr ""
-"Person has reached the maximum number of permitted gamedays "
-"(%(max_gamedays)s)."
+"Person has reached the maximum number of permitted gamedays (%"
+"(max_gamedays)s)."
 
 msgid "passcheck.eligibility.relegation_not_allowed"
 msgstr ""

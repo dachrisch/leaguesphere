@@ -258,6 +258,11 @@ msgstr "Die Passnummer ist bereits gesetzt."
 msgid "Die Änderung entspricht dem aktuellen Stand."
 msgstr "Die Änderung entspricht dem aktuellen Stand."
 
+#, fuzzy
+#| msgid "roster.player_detail.markers"
+msgid "roster.player_detail.yards"
+msgstr "Kennzeichnungen"
+
 msgid "roster.player_detail.stat_points"
 msgstr "Punkte"
 

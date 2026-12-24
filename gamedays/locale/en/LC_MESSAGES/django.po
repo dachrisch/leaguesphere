@@ -755,8 +755,8 @@ msgstr "A Spielgemeinschaft has no single club."
 
 msgid "gamedays.models.team_sg_club_count"
 msgstr ""
-"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: "
-"%(count)s)."
+"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: %"
+"(count)s)."
 
 msgid "gamedays.sg.non_sg_members_forbidden"
 msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
@@ -1802,6 +1802,11 @@ msgstr "Create gameday"
 
 msgid "gamedays.views.update_gameday_action"
 msgstr "Update gameday"
+
+#, fuzzy
+#| msgid "gamedays.views.update_schedule_action"
+msgid "gamedays.views.split_score_warning"
+msgstr "Update schedule"
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Create schedule"

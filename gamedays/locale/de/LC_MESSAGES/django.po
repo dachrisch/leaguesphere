@@ -49,8 +49,8 @@ msgstr "Team-Logs konnten nicht erstellt werden … Team %(team)s nicht gefunden
 
 msgid "gamedays.api.send_exactly_one_identifier"
 msgstr ""
-"Genau einen der Parameter 'sequence' (ganzer Spielzug) oder "
-"'team_log_id' (eine Zeile) senden."
+"Genau einen der Parameter 'sequence' (ganzer Spielzug) oder 'team_log_id' "
+"(eine Zeile) senden."
 
 msgid "gamedays.api.delete_team_logs_game_not_found"
 msgstr "Team-Logs konnten nicht gelöscht werden … gameId %(id)s nicht gefunden"
@@ -525,8 +525,8 @@ msgstr "Keine Vorsaison gefunden – es wurde nichts übernommen."
 
 msgid "gamedays.season.copy_summary"
 msgstr ""
-"%(created)s Zuordnung(en) übernommen, %(skipped)s übersprungen. (aus "
-"%(source)s)"
+"%(created)s Zuordnung(en) übernommen, %(skipped)s übersprungen. (aus %"
+"(source)s)"
 
 msgid "gamedays.season.team_selection_not_saved"
 msgstr "Die Teamauswahl für %(league)s konnte nicht gespeichert werden."
@@ -706,14 +706,14 @@ msgstr "Endstand"
 
 msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
 msgstr ""
-"Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von "
-"%(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
+"Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von %"
+"(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
 "korrigieren."
 
 msgid "gamedays.api.jersey_not_in_passcheck_selection"
 msgstr ""
-"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von "
-"%(team)s."
+"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von %"
+"(team)s."
 
 msgid "gamedays.statistics.col_td"
 msgstr "TD"
@@ -1841,6 +1841,11 @@ msgstr "Spieltag erstellen"
 
 msgid "gamedays.views.update_gameday_action"
 msgstr "Spieltag aktualisieren"
+
+#, fuzzy
+#| msgid "gamedays.views.update_schedule_action"
+msgid "gamedays.views.split_score_warning"
+msgstr "Spielplan aktualisieren"
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Spielplan erstellen"
