@@ -25,14 +25,14 @@
         {% if moodle_official_id or is_staff %}
         <p>
             {% if moodle_official_id %}
-            <a class="btn btn-sm {% if mine_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+            <a class="btn btn-sm {% if mine_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if mine_filter %} data-filter-active{% endif %}
                href="{% if mine_filter %}{{ mine_off_url }}{% else %}{{ mine_on_url }}{% endif %}">
                 {% if mine_filter %}{% translate "officials.game_list.show_all_entries" %}{% else %}{% translate "officials.game_list.show_my_entries" %}{% endif %}
             </a>
             <a class="btn btn-sm btn-outline-primary"
                href="{{ add_assignment_url }}?season={{ season }}">{% translate "officials.game_list.add_assignment" %}</a>
             {% endif %}
-            <a class="btn btn-sm {% if open_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+            <a class="btn btn-sm {% if open_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if open_filter %} data-filter-active{% endif %}
                href="{% if open_filter %}{{ open_off_url }}{% else %}{{ open_on_url }}{% endif %}">{% translate "officials.game_list.only_open_entries" %}</a>
         </p>
         {% endif %}

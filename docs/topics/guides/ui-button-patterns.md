@@ -2,6 +2,29 @@
 
 Short convention for self-service forms (and any form that follows them).
 
+## Roles / Rollen
+
+The brand theme (`league_manager/static/league_manager/css/brand.css`) maps the
+Bootstrap classes to four looks. Pick the class by what the button does:
+
+| Role | Classes | Look |
+|------|---------|------|
+| Main action / Hauptaktion | `btn-primary`, `btn-success` | orange, navy text |
+| Second action / Nebenaktion | `btn-secondary`, `btn-outline-*` (except danger), `btn-info`, `btn-warning`, `btn-light`, `btn-dark` | white, navy border |
+| Delete, `Abbrechen` / Löschen | `btn-danger`, `btn-outline-danger` | white, red border; `btn-danger` in a `.modal-footer` is filled red |
+| Link | `btn-link` | navy, underlined |
+
+- At most **one orange button per view**. Prefer `btn-primary` for it and
+  `btn-outline-primary` for the others.
+- Always second, even with `btn-primary`: dropdown toggles and buttons inside a
+  `.table` (they repeat per row).
+- A chosen option is navy with white text: `.active`, `.btn-check:checked`, or
+  `btn-primary` with `aria-pressed="true"` (buttons) or `data-filter-active` (links).
+- Colour never carries a status alone: `btn-success` and `btn-primary` look the
+  same. Use a badge with text (`text-bg-success`, `text-bg-warning`, ...).
+- Below 768 px buttons and fields are at least 48 px high, the `-sm` variants
+  44 px. Exempt: accordion headers and tables in the gameday designer.
+
 ## Rule / Regel
 
 1. **Primary action / Hauptaktion** — `Speichern`, `Einsatz nachtragen`, `Alle speichern`,

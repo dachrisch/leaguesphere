@@ -47,8 +47,15 @@ here and applies globally.
   Playwright coverage lives in `tests/e2e/` (`pytest league_manager/tests/e2e/
   --ds=test_settings`); screenshots go to `test-reports/header-e2e/`.
 - `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
-  assets (including the on-dark ball mark) and brand CSS variables/fonts
-  (loaded by `templates/base.html`).
+  assets (including the on-dark ball mark) and the brand theme: `--ls-*` tokens,
+  fonts and the central restyle of Bootstrap 5.3 (loaded by `templates/base.html`
+  after Bootstrap, not on `?isExtern` embeds). Restyle there through the tokens and
+  `--bs-*` variables instead of per page; new colours go in as a token pair with an
+  entry in `tests/test_brand_theme.py` (contrast >= 4.5). Site header, omnisearch,
+  liveticker v2 and the chat widget are not themed: keep the `:not(:where(...))`
+  guards and the "Isolation" block. Button roles:
+  [UI Button Patterns](../docs/topics/guides/ui-button-patterns.md); computed colours
+  and phone sizes are covered by `tests/e2e/test_brand_theme.py`.
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor (memoized on the

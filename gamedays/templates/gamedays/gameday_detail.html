@@ -54,7 +54,7 @@
             </div>
             <div class="card-body">
                 <div class="row mb-2">
-                    <a href="{% url 'league-gameday-update' pk=object.id%}" class="btn btn-primary me-2">
+                    <a href="{% url 'league-gameday-update' pk=object.id%}" class="btn btn-outline-primary me-2">
                         <i class="bi bi-pencil-square"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_gameday" %}</span>
                     </a>
                 </div>
@@ -140,7 +140,7 @@
         {% if can_edit_schedule %}
         <span>
             {% if object.designer_state %}
-            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-primary">
+            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-outline-primary">
                 <i class="bi bi-diagram-3"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_in_designer" %}</span>
             </a>
             {% else %}
@@ -150,7 +150,7 @@
             </a>
             {% endif %}
             {% if show_admin_options %}
-            <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-primary">
+            <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-outline-primary">
                 <i class="bi bi-table"></i> <span class="d-none d-md-inline">{% if info.schedule == None %}{% translate "gamedays.detail.create_schedule" %}{% else %}{% translate "gamedays.detail.edit_schedule" %}{% endif %}</span>
             </a>
             {% if info.schedule == None %}
