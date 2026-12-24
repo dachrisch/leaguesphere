@@ -55,7 +55,8 @@ here and applies globally.
   liveticker v2 and the chat widget are not themed: keep the `:not(:where(...))`
   guards and the "Isolation" block. Button roles:
   [UI Button Patterns](../docs/topics/guides/ui-button-patterns.md); computed colours
-  and phone sizes are covered by `tests/e2e/test_brand_theme.py`.
+  and phone sizes are covered by `tests/e2e/test_brand_theme.py`; Select2 fields
+  (`static/league_manager/css/dal.css`) and phone button rows by `tests/e2e/test_form_pages.py`.
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor (memoized on the
