@@ -55,6 +55,14 @@ actions are in `service/template_actions.py`; the actions are thin adapters.
   seam hooks in `src/hooks/api/` (`useDesignerActions`, `useDashboardActions`,
   `useTemplateLibraryActions`, ...). Each hook returns an injected api or a live object that
   forwards to `src/api/*` at call time; component tests mock the hook, not the api module.
+- **Header (option D)**: `src/components/layout/AppHeader.tsx` renders the navy LeagueSphere
+  brand bar (on-dark ball mark + light wordmark linking `/`, search link to `/?search=1`,
+  help link `/help/`, avatar with initials or "Anmelden") using brand constants from
+  `src/brand.ts` and styles in `AppHeader.css`. Designer-specific controls (back, title,
+  templates, FlowToolbar, language, onboarding replay) stay in the light
+  `data-testid="app-toolbar"` below the bar. There is no in-app omnisearch in this lane; the
+  search icon hands off to the Django header's omnisearch entry point. Keep new header strings
+  in the `header.*` keys of `src/i18n/locales/{de,en}/ui.json`.
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector
