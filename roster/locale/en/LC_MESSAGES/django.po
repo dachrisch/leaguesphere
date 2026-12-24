@@ -254,10 +254,8 @@ msgstr "The pass number is already set."
 msgid "Die Änderung entspricht dem aktuellen Stand."
 msgstr "The change matches the current state."
 
-#, fuzzy
-#| msgid "roster.player_detail.markers"
 msgid "roster.player_detail.yards"
-msgstr "Markers"
+msgstr "yards"
 
 msgid "roster.player_detail.stat_points"
 msgstr "Points"

@@ -1803,10 +1803,8 @@ msgstr "Create gameday"
 msgid "gamedays.views.update_gameday_action"
 msgstr "Update gameday"
 
-#, fuzzy
-#| msgid "gamedays.views.update_schedule_action"
 msgid "gamedays.views.split_score_warning"
-msgstr "Update schedule"
+msgstr "The split of points per half may be incorrect."
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Create schedule"

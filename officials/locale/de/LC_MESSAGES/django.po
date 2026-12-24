@@ -613,20 +613,14 @@ msgstr ""
 "Kurs hat kein Quiz (oder keine Ergebnisse im Quiz) mit Namen 'Lizenzprüfung' "
 "oder 'Exam'."
 
-#, fuzzy
-#| msgid "officials.profile.missing_prefix"
 msgid "officials.moodle.missing_team"
-msgstr "Fehlende Einsätze kannst du in der"
+msgstr "-> fehlendes Team: %(team)s"
 
-#, fuzzy
-#| msgid "officials.import.official_not_found"
 msgid "officials.moodle.association_not_found"
-msgstr "official_id nicht gefunden!"
+msgstr "-> Verband nicht gefunden: %(association)s"
 
-#, fuzzy
-#| msgid "officials.profile.license_valid"
 msgid "officials.moodle.license_label"
-msgstr "Lizenz gültig"
+msgstr "Lizenz"
 
 msgid "officials.official.never_attended_course"
 msgstr "Person hat noch nie an einem Kurs teilgenommen"
