@@ -952,17 +952,3 @@ class TestTemplateApplicationServiceOverrides:
             field_counts[gi.field] = field_counts.get(gi.field, 0) + 1
         assert field_counts.get(1, 0) == 2
         assert field_counts.get(2, 0) == 2
-
-
-@pytest.mark.django_db
-# query-assertion-exempt: placeholder identity outcome; query budget covered by apply tests
-def test_officials_placeholder_is_reused_and_belongs_to_the_dummy_club():
-    service = object.__new__(TemplateApplicationService)
-    service._placeholder_official = None
-
-    first = service._officials_placeholder()
-    second = service._officials_placeholder()
-
-    assert first == second
-    assert first.name == "N/A"
-    assert first.club.name == "dummy"

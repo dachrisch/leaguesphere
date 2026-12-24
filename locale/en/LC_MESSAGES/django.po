@@ -378,14 +378,14 @@ msgstr "Teams"
 msgid "league_manager.team_navigation.officials"
 msgstr "Officials"
 
+msgid "league_manager.team_navigation.gamedays"
+msgstr "Gamedays"
+
 msgid "league_manager.team_navigation.overview"
 msgstr "Overview"
 
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "All appearances"
-
-msgid "league_manager.team_navigation.gamedays"
-msgstr "Gamedays"
 
 msgid "league_manager.filter.league"
 msgstr "League"

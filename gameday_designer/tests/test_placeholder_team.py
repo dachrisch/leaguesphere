@@ -43,3 +43,19 @@ class TestPlaceholderTeam(TestCase):
         assert created is False
         assert team == existing
         assert team.club_id == real_club.pk
+
+    # query-assertion-exempt: placeholder identity outcome; query budget covered by apply tests
+    def test_template_application_officials_placeholder_uses_dummy_club(self):
+        from gameday_designer.service.template_application_service import (
+            TemplateApplicationService,
+        )
+
+        service = object.__new__(TemplateApplicationService)
+        service._placeholder_official = None
+
+        first = service._officials_placeholder()
+        second = service._officials_placeholder()
+
+        assert first == second
+        assert first.name == "N/A"
+        assert first.club.name == "dummy"
