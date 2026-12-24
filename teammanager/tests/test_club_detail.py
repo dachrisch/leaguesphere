@@ -734,9 +734,53 @@ class ClubDetailFeedbackTest(TestCase):
             kwargs={"gameday_id": self.gameday.pk, "game_id": self.game.pk},
         )
         assert cards[0].url == expected_url
+        assert cards[0].home_name == "Feedback Verein Herren"
+        assert cards[0].away_name == "Feedback Verein Damen"
         assert expected_url in content
         assert "13 : 5" in content
         assert "Feedback Verein Herren" in content
+        assert "Feedback Verein Damen" in content
+
+    # query-assertion-exempt: page content outcome; page budget pinned in ClubDetailTest
+    def test_live_game_duplicate_brand_uses_descriptions_not_roman_ids(self):
+        club = ClubFactory(name="Munich Spatzen")
+        first = TeamFactory(
+            name="Spatz", description="Munich Spatzen", club=club, category=""
+        )
+        second = TeamFactory(
+            name="Spatz2", description="Munich Spatzen 2", club=club, category=""
+        )
+        gameday = GamedayFactory(
+            season=self.season, league=self.league, name="Spatzen Spieltag"
+        )
+        game = GameinfoFactory(
+            gameday=gameday,
+            officials=first,
+            status="1. Halbzeit",
+            stage="Gruppe",
+        )
+        GameresultFactory(gameinfo=game, team=first, fh=1, sh=0, isHome=True)
+        GameresultFactory(gameinfo=game, team=second, fh=0, sh=0, isHome=False)
+
+        response = self.client.get(club_url(club))
+        card = next(
+            item for item in response.context["live_games"] if item.game_id == game.pk
+        )
+
+        assert card.home_name == "Munich Spatzen"
+        assert card.away_name == "Munich Spatzen 2"
+        assert "Munich Spatzen XX" not in response.content.decode()
+
+    # query-assertion-exempt: page content outcome; page budget pinned in ClubDetailTest
+    def test_live_game_prefers_a_teams_explicit_display_name(self):
+        self.team.display_name = "Lions Herren"
+        self.team.save()
+
+        response = self.client.get(club_url(self.club))
+        card = response.context["live_games"][0]
+
+        assert card.home_name == "Lions Herren"
+        assert card.away_name == "Feedback Verein Damen"
 
     # query-assertion-exempt: page content outcome; page budget pinned in ClubDetailTest
     def test_header_buttons_are_icon_buttons_with_desktop_labels(self):

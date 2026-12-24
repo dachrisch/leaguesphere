@@ -38,7 +38,7 @@ Bearbeiten dürfen der **Vereinsmanager** des eigenen Vereins, Liga-Administrato
 
 ## Fan-Anzeigenamen
 
-Fans sehen in Liveticker, Spielplan, Widget, Ergebnis-Karte, Kalender und Benachrichtigungen eine **Marke** statt der vollständigen Teambeschreibung. Die Auflösung ist bewusst einfach und deterministisch:
+Fans sehen in Liveticker, Ergebnis-Karte, Kalender und Benachrichtigungen den **Anzeigenamen des Teams** (sonst seine `Team.description`). In Spielplan, Widget und Karte erscheint stattdessen eine **Marke** statt der vollständigen Teambeschreibung. Die Marken-Auflösung ist bewusst einfach und deterministisch:
 
 1. Der **Anzeigename des Teams**, falls gesetzt (z. B. „Lichtenberg Lions“ oder „Lichtenberg Lions II“),
 2. sonst der **Anzeigename des Vereins** ohne Rechtssuffix (z. B. „Nürnberg Renegades“ statt „Nürnberg Renegades e.V.“),

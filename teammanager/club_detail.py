@@ -47,7 +47,7 @@ from gamedays.service.club_metrics import (
     season_aggregates,
     venue_gameday_q,
 )
-from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.fan_display import team_display_label
 from liveticker.constants import LIVETICKER_V2_GAME
 from liveticker.service.liveticker_service import LIVE_STATUSES
 from officials.service.club_referees import club_referees_queryset
@@ -228,7 +228,7 @@ def _sg_member_names(teams) -> Dict[int, tuple]:
 
 def _team_display_name(team) -> str:
     """The club-page team label: explicit display name, else description."""
-    return (team.display_name or "").strip() or team.description
+    return team_display_label(team)
 
 
 def _team_entries(
@@ -441,7 +441,7 @@ def _live_game_cards(team_ids) -> list[LiveGameCard]:
         .prefetch_related(
             Prefetch(
                 "gameresult_set",
-                queryset=Gameresult.objects.select_related("team__club").order_by(
+                queryset=Gameresult.objects.select_related("team").order_by(
                     "-isHome", "pk"
                 ),
             )
@@ -451,12 +451,6 @@ def _live_game_cards(team_ids) -> list[LiveGameCard]:
     if not games:
         return []
 
-    all_teams = []
-    for game in games:
-        for result in game.gameresult_set.all():
-            if result.team_id and result.team is not None:
-                all_teams.append(result.team)
-    displays = resolve_fan_displays(all_teams)
     cards = []
     for game in games:
         results = list(game.gameresult_set.all())
@@ -475,16 +469,8 @@ def _live_game_cards(team_ids) -> list[LiveGameCard]:
                 gameday_id=game.gameday_id,
                 game_id=game.pk,
                 gameday_name=game.gameday.name,
-                home_name=(
-                    displays[home_team.pk].full_name
-                    if home_team is not None and home_team.pk in displays
-                    else "—"
-                ),
-                away_name=(
-                    displays[away_team.pk].full_name
-                    if away_team is not None and away_team.pk in displays
-                    else "—"
-                ),
+                home_name=_team_display_name(home_team) if home_team else "—",
+                away_name=_team_display_name(away_team) if away_team else "—",
                 home_score=score_of(home),
                 away_score=score_of(away),
                 url=reverse(

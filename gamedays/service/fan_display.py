@@ -41,6 +41,13 @@ def normalize_display_name(value, field="display_name") -> str:
     return cleaned
 
 
+def team_display_label(team) -> str:
+    """The team's own label: explicit ``display_name``, else ``description``."""
+    return (getattr(team, "display_name", "") or "").strip() or (
+        getattr(team, "description", "") or ""
+    )
+
+
 def club_brand(club) -> str:
     """A club's fan-facing brand: its display name, else the legal name."""
     return (club.display_name or "").strip() or club.name

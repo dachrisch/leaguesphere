@@ -21,6 +21,7 @@ from gamedays.service.fan_display import (
     _roman,
     fan_base_name,
     resolve_fan_displays,
+    team_display_label,
 )
 from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.tests.setup_factories.db_setup import DBSetup
@@ -85,6 +86,18 @@ class TestDisplayNameFields(TestCase):
 
         assert Club.objects.get(pk=club.pk).updated_at > old
         assert Team.objects.get(pk=team.pk).updated_at > old
+
+
+class TestTeamDisplayLabel(SimpleTestCase):
+    def test_prefers_the_explicit_display_name_then_the_description(self):
+        team = SimpleNamespace(
+            display_name="  Lichtenberg Lions  ",
+            description="SV BVB 49 e.V. Herren",
+        )
+        assert team_display_label(team) == "Lichtenberg Lions"
+
+        team.display_name = "   "
+        assert team_display_label(team) == "SV BVB 49 e.V. Herren"
 
 
 class TestFanDisplayResolution(TestCase):

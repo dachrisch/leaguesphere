@@ -1,6 +1,5 @@
 import logging
 from collections import defaultdict
-from types import SimpleNamespace
 from typing import List
 
 from django.conf import settings
@@ -11,7 +10,6 @@ from django.utils import timezone
 from gameevents.models import GameEvent, GameState
 from gamedays.models import League, Gameday, Gameinfo, Gameresult, TeamLog
 from gamedays.service import league_table_hooks, roster_hooks
-from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.team_name_history import (
     former_names_from_rows,
     history_by_team_ids,
@@ -96,102 +94,30 @@ class LivetickerService:
             instance=next_games_list, many=True, ref_now=timezone.now()
         ).data
 
-    @staticmethod
-    def _fan_team(row, side):
-        team_id = row.get(
-            LivetickerSerializer.ID_HOME
-            if side == "home"
-            else LivetickerSerializer.ID_AWAY
-        )
-        if team_id is None:
-            return None
-        club_id = row.get(
-            LivetickerSerializer.CLUB_HOME
-            if side == "home"
-            else LivetickerSerializer.CLUB_AWAY
-        )
-        if club_id is None:
-            club = None
-        else:
-            club = SimpleNamespace(
-                name=row.get(
-                    LivetickerSerializer.CLUB_NAME_HOME
-                    if side == "home"
-                    else LivetickerSerializer.CLUB_NAME_AWAY
-                )
-                or "",
-                display_name=row.get(
-                    LivetickerSerializer.CLUB_DISPLAY_HOME
-                    if side == "home"
-                    else LivetickerSerializer.CLUB_DISPLAY_AWAY
-                )
-                or "",
-            )
-        return SimpleNamespace(
-            pk=team_id,
-            description=row.get(
-                LivetickerSerializer.FULL_NAME_HOME
-                if side == "home"
-                else LivetickerSerializer.FULL_NAME_AWAY
-            )
-            or row.get(
-                LivetickerSerializer.NAME_HOME
-                if side == "home"
-                else LivetickerSerializer.NAME_AWAY
-            )
-            or "",
-            display_name=row.get(
-                LivetickerSerializer.RAW_DISPLAY_HOME
-                if side == "home"
-                else LivetickerSerializer.RAW_DISPLAY_AWAY
-            )
-            or "",
-            is_sg=bool(
-                row.get(
-                    LivetickerSerializer.IS_SG_HOME
-                    if side == "home"
-                    else LivetickerSerializer.IS_SG_AWAY
-                )
-            ),
-            club_id=club_id,
-            club=club,
-            category=row.get(
-                LivetickerSerializer.CATEGORY_HOME
-                if side == "home"
-                else LivetickerSerializer.CATEGORY_AWAY
-            )
-            or "",
-        )
-
     def _apply_fan_display_names(self, next_games_list):
-        """Resolve fan labels across the response through the shared hierarchy."""
-        if not next_games_list:
-            return
-        teams = []
-        by_game = {}
+        """Use the team's own display name, else its description, as the label."""
         for game in next_games_list:
-            home = self._fan_team(game, "home")
-            away = self._fan_team(game, "away")
-            by_game[id(game)] = (home, away)
-            if home is not None:
-                teams.append(home)
-            if away is not None:
-                teams.append(away)
-        displays = resolve_fan_displays(teams)
-        for game in next_games_list:
-            home, away = by_game[id(game)]
-            game[LivetickerSerializer.FAN_NAME_HOME] = (
-                displays[home.pk].full_name
-                if home is not None and home.pk in displays
-                else game.get(LivetickerSerializer.FULL_NAME_HOME)
-                or game.get(LivetickerSerializer.NAME_HOME)
-            )
-            game[LivetickerSerializer.FAN_NAME_AWAY] = (
-                displays[away.pk].full_name
-                if away is not None and away.pk in displays
-                else game.get(LivetickerSerializer.FULL_NAME_AWAY)
-                or game.get(LivetickerSerializer.NAME_AWAY)
-            )
+            game[LivetickerSerializer.FAN_NAME_HOME] = self._team_label(game, "home")
+            game[LivetickerSerializer.FAN_NAME_AWAY] = self._team_label(game, "away")
+
+    @staticmethod
+    def _team_label(game, side):
+        raw_display = game.get(
+            LivetickerSerializer.RAW_DISPLAY_HOME
+            if side == "home"
+            else LivetickerSerializer.RAW_DISPLAY_AWAY
+        )
+        if raw_display and raw_display.strip():
+            return raw_display.strip()
+        return game.get(
+            LivetickerSerializer.FULL_NAME_HOME
+            if side == "home"
+            else LivetickerSerializer.FULL_NAME_AWAY
+        ) or game.get(
+            LivetickerSerializer.NAME_HOME
+            if side == "home"
+            else LivetickerSerializer.NAME_AWAY
+        )
 
     def _apply_formerly_names(self, next_games_list):
         """Attach the current-season "formerly …" hint, one query per feed."""

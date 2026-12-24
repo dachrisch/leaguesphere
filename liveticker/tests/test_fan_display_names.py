@@ -44,7 +44,7 @@ class LiveDisplayHierarchyTest(TestCase):
         GameresultFactory(gameinfo=self.game, team=self.away, isHome=False, fh=0, sh=0)
 
     # query-assertion-exempt: display contract; the ticker's flat query budget is covered in the service tests
-    def test_liveticker_payload_carries_the_resolved_fan_display_name(self):
+    def test_liveticker_payload_uses_team_display_name_else_description(self):
         payload = LivetickerService([], [], [self.gameday.pk]).get_liveticker_as_json()
         entry = next(item for item in payload if item["gameId"] == self.game.pk)
 
@@ -53,11 +53,11 @@ class LiveDisplayHierarchyTest(TestCase):
                 [], [], [self.gameday.pk]
             ).get_liveticker_as_json()
             entry = next(item for item in payload if item["gameId"] == self.game.pk)
-            assert entry["home"]["display_name"] == "Lichtenberg Lions Erwachsene"
+            assert entry["home"]["display_name"] == "SV BVB 49 e.V. Herren"
             assert entry["away"]["display_name"] == "Nürnberg Renegades"
 
     # query-assertion-exempt: display contract; the ticker's flat query budget is covered in the service tests
-    def test_duplicate_brands_in_one_game_get_the_category_badge(self):
+    def test_duplicate_brands_keep_own_descriptions_without_roman_ids(self):
         second = TeamFactory(
             name="LL U13",
             description="SV BVB 49 e.V. U13",
@@ -77,24 +77,24 @@ class LiveDisplayHierarchyTest(TestCase):
                 [], [], [self.gameday.pk]
             ).get_liveticker_as_json()
             entry = next(item for item in payload if item["gameId"] == self.game.pk)
-            assert entry["home"]["display_name"] == "Lichtenberg Lions Erwachsene"
-            assert entry["away"]["display_name"] == "Lichtenberg Lions U13"
+            assert entry["home"]["display_name"] == "SV BVB 49 e.V. Herren"
+            assert entry["away"]["display_name"] == "SV BVB 49 e.V. U13"
 
     # query-assertion-exempt: calendar display contract, not a query budget
-    def test_calendar_games_use_the_resolved_display_names(self):
+    def test_calendar_games_use_team_display_name_else_description(self):
         events = calendar_games(self.gameday.gameinfo_set.filter(pk=self.game.pk))
 
         with override("de"):
             events = calendar_games(self.gameday.gameinfo_set.filter(pk=self.game.pk))
             assert len(events) == 1
-            assert events[0].home == "Lichtenberg Lions Erwachsene"
+            assert events[0].home == "SV BVB 49 e.V. Herren"
             assert events[0].away == "Nürnberg Renegades"
 
     # query-assertion-exempt: result card display contract, not a query budget
-    def test_result_card_uses_the_resolved_display_names_and_busts_on_brand_edit(self):
+    def test_result_card_uses_team_labels_and_busts_on_brand_edit(self):
         state = result_card_state(self.game.pk, None)
         card = card_from_game(state.game)
-        assert card.home == "Lichtenberg Lions Erwachsene"
+        assert card.home == "SV BVB 49 e.V. Herren"
         assert card.away == "Nürnberg Renegades"
 
         self.club.display_name = "Neue Löwen"
@@ -122,7 +122,7 @@ class LiveDisplayHierarchyTest(TestCase):
 
 
 class LiveFanDisplayMissingSideTest(SimpleTestCase):
-    def test_missing_team_ids_are_skipped_and_fall_back_to_existing_names(self):
+    def test_missing_teams_fall_back_to_existing_names_and_display_names_win(self):
         from liveticker.api.serializers import LivetickerSerializer
         from liveticker.service.liveticker_service import LivetickerService
 
@@ -134,16 +134,14 @@ class LiveFanDisplayMissingSideTest(SimpleTestCase):
         }
         away_only = {
             LivetickerSerializer.ID_AWAY: 2,
+            LivetickerSerializer.RAW_DISPLAY_AWAY: "  Away Brand  ",
             LivetickerSerializer.FULL_NAME_AWAY: "Away Team",
             LivetickerSerializer.NAME_AWAY: "Away",
         }
-
-        assert service._fan_team({}, "home") is None
-        assert service._fan_team({}, "away") is None
 
         service._apply_fan_display_names([home_only, away_only])
 
         assert home_only[LivetickerSerializer.FAN_NAME_HOME] == "Home Team"
         assert home_only[LivetickerSerializer.FAN_NAME_AWAY] is None
         assert away_only[LivetickerSerializer.FAN_NAME_HOME] is None
-        assert away_only[LivetickerSerializer.FAN_NAME_AWAY] == "Away Team"
+        assert away_only[LivetickerSerializer.FAN_NAME_AWAY] == "Away Brand"

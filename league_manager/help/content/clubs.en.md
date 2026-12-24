@@ -38,7 +38,7 @@ The **club manager** of the club, league admins of a league in which a club team
 
 ## Fan-facing display names
 
-Fans see a **brand** in the liveticker, schedule, widget, result card, calendar and notifications instead of the full team description. The resolution is deliberately simple and deterministic:
+Fans see the **team's display name** (otherwise its `Team.description`) in the liveticker, result card, calendar and notifications. In the schedule, widget and map a **brand** is shown instead of the full team description. The brand resolution is deliberately simple and deterministic:
 
 1. the **team's display name**, when set (e.g. "Lichtenberg Lions" or "Lichtenberg Lions II"),
 2. otherwise the **club's display name** without legal suffix (e.g. "Nürnberg Renegades" instead of "Nürnberg Renegades e.V."),
