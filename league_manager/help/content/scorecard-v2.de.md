@@ -183,7 +183,7 @@ Oben rechts öffnet der Avatar das **Konto**-Menü: dort stehen die Darstellung
 
 Auf Tablets im Querformat steht der Spielverlauf neben den Eingaben. Die
 Spieleliste zeigt bei mehreren Feldern einen Feldplan mit gemeinsamen
-Anstoßzeiten. Auf dem Desktop kommen Spielinfo und Halbzeitenstände hinzu.
+Kick-Off-Zeiten. Auf dem Desktop kommen Spielinfo und Halbzeitenstände hinzu.
 
 Dort kannst du mit **T** einen Touchdown öffnen, mit **S** die Kachel
 **Spielzug**; darin wählen **1–0** die Einträge. **P** öffnet einen Pass auch
@@ -216,7 +216,7 @@ zum Starten**, sobald alle Pflichtangaben gesetzt sind; fehlt etwas, listet
 **Angaben fehlen** genau auf, was noch fehlt. Ohne Verbindung oder bei einem
 gesperrten Spiel steht dort **Start nur online** bzw. **Nur lesen**. **Spiel
 starten** öffnet zuerst
-eine Übersicht: Begegnung, Anstoß, Feld, Offizielle, Münzwurf gewonnen von,
+eine Übersicht: Begegnung, Kick-Off, Feld, Offizielle, Münzwurf gewonnen von,
 erster Ballbesitz, Spielrichtung, Passcheck und Lizenzwarnungen. **Jetzt
 starten** schreibt die Vorbereitung und sperrt das Spiel für dieses Gerät – eine
 Spieluhr läuft in der App nicht. Fehlt eine Pflichtposition oder eine der drei
