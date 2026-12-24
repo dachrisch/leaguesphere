@@ -123,7 +123,7 @@ class TestHelpOpenGraph(TestCase):
 
         content = response.content.decode()
         assert '<meta property="og:title" content="Hilfe - LeagueSphere">' in content
-        assert "Welcome to leaguesphere" not in content
+        assert "Willkommen bei LeagueSphere" not in content
 
     # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
     def test_help_topic_og_title_uses_topic_title(self):
