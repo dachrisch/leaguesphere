@@ -217,7 +217,10 @@ zum Starten**, sobald alle Pflichtangaben gesetzt sind; fehlt etwas, listet
 gesperrten Spiel steht dort **Start nur online** bzw. **Nur lesen**. **Spiel
 starten** öffnet zuerst
 eine Übersicht: Begegnung, Kick-Off, Feld, Offizielle, Münzwurf gewonnen von,
-erster Ballbesitz, Spielrichtung, Passcheck und Lizenzwarnungen. **Jetzt
+erster Ballbesitz, Spielrichtung, Passcheck und Lizenzwarnungen. Bei jedem
+Offiziellen steht hinter dem Namen der Lizenzstatus – grün bei gültiger Lizenz,
+rot bei abgelaufener oder fehlender; unbekannte Lizenzen und Freitextnamen
+bleiben neutral. Leere Plätze zeigen keinen Status. **Jetzt
 starten** schreibt die Vorbereitung und sperrt das Spiel für dieses Gerät – eine
 Spieluhr läuft in der App nicht. Fehlt eine Pflichtposition oder eine der drei
 Angaben, nennt die Übersicht den Grund und der Start bleibt gesperrt. Eine

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { StartCrewLine } from "../../components/sheets/StartConfirmation";
 import type { CrewSlot } from "./crew";
 import { crewProgress, startLabel, startReady, startState } from "./start";
 
@@ -27,7 +28,7 @@ describe("startLabel (Phase 3 characterization)", () => {
 });
 
 describe("crewProgress (Phase 3 characterization)", () => {
-  const line = (over: { freetext?: boolean } = {}) => ({
+  const line = (over: { freetext?: boolean } = {}): StartCrewLine => ({
     label: "p",
     name: null,
     filled: false,
@@ -35,6 +36,7 @@ describe("crewProgress (Phase 3 characterization)", () => {
     required: true,
     editable: true,
     duplicate: false,
+    licence: { state: "valid", label: "F1 gültig" },
     ...over,
   });
 

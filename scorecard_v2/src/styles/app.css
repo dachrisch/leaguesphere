@@ -2854,6 +2854,30 @@ button.game-row:active {
   color: var(--muted);
 }
 
+/* Licence status in the start confirmation: the same verdict and label as
+   the preparation screen, but coloured for the decision at hand. Expired and
+   missing are red here, valid is green, and unknown/free-text stay neutral;
+   the preparation chip keeps its own colours. `--home-text`/`--away-text`
+   keep AA contrast in every theme. At 360px the status wraps below the name
+   as inline text; the cell's overflow-wrap keeps it inside the sheet. */
+.startlic {
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.startlic-ok {
+  color: var(--away-text);
+}
+
+.startlic-bad {
+  color: var(--home-text);
+}
+
+.startlic-neutral {
+  color: var(--muted);
+}
+
 .sheeterror {
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-sm);

@@ -17,6 +17,7 @@ function crewLine(overrides: Partial<StartCrewLine> = {}): StartCrewLine {
     required: true,
     editable: true,
     duplicate: false,
+    licence: { state: "valid", label: "F1 gültig" },
     ...overrides,
   };
   // `filled` is the slot's own state, not the resolved name: a linked official
@@ -187,11 +188,16 @@ describe("StartConfirmation — what it restates", () => {
         {...baseProps()}
         crew={[
           crewLine({ label: "Head Referee", name: "Michael Klein" }),
-          crewLine({ label: "Linienrichter", name: null }),
+          crewLine({
+            label: "Linienrichter",
+            name: null,
+            licence: { state: "empty", label: "fehlt" },
+          }),
           crewLine({
             label: "Protokoll",
             name: null,
             required: false,
+            licence: { state: "empty", label: "fehlt" },
           }),
         ]}
       />,
@@ -201,11 +207,100 @@ describe("StartConfirmation — what it restates", () => {
       (row) => row.textContent,
     );
     expect(rows).toContain(
-      "Head RefereeMichael Klein",
+      "Head RefereeMichael Klein F1 gültig",
     );
     // A required empty slot is named as missing, an optional one as not needed.
     expect(rows).toContain("Linienrichterfehlt");
     expect(rows).toContain("Protokollnicht nötig");
+  });
+
+  it("writes each official's licence status after the name in green, red or neutral", () => {
+    render(
+      <StartConfirmation
+        {...baseProps()}
+        crew={[
+          crewLine({ label: "Gültig", name: "Ada Lovelace" }),
+          crewLine({
+            label: "Abgelaufen",
+            name: "Tom Weber",
+            licence: {
+              state: "expired",
+              label: "F2 abgelaufen seit 04.03.2025",
+            },
+          }),
+          crewLine({
+            label: "Ohne Lizenz",
+            name: "Nina Wolf",
+            licence: { state: "missing", label: "keine Lizenz" },
+          }),
+          crewLine({
+            label: "Unbekannt",
+            name: "Vera Verdasi",
+            licence: { state: "unknown", label: "Lizenz unbekannt" },
+          }),
+          crewLine({
+            label: "Gast",
+            name: "Gast Schiri",
+            freetext: true,
+            licence: { state: "missing", label: "keine Lizenz" },
+          }),
+        ]}
+      />,
+    );
+
+    const row = (label: string) =>
+      Array.from(dialog().querySelectorAll<HTMLElement>(".startrow")).find(
+        (item) => item.querySelector("dt")?.textContent === label,
+      )!;
+    const status = (label: string, text: string) =>
+      within(row(label)).getByText(text);
+
+    expect(status("Gültig", "F1 gültig")).toHaveClass(
+      "startlic",
+      "startlic-ok",
+    );
+    expect(status("Abgelaufen", "F2 abgelaufen seit 04.03.2025")).toHaveClass(
+      "startlic",
+      "startlic-bad",
+    );
+    expect(status("Ohne Lizenz", "keine Lizenz")).toHaveClass(
+      "startlic",
+      "startlic-bad",
+    );
+    expect(status("Unbekannt", "Lizenz unbekannt")).toHaveClass(
+      "startlic",
+      "startlic-neutral",
+    );
+    expect(status("Gast", "keine Lizenz")).toHaveClass(
+      "startlic",
+      "startlic-neutral",
+    );
+    expect(row("Gast")).toHaveTextContent("Gast Schiri keine Lizenz Freitext");
+  });
+
+  it("shows no licence status on an empty slot", () => {
+    render(
+      <StartConfirmation
+        {...baseProps()}
+        crew={[
+          crewLine({
+            label: "Pflicht",
+            name: null,
+            licence: { state: "empty", label: "fehlt" },
+          }),
+          crewLine({
+            label: "Optional",
+            name: null,
+            required: false,
+            licence: { state: "empty", label: "fehlt" },
+          }),
+        ]}
+      />,
+    );
+
+    expect(dialog().querySelectorAll(".startlic")).toHaveLength(0);
+    expect(within(dialog()).getByText("fehlt")).toHaveClass("startmiss");
+    expect(within(dialog()).getByText("nicht nötig")).toHaveClass("startopt");
   });
 
   it("shows a filled slot without a resolvable name as entered, not missing", () => {

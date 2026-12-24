@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { t } from "../../i18n/translate";
+import type { Licence } from "../../screens/game-setup/crew";
 import DirectionText, { type Direction } from "../DirectionText";
 import Sheet from "./Sheet";
 
@@ -18,6 +19,8 @@ import Sheet from "./Sheet";
  * change the slot at all — a duplicate row or a position the league does not
  * configure is shown but cannot be fixed here, so it never becomes the reason a
  * start is refused.
+ * `licence` is the same verdict and label the preparation screen shows for
+ * the slot (`licenceOf(slot)`).
  */
 export interface StartCrewLine {
   label: string;
@@ -27,6 +30,7 @@ export interface StartCrewLine {
   required: boolean;
   editable: boolean;
   duplicate: boolean;
+  licence: Licence;
 }
 
 /** Everything the confirmation needs to decide whether the start may happen. */
@@ -113,6 +117,32 @@ export function startBlockers(facts: StartFacts): string[] {
 
 function teamLabel(name: string | null): string {
   return name !== null && name.trim() !== "" ? name : "–";
+}
+
+function licenceTone(line: StartCrewLine): "ok" | "bad" | "neutral" {
+  switch (line.licence.state) {
+    case "valid":
+      return "ok";
+    case "expired":
+      return "bad";
+    case "missing":
+      // A free-text guest has no linked licence; the summary does not count
+      // them as an issue either, so the popup does not colour them red.
+      return line.freetext ? "neutral" : "bad";
+    default:
+      return "neutral";
+  }
+}
+
+function CrewLicence({ line }: { line: StartCrewLine }) {
+  return (
+    <>
+      {" "}
+      <span className={`startlic startlic-${licenceTone(line)}`}>
+        {line.licence.label}
+      </span>
+    </>
+  );
 }
 
 function Line({
@@ -256,6 +286,7 @@ export default function StartConfirmation({
             {line.name !== null && line.name.trim() !== "" ? (
               <>
                 {line.name}
+                <CrewLicence line={line} />
                 {line.freetext ? (
                   <span className="startopt">{" "}{t("ui:start.freetext")}</span>
                 ) : null}
@@ -263,7 +294,10 @@ export default function StartConfirmation({
             ) : line.filled ? (
               // A linked official the team list cannot resolve: the slot is
               // staffed, only the name is unknown. Never "fehlt".
-              <span className="startopt">{t("ui:start.registered")}</span>
+              <>
+                <span className="startopt">{t("ui:start.registered")}</span>
+                <CrewLicence line={line} />
+              </>
             ) : line.required ? (
               <span className="startmiss">{t("ui:start.missingShort")}</span>
             ) : (
