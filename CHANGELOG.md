@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.39.1](https://github.com/dachrisch/leaguesphere/compare/v6.39.0...v6.39.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **dbaccess:** sync table allow-list after migrate in entrypoint ([#3208](https://github.com/dachrisch/leaguesphere/issues/3208)) ([5c97e8c](https://github.com/dachrisch/leaguesphere/commit/5c97e8c7fb9d74b20aa3b33da7e73a3490bdb2ef))
+
 ## [6.39.0](https://github.com/dachrisch/leaguesphere/compare/v6.38.2...v6.39.0) (2026-12-24)
 
 
