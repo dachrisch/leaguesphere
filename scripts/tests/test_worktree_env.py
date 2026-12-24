@@ -1007,3 +1007,331 @@ def test_gc_keeps_referenced_stores(tmp_path):
     assert not unused_py.exists()
     assert used_npm.exists()
     assert not unused_npm.exists()
+
+
+def test_ensure_python_holds_lock_during_linking(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+    key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    lock_file = shared / "locks" / f"py-{key}.lock"
+    original = module.link_venv
+    seen = []
+
+    def wrapped(root_arg, envdir_arg, relink_arg):
+        with open(lock_file, "a+") as handle:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        seen.append(True)
+        return original(root_arg, envdir_arg, relink_arg)
+
+    monkeypatch.setattr(module, "link_venv", wrapped)
+    module.ensure_python(root, shared, relink=False)
+    assert seen == [True]
+
+
+def test_main_primary_checkout_is_noop(monkeypatch, capsys, git_worktree):
+    module = load_module()
+    primary, _ = git_worktree
+    calls = []
+    monkeypatch.setattr(
+        module, "ensure_python", lambda *args, **kwargs: calls.append(("py", args))
+    )
+    monkeypatch.setattr(
+        module, "ensure_npm", lambda *args, **kwargs: calls.append(("npm", args))
+    )
+
+    assert module.main(["--root", str(primary)]) == 0
+    assert calls == []
+    out = capsys.readouterr().out
+    assert "primary checkout" in out
+    assert "nothing to do" in out
+
+
+def test_referenced_stores_collects_python_and_npm_references(git_worktree, tmp_path):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    py_store = shared / "py" / "key1"
+    (py_store / "bin").mkdir(parents=True)
+    (linked / ".venv").symlink_to(py_store)
+
+    npm_store = shared / "npm" / "app" / "key2" / "node_modules"
+    npm_store.mkdir(parents=True)
+    marker_dir = linked / "app" / "node_modules"
+    marker_dir.mkdir()
+    (marker_dir / module.LINK_MARKER).write_text(
+        json.dumps({"store": str(npm_store)}) + "\n"
+    )
+
+    py_refs, npm_refs = module.referenced_stores(primary, shared / ".." / "shared")
+    assert py_refs == {py_store.resolve()}
+    assert npm_refs == {npm_store.resolve()}
+
+
+def test_referenced_stores_fails_on_corrupt_marker(git_worktree, tmp_path):
+    module = load_module()
+    primary, linked = git_worktree
+    marker_dir = linked / "app" / "node_modules"
+    marker_dir.mkdir()
+    (marker_dir / module.LINK_MARKER).write_text("not json")
+
+    with pytest.raises(RuntimeError, match="marker"):
+        module.referenced_stores(primary, tmp_path / "shared")
+
+
+def test_referenced_stores_fails_on_node_apps_error(
+    monkeypatch, git_worktree, tmp_path
+):
+    module = load_module()
+    primary, _ = git_worktree
+
+    def failing_node_apps(root):
+        raise OSError("ls-files exploded")
+
+    monkeypatch.setattr(module, "node_apps", failing_node_apps)
+    with pytest.raises(RuntimeError, match="Node apps"):
+        module.referenced_stores(primary, tmp_path / "shared")
+
+
+def test_main_gc_removes_unreferenced_keeps_referenced(
+    monkeypatch, git_worktree, tmp_path
+):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(shared))
+
+    used_py = shared / "py" / "used"
+    (used_py / "bin").mkdir(parents=True)
+    (linked / ".venv").symlink_to(used_py)
+    unused_py = shared / "py" / "unused"
+    (unused_py / "bin").mkdir(parents=True)
+
+    used_npm = shared / "npm" / "app" / "used" / "node_modules"
+    used_npm.mkdir(parents=True)
+    marker_dir = linked / "app" / "node_modules"
+    marker_dir.mkdir()
+    (marker_dir / module.LINK_MARKER).write_text(
+        json.dumps({"store": str(used_npm)}) + "\n"
+    )
+    unused_npm = shared / "npm" / "app" / "unused"
+    (unused_npm / "node_modules").mkdir(parents=True)
+
+    assert module.main(["--gc", "--root", str(primary)]) == 0
+    assert used_py.exists()
+    assert not unused_py.exists()
+    assert used_npm.exists()
+    assert not unused_npm.exists()
+
+
+def test_main_gc_fails_closed_on_collection_error(
+    monkeypatch, capsys, git_worktree, tmp_path
+):
+    module = load_module()
+    primary, _ = git_worktree
+    shared = tmp_path / "shared"
+    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(shared))
+    unused_py = shared / "py" / "unused"
+    (unused_py / "bin").mkdir(parents=True)
+
+    def failing_node_apps(root):
+        raise OSError("ls-files exploded")
+
+    monkeypatch.setattr(module, "node_apps", failing_node_apps)
+    assert module.main(["--gc", "--root", str(primary)]) != 0
+    assert unused_py.exists()
+    stderr = capsys.readouterr().err
+    assert stderr.startswith("error:")
+    assert "Node apps" in stderr
+
+
+def test_main_gc_fails_closed_on_corrupt_marker(
+    monkeypatch, capsys, git_worktree, tmp_path
+):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(shared))
+    unused_py = shared / "py" / "unused"
+    (unused_py / "bin").mkdir(parents=True)
+    marker_dir = linked / "app" / "node_modules"
+    marker_dir.mkdir()
+    (marker_dir / module.LINK_MARKER).write_text("not json")
+
+    assert module.main(["--gc", "--root", str(primary)]) != 0
+    assert unused_py.exists()
+    stderr = capsys.readouterr().err
+    assert stderr.startswith("error:")
+    assert "marker" in stderr
+
+
+def test_gc_skips_symlinks_and_hidden_dirs(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    outside = tmp_path / "outside"
+    (outside / "keep").mkdir(parents=True)
+    py_root = shared / "py"
+    py_root.mkdir(parents=True)
+    (py_root / "link").symlink_to(outside)
+    (py_root / ".hidden" / "bin").mkdir(parents=True)
+    (py_root / "unused").mkdir()
+    npm_root = shared / "npm"
+    slug = npm_root / "app"
+    (slug / ".hiddenhash").mkdir(parents=True)
+    (slug / "linkhash").symlink_to(outside)
+    (slug / "unused" / "node_modules").mkdir(parents=True)
+    (npm_root / ".hiddenslug" / "key" / "node_modules").mkdir(parents=True)
+
+    module.gc_shared(shared, set(), set())
+
+    assert (outside / "keep").exists()
+    assert (py_root / "link").is_symlink()
+    assert (py_root / ".hidden").is_dir()
+    assert not (py_root / "unused").exists()
+    assert (slug / "linkhash").is_symlink()
+    assert (slug / ".hiddenhash").is_dir()
+    assert not (slug / "unused").exists()
+    assert (npm_root / ".hiddenslug").is_dir()
+
+
+def test_gc_skips_locked_stores_until_released(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    py_key = shared / "py" / "keypy"
+    (py_key / "bin").mkdir(parents=True)
+    npm_hash = shared / "npm" / "app" / "keynpm"
+    (npm_hash / "node_modules").mkdir(parents=True)
+    locks = shared / "locks"
+    locks.mkdir()
+    held = []
+    for name in ("py-keypy.lock", "npm-app-keynpm.lock"):
+        handle = open(locks / name, "a+")
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        held.append(handle)
+    try:
+        module.gc_shared(shared, set(), set())
+        assert py_key.exists()
+        assert npm_hash.exists()
+    finally:
+        for handle in held:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+            handle.close()
+
+    module.gc_shared(shared, set(), set())
+    assert not py_key.exists()
+    assert not npm_hash.exists()
+
+
+def test_main_selects_python_node_and_app(monkeypatch, git_worktree, tmp_path):
+    module = load_module()
+    primary, linked = git_worktree
+    shared = tmp_path / "shared"
+    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(shared))
+    py_calls = []
+    npm_calls = []
+    monkeypatch.setattr(
+        module,
+        "ensure_python",
+        lambda root, shared_arg, relink: py_calls.append((root, shared_arg, relink)),
+    )
+    monkeypatch.setattr(
+        module,
+        "ensure_npm",
+        lambda root, shared_arg, app, relink: npm_calls.append(
+            (root, shared_arg, app, relink)
+        ),
+    )
+
+    assert module.main(["--root", str(linked), "--python"]) == 0
+    assert py_calls == [(linked.resolve(), shared.resolve(), False)]
+    assert npm_calls == []
+
+    py_calls.clear()
+    assert module.main(["--root", str(linked), "--node"]) == 0
+    assert py_calls == []
+    assert [call[2] for call in npm_calls] == [Path("app"), Path("packages/pkg")]
+    assert all(
+        call[0] == linked.resolve() and call[1] == shared.resolve() and call[3] is False
+        for call in npm_calls
+    )
+
+    py_calls.clear()
+    npm_calls.clear()
+    assert module.main(["--root", str(linked), "--app", "packages/pkg"]) == 0
+    assert py_calls == [(linked.resolve(), shared.resolve(), False)]
+    assert [call[2] for call in npm_calls] == [Path("packages/pkg")]
+
+    py_calls.clear()
+    npm_calls.clear()
+    assert (
+        module.main(
+            [
+                "--root",
+                str(linked),
+                "--node",
+                "--relink",
+                "--app",
+                "app",
+                "--app",
+                "packages/pkg",
+            ]
+        )
+        == 0
+    )
+    assert py_calls == []
+    assert npm_calls == [
+        (linked.resolve(), shared.resolve(), Path("app"), True),
+        (linked.resolve(), shared.resolve(), Path("packages/pkg"), True),
+    ]
+
+
+@pytest.mark.parametrize(
+    "app",
+    [
+        "/etc",
+        "..",
+        ".",
+        "../outside",
+        "./app",
+        "app/../app",
+        "app-no-lock",
+        "packages",
+        "missing",
+    ],
+)
+def test_main_rejects_invalid_app(git_worktree, app):
+    module = load_module()
+    _, linked = git_worktree
+    with pytest.raises(SystemExit) as exc:
+        module.main(["--root", str(linked), "--app", app])
+    assert exc.value.code == 2
+
+
+def test_main_rejects_app_with_python_only(git_worktree):
+    module = load_module()
+    _, linked = git_worktree
+    with pytest.raises(SystemExit) as exc:
+        module.main(["--root", str(linked), "--python", "--app", "app"])
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "extra", [["--python"], ["--node"], ["--app", "app"], ["--relink"]]
+)
+def test_main_rejects_gc_with_other_flags(git_worktree, extra):
+    module = load_module()
+    primary, _ = git_worktree
+    with pytest.raises(SystemExit) as exc:
+        module.main(["--root", str(primary), "--gc", *extra])
+    assert exc.value.code == 2
+
+
+def test_main_root_non_git_dir_returns_friendly_error(tmp_path, capsys):
+    module = load_module()
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    for root in (plain, tmp_path / "missing"):
+        assert module.main(["--root", str(root)]) == 1
+        stderr = capsys.readouterr().err
+        assert stderr.startswith("error:")
+        assert "Traceback" not in stderr

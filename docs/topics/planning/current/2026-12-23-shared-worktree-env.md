@@ -726,188 +726,76 @@ Review hardening was committed separately as
 - Modify: `scripts/worktree_env.py`
 - Modify: `scripts/tests/test_worktree_env.py`
 
-**Step 1: Write failing tests for CLI selection and GC**
+**Step 1: Write tests for CLI selection, GC, and hardening**
 
-Append to `scripts/tests/test_worktree_env.py`:
-
-```python
-def test_discover_apps_returns_only_locked_projects(tmp_path):
-    module = load_module()
-    for app in ("liveticker", "share", "packages/ls-client"):
-        (tmp_path / app).mkdir(parents=True)
-        (tmp_path / app / "package.json").write_text("{}")
-        (tmp_path / app / "package-lock.json").write_text("{}")
-    (tmp_path / "hardening").mkdir()
-    (tmp_path / "hardening" / "package.json").write_text("{}")
-    # direct unit check without git: use the lockfile predicate through node_apps
-    # on a fake run_git
-    module.run_git = lambda root, *args: "\0".join(
-        str(p) for p in [
-            Path("liveticker/package.json"),
-            Path("share/package.json"),
-            Path("packages/ls-client/package.json"),
-            Path("hardening/package.json"),
-        ]
-    )
-    assert module.node_apps(tmp_path) == [
-        Path("liveticker"),
-        Path("packages/ls-client"),
-        Path("share"),
-    ]
-
-
-def test_gc_keeps_referenced_stores(tmp_path):
-    module = load_module()
-    shared = tmp_path / "shared"
-    used_py = shared / "py" / "used"
-    (used_py / "bin").mkdir(parents=True)
-    (used_py / "bin" / "python").write_text("")
-    unused_py = shared / "py" / "unused"
-    (unused_py / "bin").mkdir(parents=True)
-    used_npm = shared / "npm" / "share" / "used" / "node_modules"
-    used_npm.mkdir(parents=True)
-    (used_npm / module.LINK_MARKER).write_text(
-        json.dumps({"store": str(used_npm)}) + "\n"
-    )
-    unused_npm = shared / "npm" / "share" / "unused" / "node_modules"
-    unused_npm.mkdir(parents=True)
-
-    module.gc_shared(shared, referenced_py={used_py.resolve()},
-                     referenced_npm={used_npm.resolve()})
-    assert used_py.exists()
-    assert not unused_py.exists()
-    assert used_npm.exists()
-    assert not unused_npm.exists()
-```
+Append tests to `scripts/tests/test_worktree_env.py` covering:
+- `node_apps` selects only tracked nested projects with a lockfile.
+- `gc_shared` keeps referenced Python and npm stores and removes unreferenced
+  ones.
+- Real-git fixture tests for primary checkout no-op, `referenced_stores`
+  collecting both `.venv` links and npm link markers, `main --gc` end-to-end,
+  fail-closed GC on reference-collection errors (including corrupt markers),
+  symlink/hidden-dir skipping, busy per-store locks, `--python`/`--node`/`--app`
+  selection, invalid `--app` and flag conflicts (`SystemExit(2)`), friendly
+  non-git `--root` errors, and `ensure_python` holding the per-hash lock while
+  linking.
 
 **Step 2: Run tests to verify they fail**
 
 Run: `.venv/bin/python -m pytest scripts/tests/test_worktree_env.py -q`
-Expected: FAIL — `gc_shared` missing (and `node_apps` list ordering check
-needs sorted return — already sorted).
+Expected: FAIL for the new hardening tests (e.g. `gc_shared` missing, no CLI,
+no fail-closed/lock/validation behavior).
 
-**Step 3: Implement CLI, references collection, and GC**
+**Step 3: Implement CLI, references collection, and GC (hardened)**
 
-Add to `scripts/worktree_env.py`:
-
-```python
-from pathlib import Path  # already imported
-
-
-def linked_worktrees(primary: Path) -> list[Path]:
-    output = run_git(primary, "worktree", "list", "--porcelain")
-    return [
-        Path(line.split(" ", 1)[1])
-        for line in output.splitlines()
-        if line.startswith("worktree ")
-    ]
-
-
-def referenced_stores(primary: Path, shared: Path) -> tuple[set[Path], set[Path]]:
-    py_refs: set[Path] = set()
-    npm_refs: set[Path] = set()
-    for wt in linked_worktrees(primary):
-        if not wt.is_dir():
-            continue
-        venv = wt / ".venv"
-        if venv.is_symlink():
-            target = venv.resolve()
-            if target.is_relative_to(shared / "py"):
-                py_refs.add(target)
-        try:
-            apps = node_apps(wt)
-        except Exception:
-            apps = []
-        for app in apps:
-            marker = wt / app / "node_modules" / LINK_MARKER
-            if marker.is_file():
-                try:
-                    store = Path(json.loads(marker.read_text())["store"]).resolve()
-                except Exception:
-                    continue
-                if store.is_relative_to(shared / "npm"):
-                    npm_refs.add(store)
-    return py_refs, npm_refs
-
-
-def gc_shared(shared: Path, referenced_py: set[Path], referenced_npm: set[Path]) -> None:
-    py_root = shared / "py"
-    if py_root.is_dir():
-        for path in py_root.iterdir():
-            if not path.is_dir() or path.name.startswith("."):
-                continue
-            if path.resolve() not in referenced_py:
-                shutil.rmtree(path)
-                print(f"gc: removed {path}")
-    npm_root = shared / "npm"
-    if npm_root.is_dir():
-        for slug in npm_root.iterdir():
-            if not slug.is_dir():
-                continue
-            for hashdir in slug.iterdir():
-                if not hashdir.is_dir():
-                    continue
-                store = hashdir / "node_modules"
-                if store.resolve() not in referenced_npm:
-                    shutil.rmtree(hashdir)
-                    print(f"gc: removed {hashdir}")
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", default=".", help="worktree path (default: cwd)")
-    parser.add_argument("--python", action="store_true", help="only Python env")
-    parser.add_argument("--node", action="store_true", help="only Node env")
-    parser.add_argument("--app", action="append", default=[],
-                        help="limit Node setup to this tracked app dir (repeatable)")
-    parser.add_argument("--relink", action="store_true",
-                        help="replace existing .venv/node_modules after checking them")
-    parser.add_argument("--gc", action="store_true",
-                        help="delete shared stores no live worktree references")
-    args = parser.parse_args(argv)
-
-    requested = Path(args.root).resolve()
-    top, primary = worktree_paths(requested)
-    shared = shared_root(primary)
-
-    if args.gc:
-        py_refs, npm_refs = referenced_stores(primary, shared)
-        gc_shared(shared, py_refs, npm_refs)
-        return 0
-
-    if top == primary:
-        print("primary checkout: keeping its own .venv/node_modules; nothing to do")
-        return 0
-
-    do_python = args.python or not args.node
-    do_node = args.node or not args.python
-    if do_python:
-        ensure_python(top, shared, args.relink)
-    if do_node:
-        apps = [Path(app) for app in args.app] if args.app else node_apps(top)
-        for app in apps:
-            ensure_npm(top, shared, app, args.relink)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-```
-
-Note `gc_shared` in the test should not depend on `--root`; the CLI `--gc`
-uses the primary from any checkout. Keep simple; remove temp `tmp`/`locks` dirs
-manually only if empty (not needed).
+- `linked_worktrees(primary)` lists worktrees from
+  `git worktree list --porcelain`.
+- `referenced_stores(primary, shared)` resolves `shared`, then for each live
+  worktree collects `.venv` symlink targets under `shared/py` and marker
+  `store` paths under `shared/npm`. It **fails closed** by raising
+  `RuntimeError` with worktree/app context if `git worktree list`,
+  `node_apps()`/`git ls-files`, `.venv` resolution, or a present marker's
+  read/JSON/`store` validation fails. A missing marker is still fine.
+- `gc_shared(shared, referenced_py, referenced_npm)` resolves `shared` (and
+  roots), skips symlinked and hidden entries in both `py/` and `npm/`, verifies
+  each candidate resolves inside its store root, and removes only unreferenced
+  stores. Before deleting it takes the matching per-store lock non-blocking
+  (`shared/locks/py-{key}.lock`, `shared/locks/npm-{slug}-{key}.lock`); a busy
+  lock skips the candidate with a message.
+- `ensure_python` keeps `link_venv` inside the per-hash lock so a store cannot
+  be GC'd between build and reference.
+- `main(argv)`:
+  - `parser.error(...)` (exit 2) for `--gc` combined with
+    `--python`/`--node`/`--app`/`--relink`, for `--python`-only with `--app`,
+    and for invalid `--app` values (absolute, `.`, `..`, or not in
+    `node_apps(top)`).
+  - catches git/OS errors from `worktree_paths` and reference-collection errors
+    in `--gc`, printing a concise `error: ...` to stderr and returning 1 without
+    deleting anything.
+  - primary-checkout runs are a no-op printing
+    `primary checkout: keeping its own .venv/node_modules; nothing to do`.
+  - `--python`/`--node` select envs (default both); `--app` limits Node setup.
+  - Docstring/help warn that `LEAGUESPHERE_SHARED_ENV` must be scoped to one
+    primary checkout because `--gc` only scans that clone's worktrees.
 
 **Step 4: Run tests to verify they pass**
 
 Run: `.venv/bin/python -m pytest scripts/tests/test_worktree_env.py -q`
-Expected: 25 passed.
+Expected: 64 passed.
 
 **Step 5: Commit**
 
+Initial implementation:
 ```bash
 git add scripts/worktree_env.py scripts/tests/test_worktree_env.py
 git commit -m "feat(worktrees): add CLI, root selection and shared-store GC"
+```
+
+Review hardening:
+```bash
+git add scripts/worktree_env.py scripts/tests/test_worktree_env.py \
+  docs/topics/planning/current/2026-12-23-shared-worktree-env.md
+git commit -m "fix(worktrees): make GC fail closed and cover CLI"
 ```
 
 ---

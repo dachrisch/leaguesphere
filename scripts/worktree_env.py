@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Share Python and Node dependency stores across LeagueSphere worktrees."""
+"""Share Python and Node dependency stores across LeagueSphere worktrees.
+
+LEAGUESPHERE_SHARED_ENV must be scoped to a single primary checkout: --gc only
+scans the worktrees registered on that primary clone, so sharing one store
+across unrelated clones could garbage-collect stores still used elsewhere.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -32,6 +38,10 @@ def worktree_paths(root: Path) -> tuple[Path, Path]:
 
 
 def shared_root(primary: Path) -> Path:
+    """Shared store location; an override must stay scoped to one primary clone.
+
+    --gc only inspects worktrees belonging to the primary clone running it.
+    """
     override = os.environ.get("LEAGUESPHERE_SHARED_ENV")
     if override:
         return Path(override).expanduser().resolve()
@@ -84,6 +94,22 @@ def locked_lockfile(path: Path):
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
+@contextmanager
+def try_locked_lockfile(path: Path):
+    """Yield True when the lock was acquired, False when another process holds it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def find_uv() -> str:
     found = shutil.which("uv")
     if found:
@@ -125,7 +151,7 @@ def ensure_python(root: Path, shared: Path, relink: bool) -> None:
             except BaseException:
                 shutil.rmtree(envdir, ignore_errors=True)
                 raise
-    link_venv(root, envdir, relink)
+        link_venv(root, envdir, relink)
     print(f"python: .venv -> {envdir}")
 
 
@@ -363,55 +389,166 @@ def linked_worktrees(primary: Path) -> list[Path]:
 
 
 def referenced_stores(primary: Path, shared: Path) -> tuple[set[Path], set[Path]]:
+    """Collect stores referenced by worktrees; raise instead of guessing on errors."""
+    shared = shared.resolve()
+    py_root = (shared / "py").resolve()
+    npm_root = (shared / "npm").resolve()
     py_refs: set[Path] = set()
     npm_refs: set[Path] = set()
-    for wt in linked_worktrees(primary):
+    try:
+        worktrees = linked_worktrees(primary)
+    except Exception as exc:
+        raise RuntimeError(f"{primary}: cannot list worktrees for GC: {exc}") from exc
+    for wt in worktrees:
+        try:
+            os.stat(wt)
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise RuntimeError(f"{wt}: cannot inspect worktree for GC: {exc}") from exc
         if not wt.is_dir():
             continue
         venv = wt / ".venv"
-        if venv.is_symlink():
-            target = venv.resolve()
-            if target.is_relative_to(shared / "py"):
-                py_refs.add(target)
+        try:
+            target = venv.resolve() if venv.is_symlink() else None
+        except Exception as exc:
+            raise RuntimeError(f"{wt}: cannot resolve .venv for GC: {exc}") from exc
+        if target is not None and target.is_relative_to(py_root):
+            py_refs.add(target)
         try:
             apps = node_apps(wt)
-        except Exception:
-            apps = []
+        except Exception as exc:
+            raise RuntimeError(
+                f"{wt}: cannot enumerate tracked Node apps for GC: {exc}"
+            ) from exc
         for app in apps:
             marker = wt / app / "node_modules" / LINK_MARKER
-            if marker.is_file():
-                try:
-                    store = Path(json.loads(marker.read_text())["store"]).resolve()
-                except Exception:
-                    continue
-                if store.is_relative_to(shared / "npm"):
-                    npm_refs.add(store)
+            try:
+                marker.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise RuntimeError(
+                    f"{wt}: cannot inspect shared marker for {app}: {exc}"
+                ) from exc
+            try:
+                data = json.loads(marker.read_text())
+                store_value = data["store"]
+                if not isinstance(store_value, str):
+                    raise TypeError("store must be a string")
+                store = Path(store_value).resolve()
+            except Exception as exc:
+                raise RuntimeError(
+                    f"{wt}: invalid shared marker for {app}: {marker}: {exc}"
+                ) from exc
+            if store.is_relative_to(npm_root):
+                npm_refs.add(store)
     return py_refs, npm_refs
+
+
+def _gc_candidate(
+    candidate: Path,
+    root: Path,
+    store: Path,
+    references: set[Path],
+    lock_path: Path,
+) -> None:
+    if candidate.is_symlink() or not candidate.is_dir():
+        return
+    if candidate.name.startswith("."):
+        return
+    try:
+        resolved = candidate.resolve()
+    except (OSError, RuntimeError):
+        return
+    if not resolved.is_relative_to(root):
+        return
+    try:
+        store_resolved = store.resolve()
+    except (OSError, RuntimeError):
+        return
+    if store_resolved in references:
+        return
+    with try_locked_lockfile(lock_path) as locked:
+        if not locked:
+            print(f"gc: skipped {candidate} (locked)")
+            return
+        if candidate.is_symlink() or not candidate.is_dir():
+            return
+        try:
+            resolved = candidate.resolve()
+            store_resolved = store.resolve()
+        except OSError:
+            return
+        if not resolved.is_relative_to(root) or store_resolved in references:
+            return
+        shutil.rmtree(candidate)
+        print(f"gc: removed {candidate}")
 
 
 def gc_shared(
     shared: Path, referenced_py: set[Path], referenced_npm: set[Path]
 ) -> None:
-    py_root = shared / "py"
+    shared = shared.resolve()
+    py_root = (shared / "py").resolve()
+    npm_root = (shared / "npm").resolve()
+    py_refs = {path.resolve() for path in referenced_py}
+    npm_refs = {path.resolve() for path in referenced_npm}
+    locks = shared / "locks"
     if py_root.is_dir():
-        for path in py_root.iterdir():
-            if not path.is_dir() or path.name.startswith("."):
-                continue
-            if path.resolve() not in referenced_py:
-                shutil.rmtree(path)
-                print(f"gc: removed {path}")
-    npm_root = shared / "npm"
+        for candidate in py_root.iterdir():
+            _gc_candidate(
+                candidate,
+                py_root,
+                candidate,
+                py_refs,
+                locks / f"py-{candidate.name}.lock",
+            )
     if npm_root.is_dir():
         for slug in npm_root.iterdir():
-            if not slug.is_dir():
+            if slug.is_symlink() or not slug.is_dir() or slug.name.startswith("."):
+                continue
+            try:
+                slug_resolved = slug.resolve()
+            except (OSError, RuntimeError):
+                continue
+            if not slug_resolved.is_relative_to(npm_root):
                 continue
             for hashdir in slug.iterdir():
-                if not hashdir.is_dir():
-                    continue
-                store = hashdir / "node_modules"
-                if store.resolve() not in referenced_npm:
-                    shutil.rmtree(hashdir)
-                    print(f"gc: removed {hashdir}")
+                _gc_candidate(
+                    hashdir,
+                    npm_root,
+                    hashdir / "node_modules",
+                    npm_refs,
+                    locks / f"npm-{slug.name}-{hashdir.name}.lock",
+                )
+
+
+def _validate_apps(
+    parser: argparse.ArgumentParser, top: Path, raw_apps: list[str]
+) -> list[Path]:
+    allowed = node_apps(top)
+    allowed_set = set(allowed)
+    selected: list[Path] = []
+    for raw in raw_apps:
+        app = Path(raw)
+        segments = raw.split("/")
+        if (
+            not raw
+            or app.is_absolute()
+            or not app.parts
+            or any(part in (".", "..") for part in segments)
+        ):
+            parser.error(f"--app must be a plain relative app dir: {raw}")
+        if app not in allowed_set:
+            choices = ", ".join(str(item) for item in allowed) or "none"
+            parser.error(
+                f"--app {raw} is not a tracked Node app with a package-lock.json "
+                f"(choices: {choices})"
+            )
+        if app not in selected:
+            selected.append(app)
+    return selected
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -433,18 +570,48 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--gc",
         action="store_true",
-        help="delete shared stores no live worktree references",
+        help=(
+            "delete shared stores unreferenced by live worktrees of this clone "
+            "(LEAGUESPHERE_SHARED_ENV must be scoped to one primary checkout)"
+        ),
     )
     args = parser.parse_args(argv)
 
+    if args.gc and (args.python or args.node or args.app or args.relink):
+        parser.error("--gc cannot be combined with --python/--node/--app/--relink")
+    if args.app and args.python and not args.node:
+        parser.error("--app cannot be combined with --python only; add --node")
+
     requested = Path(args.root).resolve()
-    top, primary = worktree_paths(requested)
+    try:
+        top, primary = worktree_paths(requested)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        print(
+            f"error: cannot resolve git worktree at {requested}: {exc}", file=sys.stderr
+        )
+        return 1
     shared = shared_root(primary).resolve()
 
     if args.gc:
-        py_refs, npm_refs = referenced_stores(primary, shared)
-        gc_shared(shared, py_refs, npm_refs)
+        try:
+            py_refs, npm_refs = referenced_stores(primary, shared)
+        except (RuntimeError, subprocess.CalledProcessError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            gc_shared(shared, py_refs, npm_refs)
+        except OSError as exc:
+            print(f"error: gc failed: {exc}", file=sys.stderr)
+            return 1
         return 0
+
+    selected_apps: list[Path] = []
+    if args.app:
+        try:
+            selected_apps = _validate_apps(parser, top, args.app)
+        except (subprocess.CalledProcessError, OSError) as exc:
+            print(f"error: cannot enumerate Node apps in {top}: {exc}", file=sys.stderr)
+            return 1
 
     if top == primary:
         print("primary checkout: keeping its own .venv/node_modules; nothing to do")
@@ -455,7 +622,7 @@ def main(argv: list[str] | None = None) -> int:
     if do_python:
         ensure_python(top, shared, args.relink)
     if do_node:
-        apps = [Path(app) for app in args.app] if args.app else node_apps(top)
+        apps = selected_apps if args.app else node_apps(top)
         for app in apps:
             ensure_npm(top, shared, app, args.relink)
     return 0
