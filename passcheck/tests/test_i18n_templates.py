@@ -70,3 +70,16 @@ class PasscheckTemplateCatalogTest(SimpleTestCase):
         assert '"leaveConfirmation": "Confirm please."' in german
         assert "i18nStrings.leaveConfirmation" in german
         assert "passcheck.index" not in german + english
+
+    def test_index_loads_the_brand_theme_between_bootstrap_and_its_own_css(self):
+        html = render_to_string("passcheck/index.html", {}, request=_request())
+
+        bootstrap, theme, own = (
+            html.index(sheet)
+            for sheet in (
+                "bootstrap.min.css",
+                "league_manager/css/brand.css",
+                "passcheck/css/passcheck.css",
+            )
+        )
+        assert bootstrap < theme < own

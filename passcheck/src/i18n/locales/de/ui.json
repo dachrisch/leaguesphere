@@ -16,7 +16,9 @@
     "passNumber": "Passnummer"
   },
   "gameCard": {
-    "header": "{{time}} Uhr: Feld {{field}}"
+    "checked": "Geprüft",
+    "header": "{{time}} Uhr: Feld {{field}}",
+    "open": "Offen"
   },
   "gameOverview": {
     "loading": "Lade Spielübersicht ...",

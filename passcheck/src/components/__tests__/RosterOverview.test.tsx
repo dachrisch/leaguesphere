@@ -94,7 +94,8 @@ describe('RosterOverview', () => {
       expect(screen.getByText('Spielendenliste Test Team')).toBeInTheDocument();
     });
     
-    expect(screen.getByText('Auswahl abbrechen')).toBeInTheDocument();
+    // Not the main action: "Passcheck starten" below it is.
+    expect(screen.getByText('Auswahl abbrechen')).toHaveClass('btn-outline-danger');
     expect(screen.getByText('Passcheck starten')).toBeInTheDocument();
   });
 
