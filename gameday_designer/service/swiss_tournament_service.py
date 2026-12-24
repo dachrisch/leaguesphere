@@ -35,6 +35,9 @@ from gamedays.models import (
     Team,
 )
 from gameday_designer.service.canvas_publish_service import OFFICIALS_PLACEHOLDER
+from gameday_designer.service.placeholder_team import (
+    get_or_create_placeholder_team,
+)
 from gamedays.service.swiss_constants import SWISS_NODE_PREFIX, SWISS_STAGE
 from gameday_designer.service.swiss_round_resolver import (
     SwissRoundResolver,
@@ -672,10 +675,7 @@ class SwissTournamentService:
         default_start = config["roundStartTimes"][str(next_round)]
         _dh, _dm = (int(part) for part in default_start.split(":"))
         default_dtime = dtime(_dh, _dm)
-        officials, _ = Team.objects.get_or_create(
-            name=OFFICIALS_PLACEHOLDER,
-            defaults={"description": OFFICIALS_PLACEHOLDER, "location": ""},
-        )
+        officials, _ = get_or_create_placeholder_team(OFFICIALS_PLACEHOLDER)
         teams = {
             team.pk: team
             for team in Team.objects.filter(

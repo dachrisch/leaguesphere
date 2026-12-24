@@ -81,11 +81,12 @@ class TestCanvasPublishServiceApplyResolution(TestCase):
         del data["startTime"]
         GamedayDesignerState.objects.create(gameday=gameday, state_data=state_data)
 
-        with self.assertNumQueries(33):
+        with self.assertNumQueries(30):
             CanvasPublishService(gameday).apply()
 
         gi = Gameinfo.objects.get(gameday=gameday)
         assert gi.officials.name == "Ref Team"
+        assert gi.officials.club.name == "dummy"
         assert gi.field == 1
         assert gi.standing == "Tabelle"
         assert gi.status == Gameinfo.STATUS_PUBLISHED
@@ -96,6 +97,11 @@ class TestCanvasPublishServiceApplyResolution(TestCase):
             for gr in Gameresult.objects.filter(gameinfo=gi).select_related("team")
         }
         assert teams == {True: "Home Team", False: "A_2"}
+        assert set(
+            Gameresult.objects.filter(gameinfo=gi).values_list(
+                "team__club__name", flat=True
+            )
+        ) == {"dummy"}
 
 
 class TestCanvasPublishServiceResolveTeam(TestCase):
@@ -141,6 +147,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
         assert team.name == "Gewinner HF1"
         assert team.description == "Gewinner HF1"
         assert team.location == ""
+        assert team.club.name == "dummy"
 
 
 @pytest.mark.parametrize(

@@ -45,6 +45,8 @@ class TestTeamCreationView:
         team = Team.objects.get(name="Check Defaults")
         assert team.description == "Check Defaults"
         assert team.location == "placeholder"
+        assert team.club.name == "dummy"
+        assert team.club.slug == "dummy"
 
     # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_existing_team_returns_200(self, api_client, staff_user, db):
@@ -121,6 +123,11 @@ class TestTeamBulkCreationView:
         assert Team.objects.filter(name="Team 1").exists()
         assert Team.objects.filter(name="Team 2").exists()
         assert Team.objects.filter(name="Team 3").exists()
+        assert set(
+            Team.objects.filter(name__in=["Team 1", "Team 2", "Team 3"]).values_list(
+                "club__name", flat=True
+            )
+        ) == {"dummy"}
 
     # query-assertion-exempt: pre-existing team create/read test; R6-4 touches only the config payload, so this file is in the gate's scope only through that change.
     def test_bulk_create_idempotent_for_existing_teams(

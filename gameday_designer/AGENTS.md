@@ -105,6 +105,9 @@ Deliberately kept separate from the always-on `useFlowValidation`/`FlowValidatio
 - Hierarchy is always **Field > Stage > Game** — keep new features consistent with it.
 - Progression (winner/loser paths) resolves against **placeholder teams** — templates reference
   placeholders that must exist in the DB (see root AGENTS.md § placeholder teams).
+- Placeholder/mock teams are created only through
+  `service/placeholder_team.get_or_create_placeholder_team`, which links new rows to the shared
+  `dummy` club (never a standalone club).
 - Always run `template_validation_service` logic before application; don't bypass validation.
 - The dashboard can be opened with `?season=<id>&league=<id>` (e.g. from the home page's
   season rollover). `handleCreateGameday` uses those ids when they exist and falls back to
