@@ -98,6 +98,25 @@ class TestClubDirectory(TestCase):
         with self.assertNumQueries(2):
             assert build_club_directory() == []
 
+    # query-assertion-exempt: directory flattening outcome; the flat query budget is pinned above
+    def test_get_all_teams_flattens_visible_directory_sorted(self):
+        club = ClubFactory(name="Flatten Club")
+        zeta = TeamFactory(name="Zeta", description="Zeta", club=club)
+        alpha = TeamFactory(name="Alpha", description="Alpha", club=club)
+        dummy_club = Club.objects.create(name="dummy", slug="dummy")
+        TeamFactory(
+            name="Hidden",
+            description="Hidden",
+            location="dummy",
+            club=dummy_club,
+        )
+
+        assert TeamRepositoryService.get_all_teams() == [alpha, zeta]
+
+    # query-assertion-exempt: empty directory outcome; the flat query budget is pinned above
+    def test_get_all_teams_empty_directory(self):
+        assert TeamRepositoryService.get_all_teams() == []
+
     # query-assertion-exempt: cache reuse outcome; the cold/warm query counts are pinned in test_official_service
     def test_directory_round_trips_through_the_all_teams_cache(self):
         TeamFactory(name="Team A", description="Team A")

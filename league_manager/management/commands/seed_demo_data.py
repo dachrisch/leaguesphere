@@ -106,7 +106,11 @@ class Command(BaseCommand):
 
         # A namespaced live game so the v2 liveticker and club live cards can
         # be checked on the demo environment right after a reset.
-        call_command("seed_live_ticker_demo", stdout=self.stdout)
+        call_command(
+            "seed_live_ticker_demo",
+            stdout=self.stdout,
+            author_username="admin@demo.local",
+        )
         live_teams = list(
             Team.objects.filter(name__in=[DEMO_HOME_NAME, DEMO_AWAY_NAME]).order_by(
                 "name"

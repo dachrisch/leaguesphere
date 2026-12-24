@@ -66,6 +66,11 @@ class Command(BaseCommand):
             default=LIVE_STATUSES[0],
             help="Gameinfo live status (default: 1. Halbzeit).",
         )
+        parser.add_argument(
+            "--author-username",
+            default=None,
+            help="Existing user used as tick/gameday author (default: liveticker-demo).",
+        )
 
     def handle(self, *args, **options):
         gameday_date = options["date"] or timezone.localdate()
@@ -76,9 +81,10 @@ class Command(BaseCommand):
             club, teams = self._demo_teams()
         home, away = teams
 
-        user, _ = User.objects.update_or_create(
-            username=DEMO_USERNAME,
-            defaults={"is_staff": True, "email": "liveticker-demo@internal.local"},
+        author_username = options.get("author_username") or DEMO_USERNAME
+        user, _ = User.objects.get_or_create(
+            username=author_username,
+            defaults={"is_staff": True, "email": "liveticker-demo@demo.local"},
         )
         league, _ = League.objects.get_or_create(name=DEMO_LEAGUE)
         season, _ = Season.objects.get_or_create(name=DEMO_SEASON)
