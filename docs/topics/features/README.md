@@ -14,6 +14,7 @@ Current features:
 - [Roster management analytics](./roster-management/analytics.md) — Journey Dashboard adoption, workflow and season readiness metrics
 - [Season Rollover](./season-rollover/overview.md) — Staff flow from a new season to league/team assignment and the first gameday
 - [Personal Home](./personal-home/overview.md) — `/home/`: next gameday, checks, season break, official and staff states
+- [Navigation and site header](./navigation/overview.md) — option D header, "Alle Bereiche" catalogue, omnisearch and the React app headers
 - [Public venue map](./venue-map/overview.md) — `/venues/map/`: filterable OpenStreetMap of all club venues, with geocoded coordinates and a data-coverage list
 - [Share Widget](./share-widget/) — Embeddable scores/fixtures/standings for club sites
 - [Public API](./public-api/) — `/api/snapshot/`, the only public, cross-origin readable endpoint
