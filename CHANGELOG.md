@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.42.1](https://github.com/dachrisch/leaguesphere/compare/v6.42.0...v6.42.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([6b627dc](https://github.com/dachrisch/leaguesphere/commit/6b627dcf5cbb68fa3c5c1556fbbdec84c1f7ce11))
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([bd52d8f](https://github.com/dachrisch/leaguesphere/commit/bd52d8f3386320c1ce72a054bd7ef1bacd860fc0)), refs [#3208](https://github.com/dachrisch/leaguesphere/issues/3208)
+* four UI bugs from the design review ([59c9f6f](https://github.com/dachrisch/leaguesphere/commit/59c9f6f0b6be44b46faab014c3894e74d019084d))
+
 ## [6.42.0](https://github.com/dachrisch/leaguesphere/compare/v6.41.1...v6.42.0) (2026-12-24)
 
 
