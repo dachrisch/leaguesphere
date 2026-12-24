@@ -189,6 +189,9 @@ def _tap_start(page: Page):
     return sheet
 
 
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser flow; query budgets belong to the Django suites"
+)
 @pytest.mark.django_db(transaction=True)
 def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
     game = _seed_game_today()
@@ -206,8 +209,19 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
     # The sheet restates the crew it is about to write, and no licence warning
     # is in the way: the footer starts instead of asking "Trotzdem starten".
     expect(sheet.get_by_text("Michael Klein")).to_be_visible()
+    expect(sheet.locator(".startlic-ok")).to_have_count(len(REQUIRED_POSITIONS))
+    expect(sheet.get_by_text("F2 gültig", exact=True)).to_have_count(
+        len(REQUIRED_POSITIONS)
+    )
     expect(sheet.get_by_text("Lizenz ist nicht gültig")).to_have_count(0)
     expect(sheet.get_by_role("button", name="Trotzdem starten")).to_have_count(0)
+    # At phone width the name and licence status wrap inside their row.
+    page.set_viewport_size({"width": 360, "height": 640})
+    for row in sheet.locator(".startrow").all():
+        assert row.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        box = row.bounding_box()
+        assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 361
+    page.set_viewport_size({"width": 1280, "height": 720})
     sheet.get_by_role("button", name="Jetzt starten").click()
 
     expect(page.get_by_role("heading", name="Feld 1 · Vorrunde")).to_be_visible(
@@ -335,6 +349,9 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
     assert touchdown.count() == 1
 
 
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser flow; query budgets belong to the Django suites"
+)
 @pytest.mark.django_db(transaction=True)
 def test_scorecard_v2_start_is_refused_without_a_crew(live_server, page: Page):
     """The confirmation refuses instead of starting: the crew is empty.
@@ -385,6 +402,9 @@ def _box(page: Page, selector: str) -> dict:
     return box
 
 
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser flow; query budgets belong to the Django suites"
+)
 @pytest.mark.django_db(transaction=True)
 def test_scorecard_v2_tracking_scales_on_large_desktops(live_server, page: Page):
     """A large desktop gets the whole app scaled up, not stretched tiles.
@@ -469,6 +489,9 @@ def _assert_same_boxes(before: dict, after: dict) -> None:
             assert abs(box[key] - before[size][key]) <= 1, (size, key, before, box)
 
 
+@pytest.mark.query_assertion_exempt(
+    "Playwright browser flow; query budgets belong to the Django suites"
+)
 @pytest.mark.django_db(transaction=True)
 def test_scorecard_v2_two_step_buttons_keep_their_box(live_server, page: Page):
     """The first tap arms a button in place; the second runs its second action.

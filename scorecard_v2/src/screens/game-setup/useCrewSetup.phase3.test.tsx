@@ -167,12 +167,14 @@ describe("useCrewSetup (Phase 3 characterization)", () => {
       required: true,
       editable: true,
       duplicate: false,
+      licence: { state: "valid", label: "F1 gültig" },
     });
     expect(result.current.crewLines[1]).toMatchObject({
       filled: true,
       freetext: true,
       editable: false,
       duplicate: true,
+      licence: { state: "missing", label: "keine Lizenz" },
     });
 
     act(() => result.current.pickPerson(1, person({ id: 11, first_name: "Grace" })));

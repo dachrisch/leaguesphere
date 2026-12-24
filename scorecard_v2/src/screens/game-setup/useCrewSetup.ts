@@ -249,6 +249,7 @@ export function useCrewSetup({
       required: slot.required,
       editable: slot.known && !slot.duplicate,
       duplicate: slot.duplicate,
+      licence: licenceOf(slot),
     };
   });
 

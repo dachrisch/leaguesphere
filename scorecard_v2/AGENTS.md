@@ -78,6 +78,17 @@ are also keyed by the directory `fan_name`.
   existing light, sun and dark theme tokens. Responsive rules are at the end of
   `src/styles/app.css`.
 
+## Start confirmation
+
+- `components/sheets/StartConfirmation.tsx` restates each crew slot's
+  `licence`, built by `useCrewSetup.ts` from the preparation screen's
+  `licenceOf(slot)` verdict and labels (no second licence logic). In the popup
+  a valid licence is green (`--away-text`), expired and linked `keine Lizenz`
+  are red (`--home-text`), unknown and free-text `keine Lizenz` stay neutral
+  (`--muted`), and empty slots show no status. The preparation screen's chip
+  colours (`LICENCE_TONE` / `.lic-*`) stay unchanged. Licence problems still
+  appear in the summary and never block starting.
+
 ## Event names
 
 - The app spells no event name itself. `src/app/vocabulary.ts` reads the
