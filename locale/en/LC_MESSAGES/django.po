@@ -357,6 +357,9 @@ msgstr "Clubs"
 msgid "league_manager.team_directory.intro"
 msgstr "Please select a club and team."
 
+msgid "league_manager.team_directory.search_placeholder"
+msgstr "Search clubs or teams …"
+
 msgid "league_manager.team_directory.no_teams"
 msgstr "No teams"
 

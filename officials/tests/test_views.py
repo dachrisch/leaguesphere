@@ -10,7 +10,7 @@ from django.core.cache import cache
 from django.contrib.messages import get_messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.db import connection, DataError
-from django.test import TestCase, Client, RequestFactory
+from django.test import SimpleTestCase, TestCase, Client, RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django_webtest import WebTest, DjangoWebtestResponse
@@ -290,7 +290,14 @@ class TestAllTeamsCardListView(WebTest):
         assert ">Adler Hamburg</h2>" in content
         assert f'data-team-name="{team.description.lower()}"' in content
         assert reverse(OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": team.pk}) in content
-        assert "Offizielle: 1 · F1: 1 · F2: 0 · F3: 0 · F4: 0" in content
+        assert (
+            f'<div class="team-card__name"><a href="{reverse(OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": team.pk})}">Adler Hamburg</a></div>'
+            in content
+        )
+        assert (
+            '<div class="team-card__stats small text-muted">Offizielle: 1 · F1: 1 · F2: 0 · F3: 0 · F4: 0</div>'
+            in content
+        )
 
     # query-assertion-exempt: card breakdown content; flatness covered by the query-count test below
     def test_officials_on_placeholder_team_do_not_inflate_other_team_counts(self):
@@ -405,6 +412,23 @@ class TestAllTeamsCardListView(WebTest):
         assert len(large_dataset.captured_queries) == len(
             small_dataset.captured_queries
         )
+
+
+class AllTeamsSearchAssetTest(SimpleTestCase):
+    def test_search_script_builds_a_case_insensitive_regex_from_terms(self):
+        from pathlib import Path
+
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "static"
+            / "officials"
+            / "js"
+            / "all_teams_search.js"
+        ).read_text(encoding="utf-8")
+        assert "new RegExp" in source
+        assert "split(/\\s+/)" in source
+        assert 'join(".*")' in source
+        assert '"i"' in source
 
 
 class TestOfficialsStatisticsView(WebTest):

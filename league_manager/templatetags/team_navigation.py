@@ -25,6 +25,9 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
                     if club_teams is not None
                     else list(public_teams(club.teams.all()).order_by("description"))
                 ),
+                "nav_club_games_url": reverse(
+                    "club-season-games", kwargs={"slug": club.slug}
+                ),
                 "nav_spieltage_url": "",
             }
         return {"team_id": None}
@@ -45,6 +48,9 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
     if season_id is None:
         season_id = context.get("season_id")
     club = team.club if team.club_id else None
+    club_games_url = (
+        reverse("club-season-games", kwargs={"slug": club.slug}) if club else ""
+    )
     club_teams = (
         [
             row
@@ -69,5 +75,6 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
         "nav_team": team,
         "nav_club": club,
         "club_teams": club_teams,
+        "nav_club_games_url": club_games_url,
         "nav_spieltage_url": spieltage_url,
     }

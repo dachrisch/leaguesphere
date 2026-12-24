@@ -63,6 +63,8 @@ class TestRosterAllTeamList(TestCase):
         template_names = [t.name for t in response.templates if t.name is not None]
         assert "team/all_teams_list.html" in template_names
         content = response.content.decode()
+        assert 'id="team-search"' in content
+        assert "officials/js/all_teams_search.js" in content
         assert "club-card" in content
         assert ">Adler Verein</div>" in content
         assert "Adler Herren Anzeige" in content
