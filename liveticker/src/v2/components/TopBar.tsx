@@ -17,9 +17,11 @@ interface TopBarProps {
   /** Venue address, or "" when missing. */
   venue: string;
   gameCount: number;
+  /** Absolute URL of the gameday schedule page. */
+  scheduleHref: string;
 }
 
-/** League/title with gameday actions, then date · venue · game count below. */
+/** League/title with gameday actions, then date · venue · game count · schedule link below. */
 export function TopBar({
   league,
   gamedayName,
@@ -29,6 +31,7 @@ export function TopBar({
   date,
   venue,
   gameCount,
+  scheduleHref,
 }: TopBarProps) {
   const { t } = useTranslation();
   const details = [
@@ -57,7 +60,15 @@ export function TopBar({
         <CalendarButton url={calendarHref} />
       </div>
       {details.length > 0 && (
-        <p className="lt-topbar-meta">{details.join(" · ")}</p>
+        <p className="lt-topbar-meta">
+          {details.join(" · ")}
+          <span className="lt-sep" aria-hidden="true">
+            {" · "}
+          </span>
+          <a className="lt-topbar-schedule" href={scheduleHref}>
+            {t("ui:tabs.schedule")}
+          </a>
+        </p>
       )}
     </header>
   );

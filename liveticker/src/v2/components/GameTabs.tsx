@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
-import { gamedayDetailUrl } from "../urlState";
 import { EventList } from "./EventList";
 import { FieldPositionBar } from "./FieldPositionBar";
 import { StatistikTab } from "./StatistikTab";
 
-type TabKey = "log" | "stats" | "schedule";
+type TabKey = "log" | "stats";
 
-const TAB_KEYS: TabKey[] = ["log", "stats", "schedule"];
+const TAB_KEYS: TabKey[] = ["log", "stats"];
 
 interface GameTabsProps {
   game: Game;
@@ -21,9 +20,8 @@ interface GameTabsProps {
   onEnsureAllTicks?: () => void;
 }
 
-/** The game detail's tab shell: Verlauf (today's EventList), Statistik
- *  (the box-score summary) and Spielplan (a link to the gameday schedule
- *  page). */
+/** The game detail's tab shell: Verlauf (today's EventList) and Statistik
+ *  (the box-score summary). The gameday schedule link lives in the header. */
 export function GameTabs({
   game,
   allExpanded,
@@ -69,7 +67,6 @@ export function GameTabs({
   const labels: Record<TabKey, string> = {
     log: t("ui:tabs.log"),
     stats: t("ui:tabs.stats"),
-    schedule: t("ui:tabs.schedule"),
   };
 
   return (
@@ -125,11 +122,6 @@ export function GameTabs({
               </>
             )}
             {selected && key === "stats" && <StatistikTab game={game} />}
-            {selected && key === "schedule" && (
-              <a href={gamedayDetailUrl(game.gameday.id)}>
-                {t("ui:tabs.scheduleLink")}
-              </a>
-            )}
           </div>
         );
       })}

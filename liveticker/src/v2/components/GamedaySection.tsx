@@ -15,7 +15,7 @@ import {
   selectLiveGames,
   selectUpcomingGames,
 } from "../selectors";
-import { calendarUrl } from "../urlState";
+import { calendarUrl, gamedayDetailUrl } from "../urlState";
 import { GamedayNoticeBanner } from "./GamedayNoticeBanner";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
@@ -191,6 +191,7 @@ export function GamedaySection({
         date={date}
         venue={group.gameday.address}
         gameCount={group.games.length}
+        scheduleHref={gamedayDetailUrl(group.gameday.id)}
       />
       <div className={hasRail ? "lt-layout" : "lt-layout lt-layout-single"}>
         <div className="lt-primary">

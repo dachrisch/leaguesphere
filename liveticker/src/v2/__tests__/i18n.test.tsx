@@ -45,6 +45,7 @@ describe("liveticker renders in both languages", () => {
         date=""
         venue=""
         gameCount={1}
+        scheduleHref="/gamedays/gameday/1/"
       />,
     );
 

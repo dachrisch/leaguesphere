@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { gameDataTier } from "../dataTier";
-import { halftimeLabel, teamDisplayName } from "../format";
+import { teamDisplayName } from "../format";
 import { gameStats, type TeamGameStats } from "../gameStats";
 import type { Game } from "../types";
 
@@ -10,8 +10,8 @@ interface StatistikTabProps {
 }
 
 /** The game detail's Statistik tab: a result-only game gets a placeholder,
- *  any other tier gets the half-by-half score plus each team's first-down,
- *  penalty, turnover and timeout counts. */
+ *  any other tier gets each team's first-down, penalty, turnover and timeout
+ *  counts. */
 export function StatistikTab({ game }: StatistikTabProps) {
   const { t } = useTranslation();
 
@@ -19,7 +19,6 @@ export function StatistikTab({ game }: StatistikTabProps) {
     return <p>{t("ui:tabs.statsEmpty")}</p>;
   }
 
-  const halves = halftimeLabel(game.home, game.away, game.status);
   const stats = gameStats(game);
   const homeName = teamDisplayName(game.home);
   const awayName = teamDisplayName(game.away);
@@ -42,7 +41,6 @@ export function StatistikTab({ game }: StatistikTabProps) {
 
   return (
     <div className="lt-events-card">
-      <p className="lt-stats-halves">{halves}</p>
       <table className="lt-stats-table" aria-label={t("ui:tabs.statsAria")}>
         <thead>
           <tr>

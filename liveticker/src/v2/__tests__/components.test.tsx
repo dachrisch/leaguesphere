@@ -480,6 +480,7 @@ describe("EventList", () => {
 
 describe("TopBar", () => {
   const calendarHref = "https://leaguesphere.app/liveticker/calendar/gameday/2.ics";
+  const scheduleHref = "https://leaguesphere.app/gamedays/gameday/2/";
 
   it("keeps the league above the title and adds the details line below", () => {
     const { container } = render(
@@ -492,6 +493,7 @@ describe("TopBar", () => {
         date="Sa 21.03.2026"
         venue="Osterholzer Heerstr. 158, Bremen"
         gameCount={12}
+        scheduleHref="https://leaguesphere.app/gamedays/gameday/2/"
       />,
     );
 
@@ -504,6 +506,11 @@ describe("TopBar", () => {
       "Sa 21.03.2026 · Osterholzer Heerstr. 158, Bremen · 12 Spiele",
     );
     expect(screen.getByRole("button", { name: "Kalender abonnieren" })).toBeInTheDocument();
+    const schedule = screen.getByRole("link", { name: "Spielplan" });
+    expect(schedule).toHaveAttribute("href", scheduleHref);
+    expect(container.querySelector(".lt-topbar-meta")?.lastElementChild).toBe(
+      schedule,
+    );
   });
 
   it("uses the singular for one game", () => {
@@ -517,6 +524,7 @@ describe("TopBar", () => {
         date=""
         venue=""
         gameCount={1}
+        scheduleHref={scheduleHref}
       />,
     );
 
@@ -535,6 +543,7 @@ describe("TopBar", () => {
         date=""
         venue="Testfeld"
         gameCount={3}
+        scheduleHref={scheduleHref}
       />,
     );
 

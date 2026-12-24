@@ -111,6 +111,19 @@
   overflow-wrap: anywhere;
 }
 
+/* A link, not another button box; 44px tall for comfortable phone taps. */
+.lt-topbar-schedule {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--lt-focus);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .lt-topbar-id {
   display: flex;
   align-items: baseline;
@@ -595,11 +608,13 @@
   color: #198754;
 }
 
-.lt-team-home .lt-possession {
+/* Out-specify `#liveticker-v2-app .lt-possession` below so both the label and
+   its football icon inherit the team's colour, without !important. */
+#liveticker-v2-app .lt-team-home .lt-possession {
   color: #c0392b;
 }
 
-.lt-team-away .lt-possession {
+#liveticker-v2-app .lt-team-away .lt-possession {
   color: #198754;
 }
 
@@ -720,22 +735,9 @@
 
 /* ---- statistik tab ------------------------------------------------------ */
 
-/* The `p` reset above zeroes this margin, same reason as `.lt-halves-line`:
-   this needs the id to out-specify it. Unlike `.lt-halves-line`, this line
-   has no desktop-only table replacing it, so it must stay visible at every
-   width -- it is never toggled off by the `min-width: 640px` block below. */
-#liveticker-v2-app .lt-stats-halves {
-  margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--lt-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Five columns (team + 4 stat counts) don't fit `.lt-halves`'s fixed 210px,
-   3-column box, so this gets its own full-width, fixed-layout table sized
-   for its own content -- including German headers like "Ballabgaben" and
-   "Auszeiten", which need room to wrap onto two lines without ellipsis. */
+/* Five columns (team + 4 stat counts) need a full-width, fixed-layout table
+   sized for their own content -- including German headers like "Ballabgaben"
+   and "Auszeiten", which need room to wrap onto two lines without ellipsis. */
 .lt-stats-table {
   width: 100%;
   table-layout: fixed;
@@ -1418,7 +1420,7 @@
 /* ---- field position bar (live, full-tier ball position) --------------- */
 
 .lt-field-bar {
-  margin: 0 0 14px;
+  margin: 12px 0 14px;
 }
 
 .lt-field-situation {
@@ -1446,6 +1448,9 @@
   border-radius: var(--lt-radius-sm);
   overflow: hidden;
 }
+
+/* No viewBox: the SVG uses percentage geometry at a fixed 56px height so the
+   field fills the column and the ball stays a circle at every width. */
 
 .lt-field-turf {
   fill: #2e7d46;

@@ -26,17 +26,18 @@ describe("GameTabs", () => {
     expect(screen.queryByText(game.ticks[0].text)).not.toBeInTheDocument();
   });
 
-  it("renders a tablist with three tabs and the correct ARIA wiring", () => {
+  it("renders a tablist with two tabs and the correct ARIA wiring", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 
     const tablist = screen.getByRole("tablist");
     expect(tablist).toBeInTheDocument();
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(2);
 
     const panel = screen.getByRole("tabpanel");
     expect(panel).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Spielplan/i })).toBeNull();
   });
 
   it("renders today's EventList in the Verlauf tab with the same props", () => {
@@ -63,26 +64,24 @@ describe("GameTabs", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent(/First Downs/i);
   });
 
-  it("switches to the Spielplan tab, which is a stub for now", () => {
+  it("keeps roving tabIndex and aria-controls consistent with two tabs", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 
-    fireEvent.click(screen.getByRole("tab", { name: /Spielplan/i }));
+    const logTab = screen.getByRole("tab", { name: /Verlauf/i });
+    const statsTab = screen.getByRole("tab", { name: /Statistik/i });
+    expect(logTab).toHaveAttribute("tabIndex", "0");
+    expect(statsTab).toHaveAttribute("tabIndex", "-1");
 
-    expect(screen.getByRole("tab", { name: /Spielplan/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
+    fireEvent.click(statsTab);
 
-  it("links to the gameday schedule from the Spielplan tab", () => {
-    render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
-
-    fireEvent.click(screen.getByRole("tab", { name: /Spielplan/i }));
-
-    expect(screen.getByRole("link")).toHaveAttribute(
-      "href",
-      expect.stringContaining(`/gamedays/gameday/${game.gameday.id}/`),
-    );
+    expect(logTab).toHaveAttribute("tabIndex", "-1");
+    expect(statsTab).toHaveAttribute("tabIndex", "0");
+    expect(
+      document.getElementById(statsTab.getAttribute("aria-controls") as string),
+    ).not.toHaveAttribute("hidden");
+    expect(
+      document.getElementById(logTab.getAttribute("aria-controls") as string),
+    ).toHaveAttribute("hidden");
   });
 
   it("shows the field position bar above the event list for a live full-tier game", () => {
@@ -242,7 +241,7 @@ describe("GameTabs", () => {
     render(<GameTabs game={game} allExpanded={false} onToggleAll={() => {}} />);
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(2);
     for (const tab of tabs) {
       const panelId = tab.getAttribute("aria-controls");
       expect(panelId).not.toBeNull();
