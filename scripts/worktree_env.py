@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import fcntl
 import hashlib
 import json
@@ -350,3 +351,115 @@ def link_node_modules(root: Path, app: Path, store: Path, relink: bool) -> None:
         raise
     if old is not None:
         remove_path(old)
+
+
+def linked_worktrees(primary: Path) -> list[Path]:
+    output = run_git(primary, "worktree", "list", "--porcelain")
+    return [
+        Path(line.split(" ", 1)[1])
+        for line in output.splitlines()
+        if line.startswith("worktree ")
+    ]
+
+
+def referenced_stores(primary: Path, shared: Path) -> tuple[set[Path], set[Path]]:
+    py_refs: set[Path] = set()
+    npm_refs: set[Path] = set()
+    for wt in linked_worktrees(primary):
+        if not wt.is_dir():
+            continue
+        venv = wt / ".venv"
+        if venv.is_symlink():
+            target = venv.resolve()
+            if target.is_relative_to(shared / "py"):
+                py_refs.add(target)
+        try:
+            apps = node_apps(wt)
+        except Exception:
+            apps = []
+        for app in apps:
+            marker = wt / app / "node_modules" / LINK_MARKER
+            if marker.is_file():
+                try:
+                    store = Path(json.loads(marker.read_text())["store"]).resolve()
+                except Exception:
+                    continue
+                if store.is_relative_to(shared / "npm"):
+                    npm_refs.add(store)
+    return py_refs, npm_refs
+
+
+def gc_shared(
+    shared: Path, referenced_py: set[Path], referenced_npm: set[Path]
+) -> None:
+    py_root = shared / "py"
+    if py_root.is_dir():
+        for path in py_root.iterdir():
+            if not path.is_dir() or path.name.startswith("."):
+                continue
+            if path.resolve() not in referenced_py:
+                shutil.rmtree(path)
+                print(f"gc: removed {path}")
+    npm_root = shared / "npm"
+    if npm_root.is_dir():
+        for slug in npm_root.iterdir():
+            if not slug.is_dir():
+                continue
+            for hashdir in slug.iterdir():
+                if not hashdir.is_dir():
+                    continue
+                store = hashdir / "node_modules"
+                if store.resolve() not in referenced_npm:
+                    shutil.rmtree(hashdir)
+                    print(f"gc: removed {hashdir}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=".", help="worktree path (default: cwd)")
+    parser.add_argument("--python", action="store_true", help="only Python env")
+    parser.add_argument("--node", action="store_true", help="only Node env")
+    parser.add_argument(
+        "--app",
+        action="append",
+        default=[],
+        help="limit Node setup to this tracked app dir (repeatable)",
+    )
+    parser.add_argument(
+        "--relink",
+        action="store_true",
+        help="replace existing .venv/node_modules after checking them",
+    )
+    parser.add_argument(
+        "--gc",
+        action="store_true",
+        help="delete shared stores no live worktree references",
+    )
+    args = parser.parse_args(argv)
+
+    requested = Path(args.root).resolve()
+    top, primary = worktree_paths(requested)
+    shared = shared_root(primary).resolve()
+
+    if args.gc:
+        py_refs, npm_refs = referenced_stores(primary, shared)
+        gc_shared(shared, py_refs, npm_refs)
+        return 0
+
+    if top == primary:
+        print("primary checkout: keeping its own .venv/node_modules; nothing to do")
+        return 0
+
+    do_python = args.python or not args.node
+    do_node = args.node or not args.python
+    if do_python:
+        ensure_python(top, shared, args.relink)
+    if do_node:
+        apps = [Path(app) for app in args.app] if args.app else node_apps(top)
+        for app in apps:
+            ensure_npm(top, shared, app, args.relink)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

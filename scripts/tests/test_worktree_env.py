@@ -954,3 +954,56 @@ def test_link_node_modules_rolls_back_when_swap_fails(tmp_path, monkeypatch):
     assert (dest / module.LINK_MARKER).read_text() == "{}"
     assert not list((root / app).glob(".node_modules.new.*"))
     assert not list((root / app).glob(".node_modules.old.*"))
+
+
+def test_discover_apps_returns_only_locked_projects(tmp_path):
+    module = load_module()
+    for app in ("liveticker", "share", "packages/ls-client"):
+        (tmp_path / app).mkdir(parents=True)
+        (tmp_path / app / "package.json").write_text("{}")
+        (tmp_path / app / "package-lock.json").write_text("{}")
+    (tmp_path / "hardening").mkdir()
+    (tmp_path / "hardening" / "package.json").write_text("{}")
+    # direct unit check without git: use the lockfile predicate through node_apps
+    # on a fake run_git
+    module.run_git = lambda root, *args: "\0".join(
+        str(p)
+        for p in [
+            Path("liveticker/package.json"),
+            Path("share/package.json"),
+            Path("packages/ls-client/package.json"),
+            Path("hardening/package.json"),
+        ]
+    )
+    assert module.node_apps(tmp_path) == [
+        Path("liveticker"),
+        Path("packages/ls-client"),
+        Path("share"),
+    ]
+
+
+def test_gc_keeps_referenced_stores(tmp_path):
+    module = load_module()
+    shared = tmp_path / "shared"
+    used_py = shared / "py" / "used"
+    (used_py / "bin").mkdir(parents=True)
+    (used_py / "bin" / "python").write_text("")
+    unused_py = shared / "py" / "unused"
+    (unused_py / "bin").mkdir(parents=True)
+    used_npm = shared / "npm" / "share" / "used" / "node_modules"
+    used_npm.mkdir(parents=True)
+    (used_npm / module.LINK_MARKER).write_text(
+        json.dumps({"store": str(used_npm)}) + "\n"
+    )
+    unused_npm = shared / "npm" / "share" / "unused" / "node_modules"
+    unused_npm.mkdir(parents=True)
+
+    module.gc_shared(
+        shared,
+        referenced_py={used_py.resolve()},
+        referenced_npm={used_npm.resolve()},
+    )
+    assert used_py.exists()
+    assert not unused_py.exists()
+    assert used_npm.exists()
+    assert not unused_npm.exists()
