@@ -478,16 +478,16 @@ class TeamLeaveRenameDetailViewTest(TeamLeaveRenameViewTestBase):
         assert self.detail_url(leave_request) in legacy.content.decode()
 
     # query-assertion-exempt: static template markup
-    def test_buttons_use_success_danger_solid_styling(self):
+    def test_main_button_grows_beside_cancel_or_reject(self):
         leave_request = self.make_request()
         self.client.force_login(self.la)
-        for url in (self.create_url(), self.detail_url(leave_request)):
+        for url, second_button in (
+            (self.create_url(), '<a class="btn btn-outline-danger"'),
+            (self.detail_url(leave_request), '<button class="btn btn-danger"'),
+        ):
             content = self.client.get(url).content.decode()
-            assert "btn btn-success" in content
-            assert "flex: 0 0 80%;" in content
-            assert "btn btn-danger" in content
-            assert "btn-outline-danger" not in content
-            assert "flex: 1 1 auto;" in content
+            assert '<button class="btn btn-success flex-grow-1"' in content
+            assert second_button in content
 
 
 class TeamLeaveRenameAccessHelperTest(TestCase):

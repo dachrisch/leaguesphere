@@ -37,13 +37,13 @@ export const CustomOption = memo((props: OptionProps<TeamOption, false, GroupBas
             fontWeight: 'bold',
             fontSize: '0.8rem',
             textTransform: 'uppercase',
-            color: '#6c757d',
-            borderLeft: `3px solid ${data.color || '#dee2e6'}`,
+            color: 'var(--bs-secondary-color)',
+            borderLeft: `3px solid ${data.color || 'var(--bs-border-color)'}`,
             paddingLeft: '8px',
             marginLeft: '-12px',
             paddingTop: '4px',
             paddingBottom: '4px',
-            backgroundColor: '#f8f9fa'
+            backgroundColor: 'var(--bs-tertiary-bg)'
           }}
         >
           <span>{data.label}</span>
@@ -192,7 +192,7 @@ export function buildGroupedTeamOptions(
 }
 
 export const customSelectStyles: StylesConfig<TeamOption, false, GroupBase<TeamOption>> = {
-  control: (provided) => ({ ...provided, minHeight: '31px', fontSize: '0.875rem', borderColor: '#dee2e6' }),
+  control: (provided) => ({ ...provided, minHeight: '31px', fontSize: '0.875rem', borderColor: 'var(--bs-border-color)' }),
   option: (provided) => ({ ...provided, fontSize: '0.875rem', padding: '6px 12px' }),
   singleValue: (provided) => ({ ...provided, fontSize: '0.875rem' }),
   menu: (provided) => ({ ...provided, zIndex: 9999 }),

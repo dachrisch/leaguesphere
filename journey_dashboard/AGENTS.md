@@ -40,6 +40,10 @@ season and club via query params; both the page and APIs require a signed-in use
   `src/styles/` + `src/index.css`, `src/utils/`, `src/trackEvent.ts` (one-line
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
   keeps the original token body).
+- Colours come from the shared theme (`league_manager/css/brand.css`): use `var(--bs-*)`, or
+  `var(--ls-*, <fallback>)` where Bootstrap has no token (the Vite dev page loads no
+  `brand.css`). Hex values stay only for data series: the funnel stages (`GamedayFunnel`) and
+  the journey categories (`--cat-*` in `UserJourneys.css`).
 - Built with Vite (`vite.config.ts`) into `static/` for Django `collectstatic`.
 
 ## Conventions & gotchas

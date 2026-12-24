@@ -85,19 +85,19 @@ tbody tr:hover {
 
 /* Accessibility: Focus styles for keyboard navigation */
 .dynamic-reference-badge:focus-visible {
-  outline: 2px solid rgba(25, 135, 84, 0.5);
+  outline: 2px solid var(--bs-primary);
   outline-offset: 2px;
 }
 
 tr:focus-visible {
-  outline: 2px solid rgba(13, 110, 253, 0.5);
+  outline: 2px solid var(--bs-primary);
   outline-offset: -2px;
 }
 
 /* Highlighting for team columns that reference an upstream source game */
 .referencing-highlight {
-  background-color: rgba(0, 123, 255, 0.1) !important;
-  outline: 2px solid rgba(0, 123, 255, 0.5) !important;
+  background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+  outline: 2px solid rgba(var(--bs-primary-rgb), 0.5) !important;
   outline-offset: -2px;
   border-radius: 4px;
   z-index: 10;

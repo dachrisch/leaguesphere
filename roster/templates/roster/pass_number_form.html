@@ -31,10 +31,10 @@
         {% csrf_token %}
         {{ form|crispy }}
         <div class="d-flex gap-2">
-            <button class="btn btn-success" style="flex: 0 0 80%;" type="submit">
+            <button class="btn btn-success flex-grow-1" type="submit">
                 {% if direct %}Speichern{% else %}Antrag stellen{% endif %}
             </button>
-            <a class="btn btn-danger flex-grow-1" href="{{ cancel_url }}">Abbrechen</a>
+            <a class="btn btn-outline-danger" href="{{ cancel_url }}">Abbrechen</a>
         </div>
     </form>
 </div>

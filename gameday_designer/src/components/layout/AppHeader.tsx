@@ -61,7 +61,7 @@ const AppHeader: React.FC = () => {
 
         {isEditor && onOpenTemplates && (
           <Button
-            variant="primary"
+            variant="outline-secondary"
             onClick={onOpenTemplates}
             size="sm"
             className="btn-adaptive fw-bold shadow-sm"

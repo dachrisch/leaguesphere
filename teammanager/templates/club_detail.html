@@ -50,7 +50,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                 {% if club.homepage %}
                     {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
-                    <a class="btn btn-sm btn-primary rounded-pill text-break"
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill text-break"
                        href="{{ club.homepage }}" rel="noopener" target="_blank">
                         <i class="bi bi-globe2" aria-hidden="true"></i> {{ club.homepage }}
                     </a>

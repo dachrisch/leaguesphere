@@ -52,6 +52,19 @@ describe('TemplateLibraryModal', () => {
     expect(screen.getByText('All')).toBeInTheDocument();
   });
 
+  it('marks the chosen filter pill as pressed', () => {
+    render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
+    const all = screen.getByRole('button', { name: 'All' });
+    const personal = screen.getByRole('button', { name: 'My templates' });
+    expect(all).toHaveAttribute('aria-pressed', 'true');
+    expect(personal).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(personal);
+
+    expect(all).toHaveAttribute('aria-pressed', 'false');
+    expect(personal).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('shows "Save current as template" button in titlebar for staff', async () => {
     render(<TemplateLibraryModal show onHide={vi.fn()} gamedayId={1} currentUserId={1} />);
     await waitFor(() => {

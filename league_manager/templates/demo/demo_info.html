@@ -38,14 +38,14 @@
                 {% endfor %}
             </div>
 
-            <div class="mt-4 p-3" style="background-color: #fff3cd; border-left: 4px solid #ffc107;">
+            <div class="mt-4 p-3" style="background-color: var(--ls-warning-bg); border-left: 4px solid var(--ls-orange);">
                 <h5>{% translate "league_manager.demo.reset_heading" %}</h5>
                 <p class="mb-0">
                     {% blocktranslate trimmed %}The demo database automatically resets to a clean state every day at <strong>midnight UTC</strong>. Any data you create will be lost after the reset. All accounts and demo data are restored fresh.{% endblocktranslate %}
                 </p>
             </div>
 
-            <div class="mt-4 p-3" style="background-color: #e7f3ff; border-left: 4px solid #2196F3;">
+            <div class="mt-4 p-3" style="background-color: var(--ls-soft); border-left: 4px solid var(--ls-navy);">
                 <h5>{% translate "league_manager.demo.privacy_heading" %}</h5>
                 <p class="mb-0">
                     {% blocktranslate trimmed %}All data in this demo environment is completely synthetic and contains no real personal information. The demo is isolated from production systems and suitable for testing and evaluation.{% endblocktranslate %}

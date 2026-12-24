@@ -39,7 +39,9 @@ Replace the Bootstrap navbar in `league_manager/templates/includes/site_header.h
 with the option D desktop bar and mobile bar. All brand tokens and fonts live in
 `league_manager/static/league_manager/css/brand.css` (`--ls-navy`, `--ls-orange`,
 `--ls-cream`, `--ls-coral`, `--ls-muted`, `--ls-line`, the display/body font
-stacks) and the logo assets in `league_manager/static/league_manager/brand/`.
+stacks) and the logo assets in `league_manager/static/league_manager/brand/`. The same
+file restyles Bootstrap for the page content with these tokens; button roles are in
+[UI Button Patterns](../../guides/ui-button-patterns.md).
 Dark surfaces such as the navy header bar use `logo-ball-swoosh-on-dark.svg`
 (the ball mark with its cream `#F3EEE2` outline so it stays visible on navy)
 plus `logo-wordmark-light.svg`; light surfaces use the original

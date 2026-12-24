@@ -108,6 +108,14 @@ describe('GameTable', () => {
     );
   };
 
+  it('marks the selected game row and a manual start time with the warning tint', () => {
+    const { container } = renderTable({ selectedNodeId: 'game-2' });
+    const row = container.querySelector<HTMLTableRowElement>('#game-game-2');
+
+    expect(row?.style.backgroundColor).toBe('var(--bs-warning-bg-subtle)');
+    expect(row?.cells[1].style.backgroundColor).toBe('var(--bs-warning-bg-subtle)');
+  });
+
   it('renders table headers', () => {
     renderTable();
     expect(screen.getByText(i18n.t('ui:label.standing'))).toBeInTheDocument();

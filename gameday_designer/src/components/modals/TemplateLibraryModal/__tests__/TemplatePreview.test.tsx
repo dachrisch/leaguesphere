@@ -51,6 +51,12 @@ describe('TemplatePreview', () => {
     expect(screen.getByText(/select a template/i)).toBeInTheDocument();
   });
 
+  it('shows the description of a saved template', () => {
+    const selected: SelectedTemplate = { type: 'saved', template: { ...mockSavedTemplate, description: 'Two groups, then finals' } };
+    render(<TemplatePreview selected={selected} currentUserId={1} permissions={STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
+    expect(screen.getByText('Two groups, then finals')).toBeInTheDocument();
+  });
+
   it('shows Apply for a staff user while every area is off', () => {
     const selected: SelectedTemplate = { type: 'builtin', template: mockBuiltinTemplate as unknown as TournamentTemplate };
     render(<TemplatePreview selected={selected} currentUserId={1} permissions={STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);

@@ -68,6 +68,12 @@ team, to one of its member clubs — checked by the league-admin guard and by
   brand tokens and assets live in `src/brand.ts` and the header styles in
   `static/passcheck/css/passcheck.css`. The component accepts `user` / `live`
   props for tests and otherwise loads them itself.
+- Look: `templates/passcheck/index.html` does not extend `base.html`, so it links the
+  shared theme (`league_manager/css/brand.css`) itself, after Bootstrap and before
+  `passcheck.css`. Keep `passcheck.css` to the header and layout; button and status colours
+  come from the theme ([button roles](../docs/topics/guides/ui-button-patterns.md)). The game
+  list (`GameCard.tsx`) says "Geprüft"/"Offen" in a badge, because button colour no longer
+  tells the two apart.
 - Built with Vite (`vite.config.mts`) into `static/` for Django `collectstatic`.
 
 ---

@@ -272,7 +272,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
       options.push({ 
         value: `stage-header-${stage.id}`, 
         label: `${stage.data.name} (${t('ui:label.ranking')})`, 
-        color: stage.data.color || '#0d6efd', 
+        color: stage.data.color || 'var(--bs-primary)', 
         isStageHeader: true, 
         isDisabled: true 
       });
@@ -355,7 +355,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
     const timeLocked = lockTimeEdits;
 
     return (
-      <td style={{ backgroundColor: isManual ? '#fff3cd' : undefined }} onClick={(e) => { e.stopPropagation(); onSelectNode(game.id); onHighlightElement(game.id, 'game'); }}>
+      <td style={{ backgroundColor: isManual ? 'var(--bs-warning-bg-subtle)' : undefined }} onClick={(e) => { e.stopPropagation(); onSelectNode(game.id); onHighlightElement(game.id, 'game'); }}>
         {isEditingTime ? (
           <div className="d-flex align-items-center gap-1">
             <Form.Control
@@ -427,7 +427,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
 
     Array.from(groupGamesByStage(eligibleGames, allNodes).entries()).forEach(([stageId, stageData]) => {
       const stageNode = allNodes.find(n => n.id === stageId);
-      options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || '#0d6efd', isStageHeader: true, isDisabled: true });
+      options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || 'var(--bs-primary)', isStageHeader: true, isDisabled: true });
       stageData.games.forEach((sourceGame) => {
         options.push({ value: `winner:${sourceGame.id}`, label: `⚡ ${t('ui:message.winnerOf', { match: sourceGame.data.standing })} (${stageData.name})`, isTeam: false, reference: { type: 'winner', matchName: sourceGame.data.standing } });
         options.push({ value: `loser:${sourceGame.id}`, label: `💔 ${t('ui:message.loserOf', { match: sourceGame.data.standing })} (${stageData.name})`, isTeam: false, reference: { type: 'loser', matchName: sourceGame.data.standing } });
@@ -528,7 +528,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
 
     Array.from(groupGamesByStage(eligibleGames, allNodes).entries()).forEach(([stageId, stageData]) => {
       const stageNode = allNodes.find(n => n.id === stageId);
-      options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || '#0d6efd', isStageHeader: true, isDisabled: true });
+      options.push({ value: `stage-header-${stageId}`, label: stageData.name, color: (stageNode?.data as import('../../types/flowchart').StageNodeData)?.color || 'var(--bs-primary)', isStageHeader: true, isDisabled: true });
       stageData.games.forEach((sourceGame) => {
         options.push({ value: `winner:${sourceGame.id}`, label: `⚡ ${t('ui:message.winnerOf', { match: sourceGame.data.standing })} (${stageData.name})`, isTeam: false });
         options.push({ value: `loser:${sourceGame.id}`, label: `💔 ${t('ui:message.loserOf', { match: sourceGame.data.standing })} (${stageData.name})`, isTeam: false });
@@ -764,7 +764,7 @@ const GameTable: React.FC<GameTableProps> = memo(({
               className={computeRowClassName(isHighlighted, isSourceHighlighted, upstreamSourceMatchNames.has(game.data.standing))}
               style={{
                 cursor: 'pointer',
-                backgroundColor: selectedNodeId === game.id ? '#fff3cd' : undefined
+                backgroundColor: selectedNodeId === game.id ? 'var(--bs-warning-bg-subtle)' : undefined
               }}
             >
               {renderStandingCell(game)}

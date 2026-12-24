@@ -91,13 +91,7 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
           <p className="text-muted small mb-3">{savedTemplate.description}</p>
         )}
 
-        <div
-          className="bg-light border rounded p-3 mb-3"
-          style={{
-            borderLeft: '4px solid #0d6efd',
-            borderColor: '#dee2e6'
-          }}
-        >
+        <div className="bg-light border rounded p-3 mb-3">
           <h6 className="mb-3 d-flex align-items-center gap-2 text-dark">
             <i className="bi bi-gear"></i>{t('ui:templatePreview.configure')}
           </h6>

@@ -3,33 +3,33 @@
  */
 
 .stage-section {
-  border: 1px dashed #6c757d;
+  border: 1px dashed var(--ls-field-line, #76849A);
   background-color: #ffffff;
   margin-left: 1rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .stage-section.selected {
-  border-color: #0d6efd;
+  border-color: var(--bs-primary);
   border-style: solid;
-  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.15);
+  box-shadow: 0 0 0 0.15rem rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .stage-section__header {
-  background-color: #e7f3ff; /* Light blue */
-  border-bottom: 1px solid #dee2e6;
-  border-left: 3px solid #0d6efd; /* Bootstrap primary blue */
+  background-color: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+  border-left: 3px solid var(--bs-primary); /* the stage colour, if set, wins */
   user-select: none;
   font-size: 0.9rem;
   padding: 0.5rem 0.75rem;
 }
 
 .stage-section__header:hover {
-  background-color: #d4e9ff; /* Slightly darker on hover */
+  background-color: var(--bs-secondary-bg);
 }
 
 .stage-section__header--editing {
-  background-color: rgba(13, 110, 253, 0.08) !important;
+  background-color: rgba(var(--bs-primary-rgb), 0.08) !important;
 }
 
 .stage-section__body {
@@ -51,7 +51,7 @@
 
 /* Drop target highlight while dragging a game into this stage (Issue #1921) */
 .stage-section.stage-drop-target {
-  outline: 2px dashed #0d6efd;
+  outline: 2px dashed var(--bs-primary);
   outline-offset: 2px;
-  background-color: rgba(13, 110, 253, 0.05);
+  background-color: rgba(var(--bs-primary-rgb), 0.05);
 }

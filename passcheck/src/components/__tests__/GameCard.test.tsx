@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import GameCard from '../GameCard';
 import { Game } from '../../common/types';
+import i18n from '../../i18n/testConfig';
 
 describe('GameCard', () => {
   const mockGame: Game = {
@@ -30,53 +31,52 @@ describe('GameCard', () => {
   it('renders buttons with correct href attributes', () => {
     render(<GameCard game={mockGame} />);
     
-    const awayButton = screen.getByText('Away Team');
-    const homeButton = screen.getByText('Home Team');
+    const awayButton = screen.getByRole('button', { name: /Away Team/ });
+    const homeButton = screen.getByRole('button', { name: /Home Team/ });
     
     expect(awayButton).toHaveAttribute('href', '#/team/101/gameday/1');
     expect(homeButton).toHaveAttribute('href', '#/team/102/gameday/1');
   });
 
-  it('applies primary variant when teams are not checked', () => {
-    render(<GameCard game={mockGame} />);
-    
-    const awayButton = screen.getByText('Away Team');
-    const homeButton = screen.getByText('Home Team');
-    
-    expect(awayButton).toHaveClass('btn-primary');
-    expect(homeButton).toHaveClass('btn-primary');
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage('de'));
   });
 
-  it('applies success variant when teams are checked', () => {
-    const checkedGame: Game = {
-      ...mockGame,
-      away: { ...mockGame.away, isChecked: true },
-      home: { ...mockGame.home, isChecked: true }
-    };
+  const renderTeams = (homeChecked: boolean, awayChecked: boolean) =>
+    render(
+      <GameCard
+        game={{
+          ...mockGame,
+          home: { ...mockGame.home, isChecked: homeChecked },
+          away: { ...mockGame.away, isChecked: awayChecked },
+        }}
+      />
+    );
 
-    render(<GameCard game={checkedGame} />);
-    
-    const awayButton = screen.getByText('Away Team');
-    const homeButton = screen.getByText('Home Team');
-    
-    expect(awayButton).toHaveClass('btn-success');
-    expect(homeButton).toHaveClass('btn-success');
+  it.each([
+    [false, 'Offen', 'bg-primary'],
+    [true, 'Geprüft', 'bg-success'],
+  ])('says in words whether a team is checked (%s)', (isChecked, status, colour) => {
+    renderTeams(isChecked, !isChecked);
+
+    const homeButton = screen.getByRole('button', { name: `Home Team ${status}` });
+    expect(within(homeButton).getByText(status)).toHaveClass('badge', colour);
   });
 
-  it('applies mixed variants when one team is checked', () => {
-    const mixedGame: Game = {
-      ...mockGame,
-      away: { ...mockGame.away, isChecked: true },
-      home: { ...mockGame.home, isChecked: false }
-    };
+  it('shows the status in English', async () => {
+    await act(() => i18n.changeLanguage('en'));
+    renderTeams(true, false);
 
-    render(<GameCard game={mixedGame} />);
-    
-    const awayButton = screen.getByText('Away Team');
-    const homeButton = screen.getByText('Home Team');
-    
-    expect(awayButton).toHaveClass('btn-success');
-    expect(homeButton).toHaveClass('btn-primary');
+    expect(screen.getByRole('button', { name: 'Home Team Checked' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Away Team Open' })).toBeInTheDocument();
+  });
+
+  it('keeps the same button colour for open and checked teams', () => {
+    renderTeams(true, false);
+
+    screen.getAllByRole('button').forEach(button => {
+      expect(button).toHaveClass('btn-outline-secondary');
+    });
   });
 
   it('has large button size', () => {

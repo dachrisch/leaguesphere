@@ -56,6 +56,20 @@ describe('GameCreationStats', () => {
     expect(text).toContain('120 games'); // Legacy count for 30 days
   });
 
+  it.each([
+    [30, 'var(--bs-success)'],
+    [15, 'var(--bs-warning-text-emphasis)'],
+    [5, 'var(--ls-muted, #526075)'],
+  ])('test_colours_%i_percent_adoption_with_a_theme_token', (percentage, colour) => {
+    const data = {
+      ...mockData,
+      summary: { ...mockData.summary, '30': { ...mockData.summary['30'], designer_percentage: percentage } },
+    };
+    const { container } = render(React.createElement(GameCreationStats, { data }));
+
+    expect(container.querySelector<HTMLElement>('.stat-value')?.style.color).toBe(colour);
+  });
+
   it('test_displays_time_window_tabs', () => {
     const { container } = render(React.createElement(GameCreationStats, { data: mockData }));
 

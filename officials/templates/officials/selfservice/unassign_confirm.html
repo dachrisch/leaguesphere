@@ -36,7 +36,7 @@
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
         <button class="btn btn-danger" type="submit">{% translate "officials.selfservice.unassign_submit" %}</button>
-        <a class="btn btn-outline-danger" href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
+        <a class="btn btn-outline-secondary" href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
     </form>
 </div>
 {% endblock content %}

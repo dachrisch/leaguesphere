@@ -39,5 +39,5 @@
 
 .top-row-accordion.is-highlighted .accordion-item {
   border-color: var(--bs-info);
-  background-color: rgba(13, 110, 253, 0.05);
+  background-color: rgba(var(--bs-primary-rgb), 0.05);
 }
