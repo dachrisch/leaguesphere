@@ -78,7 +78,7 @@ class Command(BaseCommand):
 
         user, _ = User.objects.update_or_create(
             username=DEMO_USERNAME,
-            defaults={"is_staff": True, "email": "liveticker-demo@demo.local"},
+            defaults={"is_staff": True, "email": "liveticker-demo@internal.local"},
         )
         league, _ = League.objects.get_or_create(name=DEMO_LEAGUE)
         season, _ = Season.objects.get_or_create(name=DEMO_SEASON)

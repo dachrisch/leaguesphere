@@ -132,7 +132,13 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
 
     @property
     def display_logo(self):
-        """The team's own logo, falling back to the club's; an SG never falls back."""
+        """The team's own logo, falling back to the club's; an SG never falls back.
+
+        A readable team logo wins; otherwise the club logo is used. If neither
+        file is readable, fall back to the stored team/club path so callers
+        that check storage (snapshot, liveticker) can decide whether to serve
+        it.
+        """
         if self.logo and self.logo.name:
             try:
                 if self.logo.storage.exists(self.logo.name):
@@ -147,6 +153,9 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
                     return self.club.logo
             except OSError:
                 return None
+            return self.club.logo
+        if self.logo and self.logo.name:
+            return self.logo
         return None
 
     def clean(self):

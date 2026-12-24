@@ -18,5 +18,6 @@ class TeammanagerMenuOrgaEntry(BaseMenu):
             MenuItem.create(
                 name=_("teammanager.menu.create_team"),
                 url="team-create",
+                key="teammanager.menu.create_team",
             )
         ]
