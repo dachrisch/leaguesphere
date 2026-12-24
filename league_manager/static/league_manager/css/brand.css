@@ -324,6 +324,12 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   --bs-nav-tabs-link-active-border-color: var(--ls-navy);
 }
 
+/* Bootstrap paints this tab in the card's white. */
+.card-header-tabs .nav-link.active {
+  border-bottom-color: var(--ls-navy);
+  background-color: var(--ls-navy);
+}
+
 .nav-pills {
   --bs-nav-pills-link-active-color: #FFFFFF;
   --bs-nav-pills-link-active-bg: var(--ls-navy);

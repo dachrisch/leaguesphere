@@ -98,3 +98,22 @@ def test_the_chat_widget_keeps_its_own_look(page, live_server):
         }""")
 
     assert look == ["rgb(13, 110, 253)", "400", "4px"]
+
+
+def test_the_active_tab_in_a_card_header_is_readable(page, live_server):
+    """Bootstrap repaints this tab white, which would hide its white text."""
+    _open_login(page, live_server, 1280)
+
+    colours = page.evaluate("""() => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML =
+            '<div class="card-header"><ul class="nav nav-tabs card-header-tabs">' +
+            '<li class="nav-item"><button class="nav-link active">Punkte</button></li>' +
+            "</ul></div>";
+          document.querySelector("main").append(card);
+          const style = getComputedStyle(card.querySelector(".nav-link"));
+          return [style.color, style.backgroundColor];
+        }""")
+
+    assert colours == [WHITE, NAVY]
