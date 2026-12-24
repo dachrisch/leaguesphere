@@ -115,6 +115,29 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/deploy-gate/:
+    get:
+      operationId: deploy_gate_retrieve
+      description: |-
+        Public deploy gate: active and upcoming game counts (no names).
+
+        Anonymous GET only. ``active_games`` counts games on today's
+        (Europe/Berlin) gamedays that are neither finished nor planned;
+        ``upcoming_games`` counts games starting within the next ``window_hours``.
+        Draft gamedays are included. Never cached.
+      tags:
+      - deploy-gate
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeployGateResponse'
+          description: ''
   /api/designer/config/:
     get:
       operationId: designer_config_retrieve
@@ -4497,6 +4520,23 @@ components:
       - order
       - position
       - required
+    DeployGateResponse:
+      type: object
+      properties:
+        active_games:
+          type: integer
+        upcoming_games:
+          type: integer
+        window_hours:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+      required:
+      - active_games
+      - checked_at
+      - upcoming_games
+      - window_hours
     GameFinalizer:
       type: object
       properties:
