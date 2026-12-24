@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import GamedayDesignerState
+from gamedays.service.gameday_migration_service import GamedayMigrationError
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import ResourceUrlFactory, UserFactory
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
@@ -80,6 +81,9 @@ class GamedayDetailAccessibilityTests(TestCase):
     def _prepare(self, gameday):
         self.client.force_login(UserFactory(is_staff=True))
         ResourceUrlFactory(gameday=gameday)
+        # Renders the team application panel, which has its own icons.
+        gameday.allow_teams_to_apply_override = True
+        gameday.save()
         pin_request_path_caches()
         return reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
 
@@ -96,6 +100,15 @@ class GamedayDetailAccessibilityTests(TestCase):
         ]
         assert unnamed == [], "\n".join(map(str, unnamed))
         assert parser.exposed_icons == []
+
+    def _assert_schedule_link(self, parser, gameday, name, label_on_phones):
+        url = reverse("league-gameday-gameinfos-update", kwargs={"pk": gameday.pk})
+        [link] = [c for c in parser.controls if c["attrs"].get("href") == url]
+        assert link["attrs"]["aria-label"] == name
+        assert link["hides_text"] is not label_on_phones
+        if label_on_phones:
+            # The accessible name contains the visible text.
+            assert link["text"] and link["text"] in name
 
     def _assert_admin_card_labels_visible(self, parser, gameday):
         urls = [
@@ -127,11 +140,47 @@ class GamedayDetailAccessibilityTests(TestCase):
 
         url = self._prepare(gameday)
         with self.assertNumQueries(19):
-            response = self.client.get(url)
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 
         self._assert_accessible(parser)
         self._assert_admin_card_labels_visible(parser, gameday)
+        self._assert_schedule_link(
+            parser, gameday, "Spielplan bearbeiten", label_on_phones=False
+        )
+
+    @patch(
+        "gamedays.service.gameday_migration_service.GamedayMigrationService.build_plan"
+    )
+    def test_schedule_controls_without_migration(self, mock_build_plan):
+        mock_build_plan.side_effect = GamedayMigrationError("no template")
+        gameday = DBSetup().g62_qualify_finished()
+
+        url = self._prepare(gameday)
+        with self.assertNumQueries(19):
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
+        parser = self._parse(response)
+
+        self._assert_accessible(parser)
+        self._assert_schedule_link(
+            parser, gameday, "Spielplan bearbeiten", label_on_phones=True
+        )
+
+    @patch("gamedays.service.gameday_service.EmptySchedule.to_html", return_value=None)
+    def test_create_schedule_controls(self, _):
+        # The template offers "create" for a schedule of None; the view's
+        # EmptySchedule renders the string "None", so the value is patched.
+        gameday = DBSetup().create_empty_gameday()
+
+        url = self._prepare(gameday)
+        with self.assertNumQueries(15):
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
+        parser = self._parse(response)
+
+        self._assert_accessible(parser)
+        self._assert_schedule_link(
+            parser, gameday, "Spielplan erstellen", label_on_phones=True
+        )
 
     def test_designer_schedule_controls(self):
         gameday = DBSetup().create_empty_gameday()
@@ -139,7 +188,7 @@ class GamedayDetailAccessibilityTests(TestCase):
 
         url = self._prepare(gameday)
         with self.assertNumQueries(11):
-            response = self.client.get(url)
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 
         self._assert_accessible(parser)

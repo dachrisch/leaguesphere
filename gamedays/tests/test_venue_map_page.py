@@ -89,7 +89,6 @@ class VenueMapPageTests(TestCase):
         pin_request_path_caches()
 
     def test_head_carries_meta_description_and_title_without_stray_text(self):
-        pin_request_path_caches()
         with self.assertNumQueries(PAGE_QUERIES):
             html = self.client.get(URL, HTTP_ACCEPT_LANGUAGE="de").content.decode()
 

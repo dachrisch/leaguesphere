@@ -155,7 +155,7 @@
             {% endif %}
             {% if show_admin_options %}
             <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-primary"
-               aria-label="{% if info.schedule == None %}{% translate 'gamedays.detail.create_schedule' %}{% else %}{% translate 'gamedays.detail.edit_schedule' %}{% endif %}">
+               aria-label="{% if info.schedule == None %}{% translate 'gamedays.format.create_schedule' %}{% else %}{% translate 'gamedays.detail.edit_schedule_label' %}{% endif %}">
                 {# next to the migrate button the label would wrap the header on phones #}
                 <i class="bi bi-table" aria-hidden="true"></i> <span{% if can_migrate %} class="d-none d-md-inline"{% endif %}>{% if info.schedule == None %}{% translate "gamedays.detail.create_schedule" %}{% else %}{% translate "gamedays.detail.edit_schedule" %}{% endif %}</span>
             </a>
