@@ -28,7 +28,7 @@ const SaveTemplateModal: React.FC<SaveTemplateModalProps> = ({ show, onHide, onS
       await onSave(name, description, sharing);
       onHide();
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to save template';
+      const errorMessage = err instanceof Error ? err.message : t('ui:error.saveTemplateFailed');
       setError(errorMessage);
     } finally {
       setLoading(false);
