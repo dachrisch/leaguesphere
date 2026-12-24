@@ -639,7 +639,9 @@ class RevocableTest(RolesTestBase):
         self.on()
 
         class Req:
-            user = user
+            pass
+
+        Req.user = user
 
         # rollout rows, grants, Y's leagues
         with self.assertNumQueries(3):

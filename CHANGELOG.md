@@ -1,5 +1,52 @@
 # Changelog
 
+## [6.39.0](https://github.com/dachrisch/leaguesphere/compare/v6.38.2...v6.39.0) (2026-12-24)
+
+
+### Features
+
+* **header:** add L0 navigation foundation and brand tokens ([c06e64c](https://github.com/dachrisch/leaguesphere/commit/c06e64c78b150e5c6f62b8394803a08604127458))
+* **header:** add omnisearch navigation API ([5ad317c](https://github.com/dachrisch/leaguesphere/commit/5ad317c6a6ac7490a45a985e179eb6f9770c83ad))
+* **header:** add omnisearch widget ([ce370e8](https://github.com/dachrisch/leaguesphere/commit/ce370e877987088a6347b57905ff5913547598e2))
+* **header:** adopt option D app header in scorecard_v2 ([d174646](https://github.com/dachrisch/leaguesphere/commit/d174646e6fcc2100c8158b6efaa46472544c05a7))
+* **header:** adopt option D brand bar in gameday designer ([b2732c8](https://github.com/dachrisch/leaguesphere/commit/b2732c87b2c79ca1f8b9c8b651c57f187584b4fd))
+* **header:** build option D Django site header ([f7060e2](https://github.com/dachrisch/leaguesphere/commit/f7060e25a5e2ff41d938141e4994ced7cdf3a91f))
+* **header:** rebuild passcheck header in option D ([5d66995](https://github.com/dachrisch/leaguesphere/commit/5d66995dc72fda0124c4ea06e5e056426d0b54ee))
+* **liveticker:** move game actions into the score card ([3fbc51f](https://github.com/dachrisch/leaguesphere/commit/3fbc51fc99b4cd1b2bba393c642275f660f83c78))
+* **liveticker:** show gameday details and calendar in the header ([5fa28f2](https://github.com/dachrisch/leaguesphere/commit/5fa28f27822532b47ac63cab8b4a926253567acc))
+* **liveticker:** visual rework — tabs, icons, ball-position bar, Statistik tab ([e91c393](https://github.com/dachrisch/leaguesphere/commit/e91c3932d7d405a03ae65c67639934aa6d8a7168))
+* **scorecard:** adopt option D app header ([f3e8996](https://github.com/dachrisch/leaguesphere/commit/f3e89969dfaece2fb2e015ad11fac95f96e9e309))
+* **worktrees:** add CLI, root selection and shared-store GC ([d55154d](https://github.com/dachrisch/leaguesphere/commit/d55154de3824e25d76bfd6cf983178f85444a621))
+* **worktrees:** add shared-env helper core ([745ea07](https://github.com/dachrisch/leaguesphere/commit/745ea0726e6e62646e84cff575c109d4d8862a4e))
+* **worktrees:** share lockfile-keyed Python venvs ([4b53ff4](https://github.com/dachrisch/leaguesphere/commit/4b53ff49328bcafd512098eab5e840225a8d54d2))
+* **worktrees:** share npm stores with per-worktree links ([e65c6a7](https://github.com/dachrisch/leaguesphere/commit/e65c6a769e1d7652782293ccaefcad4af9c9bf31))
+* **worktrees:** share Python and Node envs across worktrees ([cc9954d](https://github.com/dachrisch/leaguesphere/commit/cc9954d4f1fc6063fd6d4afbc14e17bf36c1d866))
+
+
+### Bug Fixes
+
+* **deps:** update dependency vite to v8.4.6 ([a141b2e](https://github.com/dachrisch/leaguesphere/commit/a141b2ef5bff4433a60c084d2284bc44eac19148))
+* **deps:** update dependency vite to v8.4.6 ([86ff6cc](https://github.com/dachrisch/leaguesphere/commit/86ff6cc706e1d6fe45bbe94eea96e29b64b1ef7c))
+* **liveticker:** keep the schedule link compact and glue separators ([6d8159b](https://github.com/dachrisch/leaguesphere/commit/6d8159b070cf20d5785bd7b2ef2182fc4f226baf))
+* **liveticker:** offer the bell on upcoming games ([21c73f5](https://github.com/dachrisch/leaguesphere/commit/21c73f5a7dfe223560198f7e12b06860ed847a56))
+* **liveticker:** offer the bell on upcoming games ([7bdfd46](https://github.com/dachrisch/leaguesphere/commit/7bdfd46f11ba29b3ee1ab5c245a56d1cfa09c5ff))
+* **liveticker:** polish field bar, possession colour and schedule link ([7544592](https://github.com/dachrisch/leaguesphere/commit/754459250dfae411fbadb1cbc39ec3bcad8d3e39))
+* **liveticker:** refine the upcoming panel and cancelled gameday share ([69c7ccb](https://github.com/dachrisch/leaguesphere/commit/69c7ccb35e26ce48747405e0e84edb9a3fef1586))
+* **security:** close five CodeQL redirect, cookie and error-exposure alerts ([39ba9cf](https://github.com/dachrisch/leaguesphere/commit/39ba9cf71528c024a25687e2e2340e8d07a7634a))
+* **security:** close five CodeQL redirect, cookie and error-exposure alerts ([d27ad0c](https://github.com/dachrisch/leaguesphere/commit/d27ad0c2355644dd3bca694fa4d0d23223d7964c))
+* **worktrees:** build shared venv in place and harden linking ([cb99d2b](https://github.com/dachrisch/leaguesphere/commit/cb99d2bacb6b8eef2a7c71c115093297ddd5a09f))
+* **worktrees:** harden shared npm store and relink ([d6a4ed2](https://github.com/dachrisch/leaguesphere/commit/d6a4ed2a505faccd66e447e763349efc69a440d0))
+* **worktrees:** make GC fail closed and cover CLI ([6a200da](https://github.com/dachrisch/leaguesphere/commit/6a200dabe2771cd029431d6938ce0d5d68f9b1c9))
+
+
+### Documentation
+
+* add shared worktree env plan ([c1014bf](https://github.com/dachrisch/leaguesphere/commit/c1014bf72a6b84cdca472c177f96e07a8f89a799))
+* **header:** limit [#3347](https://github.com/dachrisch/leaguesphere/issues/3347) golden baseline to option D HTML chrome ([aa39ed8](https://github.com/dachrisch/leaguesphere/commit/aa39ed82de07b6ac41c5121bc37ecaa7d6f3cd41))
+* **header:** record option D QA, docs and golden bodies ([79e7a9c](https://github.com/dachrisch/leaguesphere/commit/79e7a9cc4ae01e243878243cd0e95dbcf36083aa))
+* **worktrees:** clarify shared env rules in docs ([e5e81ae](https://github.com/dachrisch/leaguesphere/commit/e5e81ae0e5f1409bfb5aa4db50100831da2354a4))
+* **worktrees:** document shared env setup ([b0ecedc](https://github.com/dachrisch/leaguesphere/commit/b0ecedc80f419fe24195a1e7fb8b7cd8897edb2e))
+
 ## [6.38.2](https://github.com/dachrisch/leaguesphere/compare/v6.38.1...v6.38.2) (2026-12-24)
 
 
