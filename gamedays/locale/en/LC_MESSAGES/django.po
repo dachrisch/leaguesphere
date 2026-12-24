@@ -684,14 +684,14 @@ msgstr "Score"
 msgid "Endstand"
 msgstr "Final score"
 
-msgid "gamedays.api.jersey_not_in_passcheck_selection"
-msgstr ""
-"Jersey %(jersey)s is not in the confirmed passcheck roster of %(team)s."
-
 msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
 msgstr ""
 "Jersey %(jersey)s appears more than once in the confirmed passcheck roster "
 "of %(team)s - the player is ambiguous. Please fix the passcheck."
+
+msgid "gamedays.api.jersey_not_in_passcheck_selection"
+msgstr ""
+"Jersey %(jersey)s is not in the confirmed passcheck roster of %(team)s."
 
 msgid "gamedays.statistics.col_td"
 msgstr "TD"
