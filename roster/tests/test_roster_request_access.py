@@ -9,6 +9,7 @@ from access.service.rollout import set_rollout
 from gamedays.models import League, Season, SeasonLeagueTeam
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from roster.constants import ROSTER_LIST
+from gamedays.tests.setup_factories.urls import team_page
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 
 
@@ -25,7 +26,7 @@ class RosterRequestAccessTest(TestCase):
 
     def page(self, user):
         self.client.force_login(user)
-        response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.team.pk}))
+        response = self.client.get(team_page(self.team))
         return response.content.decode()
 
     # query-assertion-exempt: template content; the page's cost is the view's, counted in test_views

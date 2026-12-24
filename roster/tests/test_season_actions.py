@@ -29,6 +29,17 @@ from roster.constants import (
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
 
+def team_page(team, season=None):
+    if season is None:
+        return reverse(
+            "club-team-dashboard", kwargs={"slug": team.club.slug, "pk": team.pk}
+        )
+    return reverse(
+        "club-team-dashboard-season",
+        kwargs={"slug": team.club.slug, "pk": team.pk, "season_id": season.pk},
+    )
+
+
 def _season(name, slug):
     return Season.objects.create(name=name, slug=slug)
 
@@ -68,16 +79,7 @@ class TestActionsOnlyInTheCurrentSeason(TestCase):
         self.client.force_login(user)
 
     def _page(self, season):
-        if season is None:
-            return self.client.get(
-                reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
-            ).content.decode()
-        return self.client.get(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": season.pk},
-            )
-        ).content.decode()
+        return self.client.get(team_page(self.team, season)).content.decode()
 
     def _has(self, body, name, **kwargs):
         return reverse(name, kwargs=kwargs) in body

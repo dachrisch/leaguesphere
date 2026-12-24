@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n team_urls %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
@@ -18,7 +18,7 @@
                             {% for entry in card.teams %}
                                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2"
                                     data-team-name="{{ entry.display_name|lower }}">
-                                    <a href="{% url 'roster-list' pk=entry.team.pk %}">{{ entry.display_name }}</a>
+                                    <a href="{% team_dashboard_url entry.team as team_url %}{{ team_url }}">{{ entry.display_name }}</a>
                                     {% for league in entry.leagues %}
                                         <span class="badge bg-secondary">{{ league }}</span>
                                     {% endfor %}

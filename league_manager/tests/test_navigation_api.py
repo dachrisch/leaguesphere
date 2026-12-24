@@ -123,7 +123,7 @@ class GuestAndPermissionTests(NavSearchBase):
         assert team["id"] == f"team-{self.team.pk}"
         assert team["label"] == "Zenith Dragons"
         assert team["sublabel"] == "Team"
-        assert team["url"] == reverse("roster-list", kwargs={"pk": self.team.pk})
+        assert team["url"] == f"/club/{self.team.club.slug}/team/{self.team.pk}/list/"
         assert team["method"] == "get"
         assert gameday["id"] == f"gameday-{self.published.pk}"
         assert gameday["label"] == "Dragons Cup"

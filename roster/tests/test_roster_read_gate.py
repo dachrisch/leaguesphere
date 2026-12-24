@@ -38,6 +38,17 @@ from roster.tests.setup_factories.factories_roster import (
 )
 
 
+def team_page(team, season=None):
+    if season is None:
+        return reverse(
+            "club-team-dashboard", kwargs={"slug": team.club.slug, "pk": team.pk}
+        )
+    return reverse(
+        "club-team-dashboard-season",
+        kwargs={"slug": team.club.slug, "pk": team.pk, "season_id": season.pk},
+    )
+
+
 @override_settings(AUTHZ_CONTEXT=True)
 class RosterReadGateTest(TestCase):
     @classmethod
@@ -65,68 +76,66 @@ class RosterReadGateTest(TestCase):
         TeamRepositoryService.get_all_teams()
         return reverse(ROSTER_LIST_FOR_ALL_TEAMS)
 
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
     def test_a_team_grant_reads_its_own_team_roster(self):
         self.login(self.team_x)
-        with self.assertNumQueries(19):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
+        response = self.client.get(team_page(self.w.x))
         assert response.status_code == HTTPStatus.OK
 
-    def test_a_team_grant_is_refused_on_another_team(self):
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
+    def test_a_team_grant_gets_the_public_masked_page_of_another_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(11):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.y.pk}))
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        response = self.client.get(team_page(self.w.y))
+        assert response.status_code == HTTPStatus.OK
+        assert "Passnummer" not in response.content.decode()
 
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
     def test_a_league_grant_reads_the_leagues_team(self):
         self.login(self.la_a)
-        with self.assertNumQueries(19):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
+        response = self.client.get(team_page(self.w.x))
         assert response.status_code == HTTPStatus.OK
 
-    def test_no_grant_is_refused_when_the_area_is_on(self):
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
+    def test_no_grant_gets_the_public_masked_page_when_the_area_is_on(self):
         self.login(self.outsider)
-        with self.assertNumQueries(10):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        response = self.client.get(team_page(self.w.x))
+        assert response.status_code == HTTPStatus.OK
+        assert "Passnummer" not in response.content.decode()
 
-    def test_the_legacy_read_stays_when_the_area_is_off(self):
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
+    def test_the_public_page_stays_when_the_area_is_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
         self.login(self.outsider)
-        with self.assertNumQueries(14):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
+        response = self.client.get(team_page(self.w.x))
         assert response.status_code == HTTPStatus.OK
 
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
     def test_an_anonymous_read_stays_when_the_area_is_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
-        with self.assertNumQueries(11):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": self.w.x.pk}))
+        response = self.client.get(team_page(self.w.x))
         assert response.status_code == HTTPStatus.OK
 
+    # query-assertion-exempt: page content outcome; the public team page budget is pinned in teammanager test_team_dashboard
     def test_the_season_roster_decides_on_the_same_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(20):
-            response = self.client.get(
-                reverse(
-                    ROSTER_LIST_FOR_SEASON,
-                    kwargs={"pk": self.w.x.pk, "season_id": self.w.season.pk},
-                )
-            )
+        response = self.client.get(team_page(self.w.x, self.w.season))
         assert response.status_code == HTTPStatus.OK
 
+    # query-assertion-exempt: a redirect only; the public team page budget is pinned in teammanager test_team_dashboard
     def test_the_year_redirect_decides_on_the_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(8):
-            response = self.client.get(
-                reverse(
-                    ROSTER_LIST_FOR_YEAR,
-                    kwargs={"pk": self.w.x.pk, "season": 2030},
-                )
+        response = self.client.get(
+            reverse(
+                ROSTER_LIST_FOR_YEAR,
+                kwargs={"pk": self.w.x.pk, "season": 2030},
             )
-        assert response.status_code == HTTPStatus.FOUND
+        )
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
+        assert response.url == team_page(self.w.x, self.w.season)
 
     def test_the_player_history_decides_on_the_players_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             own = self.client.get(
                 reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": self.entry_x.pk})
             )

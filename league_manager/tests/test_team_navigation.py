@@ -45,8 +45,8 @@ class TestTeamNavigation(TestCase):
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
         assert "Teams" in html
-        assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
-        assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert f"/club/{self.club.slug}/team/{self.team.pk}/list/" in html
+        assert f"/club/{self.club.slug}/team/{self.other.pk}/list/" in html
         assert (
             reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html
         )
@@ -97,8 +97,8 @@ class TestTeamNavigation(TestCase):
         assert "Vereins Navigation" in html
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
-        assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
-        assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert f"/club/{self.club.slug}/team/{self.team.pk}/list/" in html
+        assert f"/club/{self.club.slug}/team/{self.other.pk}/list/" in html
         assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in html
         assert (
             reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html

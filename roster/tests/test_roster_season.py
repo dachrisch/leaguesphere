@@ -36,6 +36,17 @@ from roster.constants import (
 )
 
 
+def team_page(team, season=None):
+    if season is None:
+        return reverse(
+            "club-team-dashboard", kwargs={"slug": team.club.slug, "pk": team.pk}
+        )
+    return reverse(
+        "club-team-dashboard-season",
+        kwargs={"slug": team.club.slug, "pk": team.pk, "season_id": season.pk},
+    )
+
+
 def _season(name, slug=None):
     season = Season(name=name)
     if slug is not None:
@@ -114,9 +125,11 @@ class TestSeasonsForTeam(TestCase):
 
 
 class TestNewestSeasons(SimpleTestCase):
+    # query-assertion-exempt: redirect outcome for a team without a club, not a budget
     def test_no_rows_is_empty(self):
         assert RosterSeasonService.newest_seasons([]) == {}
 
+    # query-assertion-exempt: redirect outcome for a team without a club, not a budget
     def test_chooses_the_newest_slug_per_owner(self):
         rows = [
             (1, 10, "2025"),
@@ -213,13 +226,10 @@ class TestGetRosterForASeason(TestCase):
         self.client.force_login(self.user)
 
     def _season_url(self, season):
-        return reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": season.pk},
-        )
+        return team_page(self.team, season)
 
     def test_the_season_page_shows_only_that_seasons_players(self):
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(24):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
@@ -227,7 +237,7 @@ class TestGetRosterForASeason(TestCase):
         assert "Past" not in content
 
     def test_the_season_selector_offers_every_team_season(self):
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(24):
             response = self.client.get(self._season_url(self.new))
         content = response.content.decode()
         assert "Saison 2026" in content
@@ -235,7 +245,9 @@ class TestGetRosterForASeason(TestCase):
         assert self._season_url(self.old) in content
         # The active pill is the one linking to the season being shown; a bare
         # "active" in the markup would be satisfied by any unrelated class.
-        active = re.search(r'class="nav-link active"[^>]*href="([^"]+)"', content, re.S)
+        active = re.search(
+            r'class="td-season is-active"[^>]*href="([^"]+)"', content, re.S
+        )
         assert active is not None
         assert active.group(1) == self._season_url(self.new)
 
@@ -247,7 +259,7 @@ class TestGetRosterForASeason(TestCase):
                 season=self.new,
                 joined_on=date(2026, 3, 1),
             )
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(24):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
 
@@ -369,8 +381,8 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(13):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": team.pk}))
+        with self.assertNumQueries(23):
+            response = self.client.get(team_page(team))
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
@@ -420,8 +432,8 @@ class TestRosterListWithoutASeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(13):
-            response = self.client.get(reverse(ROSTER_LIST, kwargs={"pk": team.pk}))
+        with self.assertNumQueries(20):
+            response = self.client.get(team_page(team))
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
@@ -458,21 +470,18 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
         self.client.force_login(user)
 
     def _season_url(self, season):
-        return reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": season.pk},
-        )
+        return team_page(self.team, season)
 
     def test_the_plain_list_url_shows_the_teams_own_newest_season(self):
-        with self.assertNumQueries(13):
-            response = self.client.get(
-                reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
-            )
+        with self.assertNumQueries(23):
+            response = self.client.get(team_page(self.team))
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
         assert "Mine" in content
-        active = re.search(r'class="nav-link active"[^>]*href="([^"]+)"', content, re.S)
+        active = re.search(
+            r'class="td-season is-active"[^>]*href="([^"]+)"', content, re.S
+        )
         assert active is not None
         assert active.group(1) == self._season_url(self.mine)
 
@@ -485,7 +494,7 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
                 )
             )
 
-        assert response.status_code == HTTPStatus.FOUND
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
         assert response.url == self._season_url(self.mine)
 
 
@@ -497,19 +506,16 @@ class TestLegacyYearUrlRedirects(TestCase):
         return reverse(ROSTER_LIST_FOR_YEAR, kwargs={"pk": team.pk, "season": year})
 
     def _season_url(self, team, season):
-        return reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": team.pk, "season_id": season.pk},
-        )
+        return team_page(team, season)
 
     def test_a_year_redirects_to_the_season_with_that_slug(self):
         season = _season("Saison 2026", slug="2026")
         team, _ = _team_in(season)
 
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(2):
             response = self.client.get(self._year_url(team, 2026))
 
-        assert response.status_code == HTTPStatus.FOUND
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
         assert response.url == self._season_url(team, season)
 
     def test_an_unmatched_year_redirects_to_the_teams_current_season(self):
@@ -517,24 +523,30 @@ class TestLegacyYearUrlRedirects(TestCase):
         new = _season("Saison 2026", slug="2026")
         team, _ = _team_in(old, new)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(self._year_url(team, 2019))
 
-        assert response.status_code == HTTPStatus.FOUND
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
         assert response.url == self._season_url(team, new)
 
     def test_a_valid_team_without_any_season_never_404s(self):
         team = TeamFactory(name="Seasonless Team")
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(self._year_url(team, 2026))
 
-        assert response.status_code == HTTPStatus.FOUND
-        assert response.url == reverse(ROSTER_LIST, kwargs={"pk": team.pk})
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
+        assert response.url == team_page(team)
 
     def test_an_unknown_team_is_not_found(self):
         url = reverse(ROSTER_LIST_FOR_YEAR, kwargs={"pk": 987654, "season": 2026})
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(2):
             response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.NOT_FOUND
+
+    # query-assertion-exempt: redirect outcome for a team without a club, not a budget
+    def test_a_team_without_a_club_has_no_dashboard_redirect(self):
+        sg = TeamFactory(name="SG ohne Verein", is_sg=True)
+        assert self.client.get(f"/roster/team/{sg.pk}/list/").status_code == 404
+        assert self.client.get(f"/roster/team/{sg.pk}/list/2026/").status_code == 404

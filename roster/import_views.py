@@ -8,7 +8,7 @@ from django.utils.translation import gettext
 from django.views import View
 
 from gamedays.models import Season, Team
-from roster.constants import ROSTER_LIST_FOR_SEASON
+from gamedays.service.team_urls import team_dashboard_url
 from roster.service.import_service import (
     ImportNotConfigured,
     RosterImportService,
@@ -24,7 +24,9 @@ class RosterImportView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, Vie
     template_name = "roster/import_preview.html"
 
     def test_func(self):
-        self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
+        self.team = get_object_or_404(
+            Team.objects.select_related("club"), pk=self.kwargs["pk"]
+        )
         self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
         return roster_team_edit_allowed(self.request, self.team)
 
@@ -86,9 +88,4 @@ class RosterImportView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, Vie
             request,
             gettext("%(created)s Spieler importiert.") % {"created": result["created"]},
         )
-        return redirect(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-            )
-        )
+        return redirect(team_dashboard_url(self.team, self.season.pk))

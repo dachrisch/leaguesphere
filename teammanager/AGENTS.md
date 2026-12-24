@@ -26,6 +26,13 @@ primary human-facing entry point for team data that scheduling and scoring then 
   officials, and team headings link to `/officials/team/<pk>/list/`). Hosted
   gamedays use the structured `Gameday.venue` FK with the legacy free-text
   fallback (#3245). The dummy placeholder club and dummy teams are hidden.
+- `team_dashboard.py` + `team_dashboard_data.py` — the public team dashboard (#3370)
+  at `/club/<slug>/team/<pk>/list/season/<season>/`: header, live ticker, key
+  figures, roster tabs (Spieler:innen, Sideline-Personal, Officials), upcoming
+  and past gamedays, compact league standings and the club contact strip. Public
+  read with the roster guest masking rule; edit controls follow `roster.edit`.
+  The data helpers reuse the roster/officials/league-table services and keep
+  one flat query count; the old `/roster/team/...` roster URLs redirect here.
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
 - `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):

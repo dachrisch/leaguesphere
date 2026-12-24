@@ -70,7 +70,7 @@ class TestRosterAllTeamList(TestCase):
         assert "Adler Herren Anzeige" in content
         assert "Adler Damen Team" in content
         assert "Kreisliga" in content
-        assert reverse("roster-list", kwargs={"pk": team.pk}) in content
-        assert reverse("roster-list", kwargs={"pk": fallback_team.pk}) in content
+        assert f"/club/{club.slug}/team/{team.pk}/list/" in content
+        assert f"/club/{club.slug}/team/{fallback_team.pk}/list/" in content
         assert "Dummy Team" not in content
         assert ">dummy</div>" not in content

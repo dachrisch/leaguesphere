@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n team_urls %}
 
 {% block content %}
 <article class="media content-section">
@@ -19,7 +19,7 @@
             <tr>
                 <th scope="row" class="pe-4">{% translate "roster.player_detail.team" %}</th>
                 <td>
-                    <a href="{% url 'roster-list-for-season' pk=player.team_id season_id=season.pk %}">{{ player.team_name }}</a>
+                    <a href="{{ team_url }}">{{ player.team_name }}</a>
                 </td>
             </tr>
             <tr>
@@ -126,11 +126,11 @@
                         <a href="{% url 'league-gameday-detail' pk=appearance.gameday.pk %}">{{ appearance.gameday.name }}</a>
                     </td>
                     <td>
-                        <a href="{% url 'roster-list-for-season' pk=appearance.team.pk season_id=season.pk %}">{{ appearance.team.description }}</a>
+                        <a href="{% team_dashboard_url appearance.team season %}">{{ appearance.team.description }}</a>
                     </td>
                     <td>
                         {% if appearance.opponent %}
-                        <a href="{% url 'roster-list-for-season' pk=appearance.opponent.pk season_id=season.pk %}">{{ appearance.opponent.description }}</a>
+                        <a href="{% team_dashboard_url appearance.opponent season %}">{{ appearance.opponent.description }}</a>
                         {% else %}-{% endif %}
                     </td>
                     <td>{% if appearance.is_home %}H{% else %}G{% endif %}</td>

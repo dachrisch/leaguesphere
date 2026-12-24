@@ -92,10 +92,7 @@ class TestSGClubDetail(TestCase):
                 team.pk for team in response.context["destination_teams"]
             ]
             assert (
-                reverse(
-                    "roster-list-for-season",
-                    kwargs={"pk": self.sg.pk, "season_id": self.season.pk},
-                )
+                f"/club/{club.slug}/team/{self.sg.pk}/list/season/{self.season.pk}/"
                 in content
             )
             assert "SG Club Shared" in content

@@ -81,7 +81,7 @@ class TestBanOverride(BanOverrideFixture):
         DBSetup().create_new_user(team.name)
         team_user = User.objects.get(username=team.name)
         self.client.force_login(team_user)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self.client.get(self.url)
         assert response.status_code == 403
 
@@ -93,7 +93,7 @@ class TestBanOverride(BanOverrideFixture):
 
     def test_an_unknown_ban_is_a_404(self):
         self.client.force_login(self.staff)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(
                 reverse(ROSTER_BAN_OVERRIDE, kwargs={"pk": 999999})
             )
@@ -115,7 +115,7 @@ class TestBanOverride(BanOverrideFixture):
         set_rollout(league="all", area="rosters", mode=ON)
         self.client.force_login(admin)
         pin_request_path_caches()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(15):
             response = self.client.get(self.url)
         assert response.status_code == 200
 
@@ -154,7 +154,7 @@ class TestBanLift(BanOverrideFixture):
         DBSetup().create_new_user(team.name)
         self.client.force_login(User.objects.get(username=team.name))
         url = reverse(ROSTER_BAN_LIFT, kwargs={"pk": self.ban.pk})
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self.client.post(url)
         assert response.status_code == 403
 

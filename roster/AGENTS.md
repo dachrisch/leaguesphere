@@ -50,6 +50,8 @@ keeps it that way (the former models must not resolve, and no production module 
 - `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
   segment (`/roster/player/<id>/leave/season/<season>/`), and that segment is the **only** form:
   Phase C removed the `?season=` fallback. The bare route stays for a row without a season.
+  The legacy roster list routes (`/roster/team/<pk>/list/…`) permanently redirect to the public
+  team dashboard in `teammanager` (`/club/<slug>/team/<pk>/list/season/<season>/`, #3370).
 
 ## Domain rules the UI depends on
 

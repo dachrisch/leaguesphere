@@ -6,6 +6,8 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
+from gamedays.tests.setup_factories.urls import team_page
+
 from gamedays.models import Person
 from gamedays.models import SeasonLeagueTeam
 from gamedays.tests.setup_factories.factories import (
@@ -523,9 +525,9 @@ class TestRosterPageBanBadge(TestCase):
         from django.urls import reverse
 
         self.client.force_login(self.user)
-        url = reverse("roster-list", kwargs={"pk": self.scenario.receiving_team.pk})
+        url = team_page(self.scenario.receiving_team)
         self.client.get(url)  # warm the per-process caches
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(34):
             response = self.client.get(url)
         body = response.content.decode()
         assert response.status_code == 200

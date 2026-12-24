@@ -65,7 +65,7 @@ def _profile_for_user(user):
         return None
     return (
         UserProfile.objects.filter(user=user)
-        .select_related("team")
+        .select_related("team__club")
         .order_by("pk")
         .first()
     )
@@ -176,7 +176,7 @@ def _grant_team(actor):
     team_ids = scopes_for(actor, "roster.edit").team_ids
     if not team_ids:
         return None
-    return Team.objects.filter(pk=min(team_ids)).first()
+    return Team.objects.select_related("club").filter(pk=min(team_ids)).first()
 
 
 def _team_of(user, profile):

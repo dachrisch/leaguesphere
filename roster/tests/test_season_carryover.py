@@ -20,6 +20,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from gamedays.tests.setup_factories.urls import team_page
 from roster.constants import ROSTER_CARRYOVER, ROSTER_LIST_FOR_SEASON
 from roster.models import PlayerHistoryEntry, Playerlist
 from roster.service.season_carryover_service import SeasonCarryoverService
@@ -537,10 +538,7 @@ class TestSeasonCarryoverView(CarryoverBase):
         self._login()
         response = self.client.post(self.url)
         assert response.status_code == 302
-        assert response.url == reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.new.pk},
-        )
+        assert response.url == team_page(self.team, self.new)
         assert Playerlist.objects.filter(team=self.team, season=self.new).count() == 1
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
@@ -618,12 +616,7 @@ class TestRosterBanner(CarryoverBase):
             "source_season",
             wraps=SeasonCarryoverService.source_season,
         ) as source_season:
-            self.client.get(
-                reverse(
-                    ROSTER_LIST_FOR_SEASON,
-                    kwargs={"pk": self.team.pk, "season_id": self.new.pk},
-                )
-            )
+            self.client.get(team_page(self.team, self.new))
         assert source_season.call_count == 1
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
@@ -631,12 +624,7 @@ class TestRosterBanner(CarryoverBase):
         self._played("Anna", "Albers", 7)
         self.client.force_login(self.actor)
         body = _rendered(
-            self.client.get(
-                reverse(
-                    ROSTER_LIST_FOR_SEASON,
-                    kwargs={"pk": self.team.pk, "season_id": self.new.pk},
-                )
-            ).content.decode()
+            self.client.get(team_page(self.team, self.new)).content.decode()
         )
         assert "Spieler aus Saison 2025 übernehmen" in body
 
@@ -645,22 +633,12 @@ class TestRosterBanner(CarryoverBase):
         self._played("Anna", "Albers", 7)
         self._played("Berta", "Bauer", 9, season=self.new, gamedays=[self.gameday_old])
         self.client.force_login(self.actor)
-        body = self.client.get(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": self.new.pk},
-            )
-        ).content.decode()
+        body = self.client.get(team_page(self.team, self.new)).content.decode()
         assert "übernehmen</a>" not in body
 
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
     def test_a_season_without_a_source_shows_no_banner(self):
         no_league_team = TeamFactory(name="Nowhere Team")
         self.client.force_login(self.actor)
-        body = self.client.get(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": no_league_team.pk, "season_id": self.new.pk},
-            )
-        ).content.decode()
+        body = self.client.get(team_page(no_league_team, self.new)).content.decode()
         assert "übernehmen</a>" not in body

@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 
 from gamedays.models import Gameday, Team
 from gamedays.permissions import authz_actor
+from gamedays.service.team_urls import team_dashboard_url
 from league_manager.navigation import build_nav_catalogue
 
 THROTTLE_SCOPE = "nav_search"
@@ -112,7 +113,8 @@ def _team_items(needle: str, limit: int) -> List[Dict[str, Any]]:
         Team.objects.filter(
             Q(name__icontains=needle) | Q(description__icontains=needle)
         )
-        .only("id", "name", "description")
+        .select_related("club")
+        .only("id", "name", "description", "club_id", "is_sg", "club__slug")
         .order_by("description")[:limit]
     )
     return [
@@ -121,7 +123,7 @@ def _team_items(needle: str, limit: int) -> List[Dict[str, Any]]:
             "kind": "team",
             "label": team.description,
             "sublabel": _("league_manager.nav.search.team"),
-            "url": reverse("roster-list", kwargs={"pk": team.pk}),
+            "url": team_dashboard_url(team),
             "method": "get",
         }
         for team in teams

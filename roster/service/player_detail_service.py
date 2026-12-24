@@ -22,14 +22,15 @@ so a page costs the same with one game as with a hundred.
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 from django.utils.translation import gettext
 
 from core.serializer_utils import Obfuscator
 from gameevents.models import GameEvent
-from gamedays.models import Gameinfo, Season, TeamLog
+from gamedays.models import Gameresult, Gameinfo, Season, TeamLog
 from gamedays.service.team_permission import UserRequestPermission
+from gamedays.service.team_urls import team_dashboard_url
 from roster.models import Playerlist, PlayerlistGameday
 from roster.serializers import RosterRowSerializer
 from roster.service.player_event_stats import PlayerStats, attribute_player
@@ -224,7 +225,9 @@ class PlayerDetailService:
         if self._rows is None:
             self._rows = list(
                 Playerlist.objects.filter(player=self.player)
-                .select_related("team", "season", "sideline_role", "player__person")
+                .select_related(
+                    "team__club", "season", "sideline_role", "player__person"
+                )
                 .order_by("-joined_on", "-pk")
             )
         return self._rows
@@ -336,6 +339,7 @@ class PlayerDetailService:
             "season": season,
             "seasons": self._season_pills(season),
             "team_id": rows[0].team_id if rows else None,
+            "team_url": (team_dashboard_url(rows[0].team, season.pk) if rows else ""),
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "appearance_count": len(appearances),
             "recorded_count": recorded,
@@ -371,7 +375,12 @@ class PlayerDetailService:
             )
             .distinct()
             .select_related("gameday", "gameday__league")
-            .prefetch_related("gameresult_set__team")
+            .prefetch_related(
+                Prefetch(
+                    "gameresult_set",
+                    queryset=Gameresult.objects.select_related("team__club"),
+                )
+            )
             .order_by("gameday__date", "scheduled", "pk")
         )
 

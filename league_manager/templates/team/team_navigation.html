@@ -22,7 +22,7 @@
                         <ul class="dropdown-menu">
                             {% for club_team in club_teams %}
                                 <li>
-                                    <a class="dropdown-item" href="{% url 'roster-list' pk=club_team.pk %}">{{ club_team.description }}</a>
+                                    <a class="dropdown-item" href="{{ club_team.url }}">{{ club_team.team.description }}</a>
                                 </li>
                             {% endfor %}
                         </ul>
@@ -36,7 +36,7 @@
                         <ul class="dropdown-menu">
                             {% for club_team in club_teams %}
                                 <li>
-                                    <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=club_team.pk %}">{{ club_team.description }}</a>
+                                    <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=club_team.team.pk %}">{{ club_team.team.description }}</a>
                                 </li>
                             {% endfor %}
                         </ul>

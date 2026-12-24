@@ -71,7 +71,7 @@ class RosterRowGateTest(TestCase):
 
     def test_player_update_decides_on_the_rows_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(18):
             own = self.client.get(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.entry_x.pk})
             )
@@ -80,7 +80,7 @@ class RosterRowGateTest(TestCase):
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.entry_y.pk})
             )
         self.login(self.la_a)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(17):
             league = self.client.get(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.entry_x.pk})
             )
@@ -90,7 +90,7 @@ class RosterRowGateTest(TestCase):
 
     def test_player_leave_decides_on_the_rows_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(11):
             own = self.client.get(
                 reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.entry_x.pk})
             )
@@ -109,7 +109,7 @@ class RosterRowGateTest(TestCase):
             entry.left_reason = "other"
             entry.save(update_fields=["left_on", "left_reason"])
         self.login(self.team_x)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(14):
             own = self.client.post(url_x)
         with self.assertNumQueries(12):
             other = self.client.post(url_y)
@@ -131,7 +131,7 @@ class RosterRowGateTest(TestCase):
 
     def test_pass_number_page_decides_on_the_rows_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(14):
             own = self.client.get(
                 reverse(ROSTER_PASS_NUMBER, kwargs={"pk": self.entry_x.pk})
             )
@@ -172,10 +172,10 @@ class RosterRowGateTest(TestCase):
         )
         url = reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry_x.pk})
         self.login(self.team_x)
-        with self.assertNumQueries(37):
+        with self.assertNumQueries(36):
             giving = self.client.get(url)
         self.login(self.team_y)
-        with self.assertNumQueries(40):
+        with self.assertNumQueries(39):
             receiving = self.client.get(url)
         self.login(self.outsider)
         with self.assertNumQueries(18):
@@ -189,7 +189,7 @@ class RosterRowGateTest(TestCase):
             current_team=self.entry_x, new_team=self.w.y, season=self.w.season
         )
         self.login(self.system)
-        with self.assertNumQueries(38):
+        with self.assertNumQueries(37):
             response = self.client.get(
                 reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry_x.pk})
             )
@@ -197,7 +197,7 @@ class RosterRowGateTest(TestCase):
 
     def test_transfer_without_a_pending_row_decides_on_the_giving_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(20):
             response = self.client.get(
                 reverse(ROSTER_PLAYER_TRANSFER, kwargs={"pk": self.entry_x.pk})
             )

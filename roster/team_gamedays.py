@@ -9,9 +9,8 @@ from django.views import View
 
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Gameday, Gameresult, Season, Team
+from gamedays.service.team_urls import team_dashboard_url
 from roster.constants import (
-    ROSTER_LIST,
-    ROSTER_LIST_FOR_SEASON,
     ROSTER_TEAM_GAMEDAYS,
     ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
 )
@@ -34,7 +33,9 @@ class TeamGamedaysView(RosterReadGate, View):
         )
 
     def _team(self):
-        return get_object_or_404(Team, pk=self.kwargs["pk"])
+        return get_object_or_404(
+            Team.objects.select_related("club"), pk=self.kwargs["pk"]
+        )
 
     def _seasons_and_selected(self, team):
         seasons = list(RosterSeasonService.seasons_for_team(team))
@@ -137,13 +138,8 @@ class TeamGamedaysView(RosterReadGate, View):
                 "season": selected,
                 "seasons": seasons,
                 "league_groups": self._league_groups(team, selected),
-                "roster_url": (
-                    reverse(
-                        ROSTER_LIST_FOR_SEASON,
-                        kwargs={"pk": team.pk, "season_id": selected.pk},
-                    )
-                    if selected is not None
-                    else reverse(ROSTER_LIST, kwargs={"pk": team.pk})
+                "roster_url": team_dashboard_url(
+                    team, selected.pk if selected is not None else None
                 ),
             },
         )

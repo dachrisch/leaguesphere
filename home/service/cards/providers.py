@@ -286,7 +286,9 @@ def _previous_scores(team, before) -> dict:
 
 
 def _roster_url(team) -> str:
-    return reverse(ROSTER_URL_NAME, kwargs={"pk": team.pk})
+    from gamedays.service.team_urls import team_dashboard_url
+
+    return team_dashboard_url(team)
 
 
 def _roster_card(team, memberships):

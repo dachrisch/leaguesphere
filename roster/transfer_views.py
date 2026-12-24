@@ -33,7 +33,7 @@ class TransferListView(RosterReadGate, ListView):
         queryset = queryset.select_related(
             "current_team__player__person",
             "current_team__team",
-            "new_team",
+            "new_team__club",
             "approved_by",
         ).order_by("-pk")
         user = self.request.user

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load team_urls %}
 
 {% load custom_filters %}
 {% block content %}
@@ -11,7 +12,7 @@
                 Import noch nicht verfügbar.
             </div>
             <a class="btn btn-secondary"
-               href="{% url 'roster-list-for-season' pk=pk season_id=season.pk %}">Zurück zum Roster</a>
+               href="{% team_dashboard_url team season %}">Zurück zum Roster</a>
         {% else %}
             <p class="text-muted">
                 Die Vorschau markiert bereits vorhandene Passnummern und neue Spieler.
@@ -69,7 +70,7 @@
                         Ausgewählte Spieler importieren
                     </button>
                     <a class="btn btn-secondary"
-                       href="{% url 'roster-list-for-season' pk=pk season_id=season.pk %}">Abbrechen</a>
+                       href="{% team_dashboard_url team season %}">Abbrechen</a>
                 </div>
             </form>
         {% endif %}

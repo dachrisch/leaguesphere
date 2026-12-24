@@ -74,7 +74,7 @@ class PlayerBanMixin(UserPassesTestMixin):
     def playerlist_of_ban(self):
         return (
             Playerlist.objects.filter(player_id=self.get_ban().player_id)
-            .select_related("team")
+            .select_related("team__club")
             .order_by("-pk")
             .first()
         )
@@ -85,11 +85,11 @@ class PlayerBanMixin(UserPassesTestMixin):
     def get_success_url(self):
         row = (
             Playerlist.objects.filter(player_id=self.get_ban().player_id)
+            .select_related("team__club")
             .order_by("-pk")
-            .values_list("team_id", flat=True)
             .first()
         )
-        return roster_url(row) if row else reverse(ROSTER_TRANSFER_LIST)
+        return roster_url(row.team) if row else reverse(ROSTER_TRANSFER_LIST)
 
 
 class PlayerBanOverrideView(PlayerBanMixin, RosterEditGate, UpdateView):
@@ -153,7 +153,9 @@ class PlayerBanCreateView(UserPassesTestMixin, RosterEditGate, CreateView):
     def get_playerlist(self) -> Playerlist:
         if not hasattr(self, "_playerlist"):
             self._playerlist = get_object_or_404(
-                Playerlist.objects.select_related("player__person", "team", "season"),
+                Playerlist.objects.select_related(
+                    "player__person", "team__club", "season"
+                ),
                 pk=self.kwargs.get("pk"),
             )
         return self._playerlist
@@ -197,4 +199,4 @@ class PlayerBanCreateView(UserPassesTestMixin, RosterEditGate, CreateView):
 
     def get_success_url(self):
         row = self.get_playerlist()
-        return roster_url(row.team_id, self.kwargs.get("season_id") or row.season_id)
+        return roster_url(row.team, self.kwargs.get("season_id") or row.season_id)

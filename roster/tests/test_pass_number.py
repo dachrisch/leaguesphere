@@ -327,7 +327,7 @@ class TestPassNumberService(PassNumberFixture):
 class TestPassNumberViews(PassNumberFixture):
     def test_the_team_requests_from_the_player_page(self):
         self.login(self.team_user)
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(16):
             response = self.client.post(
                 self.url, {"new_number": NUMBER, "note": "Tippfehler"}
             )
@@ -448,7 +448,7 @@ class TestPassNumberViews(PassNumberFixture):
 
     def test_an_incomplete_request_is_shown_again(self):
         self.login(self.team_user)
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             response = self.client.post(self.url, {"new_number": NUMBER})
         assert response.status_code == 200
         assert not PassNumberChangeRequest.objects.exists()
@@ -471,7 +471,7 @@ class TestPassNumberViews(PassNumberFixture):
     def test_a_team_account_may_not_decide(self):
         request = self.request()
         self.login(self.team_user)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             response = self.client.get(
                 reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
             )

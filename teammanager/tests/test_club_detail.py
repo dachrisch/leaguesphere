@@ -53,11 +53,8 @@ def club_url(club):
 
 def roster_url(team, season=None):
     if season is None:
-        return reverse("roster-list", kwargs={"pk": team.pk})
-    return reverse(
-        "roster-list-for-season",
-        kwargs={"pk": team.pk, "season_id": season.pk},
-    )
+        return f"/club/{team.club.slug}/team/{team.pk}/list/"
+    return f"/club/{team.club.slug}/team/{team.pk}/list/season/{season.pk}/"
 
 
 class _LinkCollector(HTMLParser):
@@ -1025,7 +1022,10 @@ class ClubDetailRound2FeedbackTest(TestCase):
 
         assert "Vereins Navigation" in content
         assert club_url(self.club) in content
-        assert reverse("roster-list", kwargs={"pk": self.other_team.pk}) in content
+        assert (
+            f"/club/{self.other_team.club.slug}/team/{self.other_team.pk}/list/"
+            in content
+        )
         assert "rounded-pill" in content
         assert_linked(content, "https://runde-zwei.example")
         assert "mailto:info@runde-zwei.example" in content

@@ -14,6 +14,7 @@ from django.views import View
 
 from gamedays.models import Season
 from gamedays.service.team_permission import PermissionHelper
+from gamedays.service.team_urls import team_dashboard_url
 from roster.constants import (
     ROSTER_LIST,
     ROSTER_PLAYER_DETAIL,
@@ -135,5 +136,6 @@ class RosterPlayerGamesRedirect(RosterReadGate, View):
     def get(self, request, **kwargs):
         season = self.season()
         if season is None:
-            return redirect(reverse(ROSTER_LIST, kwargs={"pk": self.row().team_id}))
+            row = self.row()
+            return redirect(team_dashboard_url(row.team, None))
         return redirect(player_detail_url(self.row().player_id, season))

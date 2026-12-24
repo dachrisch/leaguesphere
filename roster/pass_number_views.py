@@ -39,7 +39,7 @@ class PassNumberView(UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, Vi
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             self.playerlist = get_object_or_404(
-                Playerlist.objects.select_related("player__person"),
+                Playerlist.objects.select_related("player__person", "team__club"),
                 pk=self.kwargs.get("pk"),
             )
             self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
@@ -68,7 +68,7 @@ class PassNumberView(UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, Vi
                 "form": form,
                 "direct": self.direct(),
                 "pending": self.pending(),
-                "cancel_url": roster_url(self.playerlist.team_id, self.season_id()),
+                "cancel_url": roster_url(self.playerlist.team, self.season_id()),
             },
         )
 
@@ -122,7 +122,7 @@ class PassNumberView(UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, Vi
             except PassNumberError as error:
                 form.add_error(None, str(error))
                 return self.render_page(request, form)
-            return redirect(roster_url(self.playerlist.team_id, self.season_id()))
+            return redirect(roster_url(self.playerlist.team, self.season_id()))
         return self.render_page(request, form)
 
 

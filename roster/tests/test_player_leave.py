@@ -11,6 +11,7 @@ from django.urls import reverse
 from gamedays.models import Season
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from gamedays.tests.setup_factories.urls import team_page
 from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistGameday
 from roster.tests.setup_factories.db_setup_roster import DbSetupRoster
 from roster.constants import (
@@ -39,7 +40,7 @@ class TestPlayerlistLeaveView(TestCase):
         player_id = playerlist.player_id
         gameday_count = PlayerlistGameday.objects.filter(playerlist=playerlist).count()
         url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(11):
             response = self.client.post(url, {"reason": "retired"})
         assert response.status_code == HTTPStatus.FOUND
         playerlist.refresh_from_db()
@@ -124,11 +125,11 @@ class TestPlayerlistLeaveView(TestCase):
         playerlist, team = self._setup()
         leave_url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": playerlist.pk})
         self.client.post(leave_url, {"reason": "retired"})
-        roster_url = reverse(ROSTER_LIST, kwargs={"pk": team.pk})
+        roster_url = team_page(team)
         # one query for the season selector, the calendar-year fallback, and the
         # ban pass (rows, bans, club groups): constant, not per row. See
         # roster/tests/test_roster_season.py.
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(20):
             response = self.client.get(roster_url)
         assert response.status_code == HTTPStatus.OK
         assert "Hat aufgehört zu spielen".encode() in response.content
@@ -152,7 +153,7 @@ class TestPlayerlistReactivateView(TestCase):
         player_id = playerlist.player_id
         gameday_count = PlayerlistGameday.objects.filter(playerlist=playerlist).count()
         url = reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             response = self.client.post(url)
         assert response.status_code == HTTPStatus.FOUND
         playerlist.refresh_from_db()
@@ -235,14 +236,11 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         )
 
         # the write gate decides (rollout lookup), then the leave writes
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(11):
             response = self.client.post(url, {"reason": "retired"})
 
         assert response.status_code == HTTPStatus.FOUND
-        assert response.url == reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-        )
+        assert response.url == team_page(self.team, self.season)
 
     def setUp(self):
         pin_request_path_caches()
@@ -253,10 +251,7 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         self.client.force_login(user)
 
     def _season_url(self):
-        return reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-        )
+        return team_page(self.team, self.season)
 
     def test_reactivating_returns_to_the_route_season(self):
         self.playerlist.left_on = date(2026, 1, 1)
@@ -267,7 +262,7 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
             kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
         )
 
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             response = self.client.post(url)
 
         assert response.status_code == HTTPStatus.FOUND
@@ -280,7 +275,7 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
         url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": self.playerlist.pk})
 
         # +1: the marker permission decision on the update form
-        with self.assertNumQueries(23):
+        with self.assertNumQueries(24):
             response = self.client.post(
                 url,
                 {
@@ -300,11 +295,11 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
     def test_a_row_without_any_season_returns_to_the_plain_roster(self):
         url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
 
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(11):
             response = self.client.post(url, {"reason": "retired"})
 
         assert response.status_code == HTTPStatus.FOUND
-        assert response.url == reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
+        assert response.url == team_page(self.team)
 
     def test_the_history_back_link_keeps_the_season(self):
         url = reverse(
@@ -312,7 +307,7 @@ class TestRosterActionsReturnToTheSeasonTheyStartedIn(TestCase):
             kwargs={"pk": self.playerlist.pk, "season_id": self.season.pk},
         )
 
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK
@@ -349,13 +344,10 @@ class TestLeavePageCancelTarget(TestCase):
         self.url = reverse(ROSTER_PLAYER_LEAVE, kwargs={"pk": self.playerlist.pk})
 
     def _season_url(self):
-        return reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-        )
+        return team_page(self.team, self.season)
 
     def _plain_url(self):
-        return reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
+        return team_page(self.team)
 
     def _cancel_href(self, content):
         match = re.search(r'<a href="([^"]+)" class="btn btn-secondary', content)

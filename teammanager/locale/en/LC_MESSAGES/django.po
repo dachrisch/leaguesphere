@@ -736,3 +736,180 @@ msgstr "This is not a CSV file."
 
 msgid "teammanager.csv.team_not_found"
 msgstr "Team not found."
+
+msgid "teammanager.team_dashboard.actions"
+msgstr "Actions"
+
+msgid "teammanager.team_dashboard.add_person"
+msgstr "Add person"
+
+msgid "teammanager.team_dashboard.adjust"
+msgstr "Adjust"
+
+msgid "teammanager.team_dashboard.all_gamedays"
+msgstr "All gamedays"
+
+msgid "teammanager.team_dashboard.away"
+msgstr "Away"
+
+msgid "teammanager.team_dashboard.away_at %(opponent)s"
+msgstr "Away at %(opponent)s"
+
+msgid "teammanager.team_dashboard.ban_overridden"
+msgstr "Adjusted by the league."
+
+msgid "teammanager.team_dashboard.banned"
+msgstr "Banned"
+
+msgid "teammanager.team_dashboard.breadcrumb"
+msgstr "Team navigation"
+
+msgid "teammanager.team_dashboard.carryover_from %(source)s"
+msgstr "Carry over players from %(source)s"
+
+msgid "teammanager.team_dashboard.change_pending"
+msgstr "Change pending"
+
+msgid "teammanager.team_dashboard.club_contact"
+msgstr "Club & contact"
+
+msgid "teammanager.team_dashboard.draw"
+msgstr "Draw"
+
+msgid "teammanager.team_dashboard.edit"
+msgstr "edit"
+
+msgid "teammanager.team_dashboard.empty_season"
+msgstr "This season has no players yet."
+
+msgid "teammanager.team_dashboard.first_name"
+msgstr "First name"
+
+msgid "teammanager.team_dashboard.full_table"
+msgstr "Open full table"
+
+msgid "teammanager.team_dashboard.gamedays"
+msgstr "Gamedays"
+
+msgid "teammanager.team_dashboard.gamedays_title"
+msgstr "Gamedays"
+
+msgid "teammanager.team_dashboard.history"
+msgstr "History"
+
+msgid "teammanager.team_dashboard.home"
+msgstr "Home"
+
+msgid "teammanager.team_dashboard.home_vs %(opponent)s"
+msgstr "Home vs %(opponent)s"
+
+msgid "teammanager.team_dashboard.import_players"
+msgstr "Import players"
+
+msgid "teammanager.team_dashboard.jersey"
+msgstr "Jersey"
+
+msgid "teammanager.team_dashboard.joined_on"
+msgstr "Started on"
+
+msgid "teammanager.team_dashboard.key_figures"
+msgstr "Key figures"
+
+msgid "teammanager.team_dashboard.last_name"
+msgstr "Last name"
+
+msgid "teammanager.team_dashboard.left_on"
+msgstr "Left on"
+
+msgid "teammanager.team_dashboard.lift"
+msgstr "Lift"
+
+msgid "teammanager.team_dashboard.live_ticker"
+msgstr "Live ticker"
+
+msgid "teammanager.team_dashboard.look_ahead"
+msgstr "Look ahead"
+
+msgid "teammanager.team_dashboard.loss"
+msgstr "Loss"
+
+msgid "teammanager.team_dashboard.mark_left"
+msgstr "mark as left"
+
+msgid "teammanager.team_dashboard.marker_a"
+msgstr "Foreigner marker"
+
+msgid "teammanager.team_dashboard.marker_j"
+msgstr "Youth pass"
+
+msgid "teammanager.team_dashboard.next_game"
+msgstr "Next game"
+
+msgid "teammanager.team_dashboard.no_officials"
+msgstr "No officials this season."
+
+msgid "teammanager.team_dashboard.no_past"
+msgstr "No played gamedays yet."
+
+msgid "teammanager.team_dashboard.no_players"
+msgstr "No players this season."
+
+msgid "teammanager.team_dashboard.no_sideline"
+msgstr "No sideline personnel entries this season."
+
+msgid "teammanager.team_dashboard.no_upcoming"
+msgstr "No upcoming gamedays."
+
+msgid "teammanager.team_dashboard.officials_tab"
+msgstr "Officials"
+
+msgid "teammanager.team_dashboard.og_description %(team)s"
+msgstr "Everything about %(team)s."
+
+msgid "teammanager.team_dashboard.pass_number"
+msgstr "Pass number"
+
+msgid "teammanager.team_dashboard.pending_change"
+msgstr "Pending change request"
+
+msgid "teammanager.team_dashboard.players_tab"
+msgstr "Players"
+
+msgid "teammanager.team_dashboard.reactivate"
+msgstr "Reactivate"
+
+msgid "teammanager.team_dashboard.reason"
+msgstr "Reason"
+
+msgid "teammanager.team_dashboard.role"
+msgstr "Role"
+
+msgid "teammanager.team_dashboard.roster"
+msgstr "Roster"
+
+msgid "teammanager.team_dashboard.rule"
+msgstr "Rule"
+
+msgid "teammanager.team_dashboard.season_year_only %(year)s"
+msgstr "League year %(year)s (not assigned to a season yet)"
+
+msgid "teammanager.team_dashboard.seasons"
+msgstr "Seasons"
+
+msgid "teammanager.team_dashboard.set_ban"
+msgstr "Set ban"
+
+msgid "teammanager.team_dashboard.sideline_tab"
+msgstr "Sideline personnel"
+
+msgid "teammanager.team_dashboard.standings"
+msgstr "Standings"
+
+msgid "teammanager.team_dashboard.vs"
+msgstr "vs"
+
+msgid "teammanager.team_dashboard.what_happened"
+msgstr "What happened"
+
+msgid "teammanager.team_dashboard.win"
+msgstr "Win"

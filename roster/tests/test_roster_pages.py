@@ -19,6 +19,17 @@ from roster.constants import (
 )
 
 
+def team_page(team, season=None):
+    if season is None:
+        return reverse(
+            "club-team-dashboard", kwargs={"slug": team.club.slug, "pk": team.pk}
+        )
+    return reverse(
+        "club-team-dashboard-season",
+        kwargs={"slug": team.club.slug, "pk": team.pk, "season_id": season.pk},
+    )
+
+
 def _form_with_fields(response, *fields):
     """Pick the player form, not the site-header forms around it."""
     for form in response.forms.values():
@@ -46,9 +57,7 @@ class TestRosterView(WebTest):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
         team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
-        response: DjangoWebtestResponse = self.app.get(
-            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
-        )
+        response: DjangoWebtestResponse = self.app.get(team_page(team))
         assert response.status_code == HTTPStatus.OK
 
     def test_unknown_team_returns_not_found(self):
@@ -62,9 +71,7 @@ class TestRosterView(WebTest):
 
     def test_anonymous_visitor_does_not_see_pass_numbers(self):
         team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
-        response: DjangoWebtestResponse = self.app.get(
-            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
-        )
+        response: DjangoWebtestResponse = self.app.get(team_page(team))
         assert response.status_code == HTTPStatus.OK
         content = response.text
         assert "Passnummer" not in content
@@ -74,9 +81,7 @@ class TestRosterView(WebTest):
         user = DBSetup().create_new_user("some staff user", is_staff=True)
         self.app.set_user(user)
         team, _, _, _ = DbSetupRoster.create_playerlist_for_team()
-        response: DjangoWebtestResponse = self.app.get(
-            reverse(ROSTER_LIST, kwargs={"pk": team.pk})
-        )
+        response: DjangoWebtestResponse = self.app.get(team_page(team))
         assert response.status_code == HTTPStatus.OK
         content = response.text
         assert "Passnummer" in content
@@ -146,7 +151,7 @@ class TestCreatePageTeamPrefill(WebTest):
         user = DBSetup().create_new_user("prefill-staff", is_staff=True)
         team = TeamFactory(name="Prefill Team", description="Prefill Team")
         self.app.set_user(user)
-        roster_body = self.app.get(reverse(ROSTER_LIST, kwargs={"pk": team.pk})).text
+        roster_body = self.app.get(team_page(team)).text
         assert f"?team={team.pk}" in roster_body
         response = self.app.get(reverse(ROSTER_PLAYER_CREATE) + f"?team={team.pk}")
         assert response.status_code == HTTPStatus.OK
@@ -173,7 +178,7 @@ class TestPlayerlistUpdateView(WebTest):
         form["sex"] = 1
         response: DjangoWebtestResponse = form.submit().follow()
         assert response.status_code == HTTPStatus.OK
-        assert response.request.path == reverse(ROSTER_LIST, kwargs={"pk": team.pk})
+        assert response.request.path == team_page(team)
         first_player = Playerlist.objects.filter(team=team).first()
         assert first_player.player.person.first_name == "First Created"
         assert first_player.pk == player.pk
@@ -275,7 +280,7 @@ class TestRosterListMarkersAndPendingBadge(TestCase):
         self.player.foreigner_marker = True
         self.player.has_youth_pass = True
         self.player.save(update_fields=["foreigner_marker", "has_youth_pass"])
-        self.url = reverse(ROSTER_LIST, kwargs={"pk": self.team.pk})
+        self.url = team_page(self.team)
 
     # query-assertion-exempt: asserts the rendered markers and badge, not a budget
     def test_markers_are_visible_and_pending_badge_vanishes_after_approval(self):

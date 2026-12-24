@@ -48,6 +48,7 @@ from gamedays.service.club_metrics import (
     venue_gameday_q,
 )
 from gamedays.service.fan_display import team_display_label
+from gamedays.service.team_urls import team_dashboard_url
 from liveticker.constants import LIVETICKER_V2_GAME
 from liveticker.service.liveticker_service import LIVE_STATUSES
 from officials.service.club_referees import club_referees_queryset
@@ -55,7 +56,6 @@ from officials.service.game_official_licenses import resolve_current_licenses
 from officials.service.name_masking import reveal_teams
 from officials.service.official_profile import official_profile_gamelist_url
 from officials.service.official_service import LICENSE_LEVELS
-from roster.constants import ROSTER_LIST, ROSTER_LIST_FOR_SEASON
 from roster.service.club_roster_metrics import (
     category_roster_counts,
     team_leagues,
@@ -237,20 +237,17 @@ def _team_entries(
     sg_member_names: Dict[int, tuple],
     leagues_by_team: Dict[int, tuple],
     can_rename: bool = False,
+    club=None,
 ) -> list[ClubTeam]:
     entries = []
     for team in teams:
         season_id = season_by_team.get(team.pk)
-        if season_id is None:
-            roster, kwargs = ROSTER_LIST, {"pk": team.pk}
-        else:
-            roster = ROSTER_LIST_FOR_SEASON
-            kwargs = {"pk": team.pk, "season_id": season_id}
+        roster_url = team_dashboard_url(team, season_id, club=club)
         entries.append(
             ClubTeam(
                 team=team,
                 season_id=season_id,
-                roster_url=reverse(roster, kwargs=kwargs),
+                roster_url=roster_url,
                 is_sg=team.is_sg,
                 member_clubs=sg_member_names.get(team.pk, ()),
                 display_name=_team_display_name(team),
@@ -530,6 +527,7 @@ def club_detail_context(
             sg_member_names,
             leagues_by_team,
             can_rename=can_view_history,
+            club=club,
         ),
         "destination_teams": teams,
         "category_rows": category_rows,

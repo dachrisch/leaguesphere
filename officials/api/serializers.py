@@ -206,41 +206,56 @@ class OfficialGameCountSerializer(OfficialSerializer):
         self.is_staff = is_staff
         self.season = season
 
+    @staticmethod
+    def _calculated_games(entry) -> float:
+        return getattr(entry, ANNOTATED_CALCULATED_GAMES, 0) or 0
+
     def get_position_count(self, obj: Official):
-        external_games_by_official: QuerySet[OfficialExternalGames] = (
-            obj.officialexternalgames_set.filter(date__year=self.season)
-        )
-        referee_ext = sum(
-            entry.calculated_number_games
-            for entry in external_games_by_official.filter(position="Referee")
-        )
-        down_judge_ext = sum(
-            entry.calculated_number_games
-            for entry in external_games_by_official.filter(position="Down Judge")
-        )
-        field_judge_ext = sum(
-            entry.calculated_number_games
-            for entry in external_games_by_official.filter(position="Field Judge")
-        )
-        side_judge_ext = sum(
-            entry.calculated_number_games
-            for entry in external_games_by_official.filter(position="Side Judge")
-        )
-        mix = sum(
-            entry.calculated_number_games
-            for entry in external_games_by_official.filter(position="Mix")
-        )
-        game_officials: QuerySet = obj.gameofficial_set.filter(
-            gameinfo__gameday__date__year=self.season
-        )
+        prefetched = getattr(obj, "_prefetched_objects_cache", {})
+        external_entries = prefetched.get("officialexternalgames_set")
+        if external_entries is None:
+            external_entries = list(
+                obj.officialexternalgames_set.filter(date__year=self.season).annotate(
+                    **{
+                        ANNOTATED_CALCULATED_GAMES: (
+                            OfficialExternalGames.calculated_games_expression()
+                        )
+                    }
+                )
+            )
+        game_entries = prefetched.get("gameofficial_set")
+        if game_entries is None:
+            game_entries = list(
+                obj.gameofficial_set.filter(gameinfo__gameday__date__year=self.season)
+            )
+        else:
+            game_entries = list(game_entries)
+
+        def external_sum(position: str) -> float:
+            return sum(
+                self._calculated_games(entry)
+                for entry in external_entries
+                if entry.position == position
+            )
+
+        def internal_count(position: str) -> int:
+            return sum(1 for entry in game_entries if entry.position == position)
+
+        referee_ext = external_sum("Referee")
+        down_judge_ext = external_sum("Down Judge")
+        field_judge_ext = external_sum("Field Judge")
+        side_judge_ext = external_sum("Side Judge")
+        mix = external_sum("Mix")
         overall_ext = (
             referee_ext + down_judge_ext + field_judge_ext + side_judge_ext + mix
         )
-        overall = game_officials.exclude(position="Scorecard Judge").count()
-        referee = game_officials.filter(position="Referee").count()
-        down_judge = game_officials.filter(position="Down Judge").count()
-        field_judge = game_officials.filter(position="Field Judge").count()
-        side_judge = game_officials.filter(position="Side Judge").count()
+        overall = sum(
+            1 for entry in game_entries if entry.position != "Scorecard Judge"
+        )
+        referee = internal_count("Referee")
+        down_judge = internal_count("Down Judge")
+        field_judge = internal_count("Field Judge")
+        side_judge = internal_count("Side Judge")
         return {
             "scorecard": {
                 "referee": referee,

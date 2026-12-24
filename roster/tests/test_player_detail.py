@@ -261,7 +261,7 @@ class TestPlayerDetailPage(TestCase):
         self.data = PlayerDetailScenario().build()
 
     def test_the_header_shows_the_active_roster_row_of_the_season(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             header = self.data.page()["player"]
         assert header["jersey_number"] == 3
         assert header["first_name"] == self.data.person.first_name
@@ -270,7 +270,7 @@ class TestPlayerDetailPage(TestCase):
         assert header["team_id"] == self.data.other_team.pk
 
     def test_the_header_counts_the_gamedays_per_league(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             header = self.data.page()["player"]
         assert header["gamedays_counter"] == {
             f"{self.data.league.pk}": 1,
@@ -278,13 +278,13 @@ class TestPlayerDetailPage(TestCase):
         }
 
     def test_a_guest_header_obfuscates_the_name(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             header = self.data.page(permissions=GUEST)["player"]
         assert header["first_name"].endswith("****")
         assert header["pass_number"] == 7777777  # the template hides it
 
     def test_every_appearance_of_the_season_is_listed(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         game_ids = [
             appearance.game.pk
@@ -302,7 +302,7 @@ class TestPlayerDetailPage(TestCase):
         PlayerlistGamedayFactory(
             playerlist=self.data.row, gameday=gameday, gameday_jersey=7
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         assert page["appearance_count"] == 3
         assert any(
@@ -312,7 +312,7 @@ class TestPlayerDetailPage(TestCase):
         )
 
     def test_a_game_without_events_is_listed_and_marked(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         marked = {
             appearance.game.pk: appearance.status
@@ -324,7 +324,7 @@ class TestPlayerDetailPage(TestCase):
 
     def test_a_game_with_events_is_marked_recorded(self):
         log_row(self.data.game, self.data.team, player=7)
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             page = self.data.page()
         marked = {
             appearance.game.pk: appearance.status
@@ -337,7 +337,7 @@ class TestPlayerDetailPage(TestCase):
     def test_a_v1_game_is_marked_legacy_not_no_events(self):
         # scorecard v1 writes TeamLog rows but no GameEvent
         log_row(self.data.game, self.data.team, player=7, source=None)
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             page = self.data.page()
         marked = {
             appearance.game.pk: appearance.status
@@ -349,7 +349,7 @@ class TestPlayerDetailPage(TestCase):
         assert marked[self.data.second_game.pk] == "no_events"
 
     def test_appearances_of_another_season_are_not_listed(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         game_ids = [
             appearance.game.pk
@@ -360,7 +360,7 @@ class TestPlayerDetailPage(TestCase):
         assert self.data.old_game.pk not in game_ids
 
     def test_a_transfer_shows_both_teams_under_one_player(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         teams = {
             appearance.team.pk
@@ -370,7 +370,7 @@ class TestPlayerDetailPage(TestCase):
         assert teams == {self.data.team.pk, self.data.other_team.pk}
 
     def test_the_result_is_read_from_the_teams_gameresult(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         appearance = next(
             appearance
@@ -383,7 +383,7 @@ class TestPlayerDetailPage(TestCase):
         assert appearance.is_home is True
 
     def test_a_draw_is_reported_as_draw(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         appearance = next(
             appearance
@@ -394,7 +394,7 @@ class TestPlayerDetailPage(TestCase):
         assert appearance.outcome == "draw"
 
     def test_the_league_groups_split_the_appearances(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         names = [group["league"].name for group in page["league_groups"]]
         assert sorted(names) == sorted(
@@ -413,7 +413,7 @@ class TestPlayerDetailPage(TestCase):
         log_row(
             self.data.game, self.data.team, player=7, event="Run", payload={"yards": 9}
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             summary = self.data.page()["summary"]
         assert (summary.touchdowns, summary.points, summary.rush_yards) == (1, 6, 9)
 
@@ -425,7 +425,7 @@ class TestPlayerDetailPage(TestCase):
             event="Touchdown",
             value=6,
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             assert self.data.page()["summary"].touchdowns == 0
 
     def test_a_deleted_row_is_not_counted(self):
@@ -437,7 +437,7 @@ class TestPlayerDetailPage(TestCase):
             value=6,
             is_deleted=True,
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             assert self.data.page()["summary"].touchdowns == 0
 
     def test_a_legacy_event_is_not_counted(self):
@@ -449,7 +449,7 @@ class TestPlayerDetailPage(TestCase):
             value=6,
             source="legacy",
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             assert self.data.page()["summary"].touchdowns == 0
 
     def test_an_ambiguous_jersey_is_reported_as_a_quality_note(self):
@@ -464,7 +464,7 @@ class TestPlayerDetailPage(TestCase):
         )
         log_row(self.data.game, self.data.team, player=7, event="Touchdown", value=6)
 
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             page = self.data.page()
         assert page["summary"].touchdowns == 0
         assert len(page["quality_notes"]) == 1
@@ -475,7 +475,7 @@ class TestPlayerDetailPage(TestCase):
 
     def test_a_jersey_outside_the_snapshot_is_not_attributed(self):
         log_row(self.data.game, self.data.team, player=99, event="Touchdown", value=6)
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             assert self.data.page()["summary"].touchdowns == 0
 
     def test_the_gameday_jersey_is_used_not_the_season_number(self):
@@ -484,14 +484,14 @@ class TestPlayerDetailPage(TestCase):
             gameday_jersey=7
         )
         log_row(self.data.game, self.data.team, player=7, event="Touchdown", value=6)
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             assert self.data.page()["summary"].touchdowns == 1
 
     def test_the_summary_counts_how_many_appearances_have_events(self):
         log_row(
             self.data.game, self.data.team, player=7, event="Run", payload={"yards": 1}
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             page = self.data.page()
         assert (page["recorded_count"], page["missing_count"]) == (1, 1)
 
@@ -511,7 +511,7 @@ class TestPlayerDetailQueries(TestCase):
         self.data = PlayerDetailScenario().build()
 
     def test_the_page_cost_is_pinned(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             self.data.service().page(self.data.season)
 
     def test_the_page_cost_is_flat_in_games_and_seasons(self):
@@ -529,7 +529,7 @@ class TestPlayerDetailQueries(TestCase):
             gameday=GamedayFactory(season=extra_season),
             gameday_jersey=7,
         )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             self.data.service().page(self.data.season)
 
 
@@ -573,7 +573,7 @@ class TestPlayerDetailEdges(TestCase):
         game = GameinfoFactory(gameday=self.data.gameday)
         GameresultFactory(gameinfo=game, team=self.data.team, isHome=True)
         GameresultFactory(gameinfo=game, team=self.data.opponent)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         appearance = self.appearance(page, game)
         assert appearance.own_points is None
@@ -584,13 +584,13 @@ class TestPlayerDetailEdges(TestCase):
         game = PlayerDetailScenario.game_on(
             self.data.gameday, self.data.team, self.data.opponent, 0, 7
         )
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         assert self.appearance(page, game).outcome == "loss"
 
     def test_a_game_result_without_a_team_is_skipped(self):
         Gameresult.objects.create(gameinfo=self.data.second_game, team=None)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             page = self.data.page()
         assert page["quality_notes"] == []
         assert self.appearance(page, self.data.second_game).opponent == (
@@ -706,7 +706,10 @@ class TestPlayerDetailViews(WebTest):
             reverse(ROSTER_PLAYER_GAMES_LIST, kwargs={"pk": bare.pk})
         )
         assert response.status_code == 302
-        assert response.url == reverse(ROSTER_LIST, kwargs={"pk": self.data.team.pk})
+        assert (
+            response.url
+            == f"/club/{self.data.team.club.slug}/team/{self.data.team.pk}/list/"
+        )
 
     # query-assertion-exempt: URL/redirect/visibility behaviour; the page
     # budget is pinned in TestPlayerDetailQueries
@@ -789,8 +792,12 @@ class TestPlayerDetailViews(WebTest):
     def test_the_roster_list_links_to_the_player_page(self):
         response = self.app.get(
             reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.data.team.pk, "season_id": self.data.season.pk},
+                "club-team-dashboard-season",
+                kwargs={
+                    "slug": self.data.team.club.slug,
+                    "pk": self.data.team.pk,
+                    "season_id": self.data.season.pk,
+                },
             )
         )
         assert self.canonical() in response.text
