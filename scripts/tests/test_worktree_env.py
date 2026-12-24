@@ -143,3 +143,55 @@ def test_node_apps_returns_nested_tracked_locked_projects(git_worktree):
     expected = [Path("app"), Path("packages/pkg")]
     assert module.node_apps(primary) == expected
     assert module.node_apps(linked) == expected
+
+
+def test_link_venv_creates_symlink_and_is_idempotent(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    root.mkdir()
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    module.link_venv(root, store, relink=False)
+    assert (root / ".venv").is_symlink()
+    assert (root / ".venv").resolve() == store.resolve()
+
+    module.link_venv(root, store, relink=False)  # idempotent
+    assert (root / ".venv").resolve() == store.resolve()
+
+
+def test_link_venv_refuses_real_dir_without_relink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    (root / ".venv").mkdir(parents=True)
+    (root / ".venv" / "pyvenv.cfg").write_text("home = x\n")
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    try:
+        module.link_venv(root, store, relink=False)
+    except SystemExit as exc:
+        assert "--relink" in str(exc)
+    else:
+        raise AssertionError("expected refusal")
+
+    module.link_venv(root, store, relink=True)
+    assert (root / ".venv").is_symlink()
+    assert (root / ".venv").resolve() == store.resolve()
+
+
+def test_link_venv_refuses_unknown_real_dir_even_with_relink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    (root / ".venv").mkdir(parents=True)
+    (root / ".venv" / "notes.txt").write_text("keep me")
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    try:
+        module.link_venv(root, store, relink=True)
+    except SystemExit as exc:
+        assert "not a Python venv" in str(exc)
+    else:
+        raise AssertionError("expected refusal")
+    assert (root / ".venv" / "notes.txt").exists()

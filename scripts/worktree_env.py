@@ -3,10 +3,13 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 LINK_MARKER = ".leaguesphere-shared"
@@ -66,3 +69,84 @@ def node_apps(root: Path) -> list[Path]:
         if (root / app / "package-lock.json").is_file():
             apps.append(app)
     return sorted(apps)
+
+
+def locked_lockfile(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(path, "w")
+    fcntl.flock(handle, fcntl.LOCK_EX)
+    return handle
+
+
+def find_uv() -> str:
+    found = shutil.which("uv")
+    if found:
+        return found
+    for candidate in (Path.home() / ".local/bin/uv", Path("/root/.local/bin/uv")):
+        if candidate.is_file():
+            return str(candidate)
+    raise SystemExit("uv not found; install uv or add it to PATH")
+
+
+def ensure_python(root: Path, shared: Path, relink: bool) -> None:
+    key = content_hash([root / "pyproject.toml", root / "uv.lock"])
+    envdir = shared / "py" / key
+    with locked_lockfile(shared / "locks" / f"py-{key}.lock"):
+        if not (envdir / "bin" / "python").exists():
+            (shared / "py").mkdir(parents=True, exist_ok=True)
+            stage_parent = Path(
+                tempfile.mkdtemp(prefix=f".py-{key}-", dir=shared / "py")
+            )
+            stage = stage_parent / "venv"
+            try:
+                env = {
+                    **os.environ,
+                    "UV_PROJECT_ENVIRONMENT": str(stage),
+                    "UV_LINK_MODE": "hardlink",
+                }
+                subprocess.run(
+                    [
+                        find_uv(),
+                        "sync",
+                        "--frozen",
+                        "--extra",
+                        "test",
+                        "--no-install-project",
+                        "--no-progress",
+                    ],
+                    cwd=root,
+                    env=env,
+                    check=True,
+                )
+                if envdir.exists():
+                    shutil.rmtree(envdir)
+                stage.rename(envdir)
+            finally:
+                shutil.rmtree(stage_parent, ignore_errors=True)
+    link_venv(root, envdir, relink)
+    print(f"python: .venv -> {envdir}")
+
+
+def link_venv(root: Path, envdir: Path, relink: bool) -> None:
+    link = root / ".venv"
+    if link.is_symlink():
+        if link.resolve() == envdir.resolve():
+            return
+        tmp = root / f".venv.new.{os.getpid()}"
+        tmp.unlink(missing_ok=True)
+        os.symlink(envdir, tmp)
+        os.replace(tmp, link)
+        return
+    if link.exists():
+        if not relink:
+            raise SystemExit(
+                f"{link} exists and is not a shared link; rerun with --relink"
+            )
+        if not (link / "pyvenv.cfg").is_file():
+            raise SystemExit(f"refusing to delete {link}: not a Python venv")
+        old = root / f".venv.old.{os.getpid()}"
+        link.rename(old)
+        os.symlink(envdir, link)
+        shutil.rmtree(old)
+        return
+    os.symlink(envdir, link)
