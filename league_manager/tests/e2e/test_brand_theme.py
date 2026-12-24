@@ -7,9 +7,11 @@ origin; a specimen sheet covers the component variants on one page load.
 """
 
 import re
+from pathlib import Path
 
 import pandas as pd
 import pytest
+from django.conf import settings as django_settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.template.loader import render_to_string
@@ -24,6 +26,12 @@ NAVY = "rgb(22, 41, 75)"
 ORANGE = "rgb(255, 138, 0)"
 WHITE = "rgb(255, 255, 255)"
 DANGER = "rgb(168, 50, 16)"
+
+# Gitignored, and the CI job that runs this file does not build it.
+LIVETICKER_BUNDLE = (
+    Path(django_settings.BASE_DIR)
+    / "liveticker/static/liveticker/v2/js/liveticker-v2.js"
+)
 
 DESKTOP = {"width": 1280, "height": 900}
 PHONE = {"width": 390, "height": 844}
@@ -313,7 +321,13 @@ def test_confirm_page_sets_the_destructive_button_apart(page, live_server, kind)
 
 
 def test_widgets_with_their_own_look_are_not_restyled(page, live_server, settings):
-    """Header, omnisearch, liveticker v2 and chat: same styles without the theme."""
+    """Header, omnisearch, liveticker v2 and chat: same styles without the theme.
+
+    The liveticker joins in only where its bundle has been built.
+    """
+    widgets = [".site-header", "#ls-omnisearch", "#help-chat"]
+    if LIVETICKER_BUNDLE.exists():
+        widgets.append("#liveticker-v2-app")
     settings.CHAT_AGENT_ENABLED = True
     tokens = re.search(r":root \{.*?\n\}", BRAND_CSS, re.DOTALL).group(0)
     fonts = BRAND_CSS.splitlines()[0]
@@ -327,8 +341,8 @@ def test_widgets_with_their_own_look_are_not_restyled(page, live_server, setting
         page.goto(f"{live_server.url}/liveticker/v2/", wait_until="networkidle")
         page.add_style_tag(content=STILL)
         return page.evaluate(
-            """(sample) => Object.fromEntries(
-              [".site-header", "#ls-omnisearch", "#help-chat", "#liveticker-v2-app"].map((name) => {
+            """([sample, widgets]) => Object.fromEntries(
+              widgets.map((name) => {
                 const root = document.querySelector(name);
                 const added = document.createElement("div");
                 if (["#help-chat", "#liveticker-v2-app"].includes(name)) {
@@ -344,7 +358,7 @@ def test_widgets_with_their_own_look_are_not_restyled(page, live_server, setting
                       .map((p) => `${p}: ${style.getPropertyValue(p)}`)];
                 })];
               }))""",
-            sample,
+            [sample, widgets],
         )
 
     page.set_viewport_size(DESKTOP)
