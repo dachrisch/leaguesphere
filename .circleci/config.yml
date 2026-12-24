@@ -76,6 +76,9 @@ parameters:
   run-help-chat:
     type: boolean
     default: false
+  run-omnisearch:
+    type: boolean
+    default: false
   run-share:
     type: boolean
     default: false

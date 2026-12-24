@@ -12,6 +12,7 @@ function App() {
   const {t} = useTranslation();
   return (
     <>
+      <NavigationBar />
       <div className='container pb-5'>
         <MessageProvider>
           <Router>
@@ -44,7 +45,6 @@ function App() {
           </div>
         </MessageProvider>
       </div>
-      <NavigationBar />
     </>
   );
 }

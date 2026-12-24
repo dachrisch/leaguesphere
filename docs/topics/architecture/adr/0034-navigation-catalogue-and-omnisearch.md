@@ -65,22 +65,34 @@ The catalogue has two shapes:
   "static"}]}`. Sections follow the familiar navbar order — Spieltage,
   Ligatabelle, Offizielle, Team, Orga, Auswertungen — then any additional menu
   in discovery order. Dividers are dropped and empty sections are omitted.
-- `entries`: a flat list for search, each `{"id", "kind": "page" | "action" |
-  "account", "label", "section", "url", "keywords": [...]}`. Every menu item is
-  a `page`. An authenticated user also gets `account` entries for "Meine
-  Zugänge" and "Anfragen" when the access header is available, the language
-  switch to the other enabled language via `set_language`, Hilfe (`help-index`)
-  and Abmelden (`logout`, with `"method": "post"` so it stays a CSRF-protected
-  form action). Guests get "Anmelden" in the account group instead of the
-  signed-in-only entries.
+- `entries`: a flat list for search, each `{"id", "kind": "page" | "account",
+  "label", "section", "url", "keywords": [...]}` (later search lanes may add
+  more entry kinds). Every menu item is a `page`. An authenticated user also
+  gets `account` entries for "Meine Zugänge" and "Anfragen" when the access
+  header is available, the language switch to the other enabled language via
+  `set_language`, Hilfe (`help-index`) and Abmelden (`logout`, with
+  `"method": "post"` so it stays a CSRF-protected form action). Guests get
+  "Anmelden" in the account group instead of the signed-in-only entries.
 
-Ids are stable semantic slugs — the section key plus the label's catalog key,
+Ids are stable semantic slugs — the section key plus the item's explicit key,
 not the translated text — so they survive a language switch and can key search
-state. Building the catalogue calls `get_menu_items` once and adds no queries
-beyond what the menus already do; it is exposed lazily by the `nav_catalogue`
-context processor so pages that never render the header pay nothing. The
-existing `global_menu` context processor stays unchanged until the header
-switch.
+state. `core.base_menu.MenuItem.create` accepts an optional `key` argument
+returned in the menu item dict; every app's `menu.py` sets it to the item's
+catalog key (for the dynamic league table rows: a stable
+`league_table.menu.league.<slug>` key). `navigation.py` uses that key when
+present; `_LABEL_KEYS` is only a fallback for legacy or mocked items without a
+key, and its fallback id is derived from the translated label (so it is only
+as stable as that label).
+
+Building the catalogue calls `get_menu_items` once; `get_menu_items` is
+memoized on the request so the existing `global_menu` context processor and
+`nav_catalogue` share one menu build, and it adds no queries beyond what the
+menus already do. It is exposed lazily by the `nav_catalogue` context
+processor so pages that never render the header pay nothing. The access
+header is likewise memoized on the request (`access.templatetags.access_header`),
+so the header template and the catalogue share one computation instead of
+calling `access_header` twice per render. The existing `global_menu` context
+processor stays unchanged until the header switch.
 
 ### Search entities in v1
 
@@ -114,8 +126,10 @@ Every new user-facing string uses a gettext catalog key under the owning app
 
 - The "Alle Bereiche" panel, mobile sheet and omnisearch share one permission-
   filtered catalogue with stable ids; menu changes propagate automatically.
-- The catalogue adds no query beyond the existing menu discovery, and pages
-  that never render the header never build it.
+- The catalogue adds no query beyond the existing menu discovery; request-level
+  memoization makes `global_menu`, `nav_catalogue` and the access header share
+  one build per request, and pages that never render the header never build
+  it.
 - The header template and React app headers are restyled around shared brand
   variables; this ADR records the architecture, while the individual header
   lanes own their component markup and styles.

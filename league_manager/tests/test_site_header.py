@@ -419,26 +419,19 @@ class LivePillTests(SimpleTestCase):
         assert "league_manager/js/live_nav.js" in html
 
 
-class CatalogueReuseTests(SimpleTestCase):
+class CatalogueReuseTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
     def test_catalogue_reuses_the_global_menu_mapping_for_the_request(self):
         request = _request(AnonymousUser())
-        menus = {
-            "Team": {
-                "name": "Team",
-                "items": [{"name": "Team Map", "url": "/team/map/", "static": False}],
-            }
-        }
-        with mock.patch(
-            "league_manager.context_processors.get_menu_items", return_value=menus
-        ):
-            context = global_menu(request)
+        context = global_menu(request)
 
-        with mock.patch("league_manager.navigation.get_menu_items") as again:
+        assert context["menu_items"] is request._league_manager_menu_items
+        with self.assertNumQueries(0):
             catalogue = build_nav_catalogue(request)
-
-        again.assert_not_called()
-        assert context["menu_items"] is request._ls_menu_items
-        assert [section["key"] for section in catalogue.sections] == ["team"]
+        assert "team" in [section["key"] for section in catalogue.sections]
 
 
 class HeaderIntegrationTests(TestCase):
@@ -462,9 +455,9 @@ class HeaderIntegrationTests(TestCase):
         user = User.objects.create_superuser(
             username="header_staff", password="pw", email="staff@example.test"
         )
-        request = _request(user)
         with CaptureQueriesContext(connection) as baseline:
-            get_menu_items(request)
+            get_menu_items(_request(user))
+        request = _request(user)
         with self.assertNumQueries(len(baseline)):
             catalogue = build_nav_catalogue(request)
 

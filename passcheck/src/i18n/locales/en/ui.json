@@ -29,6 +29,20 @@
     "german": "German",
     "language": "Language"
   },
+  "nav": {
+    "account": "My account",
+    "accountWithRequests": "My account, {{count}} open requests",
+    "brandHome": "LeagueSphere home",
+    "help": "Help",
+    "livePrefix": "Live · ",
+    "liveTicker": "Live ticker: {{count}} live",
+    "logout": "Log out",
+    "myAccesses": "My access",
+    "navigation": "Main navigation",
+    "requests": "Requests",
+    "search": "Search",
+    "signIn": "Sign in"
+  },
   "playerLine": {
     "foreignerTitle": "A – foreign player marker",
     "youthTitle": "J – youth pass"

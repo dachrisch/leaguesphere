@@ -202,6 +202,14 @@
     "tossSection": "Münzwurf",
     "tossWonBy": "Münzwurf gewonnen von"
   },
+  "header": {
+    "brandHome": "LeagueSphere Startseite",
+    "help": "Hilfe",
+    "liveLabel": "Liveticker: {{count}} live",
+    "liveWord": "Live · ",
+    "search": "Suche",
+    "signIn": "Anmelden"
+  },
   "info": {
     "direction": "Spielrichtung",
     "game": "Spiel",

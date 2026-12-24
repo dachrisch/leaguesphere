@@ -8,6 +8,23 @@ when the server sends them (falling back to the full `Team.description` in
 `home`/`away`, which stays the setup/log matching value, #3267); team logos
 are also keyed by the directory `fan_name`.
 
+## Header
+
+- `src/components/AppHeader.tsx` is the option D chrome: a navy `#16294B`
+  brand bar with the on-dark ball mark and light wordmark (linking to `/`),
+  search (`/?search=1`), live pill when the app passes `liveCount`, help
+  (`/help/`) and the account avatar or **Anmelden**. Brand colours and asset
+  paths live in `src/brand.ts`; keep them in step with
+  `league_manager/static/league_manager/css/brand.css` and ADR 0034. The React
+  apps do not embed the Django omnisearch in this lane.
+- On screens wider than a phone the screen title and back button sit in the
+  `.appbar-context` toolbar below the bar. Below `600px` (focus mode, via
+  `matchMedia`) the bar itself shows the back button and the two-line title
+  instead of the brand; the right block keeps search, the live pill, the sync
+  badge and the account. Help moves out of that bar.
+- The sync badge stays in the bar (`SyncBadge`), and the theme choice, language
+  selector, legal links and **Abmelden** stay in `AccountMenu`.
+
 ## Wide layouts
 
 - Below `900px`, Tracking keeps the original single-column layout; GameList

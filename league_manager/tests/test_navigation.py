@@ -4,14 +4,18 @@ from types import SimpleNamespace
 from unittest import mock
 
 from django.conf import settings
-from django.contrib.auth.models import AnonymousUser
-from django.db import connection
-from django.test import RequestFactory, SimpleTestCase, TestCase
-from django.test.utils import CaptureQueriesContext
+from django.contrib.auth.models import AnonymousUser, User
+from django.test import (
+    RequestFactory,
+    SimpleTestCase,
+    TestCase,
+    override_settings,
+)
 from django.urls import reverse
 from django.utils import translation
 
-from league_manager.context_processors import nav_catalogue
+from core.base_menu import MenuItem
+from league_manager.context_processors import global_menu, nav_catalogue
 from league_manager.navigation import NavCatalogue, build_nav_catalogue
 from league_manager.utils.utils import get_menu_items
 
@@ -28,8 +32,8 @@ def _menu(name, items):
     return {"name": name, "items": items}
 
 
-def _item(name, url="/x/", static=False):
-    return {"name": name, "url": url, "static": static}
+def _item(name, url="/x/", static=False, key=None):
+    return {"name": name, "url": url, "static": static, "key": key}
 
 
 class SectionOrderTests(SimpleTestCase):
@@ -132,7 +136,55 @@ class SectionOrderTests(SimpleTestCase):
         assert catalogue.sections[0]["items"][0]["id"] == "item-item"
 
 
+class MenuItemKeyTests(SimpleTestCase):
+    def test_create_returns_the_optional_key(self):
+        item = MenuItem.create(
+            name="Label", url="/static/", is_static=True, key="app.menu.item"
+        )
+        assert item["key"] == "app.menu.item"
+
+    def test_create_defaults_key_to_none(self):
+        item = MenuItem.create(name="Label", url="/static/", is_static=True)
+        assert item["key"] is None
+
+
 class StableIdTests(SimpleTestCase):
+    def test_item_key_drives_id_independent_of_the_translated_label(self):
+        german_menus = {
+            "Spieltage": _menu(
+                "Spieltage",
+                [_item("Neuer Eintrag", "/new/", key="gamedays.menu.overview")],
+            )
+        }
+        english_menus = {
+            "Gamedays": _menu(
+                "Gamedays",
+                [_item("New entry", "/new/", key="gamedays.menu.overview")],
+            )
+        }
+
+        with (
+            translation.override("de"),
+            mock.patch(
+                "league_manager.navigation.get_menu_items",
+                return_value=german_menus,
+            ),
+        ):
+            german = build_nav_catalogue(_request())
+        with (
+            translation.override("en"),
+            mock.patch(
+                "league_manager.navigation.get_menu_items",
+                return_value=english_menus,
+            ),
+        ):
+            english = build_nav_catalogue(_request())
+
+        assert [entry["id"] for entry in german.entries] == [
+            entry["id"] for entry in english.entries
+        ]
+        assert german.entries[0]["id"] == "spieltage-gamedays-menu-overview"
+
     def test_ids_are_stable_across_languages(self):
         german_menus = {
             "Spieltage": _menu("Spieltage", [_item("Übersicht", "/gamedays/")]),
@@ -290,6 +342,17 @@ class AccountEntryTests(SimpleTestCase):
             == "Switch language"
         )
 
+    def test_english_my_accesses_label_is_plural(self):
+        user = SimpleNamespace(is_authenticated=True)
+        access = {"my_url": reverse("access-my"), "inbox_url": None, "count": 0}
+        with translation.override("en"):
+            catalogue = self._build(user, access=access)
+
+        accounts = self._accounts(catalogue)
+        assert (
+            accounts["account-league-manager-nav-my-accesses"]["label"] == "My accesses"
+        )
+
     def test_single_language_catalogue_has_no_language_switch(self):
         user = SimpleNamespace(is_authenticated=True)
         with (
@@ -312,6 +375,12 @@ class NavCatalogueContextProcessorTests(SimpleTestCase):
         processors = settings.TEMPLATES[0]["OPTIONS"]["context_processors"]
         assert "league_manager.context_processors.nav_catalogue" in processors
 
+    def test_get_menu_items_without_request_is_not_cached(self):
+        with mock.patch(
+            "league_manager.utils.utils.apps.get_app_configs", return_value=[]
+        ):
+            assert get_menu_items(None) == {}
+
     def test_catalogue_is_built_lazily(self):
         request = _request()
         catalogue = NavCatalogue(
@@ -329,8 +398,164 @@ class NavCatalogueContextProcessorTests(SimpleTestCase):
             build.assert_called_once_with(request)
 
 
+class AccessHeaderMemoizationTests(SimpleTestCase):
+    def test_access_header_is_computed_once_and_shared_with_the_catalogue(self):
+        from access.templatetags.access_header import access_header
+
+        request = _request(SimpleNamespace(is_authenticated=True))
+        expected = {"my_url": reverse("access-my"), "inbox_url": None, "count": 0}
+        menus = {
+            "Spieltage": _menu(
+                "Spieltage",
+                [
+                    _item(
+                        "Übersicht",
+                        "/gamedays/",
+                        key="gamedays.menu.overview",
+                    )
+                ],
+            )
+        }
+        with (
+            override_settings(AUTHZ_CONTEXT=True),
+            mock.patch(
+                "access.templatetags.access_header._compute_access_header",
+                return_value=expected,
+            ) as compute,
+            mock.patch("league_manager.navigation.get_menu_items", return_value=menus),
+        ):
+            first = access_header({"request": request})
+            second = access_header({"request": request})
+            catalogue = build_nav_catalogue(request)
+
+        assert first is second is expected
+        compute.assert_called_once_with(request)
+        assert "account-league-manager-nav-my-accesses" in {
+            entry["id"] for entry in catalogue.entries
+        }
+
+    def test_access_header_without_a_request_returns_none(self):
+        from access.templatetags.access_header import access_header
+
+        assert access_header({"request": None}) is None
+
+    def test_compute_access_header_branches_without_database(self):
+        from access.templatetags.access_header import access_header
+
+        with override_settings(AUTHZ_CONTEXT=True):
+            assert access_header({"request": _request(AnonymousUser())}) is None
+
+            request = _request(SimpleNamespace(is_authenticated=True))
+            actor = object()
+            with (
+                mock.patch(
+                    "access.templatetags.access_header.actor_for",
+                    return_value=(actor, None),
+                ),
+                mock.patch(
+                    "access.templatetags.access_header.requests.area_on",
+                    return_value=False,
+                ),
+            ):
+                assert access_header({"request": request}) is None
+
+            request = _request(SimpleNamespace(is_authenticated=True))
+            with (
+                mock.patch(
+                    "access.templatetags.access_header.actor_for",
+                    return_value=(actor, None),
+                ),
+                mock.patch(
+                    "access.templatetags.access_header.requests.area_on",
+                    return_value=True,
+                ),
+                mock.patch(
+                    "access.templatetags.access_header.requests.manages_people",
+                    return_value=False,
+                ),
+            ):
+                assert access_header({"request": request}) == {
+                    "my_url": reverse("access-my"),
+                    "inbox_url": None,
+                    "count": 0,
+                }
+
+            request = _request(SimpleNamespace(is_authenticated=True))
+            with (
+                mock.patch(
+                    "access.templatetags.access_header.actor_for",
+                    return_value=(actor, None),
+                ),
+                mock.patch(
+                    "access.templatetags.access_header.requests.area_on",
+                    return_value=True,
+                ),
+                mock.patch(
+                    "access.templatetags.access_header.requests.manages_people",
+                    return_value=True,
+                ),
+                mock.patch(
+                    "access.templatetags.access_header._count",
+                    return_value=3,
+                ),
+            ):
+                assert access_header({"request": request}) == {
+                    "my_url": reverse("access-my"),
+                    "inbox_url": reverse("access-inbox"),
+                    "count": 3,
+                }
+
+
+class RealMenuGuardTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from gamedays.models import League, Season
+        from league_table.models import LeagueSeasonConfig
+
+        league = League.objects.create(name="Liga Test", slug="liga-test")
+        season = Season.objects.create(name="2030")
+        LeagueSeasonConfig.objects.create(league=league, season=season)
+
+    def test_real_menus_have_explicit_keys_and_language_stable_ids(self):
+        users = {
+            "anonymous": AnonymousUser(),
+            "normal": User(username="normal"),
+            "staff": User(username="staff", is_staff=True, is_superuser=True),
+        }
+        ids_by_user = {}
+        for label, user in users.items():
+            ids_by_language = {}
+            for language in ("de", "en"):
+                request = _request(user)
+                with translation.override(language):
+                    with self.assertNumQueries(1):
+                        menus = get_menu_items(request)
+                    for menu in menus.values():
+                        for item in menu["items"]:
+                            if item.get("is_divider"):
+                                continue
+                            assert item.get("key"), (
+                                f"missing key for {label}/{language}: "
+                                f"{menu['name']} -> {item.get('name')}"
+                            )
+                    with self.assertNumQueries(0):
+                        catalogue = build_nav_catalogue(request)
+                page_entries = [
+                    entry for entry in catalogue.entries if entry["kind"] == "page"
+                ]
+                assert page_entries
+                ids_by_language[language] = [entry["id"] for entry in page_entries]
+            assert ids_by_language["de"] == ids_by_language["en"], label
+            ids_by_user[label] = ids_by_language["de"]
+
+        assert (
+            "ligatabelle-league-table-menu-league-liga-test" in ids_by_user["anonymous"]
+        )
+        assert len(ids_by_user["staff"]) > len(ids_by_user["anonymous"])
+
+
 class NavCatalogueQueryTests(TestCase):
-    def test_building_adds_no_queries_beyond_get_menu_items(self):
+    def test_menu_build_costs_one_query_and_is_reused_per_request(self):
         users = (
             AnonymousUser(),
             SimpleNamespace(
@@ -341,17 +566,25 @@ class NavCatalogueQueryTests(TestCase):
         )
         for user in users:
             request = _request(user)
-            with CaptureQueriesContext(connection) as baseline:
-                get_menu_items(request)
-            with self.assertNumQueries(len(baseline)):
+            with self.assertNumQueries(1):
                 catalogue = build_nav_catalogue(request)
             assert catalogue.sections
+            with self.assertNumQueries(0):
+                assert get_menu_items(request)
+                build_nav_catalogue(request)
+
+    def test_global_menu_and_nav_catalogue_share_one_menu_build(self):
+        request = _request(AnonymousUser())
+        with self.assertNumQueries(1):
+            menus = global_menu(request)["menu_items"]
+        with self.assertNumQueries(0):
+            assert get_menu_items(request) is menus
+            catalogue = build_nav_catalogue(request)
+        assert catalogue.sections
 
     def test_staff_only_items_are_absent_for_anonymous_users(self):
         request = _request(AnonymousUser())
-        with CaptureQueriesContext(connection) as baseline:
-            get_menu_items(request)
-        with self.assertNumQueries(len(baseline)):
+        with self.assertNumQueries(1):
             catalogue = build_nav_catalogue(request)
 
         section_keys = {section["key"] for section in catalogue.sections}

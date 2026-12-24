@@ -21,5 +21,6 @@ class ShareMenu(BaseMenu):
             MenuItem.create(
                 name=gettext("share.menu.embed_widget"),
                 url="share-generator",
+                key="share.menu.embed_widget",
             ),
         ]
