@@ -1,5 +1,5 @@
 .games-created-card {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--bs-border-color);
   border-radius: 8px;
   padding: 20px;
   background: #ffffff;
@@ -8,14 +8,14 @@
 
 .games-created-card.loading {
   text-align: center;
-  color: #666;
+  color: var(--bs-secondary-color);
 }
 
 .games-created-card .card-title {
   font-size: 18px;
   font-weight: 600;
   margin: 0 0 16px 0;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 /* Time Window Tabs */
@@ -23,7 +23,7 @@
   display: flex;
   gap: 8px;
   margin-bottom: 20px;
-  border-bottom: 2px solid #e0e0e0;
+  border-bottom: 2px solid var(--bs-border-color);
 }
 
 .time-window-tabs .tab {
@@ -32,18 +32,18 @@
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 500;
-  color: #666;
+  color: var(--bs-secondary-color);
   cursor: pointer;
   position: relative;
   transition: color 0.2s ease;
 }
 
 .time-window-tabs .tab:hover {
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .time-window-tabs .tab.active {
-  color: #0d6efd;
+  color: var(--bs-primary);
 }
 
 .time-window-tabs .tab.active::after {
@@ -53,7 +53,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: #0d6efd;
+  background: var(--bs-primary);
 }
 
 /* Stats Display */
@@ -63,7 +63,7 @@
   gap: 12px;
   margin-bottom: 20px;
   padding: 16px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .stat-row {
@@ -74,7 +74,7 @@
 
 .stat-label {
   font-weight: 500;
-  color: #666;
+  color: var(--bs-secondary-color);
   min-width: 80px;
 }
 
@@ -85,14 +85,14 @@
 
 .stat-percentage {
   font-size: 14px;
-  color: #999;
+  color: var(--bs-secondary-color);
 }
 
 /* Expand/Collapse Button */
 .expand-button {
   background: none;
   border: none;
-  color: #0d6efd;
+  color: var(--bs-primary);
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
@@ -104,7 +104,7 @@
 }
 
 .expand-button:hover {
-  color: #0a58ca;
+  color: var(--bs-link-hover-color);
 }
 
 .expand-button .chevron {
@@ -117,7 +117,7 @@
 .league-breakdown-container {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--bs-border-color);
   animation: slideDown 0.2s ease;
 }
 
@@ -142,7 +142,7 @@
   font-size: 16px;
   font-weight: 600;
   margin: 0 0 12px 0;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .table-wrapper {
@@ -157,15 +157,15 @@
 }
 
 .adoption-table thead {
-  background: #f8f9fa;
+  background: var(--bs-tertiary-bg);
 }
 
 .adoption-table th {
   padding: 12px;
   text-align: left;
   font-weight: 600;
-  color: #333;
-  border-bottom: 2px solid #e0e0e0;
+  color: var(--bs-body-color);
+  border-bottom: 2px solid var(--bs-border-color);
   user-select: none;
 }
 
@@ -177,7 +177,7 @@
 }
 
 .adoption-table th.sortable:hover {
-  color: #0d6efd;
+  color: var(--bs-primary);
 }
 
 .adoption-table th.number {
@@ -186,8 +186,8 @@
 
 .adoption-table td {
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #666;
+  border-bottom: 1px solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
 }
 
 .adoption-table td.number {
@@ -197,11 +197,11 @@
 
 .adoption-table td.league-name {
   font-weight: 500;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .adoption-table tbody tr:hover {
-  background: #f8f9fa;
+  background: var(--bs-tertiary-bg);
 }
 
 .adoption-table .adoption-badge {
@@ -214,13 +214,13 @@
 
 .adoption-table .empty-state {
   text-align: center;
-  color: #999;
+  color: var(--bs-secondary-color);
   padding: 24px 12px;
 }
 
 .breakdown-note {
   font-size: 12px;
-  color: #999;
+  color: var(--bs-secondary-color);
   margin: 0;
   text-align: right;
 }
@@ -233,5 +233,5 @@
 
 .sort-icon.active {
   opacity: 1;
-  color: #0d6efd;
+  color: var(--bs-primary);
 }

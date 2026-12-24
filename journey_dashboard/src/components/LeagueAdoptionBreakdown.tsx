@@ -14,9 +14,9 @@ type SortOrder = 'asc' | 'desc';
  * Helper to determine adoption color
  */
 function getAdoptionColor(percentage: number): string {
-  if (percentage >= 25) return '#28a745'; // Green
-  if (percentage >= 10) return '#fd7e14'; // Orange
-  return '#6c757d'; // Gray
+  if (percentage >= 25) return 'var(--bs-success)'; // Green
+  if (percentage >= 10) return 'var(--bs-warning-text-emphasis)'; // Amber
+  return 'var(--ls-muted, #526075)'; // Gray
 }
 
 /**

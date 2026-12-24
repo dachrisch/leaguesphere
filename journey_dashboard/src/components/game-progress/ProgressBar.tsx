@@ -13,7 +13,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ total, played, live }) => {
   const livePercentage = total > 0 ? (live / total) * 100 : 0;
   const pendingPercentage = total > 0 ? ((total - played - live) / total) * 100 : 0;
 
-  const playedColor = isFinished ? '#28a745' : '#6c757d';
+  const playedColor = isFinished ? 'var(--bs-success)' : 'var(--ls-field-line, #76849A)';
 
   return (
     <div className={styles.progressBar}>
@@ -33,7 +33,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ total, played, live }) => {
           className={styles.progressSegment}
           style={{
             width: `${livePercentage}%`,
-            backgroundColor: '#28a745',
+            backgroundColor: 'var(--bs-success)',
           }}
         />
       )}
@@ -43,7 +43,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ total, played, live }) => {
           className={styles.progressSegment}
           style={{
             width: `${pendingPercentage}%`,
-            backgroundColor: '#e9ecef',
+            backgroundColor: 'var(--bs-secondary-bg)',
           }}
         />
       )}

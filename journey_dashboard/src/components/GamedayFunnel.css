@@ -1,8 +1,8 @@
 .gameday-funnel {
   padding: 24px;
-  background-color: #f9f9f9;
+  background-color: var(--bs-tertiary-bg);
   border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--bs-border-color);
   margin-bottom: 24px;
 }
 
@@ -33,7 +33,7 @@
 
 .bar-container {
   width: 100%;
-  background-color: #e8e8e8;
+  background-color: var(--bs-secondary-bg);
   border-radius: 4px;
   height: 32px;
   display: flex;
@@ -69,12 +69,12 @@
 .funnel-divider {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-top: 8px;
   padding-top: 12px;
-  border-top: 2px dashed #dee2e6;
+  border-top: 2px dashed var(--bs-border-color);
 }
 
 .template-branch {

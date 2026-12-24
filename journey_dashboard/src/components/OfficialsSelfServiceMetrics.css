@@ -7,11 +7,11 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .oss-subtitle {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   margin-bottom: 1rem;
 }
 
@@ -23,7 +23,7 @@
 }
 
 .oss-tab {
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color);
   background: #fff;
   border-radius: 0.375rem;
   padding: 0.4rem 0.8rem;
@@ -31,8 +31,8 @@
 }
 
 .oss-tab.active {
-  background: #0d6efd;
-  border-color: #0d6efd;
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
   color: #fff;
 }
 
@@ -44,8 +44,8 @@
 }
 
 .oss-gauge {
-  background: #f8f9fa;
-  border: 1px solid #dee2e6;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
 }
@@ -53,20 +53,20 @@
 .oss-gauge-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .oss-gauge-label {
   font-size: 0.8rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .oss-empty {
-  background: #fff8e1;
-  border: 1px solid #ffe69c;
+  background: var(--bs-warning-bg-subtle);
+  border: 1px solid var(--bs-warning-border-subtle);
   border-radius: 0.5rem;
   padding: 1rem;
-  color: #664d03;
+  color: var(--bs-warning-text-emphasis);
 }
 
 .oss-grid {
@@ -79,7 +79,7 @@
 .oss-card,
 .oss-panel {
   background: #fff;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color);
   border-radius: 0.5rem;
   padding: 1rem;
 }
@@ -89,18 +89,18 @@
   font-size: 0.95rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #343a40;
+  color: var(--bs-body-color);
 }
 
 .oss-card-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0d6efd;
+  color: var(--bs-primary);
 }
 
 .oss-card-note {
   font-size: 0.75rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .oss-split-row {
@@ -112,12 +112,12 @@
 }
 
 .oss-split-label {
-  color: #495057;
+  color: var(--bs-secondary-color);
 }
 
 .oss-split-value {
   font-weight: 600;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .oss-panels {
@@ -137,7 +137,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.25rem 0;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--bs-border-color);
   font-size: 0.82rem;
 }
 
@@ -146,7 +146,7 @@
 }
 
 .oss-reason {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   font-size: 0.75rem;
   padding-left: 0.75rem;
 }
