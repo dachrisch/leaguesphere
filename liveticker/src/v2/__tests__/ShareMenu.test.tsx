@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -304,5 +304,50 @@ describe("ShareMenu", () => {
       "Teilen fehlgeschlagen",
     );
     document.execCommand = original;
+  });
+
+  it("clears the feedback after 2.5s while the live region stays mounted", async () => {
+    vi.useFakeTimers();
+    try {
+      const writeText = vi.fn(async () => undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      render(<ShareMenu game={game} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Link teilen" }));
+      });
+
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Link kopiert");
+
+      act(() => {
+        vi.advanceTimersByTime(2500);
+      });
+
+      expect(status).toBeInTheDocument();
+      expect(status).toHaveTextContent("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("changes the live region text when the same link is copied twice", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const trigger = await openMenu();
+
+    await userEvent.click(screen.getByRole("button", { name: "Link teilen" }));
+    const status = screen.getByRole("status");
+    const first = status.textContent;
+    expect(first?.replace(/\u200B/g, "")).toBe("Link kopiert");
+
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "Link teilen" }));
+    const second = status.textContent;
+
+    expect(second?.replace(/\u200B/g, "")).toBe("Link kopiert");
+    expect(second).not.toBe(first);
   });
 });

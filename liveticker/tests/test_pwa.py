@@ -10,6 +10,7 @@ import tempfile
 
 import league_manager
 import pytest
+from packaging.version import Version
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ImproperlyConfigured
 from django.test import RequestFactory
@@ -124,7 +125,10 @@ class TestServiceWorkerView(WebTest):
 
         assert f'const CACHE_VERSION = "{views.cache_version()}";' in response.text
         # The release version is part of the stamp, so a deploy is visible.
-        assert league_manager.__version__ in views.cache_version()
+        # Package metadata normalizes pre-releases (`6.37.1-rc.1` →
+        # `6.37.1rc1`), so compare by PEP 440, not the raw string.
+        app_version, _, _ = views.cache_version().partition("@")
+        assert Version(app_version) == Version(league_manager.__version__)
 
     def test_worker_gives_the_precache_its_own_cache_name(self):
         source = self.app.get(reverse(LIVETICKER_V2_SW)).text
@@ -297,7 +301,41 @@ class TestCacheVersion:
         version = views.cache_version()
         app_version, _, stamp = version.partition("@")
 
-        assert app_version == league_manager.__version__
+        # Package metadata normalizes pre-releases (`6.37.1-rc.1` →
+        # `6.37.1rc1`), so compare by PEP 440, not the raw string.
+        assert Version(app_version) == Version(league_manager.__version__)
+        assert len(stamp) == 12
+
+    @pytest.mark.parametrize("release", ["6.37.0", "6.37.1-rc.1", "6.37.1"])
+    def test_release_versions_compare_canonically(self, monkeypatch, release):
+        """RC staging tags and final releases both read as the same release."""
+        monkeypatch.setattr(league_manager, "__version__", release)
+        monkeypatch.setattr(
+            views.metadata, "version", lambda name: str(Version(release))
+        )
+
+        app_version, _, stamp = views.cache_version().partition("@")
+
+        assert Version(app_version) == Version(release)
+        assert len(stamp) == 12
+
+    def test_a_new_release_version_changes_the_cache(self, monkeypatch):
+        monkeypatch.setattr(views.metadata, "version", lambda name: "6.37.1rc1")
+        candidate = views.cache_version()
+
+        monkeypatch.setattr(views.metadata, "version", lambda name: "6.37.1")
+
+        assert views.cache_version() != candidate
+
+    def test_missing_distribution_falls_back_to_a_zero_version(self, monkeypatch):
+        def missing(name):
+            raise views.metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(views.metadata, "version", missing)
+
+        app_version, _, stamp = views.cache_version().partition("@")
+
+        assert app_version == "0.0.0"
         assert len(stamp) == 12
 
     def test_version_changes_when_a_precached_asset_changes(
