@@ -81,6 +81,30 @@ export function Omnisearch({
   const trimmed = query.trim();
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('search') !== '1') {
+      return;
+    }
+    params.delete('search');
+    const query = params.toString();
+    const nextUrl = `${window.location.pathname}${
+      query ? `?${query}` : ''
+    }${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', nextUrl);
+    if (window.matchMedia('(max-width: 1199.98px)').matches) {
+      const trigger = document.querySelector<HTMLElement>(
+        '.ls-bar--mobile [data-search-trigger]'
+      );
+      if (trigger) {
+        trigger.click();
+      }
+      return;
+    }
+    inputRef.current!.focus();
+    inputRef.current!.select();
+  }, []);
+
+  useEffect(() => {
     if (trimmed === '') {
       return undefined;
     }

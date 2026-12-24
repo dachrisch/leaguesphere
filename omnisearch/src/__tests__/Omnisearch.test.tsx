@@ -165,7 +165,24 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.history.replaceState(null, '', '/');
 });
+
+function mockViewport(mobile: boolean) {
+  return vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: mobile,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }) as MediaQueryList
+  );
+}
 
 describe('Omnisearch shell and states', () => {
   it('renders the combobox, opens on focus/click, closes on Escape and outside mousedown', async () => {
@@ -772,5 +789,89 @@ describe('Omnisearch keyboard, selection and recents', () => {
       configurable: true,
       value: originalLocation,
     });
+  });
+});
+
+describe('Omnisearch search=1 handoff', () => {
+  it('focuses the input and opens the panel on desktop, stripping search=1', () => {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([{ id: 'recent-1', label: 'Alte Seite', url: '/old/' }])
+    );
+    window.history.replaceState(
+      { keep: true },
+      '',
+      '/gamedays/?search=1&league=west#top'
+    );
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    mockViewport(false);
+
+    renderWidget();
+
+    expect(combobox()).toHaveFocus();
+    expect(combobox()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Zuletzt besucht')).toBeInTheDocument();
+    expect(replaceSpy).toHaveBeenCalledWith(
+      { keep: true },
+      '',
+      '/gamedays/?league=west#top'
+    );
+    expect(window.location.search).toBe('?league=west');
+    expect(window.location.hash).toBe('#top');
+  });
+
+  it('opens on desktop when search=1 is the only query parameter', () => {
+    window.history.replaceState(null, '', '/?search=1');
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    mockViewport(false);
+
+    renderWidget();
+
+    expect(replaceSpy).toHaveBeenCalledWith(null, '', '/');
+    expect(combobox()).toHaveFocus();
+    expect(window.location.search).toBe('');
+  });
+
+  it('clicks the mobile search trigger below 1200px and strips search=1', () => {
+    window.history.replaceState(null, '', '/gamedays/?search=1&league=west');
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    mockViewport(true);
+    const bar = document.createElement('div');
+    bar.className = 'ls-bar--mobile';
+    const trigger = document.createElement('button');
+    trigger.setAttribute('data-search-trigger', '');
+    const onClick = vi.fn();
+    trigger.addEventListener('click', onClick);
+    bar.appendChild(trigger);
+    document.body.appendChild(bar);
+
+    renderWidget();
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(replaceSpy).toHaveBeenCalledWith(null, '', '/gamedays/?league=west');
+    expect(window.location.search).toBe('?league=west');
+  });
+
+  it('still strips search=1 on mobile when the header trigger is absent', () => {
+    window.history.replaceState(null, '', '/?search=1');
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    mockViewport(true);
+
+    renderWidget();
+
+    expect(replaceSpy).toHaveBeenCalledWith(null, '', '/');
+    expect(window.location.search).toBe('');
+  });
+
+  it('leaves the URL alone when search=1 is absent', () => {
+    window.history.replaceState(null, '', '/gamedays/?foo=1');
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    mockViewport(false);
+
+    renderWidget();
+
+    expect(replaceSpy).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('?foo=1');
+    expect(combobox()).toHaveAttribute('aria-expanded', 'false');
   });
 });
