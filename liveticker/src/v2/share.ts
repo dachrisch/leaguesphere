@@ -22,12 +22,13 @@ function isAbort(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === "AbortError";
 }
 
-/** Share a game deep link (or the current page), copying when sharing fails. */
+/** Share a game deep link (or an explicit URL / the current page), copying when sharing fails. */
 export async function shareLink(
   game: Game | null,
   title: string,
+  explicitUrl?: string,
 ): Promise<ShareOutcome> {
-  const url = gameLink(game);
+  const url = explicitUrl ?? gameLink(game);
   if (navigator.share) {
     try {
       await navigator.share({ title, url });

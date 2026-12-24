@@ -22,7 +22,9 @@
     "cancelledStatus": "The ticker will not start.",
     "cancelledTitle": "Gameday cancelled",
     "kicker": "No game running",
+    "notStartedKicker": "Not started yet",
     "nextGame": "Next game",
+    "upcomingGame": "Upcoming game",
     "inMinutes": "in {{count}} min",
     "delayed": "delayed",
     "status": "The ticker starts at kickoff."
