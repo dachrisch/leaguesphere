@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;500;600&display=swap");
+
 #formCheck.uncheck {
   background-position: left;
   background-color: #fff;
@@ -19,4 +21,352 @@
 
 .timeout {
   padding: 6px;
+}
+
+/* LeagueSphere app header (option D)
+ *
+ * Scorecard keeps its own header instead of embedding the Django template.
+ * Brand colours arrive as custom properties from src/brand.js so the React
+ * side has a single source of truth; font stacks mirror brand.css.
+ */
+.ls-app-header,
+.ls-app-header * {
+  box-sizing: border-box;
+}
+
+.ls-app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1035;
+  background: var(--ls-navy, #16294b);
+  color: var(--ls-cream, #f3eee2);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.35;
+}
+
+.ls-app-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ls-app-header button {
+  font: inherit;
+  color: inherit;
+}
+
+.ls-app-header :focus-visible {
+  outline: 3px solid var(--ls-orange, #ff8a00);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.ls-app-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  padding: 0 20px;
+}
+
+.ls-app-bar__spacer {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+.ls-app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 44px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.ls-app-brand__mark {
+  display: block;
+  width: auto;
+  height: 32px;
+}
+
+.ls-app-brand__word {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+.ls-app-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ls-app-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ls-app-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Live pill ------------------------------------------------------------- */
+.ls-app-ticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 138, 0, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 138, 0, 0.16);
+  color: var(--ls-cream, #f3eee2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ls-app-ticker:hover {
+  background: rgba(255, 138, 0, 0.26);
+}
+
+.ls-app-ticker__dot {
+  display: none;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ls-orange, #ff8a00);
+}
+
+.ls-app-ticker__count {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Sign in and account avatar ------------------------------------------- */
+.ls-app-signin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--ls-orange, #ff8a00);
+  color: var(--ls-navy, #16294b) !important;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ls-app-signin:hover {
+  background: #ff9c2b;
+}
+
+.ls-app-account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ls-app-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--ls-orange, #ff8a00);
+  color: var(--ls-navy, #16294b);
+  cursor: pointer;
+}
+
+.ls-app-avatar:hover {
+  background: #ff9c2b;
+}
+
+.ls-app-avatar:focus-visible {
+  outline: 3px solid var(--ls-cream, #f3eee2);
+  outline-offset: 2px;
+  border-color: var(--ls-orange, #ff8a00);
+}
+
+.ls-app-avatar__initials {
+  font-family: Archivo, Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.ls-app-avatar__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border: 2px solid var(--ls-navy, #16294b);
+  border-radius: 999px;
+  background: var(--ls-coral, #e4572e);
+  color: #0b1424;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ls-app-account__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1050;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--ls-line, #e1e5eb);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ls-navy, #16294b);
+  box-shadow: 0 18px 44px rgba(16, 31, 58, 0.28);
+}
+
+.ls-app-account__name {
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--ls-muted, #5b6b80);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ls-app-account__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ls-navy, #16294b);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ls-app-account__item:hover {
+  background: var(--ls-cream, #f3eee2);
+}
+
+.ls-app-account__language {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ls-line, #e1e5eb);
+}
+
+.ls-app-account__language select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--ls-line, #e1e5eb);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ls-navy, #16294b);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ls-app-account__logout {
+  border-top: 1px solid var(--ls-line, #e1e5eb);
+  border-radius: 0 0 8px 8px;
+}
+
+@media (max-width: 1199.98px) {
+  .ls-app-bar {
+    height: 56px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .ls-app-brand {
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .ls-app-brand__mark {
+    height: 26px;
+  }
+
+  .ls-app-brand__word {
+    height: 15px;
+    max-width: 104px;
+  }
+
+  .ls-app-ticker {
+    min-width: 44px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  .ls-app-ticker__dot {
+    display: inline-block;
+  }
+
+  .ls-app-ticker__word,
+  .ls-app-ticker__sep {
+    display: none;
+  }
+
+  .ls-app-signin {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .ls-app-account__menu {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100vh - 72px);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .ls-app-bar {
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  .ls-app-brand__word {
+    display: none;
+  }
+
+  .ls-app-signin {
+    padding: 0 8px;
+  }
 }
