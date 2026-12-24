@@ -477,8 +477,7 @@ def _boxes(page: Page, button, sizes) -> dict:
     boxes = {}
     for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
-        box = button.evaluate(
-            """el => {
+        box = button.evaluate("""el => {
                 const root = el.closest('.tracking-layout');
                 root.scrollTop = 0;
                 root.scrollLeft = 0;
@@ -490,8 +489,7 @@ def _boxes(page: Page, button, sizes) -> dict:
                     width: rect.width,
                     height: rect.height,
                 };
-            }"""
-        )
+            }""")
         assert box is not None, (width, height)
         boxes[(width, height)] = box
     return boxes
