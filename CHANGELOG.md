@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.41.1](https://github.com/dachrisch/leaguesphere/compare/v6.41.0...v6.41.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **designer:** show one app bar and one language switcher ([e2d2bd2](https://github.com/dachrisch/leaguesphere/commit/e2d2bd241b17b7392861c494ed8f91f5e651e9f5))
+* **i18n:** complete the German gameday designer catalog ([fd35e08](https://github.com/dachrisch/leaguesphere/commit/fd35e08ac3527a1a1b68181ecaf200bcd67c2960))
+
 ## [6.41.0](https://github.com/dachrisch/leaguesphere/compare/v6.40.0...v6.41.0) (2026-12-24)
 
 
