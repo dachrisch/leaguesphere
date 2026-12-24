@@ -46,6 +46,9 @@ msgstr "Permission denied for Gameday: %(gameday_id)s"
 msgid "passcheck.api.roster_not_found"
 msgstr "Not found for Team: %(team_id)s on Gameday: %(gameday_id)s"
 
+msgid "passcheck.api.roster_payload_invalid"
+msgstr "„roster“ muss eine Liste mit „id“ und „jersey_number“ sein."
+
 msgid "Passkontrolle"
 msgstr "Passkontrolle"
 

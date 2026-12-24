@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.43.0](https://github.com/dachrisch/leaguesphere/compare/v6.42.1...v6.43.0) (2026-12-24)
+
+
+### Features
+
+* make scorecard v2 and liveticker v2 the default, sunset the old apps ([866c710](https://github.com/dachrisch/leaguesphere/commit/866c7104f214a32afe9d4c6a0eb911c39e24a510))
+* **passcheck:** label the passcheck menu entry "Passcheck" ([74184a9](https://github.com/dachrisch/leaguesphere/commit/74184a9ccf3b26f36f10f74cf4ccf450a12c62fd))
+
 ## [6.42.1](https://github.com/dachrisch/leaguesphere/compare/v6.42.0...v6.42.1) (2026-12-24)
 
 

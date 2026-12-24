@@ -222,9 +222,12 @@ class PasscheckService:
             team_validator["max_foreigner_marker_players"] = (
                 self._max_foreigner_marker_players(gameday)
             )
+            roster_team = self._get_team(team_id)
+            if roster_team is None:
+                raise LookupError(f"No team {team_id} found")
             team = {
                 "team": TeamData(
-                    name=self._get_team(team_id).description,
+                    name=roster_team.description,
                     roster=RosterSerializer(
                         instance=players,
                         is_staff=self.user_permission.is_user_or_staff(),

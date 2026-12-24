@@ -8,6 +8,11 @@ The authoritative texts are [LICENSE](../../../LICENSE) and
 [NOTICE](../../../NOTICE). This page is the plain-language explanation; it is
 not legal advice.
 
+This page covers the **software**. The **data** that leaguesphere.app publishes
+through its [public API](../features/public-api/overview.md) has its own licence,
+CC BY-NC 4.0, see <https://leaguesphere.app/data-license.txt>. The AGPL puts no
+limit on the data of an instance you host yourself.
+
 ## The short version
 
 | You want to… | Allowed? | What you have to do |

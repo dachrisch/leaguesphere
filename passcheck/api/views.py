@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Mapping
 from http import HTTPStatus
 
 from django.db.models import Q
@@ -16,7 +17,7 @@ from drf_spectacular.utils import extend_schema
 from core.authz import ON, SHADOW, can, decide, scopes_for, shadow_compare
 from core.authz.drf import CanPermission, OfficialAuthentication, bound
 from core.roster_port import BannedPlayerSelected
-from gamedays.models import Gameday, Gameinfo
+from gamedays.models import Gameday, Gameinfo, Team
 from gamedays.permissions import audited_write
 from passcheck.api.authz import (
     LEGACY_PERMISSION,
@@ -129,6 +130,16 @@ class PasscheckGamesStatusAPIView(_PasscheckAPIView):
             ),
             status=HTTPStatus.OK,
         )
+
+
+def _is_roster_payload(data) -> bool:
+    """A selection to write: ``roster`` lists ``{"id", "jersey_number"}``."""
+    if not isinstance(data, Mapping) or not isinstance(data.get("roster"), list):
+        return False
+    return all(
+        isinstance(entry, Mapping) and "id" in entry and "jersey_number" in entry
+        for entry in data["roster"]
+    )
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
@@ -276,6 +287,8 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                 detail=_("passcheck.api.permission_denied_gameday")
                 % {"gameday_id": gameday_id}
             )
+        if not _is_roster_payload(data):
+            raise ValidationError(detail=_("passcheck.api.roster_payload_invalid"))
         user = request.user if actor.is_user else None
         # the roster, the verification and its audit row (D5) commit together
         with audited_write(request, "passcheck.run", game):
@@ -286,6 +299,11 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                     user,
                     data,
                     official_id=None if user is not None else actor.official_id,
+                )
+            except Team.DoesNotExist:
+                raise NotFound(
+                    detail=_("passcheck.api.roster_not_found")
+                    % {"team_id": team_id, "gameday_id": gameday_id}
                 )
             except BannedPlayerSelected as error:
                 # The ban is roster data: refuse the write with its message.

@@ -83,7 +83,7 @@
     </form>
     <br>
     <br>
-    <form action="{% url 'deleteteam' team.pk %}" method="GET" style="float:right; width:min-content ">
+    <form action="{% url 'deleteteam' team.pk %}" method="POST" style="float:right; width:min-content " data-confirm="{% translate 'teammanager.team_detail.delete_team_confirm' %}" onsubmit="return confirm(this.dataset.confirm)">
         {% csrf_token %}
         <input class="btn btn-default btn-danger" type="submit" value="{% translate 'teammanager.team_detail.delete_team' %}"/>
 

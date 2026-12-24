@@ -222,19 +222,6 @@ msgstr "Team point adjustment"
 msgid "Team-Punktkorrekturen"
 msgstr "Team point adjustments"
 
-#, python-format
-msgid "league_table.schedules.date %(date)s"
-msgstr "Date: %(date)s"
-
-msgid "league_table.schedules.title"
-msgstr "Schedule"
-
-msgid "league_table.schedules.not_created"
-msgstr "The schedule has not been created yet."
-
-msgid "league_table.schedules.search_placeholder"
-msgstr "Search by team name"
-
 msgid "league_table.table.short_names"
 msgstr "Show short table names"
 

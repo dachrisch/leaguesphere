@@ -245,10 +245,6 @@ class LeagueTableService:
             return pd.DataFrame(columns=LEAGUE_TABLE_TEAM_AND_LEAGUE_COLUMNS)
         return df
 
-    def get_all_schedules(self):
-        # TODO
-        return []
-
     def get_seasons_for_league_slug(self, league_slug) -> list[str]:
         return LeagueTableRepository.get_seasons_for_league_slug(league_slug)
 

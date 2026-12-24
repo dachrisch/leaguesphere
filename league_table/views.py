@@ -60,30 +60,3 @@ class LeagueTableView(View):
         if teams:
             payload["member"] = teams
         return json.dumps(payload)
-
-
-class LeagueScheduleView(View):
-    template_name = "leaguetable/all_schedules_list.html"
-
-    def get(self, request, *args, **kwargs):
-        gss = LeagueTableService(None)
-        render_configs = {
-            "index": False,
-            "classes": [
-                "table",
-                "table-hover",
-                "table-condensed",
-                "table-responsive",
-                "text-center",
-            ],
-            "border": 0,
-            "justify": "left",
-            # Team names are user-controlled: when the TODO in
-            # get_all_schedules() lands, hand-escape rather than flip this.
-            "escape": True,
-            "table_id": "schedule",
-        }
-        context = {
-            "info": {"schedule": gss.get_all_schedules().to_html(**render_configs)}
-        }
-        return render(request, self.template_name, context)
