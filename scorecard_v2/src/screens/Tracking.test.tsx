@@ -1534,7 +1534,7 @@ function renderTracking(
     <TrackingScreen
       game={overrides.game ?? GAME}
       initialLog={overrides.log ?? makeLog({ inPossession: "Ravens" })}
-      onFinalize={vi.fn()}
+      onFinalize={vi.fn()} onLogout={vi.fn()}
     />,
   );
 }
@@ -4519,7 +4519,7 @@ describe("Tracking header and action icons", () => {
         game={GAME}
         initialLog={makeLog({ inPossession: "Ravens" })}
         onBack={vi.fn()}
-        onFinalize={vi.fn()}
+        onFinalize={vi.fn()} onLogout={vi.fn()}
       />,
     );
 
