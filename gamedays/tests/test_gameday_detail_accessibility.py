@@ -77,14 +77,13 @@ class ControlParser(HTMLParser):
 
 
 class GamedayDetailAccessibilityTests(TestCase):
-    def _page(self, gameday, queries):
+    def _prepare(self, gameday):
         self.client.force_login(UserFactory(is_staff=True))
         ResourceUrlFactory(gameday=gameday)
         pin_request_path_caches()
-        with self.assertNumQueries(queries):
-            response = self.client.get(
-                reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
-            )
+        return reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
+
+    def _parse(self, response):
         parser = ControlParser()
         parser.feed(response.content.decode())
         return parser
@@ -126,7 +125,10 @@ class GamedayDetailAccessibilityTests(TestCase):
         mock_build_plan.return_value = {"slots": [], "team_mapping": {}, "warnings": []}
         gameday = DBSetup().g62_qualify_finished()
 
-        parser = self._page(gameday, queries=19)
+        url = self._prepare(gameday)
+        with self.assertNumQueries(19):
+            response = self.client.get(url)
+        parser = self._parse(response)
 
         self._assert_accessible(parser)
         self._assert_admin_card_labels_visible(parser, gameday)
@@ -135,7 +137,10 @@ class GamedayDetailAccessibilityTests(TestCase):
         gameday = DBSetup().create_empty_gameday()
         GamedayDesignerState.objects.create(gameday=gameday, state_data={})
 
-        parser = self._page(gameday, queries=11)
+        url = self._prepare(gameday)
+        with self.assertNumQueries(11):
+            response = self.client.get(url)
+        parser = self._parse(response)
 
         self._assert_accessible(parser)
         self._assert_admin_card_labels_visible(parser, gameday)
