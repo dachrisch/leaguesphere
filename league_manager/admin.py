@@ -1,10 +1,6 @@
 from django.contrib import admin
 from django import forms
-from django.core.cache import cache
-from django.shortcuts import redirect
-from django.urls import path
 
-from league_manager.constants import MAINTENANCE_CONFIG_CACHE_KEY
 from league_manager.models import SiteConfiguration
 
 
@@ -53,17 +49,6 @@ class SiteConfigurationAdmin(admin.ModelAdmin):
         ),
     )
 
-    def get_urls(self):
-        urls = super().get_urls()
-        custom_urls = [
-            path(
-                "cycle-scope/",
-                self.admin_site.admin_view(self.cycle_scope),
-                name="cycle-scope",
-            ),
-        ]
-        return custom_urls + urls
-
     def scope_display(self, obj):
         labels = {
             "off": "LIVE",
@@ -75,23 +60,6 @@ class SiteConfigurationAdmin(admin.ModelAdmin):
         return f"[{label}]"
 
     scope_display.short_description = "Status"
-
-    def cycle_scope(self, request):
-        config, _ = SiteConfiguration.objects.get_or_create(id=1)
-        order = ["off", "writes_only", "full", "custom"]
-        current = (
-            order.index(config.maintenance_scope)
-            if config.maintenance_scope in order
-            else 0
-        )
-        config.maintenance_scope = order[(current + 1) % len(order)]
-        config.save()
-        cache.delete(MAINTENANCE_CONFIG_CACHE_KEY)
-        self.message_user(
-            request,
-            f"Maintenance scope changed to: {config.maintenance_scope}",
-        )
-        return redirect("..")
 
     def has_add_permission(self, request):
         return SiteConfiguration.objects.count() == 0

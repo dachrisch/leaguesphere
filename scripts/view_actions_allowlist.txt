@@ -70,7 +70,6 @@ league_manager/views.py::agent_card_json_view unknown
 league_manager/views.py::database_error_view unknown
 league_manager/views.py::facts_json_view unknown
 league_table/api/views.py::LeagueTableAPIView
-league_table/views.py::LeagueScheduleView
 league_table/views.py::LeagueTableView
 liveticker/api/views.py::LivetickerAPIView
 liveticker/stream/views.py::liveticker_stream unknown
@@ -89,7 +88,7 @@ share/views.py::FrameableTemplateView
 share/views.py::ShareGeneratorView
 share/views.py::ShareWidgetView
 teammanager/views.py::createteam unknown
-teammanager/views.py::deleteteam unknown
+teammanager/views.py::deleteteam writes
 teammanager/views.py::playerdetail unknown
 teammanager/views.py::showachievements unknown
 teammanager/views.py::showteams unknown

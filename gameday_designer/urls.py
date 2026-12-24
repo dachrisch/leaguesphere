@@ -23,6 +23,8 @@ from gameday_designer.views import (
 
 # Create router for ViewSets (for API)
 router = DefaultRouter()
+# ``/x.json`` would hand every action an unexpected ``format`` argument (500)
+router.include_format_suffixes = False
 router.register(r"templates", ScheduleTemplateViewSet, basename="template")
 
 app_name = "gameday_designer"

@@ -13,6 +13,11 @@ from django.test import TestCase, Client
 from django.utils import timezone
 
 from gamedays.models import Gameday, Season, League, Team
+from league_table.models import LeagueSeasonConfig
+from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueSeasonConfigFactory,
+)
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from league_manager.sitemaps import (
     StaticViewSitemap,
     LeaguetableSitemap,
@@ -80,12 +85,21 @@ class TestLeaguetableSitemap(TestCase):
         self.season = Season.objects.create(name="2025")
         self.league = League.objects.create(name="Liga A")
 
-    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_leaguetable_sitemap_returns_league_pages(self):
-        """Test league table pages are in sitemap."""
-        items = list(self.sitemap.items())
-        # At least the overall page should exist
-        assert len(items) >= 0
+    def test_leaguetable_sitemap_lists_only_configured_tables(self):
+        """The slugs of the leagues and seasons that have a table."""
+        season = Season.objects.create(name="2025/2026", slug="2025-2026")
+        LeagueSeasonConfigFactory(league=self.league, season=season)
+        LeagueSeasonConfig.objects.create(
+            league=self.league, season=self.season, ruleset=None
+        )
+        with self.assertNumQueries(1):
+            items = list(self.sitemap.items())
+        assert items == [f"/leaguetable/{self.league.slug}/2025-2026/"]
+        pin_request_path_caches()
+        with self.assertNumQueries(9):
+            response = self.client.get(items[0])
+        assert response.status_code == 200
+        assert response.context["current_season"] == "2025/2026"
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_leaguetable_sitemap_has_correct_priority(self):

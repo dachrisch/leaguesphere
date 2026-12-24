@@ -10,12 +10,13 @@ from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.db.models import Subquery, OuterRef, Q
 from django.db.models.signals import post_delete, post_save
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.cache import cache_page
+from requests import RequestException
 
 from gamedays.models import Team, Gameinfo, GameOfficial, Gameresult
 from core.serializer_utils import Obfuscator
@@ -336,7 +337,7 @@ class GameOfficialListView(View):
             gameinfo__gameday__date__year=year
         ).exclude(position="Scorecard Judge")
         if team_id:
-            team = Team.objects.get(pk=team_id).description
+            team = get_object_or_404(Team, pk=team_id).description
             game_officials = game_officials.filter(
                 Q(gameinfo__officials__pk=team_id, official=None)
                 | Q(official__team__pk=team_id)
@@ -548,7 +549,7 @@ class AddInternalGameOfficialUpdateView(OfficialsManageMixin, View):
         current_line = []
         form = AddInternalGameOfficialEntryForm(request.POST)
         data = form.data.copy()
-        all_lines = data.get("entries").splitlines()
+        all_lines = data.get("entries", "").splitlines()
         try:
             while all_lines:
                 current_line = all_lines.pop(0)
@@ -614,7 +615,7 @@ class AddExternalGameOfficialUpdateView(OfficialsManageMixin, View):
         current_line = []
         form = self.form_class(request.POST)
         data = form.data.copy()
-        all_lines = data.get("entries").splitlines()
+        all_lines = data.get("entries", "").splitlines()
         official_service = OfficialService()
         try:
             while all_lines:
@@ -678,9 +679,23 @@ class LicenseCheckForOfficials(OfficialsDeptMixin, View):
     def get(self, request, *args, **kwargs):
         course_id = kwargs.get("course_id")
         official_service = OfficialService()
-        from officials.urls import OFFICIALS_PROFILE_GAMELIST
+        from officials.urls import (
+            OFFICIALS_LIST_FOR_ALL_TEAMS,
+            OFFICIALS_PROFILE_GAMELIST,
+        )
 
-        officials_list, course = official_service.get_game_count_for_license(course_id)
+        try:
+            officials_list, course = official_service.get_game_count_for_license(
+                course_id
+            )
+        except RequestException as error:
+            # Moodle is not configured (MissingSchema) or cannot be reached.
+            # Only the kind is logged: the message carries the token in its URL.
+            logger.warning("License check without Moodle: %s", type(error).__name__)
+            messages.error(request, _("officials.license_check.moodle_unavailable"))
+            return redirect(OFFICIALS_LIST_FOR_ALL_TEAMS)
+        except IndexError:
+            raise Http404(_("officials.license_check.course_not_found")) from None
         license_id = course.get_license_id()
         context = {
             "license_requirements": LicenseStrategy.COURSE_MAPPING(license_id),
@@ -718,7 +733,7 @@ class OfficialProfileLicenseView(View):
 
     def get(self, request, *args, **kwargs):
         license_id = kwargs.get("pk")
-        official = Official.objects.get(id=license_id)
+        official = get_object_or_404(Official, id=license_id)
         return render(
             request,
             self.template_name,
@@ -755,7 +770,7 @@ class OfficialProfileGamelistView(View):
         year = datetime.today().year
         season = kwargs.get("season", year)
         license_id = kwargs.get("pk")
-        official = Official.objects.get(id=license_id)
+        official = get_object_or_404(Official, id=license_id)
         official_info = OfficialGamelistSerializer(
             instance=official,
             season=season,

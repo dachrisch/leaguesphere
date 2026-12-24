@@ -50,6 +50,8 @@ from gamedays.constants import (
 )
 
 router = DefaultRouter()
+# ``/x.json`` would hand every action an unexpected ``format`` argument (500)
+router.include_format_suffixes = False
 router.register(r"gamedays", GamedayViewSet, basename="gameday")
 router.register(r"seasons", SeasonViewSet, basename="season")
 router.register(r"leagues", LeagueViewSet, basename="league")

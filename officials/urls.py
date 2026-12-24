@@ -1,6 +1,8 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
+import core.years  # noqa: F401 - registers <year:...>
+
 from officials.account_link import LINK_ACCOUNT_URL_NAME, LinkAccountView
 from officials.course_signup_views import (
     CourseSignupSyncView,
@@ -95,7 +97,7 @@ urlpatterns = [
         name=OFFICIALS_STATISTICS,
     ),
     path(
-        "statistics/<int:season>/",
+        "statistics/<year:season>/",
         OfficialsStatisticsView.as_view(),
         name=OFFICIALS_STATISTICS_FOR_SEASON,
     ),
@@ -105,7 +107,7 @@ urlpatterns = [
         name=OFFICIALS_LIST_FOR_TEAM,
     ),
     path(
-        "team/<int:pk>/list/<int:season>/",
+        "team/<int:pk>/list/<year:season>/",
         OfficialsTeamListView.as_view(),
         name=OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
     ),
@@ -137,7 +139,7 @@ urlpatterns = [
         name=OFFICIALS_MY_ASSIGNMENTS_NAV,
     ),
     path(
-        "einsaetze/<int:season>/",
+        "einsaetze/<year:season>/",
         GameOfficialListView.as_view(),
         name=OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_YEAR,
     ),
@@ -147,7 +149,7 @@ urlpatterns = [
         name=OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_TEAM,
     ),
     path(
-        "team/<int:pk>/gamelist/<int:season>/",
+        "team/<int:pk>/gamelist/<year:season>/",
         GameOfficialListView.as_view(),
         name=OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_TEAM_AND_YEAR,
     ),
@@ -223,7 +225,7 @@ urlpatterns = [
         name=OFFICIALS_PROFILE_LICENSE,
     ),
     path(
-        "profile/<int:pk>/gamelist/<int:season>/",
+        "profile/<int:pk>/gamelist/<year:season>/",
         OfficialProfileGamelistView.as_view(),
         name=OFFICIALS_PROFILE_GAMELIST,
     ),
