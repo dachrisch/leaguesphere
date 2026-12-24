@@ -53,6 +53,17 @@ def test_root_still_redirects_permanently_to_the_gameday_list(client):
 @pytest.mark.query_assertion_exempt(
     "pre-existing wiring test; the header redesign only updates its markup assertions"
 )
+def test_root_redirect_keeps_the_query_string(client):
+    response = client.get("/?search=1")
+
+    assert response.status_code == 301
+    assert response.url == f"{reverse(LEAGUE_GAMEDAY_LIST)}?search=1"
+
+
+@pytest.mark.django_db
+@pytest.mark.query_assertion_exempt(
+    "pre-existing wiring test; the header redesign only updates its markup assertions"
+)
 def test_navigation_home_entry_points_at_the_home_page(client):
     response = client.get(reverse(LEAGUE_GAMEDAY_LIST))
 
