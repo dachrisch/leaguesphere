@@ -150,4 +150,5 @@ def test_liveticker_teamlog_serializer_fields_are_pinned():
         "type",
         "team",
         "time",
+        "value",
     ]

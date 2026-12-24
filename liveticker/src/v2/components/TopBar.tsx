@@ -8,37 +8,57 @@ interface TopBarProps {
   league: string;
   gamedayName: string;
   liveCount: number;
+  /** Render the header share only when no game detail is open. */
   shareGame: Game | null;
   /** Absolute .ics URL of the gameday's calendar feed. */
   calendarHref: string;
+  /** Formatted gameday date, or "" when missing. */
+  date: string;
+  /** Venue address, or "" when missing. */
+  venue: string;
+  gameCount: number;
 }
 
-/** One compact line: league · gameday, live count, calendar, share. */
+/** League/title with gameday actions, then date · venue · game count below. */
 export function TopBar({
   league,
   gamedayName,
   liveCount,
   shareGame,
   calendarHref,
+  date,
+  venue,
+  gameCount,
 }: TopBarProps) {
   const { t } = useTranslation();
+  const details = [
+    date,
+    venue,
+    t("ui:topbar.gameCount", { count: gameCount }),
+  ].filter(Boolean);
+
   return (
     <header className="lt-topbar">
-      <div className="lt-topbar-id">
-        <span className="lt-topbar-league">{league || t("ui:topbar.default")}</span>
-        <span className="lt-topbar-sep" aria-hidden="true">
-          ·
-        </span>
-        <h2 className="lt-topbar-title">{gamedayName || t("ui:topbar.default")}</h2>
+      <div className="lt-topbar-row">
+        <div className="lt-topbar-id">
+          <span className="lt-topbar-league">{league || t("ui:topbar.default")}</span>
+          <span className="lt-topbar-sep" aria-hidden="true">
+            ·
+          </span>
+          <h2 className="lt-topbar-title">{gamedayName || t("ui:topbar.default")}</h2>
+        </div>
+        {liveCount > 0 && (
+          <span className="lt-live-count">
+            <span className="lt-live-dot" aria-hidden="true" />
+            {t("ui:topbar.liveCount", { count: liveCount })}
+          </span>
+        )}
+        {shareGame && <ShareButton game={shareGame} />}
+        <CalendarButton url={calendarHref} />
       </div>
-      {liveCount > 0 && (
-        <span className="lt-live-count">
-          <span className="lt-live-dot" aria-hidden="true" />
-          {t("ui:topbar.liveCount", { count: liveCount })}
-        </span>
+      {details.length > 0 && (
+        <p className="lt-topbar-meta">{details.join(" · ")}</p>
       )}
-      {shareGame && <ShareButton game={shareGame} />}
-      <CalendarButton url={calendarHref} variant="icon" />
     </header>
   );
 }

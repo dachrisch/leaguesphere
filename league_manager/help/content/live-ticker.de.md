@@ -42,11 +42,15 @@ Spielberichtsbogen dieses Spieltags stehen.
 
 ## Teilen
 
-Das Teilen-Symbol kopiert einen Link auf den gewählten Spieltag oder das
-gewählte Spiel. Beim Öffnen des Links ist das Spiel direkt aufgeklappt. Die
-Adresse hat dabei die Form
+Das Teilen-Symbol öffnet ein kleines Menü. Dort kannst du einen Link zum
+Spiel teilen, die Ergebnis-Karte als Bild teilen oder die Karte in einem
+neuen Tab öffnen. Der Link führt direkt zum aufgeklappten Spiel:
 `/liveticker/v2/gameday/<Spieltag>/game/<Spiel>/`; die Startseite des
 Livetickers bleibt `/liveticker/v2/`.
+
+Ist kein Spiel aufgeklappt, teilt das Teilen-Symbol oben im Kopf den Link
+zum nächsten Spiel, wenn eins feststeht. Den Kalender erreichst du über das
+Kalender-Symbol im Kopf.
 
 ## Mehr vom Ticker
 

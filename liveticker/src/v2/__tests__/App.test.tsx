@@ -158,14 +158,20 @@ describe("Liveticker v2 App", () => {
     expect(screen.getByRole("heading", { name: "Nächstes Spiel" })).toBeInTheDocument();
   });
 
-  it("mounts the gameday calendar with copy action and phone hint", () => {
+  it("mounts exactly one calendar control with subscribe, copy and phone hint", async () => {
     renderApp([liveGame]);
 
     const calendarHref = `${window.location.origin}/liveticker/calendar/gameday/2.ics`;
-    const links = screen.getAllByRole("link", { name: "Kalender abonnieren" });
-    expect(links.some((link) => link.getAttribute("href") === calendarHref)).toBe(
-      true,
+    expect(
+      screen.getAllByRole("button", { name: "Kalender abonnieren" }),
+    ).toHaveLength(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Kalender abonnieren" }),
     );
+
+    expect(
+      screen.getByRole("link", { name: "Kalender abonnieren" }),
+    ).toHaveAttribute("href", calendarHref);
     expect(
       screen.getByRole("button", { name: "Link kopieren" }),
     ).toBeInTheDocument();
@@ -491,15 +497,32 @@ describe("Liveticker v2 App", () => {
     expect(chip?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("fills the gameday card with date, address and counts", () => {
+  it("shows date, venue and game count in the header details line", () => {
     renderApp([liveGame, upcomingGame, finishedGame]);
 
-    const card = document.querySelector(".lt-gameday-card");
-    expect(card?.textContent).toContain("Testtag");
-    expect(card?.textContent).toContain("Testfeld");
-    expect(card?.textContent).toContain("Spiele");
-    expect(card?.textContent).toContain("3");
-    expect(card?.textContent).toContain("1");
+    const meta = document.querySelector(".lt-topbar-meta");
+    expect(meta?.textContent).toMatch(/15\.08\.2026/);
+    expect(meta?.textContent).toContain("Testfeld");
+    expect(meta?.textContent).toContain("3\u00A0Spiele");
+    expect(document.querySelector(".lt-gameday-card")).toBeNull();
+    expect(document.querySelectorAll(".lt-calendar")).toHaveLength(1);
+  });
+
+  it("puts Next and Results at the top of the rail", () => {
+    renderApp([liveGame, upcomingGame, finishedGame]);
+
+    const rail = document.querySelector(".lt-rail");
+    expect(rail?.firstElementChild?.querySelector(".lt-section-title")).toHaveTextContent(
+      "Als Nächstes",
+    );
+    expect(rail?.children).toHaveLength(2);
+  });
+
+  it("does not leave an empty rail column when no next or results games exist", () => {
+    renderApp([liveGame]);
+
+    expect(document.querySelector(".lt-layout")).toHaveClass("lt-layout-single");
+    expect(document.querySelector(".lt-rail")).toBeNull();
   });
 
   it("labels results as Endstand and bolds the winner", () => {

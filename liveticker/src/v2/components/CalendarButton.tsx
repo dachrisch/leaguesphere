@@ -1,24 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { copyText } from "../clipboard";
+import { ActionMenu } from "./ActionMenu";
+
 interface CalendarButtonProps {
   /** Absolute .ics URL of the subscription feed. */
   url: string;
-  /** ``icon`` is the compact topbar form; ``text`` adds copy and hint. */
-  variant?: "text" | "icon";
-  /** Visible label (text) and accessible name (both). */
-  label?: string;
-  /** Show the phone-calendar hint under the text variant. */
-  hint?: boolean;
 }
-
-export const CALENDAR_HINT =
-  "Im Handy-Kalender „Abonnieren“ wählen und den Link einfügen.";
 
 function CalendarGlyph() {
   return (
     <svg
-      className="lt-calendar-glyph"
+      className="lt-action-glyph"
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
@@ -36,66 +30,43 @@ function CalendarGlyph() {
 }
 
 /**
- * Subscribe to a calendar feed: a plain link (the phone's calendar app takes
- * over) plus, in the text form, a copy action and the hint on where to paste
- * the subscription URL. Labels come from the ui catalog.
+ * Gameday calendar subscription (F3): a disclosure menu with the plain .ics
+ * link (the phone's calendar app takes over), a copy action and the hint on
+ * where to paste the subscription URL. The visible label is hidden on phones,
+ * leaving an icon-only button; feedback stays mounted after the menu closes.
  */
-export function CalendarButton({
-  url,
-  variant = "text",
-  label,
-  hint = true,
-}: CalendarButtonProps) {
+export function CalendarButton({ url }: CalendarButtonProps) {
   const { t } = useTranslation();
   const [status, setStatus] = useState("");
-  const isIcon = variant === "icon";
-  const labelText = label ?? t("calendar.subscribe");
-
-  const copy = async (): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(url);
-      return true;
-    } catch {
-      const area = document.createElement("textarea");
-      area.value = url;
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      area.remove();
-      return ok;
-    }
-  };
 
   const copyLink = async () => {
-    const ok = await copy();
-    setStatus(ok ? t("calendar.copied") : t("calendar.copyFailed"));
+    setStatus(
+      (await copyText(url)) ? t("ui:calendar.copied") : t("ui:calendar.copyFailed"),
+    );
   };
 
   return (
-    <div className={isIcon ? "lt-calendar lt-calendar-icon" : "lt-calendar"}>
-      <a
-        className="lt-calendar-link"
-        href={url}
-        aria-label={labelText}
-        title={labelText}
+    <div className="lt-calendar">
+      <ActionMenu
+        label={t("ui:calendar.subscribe")}
+        icon={<CalendarGlyph />}
+        text={t("ui:calendar.button")}
       >
-        {isIcon ? <CalendarGlyph /> : labelText}
-      </a>
-      {!isIcon && (
-        <>
-          <button
-            type="button"
-            className="lt-calendar-copy"
-            onClick={() => void copyLink()}
-          >
-            {t("calendar.copy")}
-          </button>
-          {hint && <p className="lt-calendar-hint">{t("calendar.hint")}</p>}
-          <p className="lt-calendar-status" role="status" aria-live="polite">
-            {status}
-          </p>
-        </>
-      )}
+        <a className="lt-action-item lt-action-link" href={url}>
+          {t("ui:calendar.subscribe")}
+        </a>
+        <button
+          type="button"
+          className="lt-action-item"
+          onClick={() => void copyLink()}
+        >
+          {t("ui:calendar.copy")}
+        </button>
+        <p className="lt-action-hint">{t("ui:calendar.hint")}</p>
+      </ActionMenu>
+      <p className="lt-action-status" role="status" aria-live="polite">
+        {status}
+      </p>
     </div>
   );
 }

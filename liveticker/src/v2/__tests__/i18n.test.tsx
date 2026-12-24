@@ -35,18 +35,24 @@ describe("liveticker renders in both languages", () => {
   it("renders the live count from the catalog", async () => {
     await i18n.changeLanguage("en");
 
-    render(
+    const { container } = render(
       <TopBar
         league=""
         gamedayName=""
         liveCount={2}
         shareGame={null}
         calendarHref="/liveticker/calendar/gameday/1.ics"
+        date=""
+        venue=""
+        gameCount={1}
       />,
     );
 
     expect(screen.getByText("2 LIVE")).toBeInTheDocument();
     expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "1\u00A0game",
+    );
   });
 
   it("shares the translated title", async () => {
@@ -80,6 +86,7 @@ describe("newly extracted v2 labels", () => {
     await i18n.changeLanguage("en");
 
     render(<CalendarButton url="/liveticker/calendar/gameday/1.ics" />);
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe to calendar" }));
 
     expect(
       screen.getByRole("link", { name: "Subscribe to calendar" }),
