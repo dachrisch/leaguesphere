@@ -122,9 +122,13 @@ describe("upcoming game follow bell", () => {
     });
     await userEvent.click(bell);
 
-    expect(
-      screen.getByRole("dialog", { name: "Benachrichtigungen" }),
-    ).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Benachrichtigungen" });
+    expect(dialog).toBeInTheDocument();
+    const sheetTitle = within(dialog).getByRole("heading", {
+      name: "Benachrichtigungen",
+    });
+    expect(sheetTitle).toHaveClass("lt-sheet-title");
+    expect(sheetTitle).not.toHaveClass("lt-no-live-title");
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "First Home" }),
@@ -147,6 +151,10 @@ describe("upcoming game follow bell", () => {
     expect(panel).toHaveTextContent("Second Home");
     expect(panel).toHaveTextContent("Second Away");
     expect(panel).not.toHaveTextContent("First Home");
+    expect(within(panel).getByRole("heading")).toHaveTextContent(
+      "Kommendes Spiel",
+    );
+    expect(panel).toHaveAttribute("aria-label", "Kein Spiel live");
     expect(panel.querySelector(".lt-no-live button[aria-label='Benachrichtigungen']")).not.toBeNull();
 
     const next = document.querySelector(".lt-upcoming") as HTMLElement;
@@ -169,6 +177,10 @@ describe("upcoming game follow bell", () => {
 
     const panel = document.querySelector(".lt-no-live") as HTMLElement;
     expect(panel).toHaveTextContent("First Home");
+    expect(within(panel).getByRole("heading")).toHaveTextContent(
+      "Nächstes Spiel",
+    );
+    expect(panel).toHaveAttribute("aria-label", "Kein Spiel live");
     expect(
       within(panel).getByRole("button", { name: "Benachrichtigungen" }),
     ).toBeInTheDocument();
@@ -183,7 +195,18 @@ describe("upcoming game follow bell", () => {
     expect(document.querySelector(".lt-live-strip")).not.toBeNull();
     const panel = document.querySelector(".lt-no-live") as HTMLElement;
     expect(panel).toHaveTextContent("Second Home");
+    expect(panel).toHaveTextContent("Noch nicht gestartet");
+    expect(panel).not.toHaveTextContent("Kein Spiel läuft");
+    expect(panel).toHaveAttribute("aria-label", "Kommendes Spiel");
     expect(document.querySelector(".lt-board-card")).toBeNull();
+    const liveTabs = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".lt-live-tab"),
+    );
+    expect(liveTabs.length).toBeGreaterThan(0);
+    for (const tab of liveTabs) {
+      expect(tab).toHaveAttribute("aria-pressed", "false");
+      expect(tab).not.toHaveClass("lt-live-tab-active");
+    }
 
     await userEvent.click(screen.getByRole("button", { name: /F1/ }));
     expect(window.location.pathname).toBe(gamePath(liveGame.gameId));
@@ -218,7 +241,12 @@ describe("upcoming game follow bell", () => {
     expect(board).toHaveTextContent("Second Away");
   });
 
-  it("has no bell on a cancelled gameday", () => {
+  it("has no bell on a cancelled gameday but shares the gameday page", async () => {
+    const share = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", {
+      share,
+      clipboard: { writeText: vi.fn() },
+    });
     const cancelled = scheduled(12, "Cancelled Home", "Cancelled Away", 60, {
       gameday: {
         ...game.gameday,
@@ -231,6 +259,13 @@ describe("upcoming game follow bell", () => {
     expect(
       screen.queryByRole("button", { name: "Benachrichtigungen" }),
     ).not.toBeInTheDocument();
+    const headerShare = within(
+      document.querySelector(".lt-topbar") as HTMLElement,
+    ).getByRole("button", { name: "Ticker teilen" });
+    await userEvent.click(headerShare);
+    expect(share).toHaveBeenCalledTimes(1);
+    const payload = share.mock.calls[0] as unknown as { url: string }[];
+    expect(new URL(payload[0].url).pathname).toBe(GAMEDAY_PATH);
   });
 
   it("has no bell when there is no upcoming game", () => {

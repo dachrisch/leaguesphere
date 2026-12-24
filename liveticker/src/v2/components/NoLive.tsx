@@ -10,13 +10,23 @@ interface NoLiveProps {
   now: Date;
   /** The gameday is cancelled: no kickoff, countdown or delay messaging. */
   cancelled?: boolean;
+  /** Another game of this gameday is live, so the panel is a secondary card. */
+  hasLiveGames?: boolean;
+  /** False when the URL names a later upcoming game, not the earliest one. */
+  isNext?: boolean;
 }
 
 /** Same window as the list and nav badges: beyond it a clock time reads better. */
 const SOON_WITHIN_MINUTES = 90;
 
 /** The lead of the "Als Nächstes" section while no game is running. */
-export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
+export function NoLive({
+  next,
+  now,
+  cancelled = false,
+  hasLiveGames = false,
+  isNext = true,
+}: NoLiveProps) {
   const { t } = useTranslation();
   if (cancelled) {
     return (
@@ -27,7 +37,7 @@ export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
         <div className="lt-no-live-head">
           <div>
             <p className="lt-kicker">{t("ui:noLive.cancelledKicker")}</p>
-            <h2>{t("ui:noLive.cancelledTitle")}</h2>
+            <h2 className="lt-no-live-title">{t("ui:noLive.cancelledTitle")}</h2>
           </div>
         </div>
         <p className="lt-status">{t("ui:noLive.cancelledStatus")}</p>
@@ -48,13 +58,20 @@ export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
         { id: next.away.id, name: teamDisplayName(next.away) },
       ]
     : [];
+  const title = isNext
+    ? t("ui:noLive.nextGame")
+    : t("ui:noLive.upcomingGame");
+  const kicker = hasLiveGames
+    ? t("ui:noLive.notStartedKicker")
+    : t("ui:noLive.kicker");
+  const ariaLabel = hasLiveGames ? title : t("ui:noLive.aria");
 
   return (
-    <section className="lt-no-live" aria-label={t("ui:noLive.aria")}>
+    <section className="lt-no-live" aria-label={ariaLabel}>
       <div className="lt-no-live-head">
         <div>
-          <p className="lt-kicker">{t("ui:noLive.kicker")}</p>
-          <h2>{t("ui:noLive.nextGame")}</h2>
+          <p className="lt-kicker">{kicker}</p>
+          <h2 className="lt-no-live-title">{title}</h2>
           {next && (
             <p className="lt-context-meta">
               {formatBerlinClock(next.scheduled_at)} · {t("ui:common.field", { field: next.field })} ·{" "}

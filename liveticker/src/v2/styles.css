@@ -1152,12 +1152,12 @@
 
 .lt-no-live-side {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
   flex: none;
 }
 
-.lt-no-live h2 {
+.lt-no-live-title {
   font-family: var(--lt-display);
   font-size: 24px;
   line-height: 1.05;

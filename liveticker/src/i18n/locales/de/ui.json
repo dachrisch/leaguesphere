@@ -22,7 +22,9 @@
     "cancelledStatus": "Der Ticker startet nicht.",
     "cancelledTitle": "Spieltag abgesagt",
     "kicker": "Kein Spiel läuft",
+    "notStartedKicker": "Noch nicht gestartet",
     "nextGame": "Nächstes Spiel",
+    "upcomingGame": "Kommendes Spiel",
     "inMinutes": "in {{count}} Min",
     "delayed": "verspätet",
     "status": "Der Ticker startet mit dem Anpfiff."

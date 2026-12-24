@@ -6,10 +6,12 @@ import type { Game } from "../types";
 
 interface ShareButtonProps {
   game?: Game | null;
+  /** Explicit share URL (e.g. the gameday page on a cancelled gameday). */
+  url?: string;
 }
 
 /** Header share for gamedays without an open game: a transient copy toast. */
-export function ShareButton({ game = null }: ShareButtonProps) {
+export function ShareButton({ game = null, url }: ShareButtonProps) {
   const { t } = useTranslation();
   const [toast, setToast] = useState("");
 
@@ -23,6 +25,7 @@ export function ShareButton({ game = null }: ShareButtonProps) {
     const outcome = await shareLink(
       game,
       gameShareTitle(game, t("ui:topbar.default")),
+      url,
     );
     if (outcome === "copied") {
       setToast(t("ui:share.copied"));

@@ -15,7 +15,7 @@ import {
   selectLiveGames,
   selectUpcomingGames,
 } from "../selectors";
-import { calendarUrl, gamedayDetailUrl } from "../urlState";
+import { calendarUrl, gamedayDetailUrl, tickerPath } from "../urlState";
 import { GamedayNoticeBanner } from "./GamedayNoticeBanner";
 import { GameDetail } from "./GameDetail";
 import { LiveStrip } from "./LiveStrip";
@@ -184,6 +184,14 @@ export function GamedaySection({
     detailGame || cancelled
       ? null
       : panelGame ?? selectedGame ?? finished[0] ?? null;
+  const shareGamedayHref =
+    cancelled && !detailGame
+      ? window.location.origin + tickerPath({ gameday: group.gameday.id })
+      : undefined;
+  const liveStripSelectedId =
+    detailGame && liveGames.some((game) => game.gameId === detailGame.gameId)
+      ? detailGame.gameId
+      : null;
   const headingId = `gameday-${group.gameday.id}`;
   const calendarHref = calendarUrl("gameday", group.gameday.id);
   const date = group.games[0]?.scheduled_at
@@ -202,6 +210,7 @@ export function GamedaySection({
         gamedayName={group.gameday.name}
         liveCount={liveGames.length}
         shareGame={detailGame ? null : shareGame}
+        shareGamedayHref={shareGamedayHref}
         calendarHref={calendarHref}
         date={date}
         venue={group.gameday.address}
@@ -213,7 +222,7 @@ export function GamedaySection({
           {liveGames.length > 0 && (
             <LiveStrip
               games={liveGames}
-              selectedId={liveSelected.gameId}
+              selectedId={liveStripSelectedId}
               onSelect={selectInGroup}
               highlighted={highlighted}
             />
@@ -227,7 +236,15 @@ export function GamedaySection({
               highlighted={highlighted}
             />
           ) : (
-            <NoLive next={lead} now={now} cancelled={cancelled} />
+            <NoLive
+              next={lead}
+              now={now}
+              cancelled={cancelled}
+              hasLiveGames={liveGames.length > 0}
+              isNext={
+                lead === null || upcoming[0]?.gameId === lead.gameId
+              }
+            />
           )}
         </div>
         {hasRail && (

@@ -6,7 +6,8 @@ import { shortTeamName, statusLabel, teamDisplayName } from "../format";
 
 interface LiveStripProps {
   games: Game[];
-  selectedId: number;
+  /** The selected live game, or null when the page shows something else. */
+  selectedId: number | null;
   onSelect: (gameId: number) => void;
   /** ``"<gameId>:<tick identity>"`` keys that just arrived (any game). */
   highlighted?: ReadonlySet<string>;
@@ -30,7 +31,7 @@ export function LiveStrip({
   return (
     <div className="lt-live-strip" role="group" aria-label={t("ui:liveStrip.aria")}>
       {games.map((game) => {
-        const active = game.gameId === selectedId;
+        const active = selectedId !== null && game.gameId === selectedId;
         const flashing = highlighted
           ? game.ticks.some(
               (tick) =>

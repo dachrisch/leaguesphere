@@ -10,6 +10,8 @@ interface TopBarProps {
   liveCount: number;
   /** Render the header share only when no game detail is open. */
   shareGame: Game | null;
+  /** Share the ticker gameday page when there is no game to share (cancelled). */
+  shareGamedayHref?: string;
   /** Absolute .ics URL of the gameday's calendar feed. */
   calendarHref: string;
   /** Formatted gameday date, or "" when missing. */
@@ -42,6 +44,7 @@ export function TopBar({
   gamedayName,
   liveCount,
   shareGame,
+  shareGamedayHref,
   calendarHref,
   date,
   venue,
@@ -71,7 +74,11 @@ export function TopBar({
             {t("ui:topbar.liveCount", { count: liveCount })}
           </span>
         )}
-        {shareGame && <ShareButton game={shareGame} />}
+        {shareGame ? (
+          <ShareButton game={shareGame} />
+        ) : shareGamedayHref ? (
+          <ShareButton url={shareGamedayHref} />
+        ) : null}
         <CalendarButton url={calendarHref} />
       </div>
       {details.length > 0 && (
