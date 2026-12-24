@@ -1,5 +1,81 @@
 # Changelog
 
+## [6.38.1](https://github.com/dachrisch/leaguesphere/compare/v6.38.0...v6.38.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deploy:** target the environment's own liveticker stream worker ([88ab7c8](https://github.com/dachrisch/leaguesphere/commit/88ab7c8162f03cf0b6def541e5048ea886590fbe))
+* **deploy:** target the environment's own liveticker stream worker ([3a8725f](https://github.com/dachrisch/leaguesphere/commit/3a8725f89ff594a839b6d52e3a9cc64cf2786bce))
+* **liveticker:** compare PWA cache version by PEP 440 for RC tags ([42c7e70](https://github.com/dachrisch/leaguesphere/commit/42c7e70501e3ce6e08b1d7ea9def5489c8c4b74d))
+* **liveticker:** reset stored prefs after removing notifications ([2e60fab](https://github.com/dachrisch/leaguesphere/commit/2e60fabd1519625c0be00e14cd23910361b25c72))
+* **liveticker:** reset stored prefs after removing notifications ([2a927a1](https://github.com/dachrisch/leaguesphere/commit/2a927a1907259705f5aaaba01a78f6ae3866e526))
+
+## [6.38.0](https://github.com/dachrisch/leaguesphere/compare/v6.37.0...v6.38.0) (2026-12-23)
+
+
+### Features
+
+* **access,teammanager,officials:** SG visibility, club-scoped RBAC and club page ([#3243](https://github.com/dachrisch/leaguesphere/issues/3243)) ([c4f0321](https://github.com/dachrisch/leaguesphere/commit/c4f032146c29a9a5f0af247d936f8328988e6be1))
+* **fan-apps:** render resolved fan display names ([#3267](https://github.com/dachrisch/leaguesphere/issues/3267)) ([076774b](https://github.com/dachrisch/leaguesphere/commit/076774b6bbbcdf351dc4fe6ee4b1c414f01f6ed8))
+* **fan-apps:** render resolved fan display names ([#3267](https://github.com/dachrisch/leaguesphere/issues/3267)) ([f5cc675](https://github.com/dachrisch/leaguesphere/commit/f5cc6755a4b1a028c78be1af8e0c9ecc28de1a3f))
+* **gamedays:** add fan display names and central resolver ([#3240](https://github.com/dachrisch/leaguesphere/issues/3240)) ([ab765e9](https://github.com/dachrisch/leaguesphere/commit/ab765e9b4a623b0cb6850c3a2ee54d08e6671c36))
+* **gamedays:** add fan display names and central resolver ([#3267](https://github.com/dachrisch/leaguesphere/issues/3267)) ([13166cc](https://github.com/dachrisch/leaguesphere/commit/13166cc1fadaf70a0d2f795d515f58b17eba6b44))
+* **gamedays:** add past gamedays and a compact gameday list ([#3317](https://github.com/dachrisch/leaguesphere/issues/3317)) ([9be20cf](https://github.com/dachrisch/leaguesphere/commit/9be20cf87a6ba14b4453760f3162b0b4e1270ca9))
+* **gamedays:** add standings and teams tiles to the league dashboard ([#3315](https://github.com/dachrisch/leaguesphere/issues/3315)) ([3990775](https://github.com/dachrisch/leaguesphere/commit/3990775f22664b9385f93b9161f16f8df632ef0a))
+* **gamedays:** add statistics tiles to the league dashboard ([#3316](https://github.com/dachrisch/leaguesphere/issues/3316)) ([200c240](https://github.com/dachrisch/leaguesphere/commit/200c240897050be4fef2dd9d14a7b57a22bd7579))
+* **gamedays:** add team name history and historical reads ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([832c236](https://github.com/dachrisch/leaguesphere/commit/832c236986d4d0da5cc5772f1a12d219314091f6))
+* **gamedays:** add team name history and historical reads ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([721c82e](https://github.com/dachrisch/leaguesphere/commit/721c82e5dd9d73609dcb30b12ee762a280ae68fe))
+* **gamedays:** add the league dashboard data service ([#3312](https://github.com/dachrisch/leaguesphere/issues/3312)) ([bff9260](https://github.com/dachrisch/leaguesphere/commit/bff926099b861d9ffa50b50fafd094b98169ac1a))
+* **gamedays:** offer the league calendar subscription on the dashboard ([#3319](https://github.com/dachrisch/leaguesphere/issues/3319)) ([7e4d64d](https://github.com/dachrisch/leaguesphere/commit/7e4d64d57a59e6e57a8c4e93534f4ea7a7434c13))
+* **gamedays:** rebuild the league statistics page ([#3310](https://github.com/dachrisch/leaguesphere/issues/3310)) ([617fd04](https://github.com/dachrisch/leaguesphere/commit/617fd042abb0f36261eb8e08a49134712af0dec0))
+* **gamedays:** replace the league gameday list with a dashboard ([#3314](https://github.com/dachrisch/leaguesphere/issues/3314)) ([75bcaeb](https://github.com/dachrisch/leaguesphere/commit/75bcaeb25c3473eb28e35d5cd9a4576ea5314c40))
+* **gamedays:** SG domain model and Verein exclusion ([#3243](https://github.com/dachrisch/leaguesphere/issues/3243) part 1) ([dd5c8e4](https://github.com/dachrisch/leaguesphere/commit/dd5c8e43a8f88a7802735f73283fc41b4dc9131b))
+* **journey-dashboard:** add club selector and club metrics card ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([6052599](https://github.com/dachrisch/leaguesphere/commit/6052599ca377a77fe63479ea79fae19802ad058c))
+* **journey-dashboard:** club selector and club metrics card (Closes [#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([1ae30e2](https://github.com/dachrisch/leaguesphere/commit/1ae30e2b52a83c8c1f2c3517a8508cb43f005060))
+* **journey:** add club metrics API and progress club filter ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([98780f7](https://github.com/dachrisch/leaguesphere/commit/98780f7f82fbd7215cf11445bda41a12b667c3fd))
+* **journey:** club metrics API and progress club filter ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([8130c62](https://github.com/dachrisch/leaguesphere/commit/8130c62250dce78ab9eb5ee0223c8a182b1fdc1b))
+* **passcheck,roster:** SG loan flow via existing borrowing machinery ([#3243](https://github.com/dachrisch/leaguesphere/issues/3243) part 2) ([02533c2](https://github.com/dachrisch/leaguesphere/commit/02533c20bebe4bb84896bc66e12d835be9069844))
+* public venue map with geocoded club venues ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([31843cd](https://github.com/dachrisch/leaguesphere/commit/31843cd53497f165150270bcd916971d7e9b9392))
+* public venue map with geocoded club venues ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([6ab0964](https://github.com/dachrisch/leaguesphere/commit/6ab0964f9263960533e42f38c3469b41670864de))
+* **roster:** player detail page with per-season statistics from scorecard events ([#3237](https://github.com/dachrisch/leaguesphere/issues/3237)) ([e2db398](https://github.com/dachrisch/leaguesphere/commit/e2db3987463076f9a1e95be9095f37ae6d46fa9d))
+* **teammanager:** add team leave-club and rename workflow ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([73b997c](https://github.com/dachrisch/leaguesphere/commit/73b997c014acc244811dcae520c07d51d1816c58))
+* **teammanager:** add team leave-club and rename workflow ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([cd386b0](https://github.com/dachrisch/leaguesphere/commit/cd386b0e41933d4edf0164603b86a0162c5710f1))
+* **views:** historical team names in match reports, ticker and fan apps ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([4a4fa13](https://github.com/dachrisch/leaguesphere/commit/4a4fa1327b1bcf4fc2daea10c5c05021d0ba6bfa))
+* **views:** historical team names in match reports, ticker and fan apps ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([531010a](https://github.com/dachrisch/leaguesphere/commit/531010a95c3854f261fdb12295ad9319e483f489))
+
+
+### Bug Fixes
+
+* **deps:** update dependency @reduxjs/toolkit to v2.17.0 ([#3311](https://github.com/dachrisch/leaguesphere/issues/3311)) ([3cb1a9c](https://github.com/dachrisch/leaguesphere/commit/3cb1a9ca73e9d920894104cb3beb991d7c40fe88))
+* **deps:** update dependency @vitejs/plugin-react to v6.4.0 ([#3287](https://github.com/dachrisch/leaguesphere/issues/3287)) ([c338628](https://github.com/dachrisch/leaguesphere/commit/c338628f4ed199d13be6d078e172c6c0a8c681d6))
+* **deps:** update dependency axios to v1.23.0 ([#3298](https://github.com/dachrisch/leaguesphere/issues/3298)) ([5f50603](https://github.com/dachrisch/leaguesphere/commit/5f5060358eeb19ecbc8a1cf2a0d5e94df8b416e0))
+* **designer:** clear template-library timers on unmount ([4e070c2](https://github.com/dachrisch/leaguesphere/commit/4e070c27e7898546ac97cff0afa437b4b835803d))
+* **e2e:** target the login form's submit button, not its translated label ([f551f67](https://github.com/dachrisch/leaguesphere/commit/f551f67902c69fb2d529ffcd03c6fb8cbde55a79))
+* **gamedays:** address fan display review findings ([#3267](https://github.com/dachrisch/leaguesphere/issues/3267)) ([c218ea1](https://github.com/dachrisch/leaguesphere/commit/c218ea140f26abea63cfeddeb7f6439cadd98b53))
+* **i18n:** complete de/en catalogs and localize gameday detail views ([92fffbf](https://github.com/dachrisch/leaguesphere/commit/92fffbf9b90016fd881d09cbac6977124ce19c45))
+* **i18n:** complete de/en catalogs and localize gameday detail views ([d27946c](https://github.com/dachrisch/leaguesphere/commit/d27946cf91fad0d7959d23086bd559cc10b92e76))
+* **i18n:** localize liveticker v2 controls, dates and German catalog gaps ([01dcdcd](https://github.com/dachrisch/leaguesphere/commit/01dcdcd2dc631bf52197369a4409d9c76dc5c32c))
+* **i18n:** localize remaining ticker UI and scorecard labels ([5fb320a](https://github.com/dachrisch/leaguesphere/commit/5fb320a38a52dddad959d1608b8eb4d34e8fa9d9))
+* **i18n:** prune future-stack catalog entries and update share team fixture ([a267f26](https://github.com/dachrisch/leaguesphere/commit/a267f26a07a86153870360ff8387352856788b4d))
+* **i18n:** regenerate gamedays and teammanager catalogs after stacking ([0fd320a](https://github.com/dachrisch/leaguesphere/commit/0fd320a40f75ae5a0e6b697ccf02e3bfb489d783))
+* **i18n:** translate all Gameinfo status labels ([4e805ac](https://github.com/dachrisch/leaguesphere/commit/4e805ac32b2f63fa5f6ecdfb0d3c52efc2fe59ff))
+* **i18n:** translate the SG loan transfer reason in roster catalogs ([f09b151](https://github.com/dachrisch/leaguesphere/commit/f09b151a5226c94ffa0a9faacb1dfadf037dba9f))
+* **journey-dashboard:** address review feedback on club metrics UI ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([1e1f8b8](https://github.com/dachrisch/leaguesphere/commit/1e1f8b8dcd5682e142e69e4d8bf5c5d105b56432))
+* **journey:** address review feedback on club metrics API ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([85bceda](https://github.com/dachrisch/leaguesphere/commit/85bcedaa2ebe717539c972cca71f02bb14128707))
+* **journey:** cover SG membership in progress ETag state ([#3244](https://github.com/dachrisch/leaguesphere/issues/3244)) ([1ce537c](https://github.com/dachrisch/leaguesphere/commit/1ce537c7fa57ce274cd4dce64c98b11435fce9c3))
+* **journey:** reuse seeded Trainer role in club metrics tests ([010f2ab](https://github.com/dachrisch/leaguesphere/commit/010f2ab26660baa7b19e16cb55411bd620f89d34))
+* **journey:** reuse seeded Trainer role in club metrics tests ([0f05bd2](https://github.com/dachrisch/leaguesphere/commit/0f05bd242d7869e78de81e882221039c9ae49e96))
+* **league_table:** invalidate standings ETag on team name-history edits ([#3266](https://github.com/dachrisch/leaguesphere/issues/3266)) ([d5ca35a](https://github.com/dachrisch/leaguesphere/commit/d5ca35ad9cf42e8814de786e03d46a752aedf6ae))
+* **league_table:** match standings ETag team freshness to the bridge leagues ([9513e90](https://github.com/dachrisch/leaguesphere/commit/9513e90b9ff7bcef94e999b176ce3d37a181fe18))
+* load venue map data from the JSON endpoint ([#3299](https://github.com/dachrisch/leaguesphere/issues/3299)) ([f4c8b1e](https://github.com/dachrisch/leaguesphere/commit/f4c8b1e2509688e173ee0a300ddb61e07ff0cde4))
+* **passcheck:** fresh default permission per PasscheckService instance ([8003d06](https://github.com/dachrisch/leaguesphere/commit/8003d06c0b254957724c408f3047bf602577260e))
+* **passcheck:** fresh default permission per PasscheckService instance ([5ece19a](https://github.com/dachrisch/leaguesphere/commit/5ece19ae35d1d799eb0f56e75cd6ca5fb1bcc410))
+* repair venue map CI reds ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([f1cd05e](https://github.com/dachrisch/leaguesphere/commit/f1cd05e75a86ca5086efa899037e36172ee65f86))
+* repair venue map CI reds ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([7fea870](https://github.com/dachrisch/leaguesphere/commit/7fea870588f31aadf11f8779eb9bdbbb0da1fe31))
+* venue map and club edit feedback follow-ups ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([9d65ef5](https://github.com/dachrisch/leaguesphere/commit/9d65ef5db6269442135de11cdfa5a53c1081f3a7))
+* venue map and club edit feedback follow-ups ([#3245](https://github.com/dachrisch/leaguesphere/issues/3245)) ([425f342](https://github.com/dachrisch/leaguesphere/commit/425f342112bb11e3d60d91b8fc5c6f171ede3979))
+
 ## [6.37.0](https://github.com/dachrisch/leaguesphere/compare/v6.36.0...v6.37.0) (2026-12-22)
 
 
