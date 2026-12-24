@@ -14,9 +14,12 @@ editable-free). Every worktree gets `.venv` symlinked to that store and
 `<app>/node_modules` as a tiny symlink farm over a shared
 `npm/<app>/<hash>/node_modules` store built in a staging sandbox; `file:`
 monorepo deps (`ls-client`, `ls-i18n`) point at the worktree's own
-`packages/`, not the primary checkout. Builds are serialized with `flock`,
-staged in temp dirs and renamed into place; existing real env directories are
-only removed with `--relink` after checking they are generated env dirs.
+`packages/`, not the primary checkout. Builds are serialized with `flock`;
+Python envs are built directly in their final store directory under a per-hash
+lock (with partial dirs removed on failure so absolute shebangs and `activate`
+paths stay valid), while npm stores are staged in temp dirs and renamed into
+place; existing real env directories are only removed with `--relink` after
+checking they are generated env dirs.
 Docs, agent skills and `hive-room` are updated to run the helper, and codey is
 migrated/cleaned once. The primary checkout keeps its conventional `.venv`
 and `node_modules` — the helper is a no-op there.
@@ -292,15 +295,27 @@ Expected: FAIL — `AttributeError: module 'worktree_env' has no attribute 'link
 
 **Step 3: Implement build + link**
 
-Add to `scripts/worktree_env.py` (imports: `fcntl`, `shutil`, `sys`, `tempfile`,
-`contextmanager` from `contextlib`):
+Build the venv directly at `envdir` while holding the per-hash `flock`: remove
+any partial store when `bin/python` is absent, run `uv sync` with
+`UV_PROJECT_ENVIRONMENT=str(envdir)`, remove `envdir` and re-raise if the sync
+fails, and never touch an existing complete store. Link rules: only auto-repoint
+symlinks whose resolved target is under `envdir.parent`, otherwise require
+`--relink`; real-dir `--relink` uses a unique backup path, restores it if
+creating the new symlink fails, and only removes it after the new link exists.
+
+Add to `scripts/worktree_env.py` (imports: `contextmanager` from `contextlib`,
+`fcntl`, `shutil`):
 
 ```python
+@contextmanager
 def locked_lockfile(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle = open(path, "w")
-    fcntl.flock(handle, fcntl.LOCK_EX)
-    return handle
+    with open(path, "a+") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield handle
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def find_uv() -> str:
@@ -318,17 +333,15 @@ def ensure_python(root: Path, shared: Path, relink: bool) -> None:
     envdir = shared / "py" / key
     with locked_lockfile(shared / "locks" / f"py-{key}.lock"):
         if not (envdir / "bin" / "python").exists():
-            (shared / "py").mkdir(parents=True, exist_ok=True)
-            stage_parent = Path(
-                tempfile.mkdtemp(prefix=f".py-{key}-", dir=shared / "py")
-            )
-            stage = stage_parent / "venv"
+            if envdir.exists():
+                shutil.rmtree(envdir)
+            envdir.parent.mkdir(parents=True, exist_ok=True)
+            env = {
+                **os.environ,
+                "UV_PROJECT_ENVIRONMENT": str(envdir),
+                "UV_LINK_MODE": "hardlink",
+            }
             try:
-                env = {
-                    **os.environ,
-                    "UV_PROJECT_ENVIRONMENT": str(stage),
-                    "UV_LINK_MODE": "hardlink",
-                }
                 subprocess.run(
                     [
                         find_uv(),
@@ -343,24 +356,47 @@ def ensure_python(root: Path, shared: Path, relink: bool) -> None:
                     env=env,
                     check=True,
                 )
-                if envdir.exists():
-                    shutil.rmtree(envdir)
-                stage.rename(envdir)
-            finally:
-                shutil.rmtree(stage_parent, ignore_errors=True)
+            except BaseException:
+                shutil.rmtree(envdir, ignore_errors=True)
+                raise
     link_venv(root, envdir, relink)
     print(f"python: .venv -> {envdir}")
+
+
+def unique_sibling(path: Path, prefix: str) -> Path:
+    index = 0
+    while True:
+        suffix = (
+            f".{os.getpid()}" if index == 0 else f".{os.getpid()}.{index}"
+        )
+        candidate = path.parent / f"{prefix}{suffix}"
+        if not candidate.exists() and not candidate.is_symlink():
+            return candidate
+        index += 1
+
+
+def replace_symlink(link: Path, target: Path) -> None:
+    tmp = unique_sibling(link, ".venv.new")
+    os.symlink(target, tmp)
+    try:
+        os.replace(tmp, link)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def link_venv(root: Path, envdir: Path, relink: bool) -> None:
     link = root / ".venv"
     if link.is_symlink():
-        if link.resolve() == envdir.resolve():
+        target = link.resolve()
+        if target == envdir.resolve():
             return
-        tmp = root / f".venv.new.{os.getpid()}"
-        tmp.unlink(missing_ok=True)
-        os.symlink(envdir, tmp)
-        os.replace(tmp, link)
+        if not relink and not target.is_relative_to(envdir.parent.resolve()):
+            raise SystemExit(
+                f"{link} points to {target}, outside the shared store; "
+                "rerun with --relink"
+            )
+        replace_symlink(link, envdir)
         return
     if link.exists():
         if not relink:
@@ -369,18 +405,26 @@ def link_venv(root: Path, envdir: Path, relink: bool) -> None:
             )
         if not (link / "pyvenv.cfg").is_file():
             raise SystemExit(f"refusing to delete {link}: not a Python venv")
-        old = root / f".venv.old.{os.getpid()}"
+        old = unique_sibling(link, ".venv.old")
         link.rename(old)
-        os.symlink(envdir, link)
+        try:
+            os.symlink(envdir, link)
+        except BaseException:
+            old.rename(link)
+            raise
         shutil.rmtree(old)
         return
     os.symlink(envdir, link)
 ```
 
+The tests also cover fake-`uv` build paths/shebangs/failure cleanup, lockfile
+cooperation and non-truncation, external-symlink refusal, old-path collisions
+and real-dir relink rollback.
+
 **Step 4: Run tests to verify they pass**
 
 Run: `.venv/bin/python -m pytest scripts/tests/test_worktree_env.py -q`
-Expected: 7 passed.
+Expected: 21 passed.
 
 **Step 5: Commit**
 
@@ -465,7 +509,7 @@ Expected: FAIL — `link_node_modules` is missing.
 
 **Step 3: Implement store build and link farm**
 
-Add to `scripts/worktree_env.py`:
+Add to `scripts/worktree_env.py` (import `tempfile`):
 
 ```python
 def npm_inputs(root: Path, app: Path, deps: dict[str, Path]) -> list[Path]:
@@ -562,7 +606,7 @@ def link_node_modules(
 **Step 4: Run tests to verify they pass**
 
 Run: `.venv/bin/python -m pytest scripts/tests/test_worktree_env.py -q`
-Expected: 9 passed.
+Expected: 23 passed.
 
 **Step 5: Commit**
 
@@ -754,7 +798,7 @@ manually only if empty (not needed).
 **Step 4: Run tests to verify they pass**
 
 Run: `.venv/bin/python -m pytest scripts/tests/test_worktree_env.py -q`
-Expected: 11 passed.
+Expected: 25 passed.
 
 **Step 5: Commit**
 

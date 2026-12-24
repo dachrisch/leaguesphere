@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import fcntl
 import importlib.util
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -195,3 +197,274 @@ def test_link_venv_refuses_unknown_real_dir_even_with_relink(tmp_path):
     else:
         raise AssertionError("expected refusal")
     assert (root / ".venv" / "notes.txt").exists()
+
+
+def test_link_venv_auto_repoints_symlink_within_store(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    root.mkdir()
+    old = tmp_path / "shared" / "py" / "old"
+    old.mkdir(parents=True)
+    store = tmp_path / "shared" / "py" / "new"
+    store.mkdir()
+    (root / ".venv").symlink_to(old)
+
+    module.link_venv(root, store, relink=False)
+    assert (root / ".venv").resolve() == store.resolve()
+
+
+def test_link_venv_requires_relink_for_external_symlink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    root.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (root / ".venv").symlink_to(elsewhere)
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    try:
+        module.link_venv(root, store, relink=False)
+    except SystemExit as exc:
+        assert "--relink" in str(exc)
+    else:
+        raise AssertionError("expected refusal")
+    assert (root / ".venv").resolve() == elsewhere.resolve()
+
+    module.link_venv(root, store, relink=True)
+    assert (root / ".venv").resolve() == store.resolve()
+    assert elsewhere.is_dir()
+
+
+def test_link_venv_real_dir_relink_handles_old_path_collision(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    (root / ".venv").mkdir(parents=True)
+    (root / ".venv" / "pyvenv.cfg").write_text("home = x\n")
+    collision = root / f".venv.old.{os.getpid()}"
+    collision.write_text("occupied")
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    module.link_venv(root, store, relink=True)
+    assert (root / ".venv").is_symlink()
+    assert (root / ".venv").resolve() == store.resolve()
+    assert collision.read_text() == "occupied"
+
+
+def test_link_venv_restores_real_dir_when_symlink_fails(monkeypatch, tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    (root / ".venv").mkdir(parents=True)
+    (root / ".venv" / "pyvenv.cfg").write_text("home = x\n")
+    store = tmp_path / "shared" / "py" / "abc"
+    store.mkdir(parents=True)
+
+    def failing_symlink(src, dst, *args, **kwargs):
+        raise OSError("boom")
+
+    monkeypatch.setattr(module.os, "symlink", failing_symlink)
+    try:
+        module.link_venv(root, store, relink=True)
+    except OSError as exc:
+        assert "boom" in str(exc)
+    else:
+        raise AssertionError("expected failure")
+    assert (root / ".venv").is_dir()
+    assert not (root / ".venv").is_symlink()
+    assert (root / ".venv" / "pyvenv.cfg").read_text() == "home = x\n"
+    assert not list(root.glob(".venv.old*"))
+
+
+FAKE_UV = """#!/bin/sh
+printf '%s|%s\\n' "$UV_PROJECT_ENVIRONMENT" "$*" >> "$FAKE_UV_LOG"
+envdir="$UV_PROJECT_ENVIRONMENT"
+if [ "$FAKE_UV_FAIL" = "1" ]; then
+  mkdir -p "$envdir/bin"
+  printf partial > "$envdir/bin/partial"
+  exit 7
+fi
+mkdir -p "$envdir/bin"
+printf '#!/bin/sh\\nexit 0\\n' > "$envdir/bin/python"
+chmod +x "$envdir/bin/python"
+printf '#!%s/bin/python\\nprint("ok")\\n' "$envdir" > "$envdir/bin/pytest"
+chmod +x "$envdir/bin/pytest"
+"""
+
+
+def install_fake_uv(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "fake-bin"
+    bin_dir.mkdir()
+    uv = bin_dir / "uv"
+    uv.write_text(FAKE_UV)
+    uv.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return uv
+
+
+def make_python_project(tmp_path, monkeypatch):
+    root = tmp_path / "wt"
+    root.mkdir()
+    (root / "pyproject.toml").write_text("[project]\nname = 'x'\n")
+    (root / "uv.lock").write_text("version = 1\n")
+    shared = tmp_path / "shared"
+    log = tmp_path / "uv.log"
+    monkeypatch.setenv("FAKE_UV_LOG", str(log))
+    monkeypatch.delenv("FAKE_UV_FAIL", raising=False)
+    install_fake_uv(tmp_path, monkeypatch)
+    return root, shared, log
+
+
+def test_ensure_python_builds_in_place_and_reuses(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+
+    module.ensure_python(root, shared, relink=False)
+
+    key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    envdir = shared / "py" / key
+    assert (envdir / "bin" / "python").is_file()
+    assert (root / ".venv").is_symlink()
+    assert (root / ".venv").resolve() == envdir.resolve()
+    lines = log.read_text().splitlines()
+    assert len(lines) == 1
+    recorded_env, args = lines[0].split("|", 1)
+    assert recorded_env == str(envdir)
+    assert "sync" in args
+    assert "--frozen" in args
+    assert "--extra test" in args
+    assert "--no-install-project" in args
+    assert not list((shared / "py").glob(".py-*"))
+
+    pytest_script = envdir / "bin" / "pytest"
+    first_line = pytest_script.read_text().splitlines()[0]
+    assert first_line == f"#!{envdir}/bin/python"
+    assert Path(first_line[2:]).resolve() == (envdir / "bin" / "python").resolve()
+
+    module.ensure_python(root, shared, relink=False)
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_ensure_python_keys_store_by_lockfile(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+
+    module.ensure_python(root, shared, relink=False)
+    first_key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    first_env = shared / "py" / first_key
+
+    (root / "uv.lock").write_text("version = 2\n")
+    module.ensure_python(root, shared, relink=False)
+    second_key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    second_env = shared / "py" / second_key
+
+    assert first_key != second_key
+    assert first_env.is_dir()
+    assert second_env.is_dir()
+    assert (root / ".venv").resolve() == second_env.resolve()
+    assert len(log.read_text().splitlines()) == 2
+
+
+def test_ensure_python_failure_cleans_partial_store_and_leaves_venv_absent(
+    tmp_path, monkeypatch
+):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+    monkeypatch.setenv("FAKE_UV_FAIL", "1")
+
+    with pytest.raises(subprocess.CalledProcessError):
+        module.ensure_python(root, shared, relink=False)
+
+    key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    envdir = shared / "py" / key
+    assert not envdir.exists()
+    assert not (root / ".venv").exists()
+    assert not (root / ".venv").is_symlink()
+
+    monkeypatch.delenv("FAKE_UV_FAIL")
+    module.ensure_python(root, shared, relink=False)
+    assert (envdir / "bin" / "python").is_file()
+    assert (root / ".venv").resolve() == envdir.resolve()
+
+
+def test_ensure_python_failure_does_not_touch_existing_venv(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+    (root / ".venv").mkdir()
+    (root / ".venv" / "sentinel").write_text("keep me")
+    monkeypatch.setenv("FAKE_UV_FAIL", "1")
+
+    with pytest.raises(subprocess.CalledProcessError):
+        module.ensure_python(root, shared, relink=False)
+
+    assert (root / ".venv").is_dir()
+    assert not (root / ".venv").is_symlink()
+    assert (root / ".venv" / "sentinel").read_text() == "keep me"
+
+
+def test_ensure_python_rebuilds_incomplete_store(tmp_path, monkeypatch):
+    module = load_module()
+    root, shared, log = make_python_project(tmp_path, monkeypatch)
+    key = module.content_hash([root / "pyproject.toml", root / "uv.lock"])
+    envdir = shared / "py" / key
+    (envdir / "bin").mkdir(parents=True)
+    (envdir / "bin" / "stale").write_text("old")
+
+    module.ensure_python(root, shared, relink=False)
+
+    assert (envdir / "bin" / "python").is_file()
+    assert not (envdir / "bin" / "stale").exists()
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_find_uv_prefers_path(monkeypatch, tmp_path):
+    module = load_module()
+    uv = install_fake_uv(tmp_path, monkeypatch)
+    assert module.find_uv() == str(uv)
+
+
+def test_find_uv_errors_when_missing(monkeypatch, tmp_path):
+    module = load_module()
+
+    class MissingPath:
+        def __init__(self, value):
+            self.value = Path(value)
+
+        @classmethod
+        def home(cls):
+            return cls(tmp_path / "home")
+
+        def __truediv__(self, other):
+            return MissingPath(self.value / other)
+
+        def is_file(self):
+            return False
+
+    monkeypatch.setattr(module, "Path", MissingPath)
+    monkeypatch.setattr(module.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="uv not found"):
+        module.find_uv()
+
+
+def test_locked_lockfile_does_not_truncate_and_releases(tmp_path):
+    module = load_module()
+    path = tmp_path / "locks" / "py.lock"
+    path.parent.mkdir()
+    path.write_text("keep\n")
+
+    with module.locked_lockfile(path) as handle:
+        assert not handle.closed
+        assert path.read_text() == "keep\n"
+        other = open(path, "a+")
+        try:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            other.close()
+
+    other = open(path, "a+")
+    try:
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(other, fcntl.LOCK_UN)
+    finally:
+        other.close()

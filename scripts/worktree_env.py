@@ -9,7 +9,7 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 LINK_MARKER = ".leaguesphere-shared"
@@ -71,11 +71,15 @@ def node_apps(root: Path) -> list[Path]:
     return sorted(apps)
 
 
+@contextmanager
 def locked_lockfile(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle = open(path, "w")
-    fcntl.flock(handle, fcntl.LOCK_EX)
-    return handle
+    with open(path, "a+") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield handle
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def find_uv() -> str:
@@ -93,17 +97,15 @@ def ensure_python(root: Path, shared: Path, relink: bool) -> None:
     envdir = shared / "py" / key
     with locked_lockfile(shared / "locks" / f"py-{key}.lock"):
         if not (envdir / "bin" / "python").exists():
-            (shared / "py").mkdir(parents=True, exist_ok=True)
-            stage_parent = Path(
-                tempfile.mkdtemp(prefix=f".py-{key}-", dir=shared / "py")
-            )
-            stage = stage_parent / "venv"
+            if envdir.exists():
+                shutil.rmtree(envdir)
+            envdir.parent.mkdir(parents=True, exist_ok=True)
+            env = {
+                **os.environ,
+                "UV_PROJECT_ENVIRONMENT": str(envdir),
+                "UV_LINK_MODE": "hardlink",
+            }
             try:
-                env = {
-                    **os.environ,
-                    "UV_PROJECT_ENVIRONMENT": str(stage),
-                    "UV_LINK_MODE": "hardlink",
-                }
                 subprocess.run(
                     [
                         find_uv(),
@@ -118,24 +120,45 @@ def ensure_python(root: Path, shared: Path, relink: bool) -> None:
                     env=env,
                     check=True,
                 )
-                if envdir.exists():
-                    shutil.rmtree(envdir)
-                stage.rename(envdir)
-            finally:
-                shutil.rmtree(stage_parent, ignore_errors=True)
+            except BaseException:
+                shutil.rmtree(envdir, ignore_errors=True)
+                raise
     link_venv(root, envdir, relink)
     print(f"python: .venv -> {envdir}")
+
+
+def unique_sibling(path: Path, prefix: str) -> Path:
+    index = 0
+    while True:
+        suffix = f".{os.getpid()}" if index == 0 else f".{os.getpid()}.{index}"
+        candidate = path.parent / f"{prefix}{suffix}"
+        if not candidate.exists() and not candidate.is_symlink():
+            return candidate
+        index += 1
+
+
+def replace_symlink(link: Path, target: Path) -> None:
+    tmp = unique_sibling(link, ".venv.new")
+    os.symlink(target, tmp)
+    try:
+        os.replace(tmp, link)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def link_venv(root: Path, envdir: Path, relink: bool) -> None:
     link = root / ".venv"
     if link.is_symlink():
-        if link.resolve() == envdir.resolve():
+        target = link.resolve()
+        if target == envdir.resolve():
             return
-        tmp = root / f".venv.new.{os.getpid()}"
-        tmp.unlink(missing_ok=True)
-        os.symlink(envdir, tmp)
-        os.replace(tmp, link)
+        if not relink and not target.is_relative_to(envdir.parent.resolve()):
+            raise SystemExit(
+                f"{link} points to {target}, outside the shared store; "
+                "rerun with --relink"
+            )
+        replace_symlink(link, envdir)
         return
     if link.exists():
         if not relink:
@@ -144,9 +167,13 @@ def link_venv(root: Path, envdir: Path, relink: bool) -> None:
             )
         if not (link / "pyvenv.cfg").is_file():
             raise SystemExit(f"refusing to delete {link}: not a Python venv")
-        old = root / f".venv.old.{os.getpid()}"
+        old = unique_sibling(link, ".venv.old")
         link.rename(old)
-        os.symlink(envdir, link)
+        try:
+            os.symlink(envdir, link)
+        except BaseException:
+            old.rename(link)
+            raise
         shutil.rmtree(old)
         return
     os.symlink(envdir, link)
