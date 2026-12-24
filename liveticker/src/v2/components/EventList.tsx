@@ -2,8 +2,11 @@ import { useTranslation } from "react-i18next";
 
 import type { Game } from "../types";
 import { tickIdentity } from "../context/LivetickerContext";
-import { eventDetail, eventMeta } from "../eventTypes";
+import { eventDetail, eventIcon, eventMeta } from "../eventTypes";
 import { formatClock, teamDisplayName } from "../format";
+
+/** Tick types that put points on the board (#3038 item 5). */
+const scoring = new Set(["touchdown", "extra_point", "overtime_score", "safety"]);
 
 interface EventListProps {
   game: Game;
@@ -56,17 +59,20 @@ export function EventList({
           {game.ticks.map((tick, index) => {
             const team = teamFor(tick.team);
             const meta = eventMeta(tick.type);
+            const Icon = eventIcon(tick.type);
             const detail = meta.label ? eventDetail(tick.text) : "";
             const isNew = highlighted?.has(
               `${game.gameId}:${tickIdentity(tick)}`,
             );
+            const classes = ["lt-event"];
+            if (isNew) classes.push("lt-event-new");
+            if (scoring.has(tick.type) && tick.team) {
+              classes.push(`lt-event-${tick.team}`);
+            }
             return (
-              <li
-                key={keys[index]}
-                className={isNew ? "lt-event lt-event-new" : "lt-event"}
-              >
-                <span className="lt-code" aria-hidden="true">
-                  {meta.code}
+              <li key={keys[index]} className={classes.join(" ")}>
+                <span className="lt-code" aria-label={meta.code}>
+                  <Icon />
                 </span>
                 <div className="lt-event-body">
                   <p className="lt-event-text">{meta.label ?? tick.text}</p>

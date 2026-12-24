@@ -160,6 +160,28 @@ describe("live stream", () => {
     expect(MockEventSource.instances[0].closed).toBe(true);
   });
 
+  it("reconnects with getAllTicksFor when the Statistik tab is opened, end to end", async () => {
+    renderTicker(gamePath(1));
+    act(() => {
+      MockEventSource.last().open();
+      MockEventSource.last().snapshot([{ ...liveGame, tick_count: 5 }]);
+    });
+
+    act(() => {
+      fireEvent.click(screen.getByRole("tab", { name: /Statistik/i }));
+    });
+
+    expect(MockEventSource.instances).toHaveLength(2);
+    expect(MockEventSource.last().url).toContain("getAllTicksFor=1");
+    expect(MockEventSource.instances[0].closed).toBe(true);
+    // The Statistik tab's own fetch never flips the "Alle Ereignisse" UI
+    // control on the Verlauf tab.
+    fireEvent.click(screen.getByRole("tab", { name: /Verlauf/i }));
+    expect(
+      screen.getByRole("button", { name: /Alle \d+ Ereignisse/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("falls back to polling after repeated errors and retries with backoff", async () => {
     renderTicker();
     const source = MockEventSource.last();

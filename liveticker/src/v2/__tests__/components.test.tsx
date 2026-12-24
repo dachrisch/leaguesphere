@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { ContextHeader } from "../components/ContextHeader";
 import { EventList } from "../components/EventList";
+import { LiveStrip } from "../components/LiveStrip";
 import { Scoreboard } from "../components/Scoreboard";
 import { TopBar } from "../components/TopBar";
+import { tickIdentity } from "../context/LivetickerContext";
+import type { Game } from "../types";
 import { game } from "./fixture";
 
 describe("ContextHeader", () => {
@@ -53,6 +56,14 @@ describe("Scoreboard", () => {
     expect(screen.getByText("Ballbesitz")).toBeInTheDocument();
     expect(document.querySelector("img")).toHaveAttribute("src", "/media/home.png");
     expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("shows a football icon next to the possession text", () => {
+    const { container } = render(<Scoreboard game={game} />);
+    const possession = container.querySelector(".lt-possession");
+
+    expect(possession).not.toBeNull();
+    expect(possession?.querySelector("svg")).toBeInTheDocument();
   });
 
   it("shows a formerly hint for a renamed team", () => {
@@ -130,10 +141,17 @@ describe("Scoreboard", () => {
     expect(container.querySelector(".lt-live-dot")).toBeNull();
   });
 
-  it("shows both halves as one labelled line", () => {
-    render(<Scoreboard game={game} />);
+  it("shows both halves as one labelled line once the second half is live", () => {
+    render(<Scoreboard game={{ ...game, status: "2. Halbzeit" }} />);
 
     expect(screen.getByText("1. HZ 7:6 · 2. HZ 0:0")).toBeInTheDocument();
+  });
+
+  it("hides the second half while the first half is still live", () => {
+    render(<Scoreboard game={game} />);
+
+    expect(screen.getByText("1. HZ 7:6")).toBeInTheDocument();
+    expect(screen.queryByText(/2\. HZ/)).toBeNull();
   });
 
   it("derives badges from the distinctive team word", () => {
@@ -141,8 +159,8 @@ describe("Scoreboard", () => {
       <Scoreboard
         game={{
           ...game,
-          home: { ...game.home, name: "Demo Wolves", logo: null },
-          away: { ...game.away, name: "Demo Eagles", logo: null },
+          home: { ...game.home, full_name: "Demo Wolves", logo: null },
+          away: { ...game.away, full_name: "Demo Eagles", logo: null },
         }}
       />,
     );
@@ -200,6 +218,29 @@ describe("EventList", () => {
   it("shows an empty state without ticks", () => {
     render(<EventList game={{ ...game, ticks: [] }} />);
     expect(screen.getByText("Noch keine Ereignisse.")).toBeInTheDocument();
+  });
+
+  it("renders an icon instead of the letter code", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "Touchdown: #7 Müller",
+              type: "touchdown",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const code = container.querySelector(".lt-code");
+    expect(code).not.toBeNull();
+    expect(code?.querySelector("svg")).toBeInTheDocument();
+    expect(code?.textContent).not.toBe("TD");
+    expect(code).toHaveAttribute("aria-label", "TD");
   });
 
   it("names the away team on an away event", () => {
@@ -306,6 +347,48 @@ describe("EventList", () => {
     screen.getByRole("button", { name: "Alle 9 Ereignisse" }).click();
   });
 
+  it("colours a scoring row by the team that scored", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "Touchdown: #7 Müller",
+              type: "touchdown",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const row = container.querySelector("li");
+    expect(row).toHaveClass("lt-event", "lt-event-home");
+  });
+
+  it("does not colour a non-scoring row", () => {
+    const { container } = render(
+      <EventList
+        game={{
+          ...game,
+          ticks: [
+            {
+              text: "First Down - 12 Yards · 2nd & M · A17",
+              type: "first_down",
+              team: "home",
+              time: "2026-08-15T12:00:00+00:00",
+            },
+          ],
+        }}
+      />,
+    );
+    const row = container.querySelector("li");
+    expect(row).toHaveClass("lt-event");
+    expect(row).not.toHaveClass("lt-event-home");
+    expect(row).not.toHaveClass("lt-event-away");
+  });
+
   it("renders a neutral event without a team name", () => {
     render(
       <EventList
@@ -322,7 +405,7 @@ describe("EventList", () => {
         }}
       />,
     );
-    expect(screen.getByText("Anpfiff")).toBeInTheDocument();
+    expect(screen.getByText("Kick-Off")).toBeInTheDocument();
     expect(screen.queryByText("Walldorf Wanderers")).not.toBeInTheDocument();
   });
 });
@@ -349,6 +432,68 @@ describe("TopBar", () => {
     ).toHaveAttribute(
       "href",
       "https://leaguesphere.app/liveticker/calendar/gameday/2.ics",
+    );
+  });
+});
+
+describe("LiveStrip", () => {
+  const games: Game[] = [
+    { ...game, gameId: 1 },
+    {
+      ...game,
+      gameId: 2,
+      ticks: [
+        game.ticks[0],
+        {
+          text: "Timeout Heimteam",
+          type: "timeout",
+          team: "home",
+          time: "2026-08-15T12:06:00+00:00",
+        },
+      ],
+    },
+  ];
+
+  it("flashes a non-selected tab whose game just scored", () => {
+    const scoringTick = games[1].ticks[0]; // type: "touchdown"
+    const highlighted = new Set([
+      `${games[1].gameId}:${tickIdentity(scoringTick)}`,
+    ]);
+    render(
+      <LiveStrip
+        games={games}
+        selectedId={games[0].gameId}
+        onSelect={() => {}}
+        highlighted={highlighted}
+      />,
+    );
+    expect(screen.getAllByRole("button")[1]).toHaveClass("lt-live-tab-flash");
+  });
+
+  it("does not flash for a non-scoring highlighted tick", () => {
+    const timeoutTick = games[1].ticks.find((t) => t.type === "timeout")!;
+    const highlighted = new Set([
+      `${games[1].gameId}:${tickIdentity(timeoutTick)}`,
+    ]);
+    render(
+      <LiveStrip
+        games={games}
+        selectedId={games[0].gameId}
+        onSelect={() => {}}
+        highlighted={highlighted}
+      />,
+    );
+    expect(screen.getAllByRole("button")[1]).not.toHaveClass(
+      "lt-live-tab-flash",
+    );
+  });
+
+  it("does not flash when no highlighted set is provided", () => {
+    render(
+      <LiveStrip games={games} selectedId={games[0].gameId} onSelect={() => {}} />,
+    );
+    expect(screen.getAllByRole("button")[1]).not.toHaveClass(
+      "lt-live-tab-flash",
     );
   });
 });

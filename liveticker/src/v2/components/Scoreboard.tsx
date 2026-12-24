@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { Football } from "../icons";
 import type { Game, Team } from "../types";
 import {
   formatBerlinClock,
@@ -39,7 +40,10 @@ function TeamSide({ team, side, finished, badge }: TeamSideProps) {
           </p>
         ) : null}
         {!finished && team.isInPossession && (
-          <p className="lt-possession">{t("ui:scoreboard.possession")}</p>
+          <p className="lt-possession">
+            <Football size={14} />
+            {t("ui:scoreboard.possession")}
+          </p>
         )}
       </div>
     </div>
@@ -56,7 +60,7 @@ export function Scoreboard({ game }: ScoreboardProps) {
   const homeName = teamDisplayName(game.home);
   const awayName = teamDisplayName(game.away);
   const badges = teamBadges(homeName, awayName);
-  const halves = halftimeLabel(game.home, game.away);
+  const halves = halftimeLabel(game.home, game.away, game.status);
   const kickoff = game.scheduled_at
     ? formatBerlinClock(game.scheduled_at)
     : formatClock(game.time);

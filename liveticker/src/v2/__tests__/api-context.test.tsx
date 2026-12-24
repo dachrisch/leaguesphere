@@ -80,6 +80,20 @@ function ToggleProbe() {
   );
 }
 
+function EnsureProbe() {
+  const { games, loading, allTicksFor, all, ensureAllTicks } = useLiveticker();
+  if (loading) return <p>loading</p>;
+  return (
+    <>
+      <button type="button" onClick={() => ensureAllTicks(games[0].gameId)}>
+        ensure
+      </button>
+      <p>{allTicksFor.join(",")}</p>
+      <p>{all ? "all" : "not-all"}</p>
+    </>
+  );
+}
+
 function MissingProbe() {
   const { games, loading, error, linkedGameMissing } = useLiveticker();
   if (loading) return <p>loading</p>;
@@ -251,6 +265,47 @@ describe("LivetickerProvider", () => {
     await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
     // "Alle Ereignisse" stays UI state: no query parameter is written.
     expect(window.location.search).toBe("");
+  });
+
+  it("ensureAllTicks requests a game's full history without touching the UI 'all' state or the URL", async () => {
+    window.history.replaceState({}, "", "/liveticker/v2/gameday/2/");
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [game] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LivetickerProvider>
+        <EnsureProbe />
+      </LivetickerProvider>,
+    );
+    const ensure = await screen.findByRole("button", { name: "ensure" });
+    expect(screen.getByText("not-all")).toBeInTheDocument();
+
+    await userEvent.click(ensure);
+
+    expect(screen.getByText(String(game.gameId))).toBeInTheDocument();
+    // Unlike toggleAllTicks, this never flips the "Alle Ereignisse" UI flag
+    // and never selects/navigates to the game.
+    expect(screen.getByText("not-all")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/liveticker/v2/gameday/2/");
+    expect(window.location.search).toBe("");
+  });
+
+  it("ensureAllTicks is idempotent -- calling it twice keeps a single entry", async () => {
+    window.history.replaceState({}, "", "/liveticker/v2/gameday/2/");
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [game] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LivetickerProvider>
+        <EnsureProbe />
+      </LivetickerProvider>,
+    );
+    const ensure = await screen.findByRole("button", { name: "ensure" });
+
+    await userEvent.click(ensure);
+    await userEvent.click(ensure);
+
+    expect(screen.getByText(String(game.gameId))).toBeInTheDocument();
   });
 
   it("requires a provider", () => {

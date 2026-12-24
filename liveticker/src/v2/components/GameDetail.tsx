@@ -1,7 +1,7 @@
 import type { Game } from "../types";
 import { teamDisplayName } from "../format";
-import { EventList } from "./EventList";
 import { FollowTeamButton } from "./FollowTeamButton";
+import { GameTabs } from "./GameTabs";
 import { ResultCardButton } from "./ResultCardButton";
 import { Scoreboard } from "./Scoreboard";
 
@@ -9,6 +9,7 @@ interface GameDetailProps {
   game: Game;
   allExpanded: boolean;
   onToggleAll: () => void;
+  onEnsureAllTicks: () => void;
   highlighted?: ReadonlySet<string>;
 }
 
@@ -17,6 +18,7 @@ export function GameDetail({
   game,
   allExpanded,
   onToggleAll,
+  onEnsureAllTicks,
   highlighted,
 }: GameDetailProps) {
   const headingId = `game-heading-${game.gameId}`;
@@ -40,10 +42,11 @@ export function GameDetail({
           { id: game.away.id, name: teamDisplayName(game.away) },
         ]}
       />
-      <EventList
+      <GameTabs
         game={game}
         allExpanded={allExpanded}
         onToggleAll={onToggleAll}
+        onEnsureAllTicks={onEnsureAllTicks}
         highlighted={highlighted}
       />
     </section>

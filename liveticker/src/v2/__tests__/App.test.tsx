@@ -23,7 +23,7 @@ const upcomingGame: Game = {
   ticks: [],
   home: {
     ...game.home,
-    name: "Next Home",
+    full_name: "Next Home",
     score: null,
     fh: null,
     sh: null,
@@ -31,7 +31,7 @@ const upcomingGame: Game = {
   },
   away: {
     ...game.away,
-    name: "Next Away",
+    full_name: "Next Away",
     score: null,
     fh: null,
     sh: null,
@@ -45,16 +45,16 @@ const finishedGame: Game = {
   status: "beendet",
   scheduled_at: minutesFromNow(-180),
   tick_count: 2,
-  home: { ...game.home, name: "Old Home", score: 21, fh: 14, sh: 7 },
-  away: { ...game.away, name: "Old Away", score: 14, fh: 7, sh: 7 },
+  home: { ...game.home, full_name: "Old Home", score: 21, fh: 14, sh: 7 },
+  away: { ...game.away, full_name: "Old Away", score: 14, fh: 7, sh: 7 },
 };
 
 const secondFinished: Game = {
   ...finishedGame,
   gameId: 4,
   scheduled_at: minutesFromNow(-300),
-  home: { ...finishedGame.home, name: "Older Home", score: 7 },
-  away: { ...finishedGame.away, name: "Older Away", score: 6 },
+  home: { ...finishedGame.home, full_name: "Older Home", score: 7 },
+  away: { ...finishedGame.away, full_name: "Older Away", score: 6 },
 };
 
 beforeEach(() => {
@@ -126,8 +126,8 @@ describe("Liveticker v2 App", () => {
       ...liveGame,
       gameId: 2,
       field: 2,
-      home: { ...liveGame.home, name: "Munich Spatzen", score: 13 },
-      away: { ...liveGame.away, name: "SG Kelkheim Lizzards", score: 12 },
+      home: { ...liveGame.home, full_name: "Munich Spatzen", score: 13 },
+      away: { ...liveGame.away, full_name: "SG Kelkheim Lizzards", score: 12 },
     };
     renderApp([liveGame, second]);
 

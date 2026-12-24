@@ -32,6 +32,7 @@ interface GamedaySectionProps {
   autoSelect?: boolean;
   onSelect: (gamedayId: number, gameId: number | null) => void;
   onToggleAll: (gameId: number) => void;
+  onEnsureAllTicks: (gameId: number) => void;
   highlighted?: ReadonlySet<string>;
 }
 
@@ -134,7 +135,7 @@ function ResultsSection({
           const expanded = game.gameId === selectedId;
           const homeScore = game.home.score ?? 0;
           const awayScore = game.away.score ?? 0;
-          const halves = halftimeLabel(game.home, game.away);
+          const halves = halftimeLabel(game.home, game.away, game.status);
           return (
             <li key={game.gameId} className="lt-result">
               <button
@@ -185,6 +186,7 @@ export function GamedaySection({
   autoSelect = true,
   onSelect,
   onToggleAll,
+  onEnsureAllTicks,
   highlighted,
 }: GamedaySectionProps) {
   const liveGames = selectLiveGames(group.games);
@@ -231,6 +233,7 @@ export function GamedaySection({
               games={liveGames}
               selectedId={liveSelected.gameId}
               onSelect={selectInGroup}
+              highlighted={highlighted}
             />
           )}
           {detailGame ? (
@@ -238,6 +241,7 @@ export function GamedaySection({
               game={detailGame}
               allExpanded={all && selectedId === detailGame.gameId}
               onToggleAll={() => onToggleAll(detailGame.gameId)}
+              onEnsureAllTicks={() => onEnsureAllTicks(detailGame.gameId)}
               highlighted={highlighted}
             />
           ) : (

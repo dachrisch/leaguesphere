@@ -23,6 +23,7 @@ export interface Tick {
   type: string;
   team: Side;
   time: string;
+  value?: number | null;
 }
 
 /** The public notice (or cancellation) of a gameday (F5.2). */

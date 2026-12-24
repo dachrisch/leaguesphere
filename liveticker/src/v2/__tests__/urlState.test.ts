@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   calendarUrl,
+  gamedayDetailUrl,
   readUrlState,
   replaceGame,
   selectGame,
@@ -124,6 +125,12 @@ describe("url state", () => {
     );
     expect(calendarUrl("gameday", 2)).toMatch(
       /\/liveticker\/calendar\/gameday\/2\.ics$/,
+    );
+  });
+
+  it("builds the gameday schedule URL", () => {
+    expect(gamedayDetailUrl(42)).toBe(
+      `${window.location.origin}/gamedays/gameday/42/`,
     );
   });
 

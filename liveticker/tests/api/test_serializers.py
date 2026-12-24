@@ -57,6 +57,7 @@ class TestTeamlogSerializer:
             "text": "Touchdown: #7",
             "type": "touchdown",
             "time": "2026-08-15T08:05:00+00:00",
+            "value": 1,
         }
 
     def test_team_is_none(self):
@@ -78,6 +79,7 @@ class TestTeamlogSerializer:
             "text": "Spielzeit - 1:05",
             "type": "clock",
             "time": "2026-08-15T08:05:00+00:00",
+            "value": 1,
         }
 
     def test_get_text_appends_the_player_name_only_when_given(self):
@@ -176,6 +178,33 @@ class TestTeamlogSerializer:
             instance=teamlog_entries, home_team="name of team", many=True
         )
         assert serializer.data[0]["team"] == "home"
+
+    def test_value_field_is_serialized(self):
+        ref_now = datetime(2026, 8, 15, 12, 0, 0, tzinfo=UTC)
+        created_time = datetime(2026, 8, 15, 8, 5, 0, tzinfo=UTC)
+        entry = TestTeamlogSerializer.create_some_teamlog(
+            value=6, created_time=created_time
+        )
+        serializer = TeamlogSerializer(
+            instance=[entry], home_team="name of team", ref_now=ref_now, many=True
+        )
+        assert serializer.data[0]["value"] == 6
+
+    def test_interception_input_is_included(self):
+        ref_now = datetime(2026, 8, 15, 12, 0, 0, tzinfo=UTC)
+        created_time = datetime(2026, 8, 15, 8, 5, 0, tzinfo=UTC)
+        entry = TestTeamlogSerializer.create_some_teamlog(
+            event="Interception",
+            player=87,
+            input="bis B15 · 5 Yards Return",
+            created_time=created_time,
+        )
+        serializer = TeamlogSerializer(
+            instance=[entry], home_team="name of team", ref_now=ref_now, many=True
+        )
+        assert (
+            serializer.data[0]["text"] == "Interception: #87 - bis B15 · 5 Yards Return"
+        )
 
 
 class TestTeamlogType:

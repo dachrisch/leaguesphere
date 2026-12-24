@@ -49,6 +49,22 @@
     "showLess": "Show less",
     "showAll": "All {{count}} events"
   },
+  "tabs": {
+    "log": "Log",
+    "stats": "Stats",
+    "schedule": "Schedule",
+    "scheduleLink": "View schedule",
+    "aria": "Game detail tabs",
+    "statsEmpty": "No stats yet.",
+    "statsAria": "Stats",
+    "statFirstDowns": "First Downs",
+    "statPenalties": "Penalties",
+    "statTurnovers": "Turnovers",
+    "statTimeouts": "Timeouts"
+  },
+  "fieldBar": {
+    "aria": "Ball position"
+  },
   "gameday": {
     "aria": "Gameday",
     "date": "Date",

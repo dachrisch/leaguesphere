@@ -1,5 +1,20 @@
+import type { ComponentType } from 'react';
 import { getI18n } from 'react-i18next';
 import { labelOf } from 'ls-client';
+
+import {
+  ArrowRight,
+  Clock,
+  Flag,
+  Football,
+  Interception,
+  Play,
+  PlusCircle,
+  Shield,
+  Stopwatch,
+  Whistle,
+  type IconProps,
+} from './icons';
 
 export const BACKEND_TYPES = [
   "touchdown",
@@ -49,7 +64,7 @@ export const EVENT_META: Record<BackendType, EventMeta> = {
   sack: { code: "SK", label: labelOf("sack") },
   challenge: { code: "CH", label: labelOf("challenge") },
   field_position: { code: "FP", label: labelOf("field_position") },
-  period_start: { code: "AN", label: "Anpfiff" },
+  period_start: { code: "AN", label: "Kick-Off" },
   period_half: { code: "HZ", label: "Halbzeit" },
   period_overtime: { code: "OZ", label: "Overtime-Start" },
   period_end: { code: "EN", label: "Spielende" },
@@ -88,6 +103,36 @@ export function eventMeta(type: string): EventMeta {
   const i18n = getI18n();
   const label = i18n ? i18n.t(key) : meta.label; // pragma: no branch -- the catalog is filled; fallback covers pre-init
   return { ...meta, label };
+}
+
+// Same reuse scorecard_v2's KIND_ICON makes: one icon covers several types.
+const EVENT_ICON: Record<BackendType, ComponentType<IconProps>> = {
+  touchdown: Football,
+  extra_point: PlusCircle,
+  overtime_score: PlusCircle,
+  safety: Shield,
+  turnover: Whistle,
+  interception: Interception,
+  first_down: ArrowRight,
+  penalty: Flag,
+  clock: Stopwatch,
+  timeout: Clock,
+  pass: Play,
+  pass_incomplete: Play,
+  run: Play,
+  sack: Play,
+  challenge: Whistle,
+  field_position: Play,
+  period_start: Whistle,
+  period_half: Whistle,
+  period_overtime: Whistle,
+  period_end: Whistle,
+  other: Whistle,
+};
+
+/** The icon for a tick type, falling back to the neutral `other` icon. */
+export function eventIcon(type: string): ComponentType<IconProps> {
+  return EVENT_ICON[type as BackendType] ?? EVENT_ICON.other;
 }
 
 /** The detail part of the legacy rendered tick, without guessing its type. */

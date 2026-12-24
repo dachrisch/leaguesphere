@@ -9,7 +9,7 @@ export { activeLocale };
 export function teamDisplayName(
   team: Pick<Team, "display_name" | "name" | "full_name">,
 ): string {
-  return team.display_name?.trim() || team.name || team.full_name;
+  return team.display_name?.trim() || team.full_name || team.name;
 }
 
 /** Former names of the current-season hint, or "" when there are none. */
@@ -130,6 +130,7 @@ export function statusLabel(status: string): string {
 export function halftimeLabel(
   home: { fh: number | null; sh: number | null },
   away: { fh: number | null; sh: number | null },
+  status: string,
 ): string {
   const parts: string[] = [];
   if (home.fh !== null || away.fh !== null) {
@@ -137,7 +138,8 @@ export function halftimeLabel(
       t("ui:halves.first", { home: home.fh ?? "–", away: away.fh ?? "–" }),
     );
   }
-  if (home.sh !== null || away.sh !== null) {
+  const secondHalfStarted = status === "2. Halbzeit" || status === "beendet";
+  if (secondHalfStarted && (home.sh !== null || away.sh !== null)) {
     parts.push(
       t("ui:halves.second", { home: home.sh ?? "–", away: away.sh ?? "–" }),
     );

@@ -470,6 +470,21 @@
   box-shadow: inset 0 0 0 1px var(--lt-home);
 }
 
+/* A non-selected game's tab when one of its ticks just scored; same
+   easing/duration as .lt-event-new's lt-event-arrive keyframe. */
+.lt-live-tab-flash {
+  animation: lt-live-tab-flash 2.6s ease-out;
+}
+
+@keyframes lt-live-tab-flash {
+  from {
+    background: #fbe6bf;
+  }
+  to {
+    background: var(--lt-surface);
+  }
+}
+
 .lt-live-field {
   padding: 2px 5px;
   border-radius: var(--lt-radius-xs);
@@ -602,6 +617,24 @@
   border-color: #e0e5e8;
 }
 
+/* Home/away accents (same values as scorecard_v2's --home/--away tokens):
+   the crest initials and the possession label pick up the team's colour. */
+.lt-team-home .lt-crest {
+  color: #c0392b;
+}
+
+.lt-team-away .lt-crest {
+  color: #198754;
+}
+
+.lt-team-home .lt-possession {
+  color: #c0392b;
+}
+
+.lt-team-away .lt-possession {
+  color: #198754;
+}
+
 .lt-team-name {
   font-family: var(--lt-display);
   font-size: 20px;
@@ -615,12 +648,19 @@
    gap under the team name has to out-specify it — same reason as
    `#liveticker-v2-app .lt-halves-line` below. */
 #liveticker-v2-app .lt-possession {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 3px;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lt-ink);
+}
+
+#liveticker-v2-app .lt-possession svg {
+  flex: none;
 }
 
 .lt-score {
@@ -717,6 +757,100 @@
   }
 }
 
+/* ---- game detail tabs --------------------------------------------------- */
+
+.lt-tabs {
+  margin-top: 10px;
+}
+
+.lt-tabs-list {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--lt-line);
+}
+
+.lt-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 10px 6px;
+  color: var(--lt-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.lt-tab:hover {
+  color: var(--lt-head);
+}
+
+.lt-tab[aria-selected="true"] {
+  border-bottom-color: var(--lt-home);
+  color: var(--lt-head);
+}
+
+/* ---- statistik tab ------------------------------------------------------ */
+
+/* The `p` reset above zeroes this margin, same reason as `.lt-halves-line`:
+   this needs the id to out-specify it. Unlike `.lt-halves-line`, this line
+   has no desktop-only table replacing it, so it must stay visible at every
+   width -- it is never toggled off by the `min-width: 640px` block below. */
+#liveticker-v2-app .lt-stats-halves {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Five columns (team + 4 stat counts) don't fit `.lt-halves`'s fixed 210px,
+   3-column box, so this gets its own full-width, fixed-layout table sized
+   for its own content -- including German headers like "Ballabgaben" and
+   "Auszeiten", which need room to wrap onto two lines without ellipsis. */
+.lt-stats-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11px;
+  color: var(--lt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-stats-table th {
+  width: 17.5%;
+  padding: 0 2px 4px;
+  border-bottom: 1px solid var(--lt-line);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-align: right;
+  color: #7d8993;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.lt-stats-table th:first-child,
+.lt-stats-table td:first-child {
+  width: 30%;
+  text-align: left;
+}
+
+.lt-stats-table td {
+  padding: 5px 2px;
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+.lt-stats-table td:not(:first-child) {
+  color: var(--lt-ink);
+  font-weight: 600;
+}
+
 /* ---- events ------------------------------------------------------------ */
 
 .lt-events-card {
@@ -765,6 +899,16 @@
   to {
     background: transparent;
   }
+}
+
+/* A scoring tick (touchdown, extra point, overtime score, safety) gets a
+   faint wash keyed to which team scored (same tokens as the crest/badge). */
+.lt-event-home {
+  background: var(--lt-home-wash);
+}
+
+.lt-event-away {
+  background: var(--lt-away-wash);
 }
 
 .lt-code {
@@ -1374,4 +1518,64 @@
 .lt-notice-message {
   margin: 2px 0 0;
   font-weight: 600;
+}
+
+/* ---- field position bar (live, full-tier ball position) --------------- */
+
+.lt-field-bar {
+  margin: 0 0 14px;
+}
+
+.lt-field-situation {
+  margin: 0;
+  font-family: var(--lt-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--lt-head);
+}
+
+.lt-field-team {
+  margin: 2px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lt-ink);
+}
+
+.lt-field-svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-radius: var(--lt-radius-sm);
+  overflow: hidden;
+}
+
+.lt-field-turf {
+  fill: #2e7d46;
+}
+
+/* Same home/away accents as the crest and possession colours above --
+   shaded "no-run zone" at each goal line, home on the left since home is
+   always drawn attacking right. */
+.lt-field-no-run-zone-home {
+  fill: #c0392b;
+  opacity: 0.55;
+}
+
+.lt-field-no-run-zone-away {
+  fill: #198754;
+  opacity: 0.55;
+}
+
+.lt-field-line-to-gain {
+  stroke: #f4d03f;
+  stroke-width: 0.8;
+}
+
+.lt-field-ball {
+  fill: #1f2933;
+  stroke: #fff;
+  stroke-width: 0.4;
 }

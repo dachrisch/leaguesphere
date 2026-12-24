@@ -49,6 +49,22 @@
     "showLess": "Weniger anzeigen",
     "showAll": "Alle {{count}} Ereignisse"
   },
+  "tabs": {
+    "log": "Verlauf",
+    "stats": "Statistik",
+    "schedule": "Spielplan",
+    "scheduleLink": "Spielplan ansehen",
+    "aria": "Spieldetails-Reiter",
+    "statsEmpty": "Noch keine Statistik.",
+    "statsAria": "Statistik",
+    "statFirstDowns": "First Downs",
+    "statPenalties": "Strafen",
+    "statTurnovers": "Ballabgaben",
+    "statTimeouts": "Auszeiten"
+  },
+  "fieldBar": {
+    "aria": "Ballposition"
+  },
   "gameday": {
     "aria": "Spieltag",
     "date": "Datum",
@@ -99,7 +115,7 @@
     "sack": "Sack",
     "challenge": "Challenge",
     "fieldPosition": "Feldposition",
-    "periodStart": "Anpfiff",
+    "periodStart": "Kick-Off",
     "periodHalf": "Halbzeit",
     "periodOvertime": "Overtime-Start",
     "periodEnd": "Spielende"

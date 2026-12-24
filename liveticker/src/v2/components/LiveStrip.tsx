@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { tickIdentity } from "../context/LivetickerContext";
 import type { Game } from "../types";
 import { shortTeamName, statusLabel, teamDisplayName } from "../format";
 
@@ -7,21 +8,44 @@ interface LiveStripProps {
   games: Game[];
   selectedId: number;
   onSelect: (gameId: number) => void;
+  /** ``"<gameId>:<tick identity>"`` keys that just arrived (any game). */
+  highlighted?: ReadonlySet<string>;
 }
 
-export function LiveStrip({ games, selectedId, onSelect }: LiveStripProps) {
+/** Tick types that count as a score for the flash (matches Task 6's set). */
+const SCORING = new Set([
+  "touchdown",
+  "extra_point",
+  "overtime_score",
+  "safety",
+]);
+
+export function LiveStrip({
+  games,
+  selectedId,
+  onSelect,
+  highlighted,
+}: LiveStripProps) {
   const { t } = useTranslation();
   return (
     <div className="lt-live-strip" role="group" aria-label={t("ui:liveStrip.aria")}>
       {games.map((game) => {
         const active = game.gameId === selectedId;
+        const flashing = highlighted
+          ? game.ticks.some(
+              (tick) =>
+                SCORING.has(tick.type) &&
+                highlighted.has(`${game.gameId}:${tickIdentity(tick)}`),
+            )
+          : false;
+        const className = `lt-live-tab${active ? " lt-live-tab-active" : ""}${
+          flashing ? " lt-live-tab-flash" : ""
+        }`;
         return (
           <button
             key={game.gameId}
             type="button"
-            className={
-              active ? "lt-live-tab lt-live-tab-active" : "lt-live-tab"
-            }
+            className={className}
             aria-pressed={active}
             onClick={() => onSelect(game.gameId)}
           >
