@@ -262,11 +262,11 @@ msgstr "+add .csv"
 msgid "teammanager.team_detail.add_member"
 msgstr "+add"
 
-msgid "teammanager.team_detail.delete_team"
-msgstr "Delete"
-
 msgid "teammanager.team_detail.delete_team_confirm"
 msgstr "Really delete this team? This cannot be undone."
+
+msgid "teammanager.team_detail.delete_team"
+msgstr "Delete"
 
 msgid "teammanager.team_detail.edit_team"
 msgstr "Edit"

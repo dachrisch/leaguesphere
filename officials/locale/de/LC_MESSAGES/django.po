@@ -183,12 +183,6 @@ msgstr "gameinfo_id nicht gefunden!"
 msgid "officials.import.official_not_found"
 msgstr "official_id nicht gefunden!"
 
-msgid "officials.license_check.moodle_unavailable"
-msgstr "Moodle ist nicht konfiguriert oder nicht erreichbar."
-
-msgid "officials.license_check.course_not_found"
-msgstr "Kurs nicht gefunden."
-
 msgid "officials.import.unknown_association"
 msgstr "Unbekannter Verband - Zeile nicht importiert"
 
@@ -1644,3 +1638,9 @@ msgstr "Folgende Einträge erzeugt:"
 
 msgid "officials.views.row_value_count"
 msgstr "Zeile muss genau %(count)s Werte haben!"
+
+msgid "officials.license_check.moodle_unavailable"
+msgstr "Moodle ist nicht konfiguriert oder nicht erreichbar."
+
+msgid "officials.license_check.course_not_found"
+msgstr "Kurs nicht gefunden."
