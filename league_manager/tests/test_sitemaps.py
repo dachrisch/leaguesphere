@@ -38,13 +38,13 @@ class TestStaticViewSitemap(TestCase):
     def test_static_sitemap_returns_liveticker_page(self):
         """Test liveticker page is in static sitemap."""
         items = list(self.sitemap.items())
-        assert "/liveticker/" in items
+        assert "/liveticker/v2/" in items
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_static_sitemap_returns_scorecard_page(self):
-        """Test scorecard page is in static sitemap."""
+    def test_static_sitemap_lists_no_scorecard(self):
+        """The scorecard is behind the login, so crawlers get no link to it."""
         items = list(self.sitemap.items())
-        assert "/scorecard/" in items
+        assert not [item for item in items if item.startswith("/scorecard/")]
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_returns_venue_map_page(self):
@@ -61,7 +61,7 @@ class TestStaticViewSitemap(TestCase):
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_other_pages_have_lower_priority(self):
         """Test other static pages have priority 0.8."""
-        priority = self.sitemap.priority("/liveticker/")
+        priority = self.sitemap.priority("/liveticker/v2/")
         assert priority == 0.8
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
@@ -352,6 +352,6 @@ class TestRobotsTxtEndpoint(TestCase):
         self.assertContains(response, "Allow: /liveticker/")
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_robots_txt_allows_scorecard(self):
+    def test_robots_txt_does_not_advertise_the_scorecard(self):
         response = self.client.get("/robots.txt")
-        self.assertContains(response, "Allow: /scorecard/")
+        self.assertNotContains(response, "/scorecard/")

@@ -216,7 +216,7 @@ guide in this repo; there are no platform-specific variants.
 
 **Frontend-only**
 - [journey_dashboard/](journey_dashboard/AGENTS.md) — React app for the `journey` progress dashboard (TS)
-- [scorecard_v2/](scorecard_v2/AGENTS.md) — **beta** PWA field app; coexists with `scorecard/` (both are live)
+- [scorecard_v2/](scorecard_v2/AGENTS.md) — the **default** PWA field app; `scorecard/` is legacy and being sunset ([status](docs/topics/features/legacy-app-sunset.md))
 - [help_chat/](help_chat/AGENTS.md) — global in-app chat client (React/Vite, built into Django static; API in `league_manager/chat_agent/`)
 - [omnisearch/](omnisearch/AGENTS.md) — header omnisearch widget (React/Vite TS, built into Django static; consumes `/api/nav/search/` through `packages/ls-client`)
 

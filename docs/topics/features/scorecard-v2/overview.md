@@ -4,10 +4,11 @@
 the gameday, prepare the game, record the plays, confirm the result. It is a
 login-gated single-page app (Vite + React + TypeScript) served by the Django app
 `scorecard_v2/`, and it writes the same `TeamLog`, `GameSetup` and
-`GameOfficial` rows as the old scorecard, which stays at `/scorecard/`
-untouched.
+`GameOfficial` rows as the old scorecard, which moved to
+`/scorecard/v1/`.
 
-Status: **beta**. Both apps are bookmarks; nothing links v2 from the old app.
+Status: **default**. `/scorecard/` redirects here; the old app is being sunset
+([plan and rollback](../legacy-app-sunset.md)).
 
 - Plan and task list:
   [Scorecard v2 plan](../../planning/current/2026-10-26-scorecard-v2.md)
@@ -24,7 +25,8 @@ Status: **beta**. Both apps are bookmarks; nothing links v2 from the old app.
 | `/scorecard/v2/gameday/<gameday-id>/game/<id>/` | the same app, opened directly on one game (also a finished one, read-only) |
 | `/scorecard/v2/spiel/<id>/`, `/scorecard/v2/?game=<id>` | older links, rewritten to the gameday path once the game is open |
 | `/scorecard/v2/sw.js` | its service worker (scope `/scorecard/v2/`, anonymous, `Cache-Control: no-cache`) |
-| `/scorecard/` | the existing scorecard, unchanged |
+| `/scorecard/` | temporary redirect (302) to `/scorecard/v2/`, query kept |
+| `/scorecard/v1/` | the old scorecard with a sunset notice |
 
 `league_manager/urls.py` includes `scorecard/v2/` **before** `scorecard/`. The
 worker lives under the app scope on purpose: served from `/static/` it could
@@ -358,14 +360,14 @@ The outbox, the sync engine and the snapshot store are pure modules under
 
 ## Rolling back
 
-The old app is not imported, not modified and not linked, so rollback is a
-bookmark: keep using `/scorecard/`. Both apps write the same rows, so a gameday
+The old app is not imported, so a single gameday can fall back at once: use
+`/scorecard/v1/`. Both apps write the same rows, so a gameday
 started in v2 can be finished in the old scorecard.
 
-To take v2 out of production, remove the `scorecard/v2/` include from
-`league_manager/urls.py`; the backend additions are optional fields the old app
-never sends (tested explicitly), so they can stay. Retiring the old app is
-**not** part of this work.
+To make the old app the default again, serve `ScorecardView` at `""` in
+`scorecard/urls.py`. The backend additions are optional fields the old app never
+sends (tested explicitly), so they can stay. The removal steps for the old app
+are in [Legacy scorecard and liveticker sunset](../legacy-app-sunset.md).
 
 ## CI
 

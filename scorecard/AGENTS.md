@@ -3,6 +3,9 @@
 > Module guide. This folder is **hybrid**: a Django app *and* its React app live here together.
 > For repo-wide commands, testing setup, and deployment policy see the [root AGENTS.md](../AGENTS.md).
 
+> **Sunset:** legacy app, fixes only. `/scorecard/` redirects to [scorecard_v2](../scorecard_v2/AGENTS.md);
+> this app is served at `/scorecard/v1/` until it is removed. See [the sunset doc](../docs/topics/features/legacy-app-sunset.md).
+
 ## Purpose
 The **on-field scoring interface** used by officials/scorekeepers to record game results directly
 from the sideline — touchdowns, points-after, penalties — usually on a tablet or phone.
@@ -16,7 +19,8 @@ to the backend; results land in [gamedays](../gamedays/AGENTS.md) models and are
 
 ## Backend (Django) — thin
 - **No `models.py`, no `api/`, no `service/`.** `views.py` is a single `TemplateView`
-  (`ScorecardView`) that just **serves the React SPA**; `urls.py` routes `''` → `scorecard-home`.
+  (`ScorecardView`) that just **serves the React SPA**; `urls.py` routes `v1/` → `scorecard-v1-home`
+  and redirects `''` (`scorecard-home`) to v2.
 - Scoring reads/writes go through the [gamedays](../gamedays/AGENTS.md) API, not a local API here.
 
 ---

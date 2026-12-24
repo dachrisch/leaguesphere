@@ -153,7 +153,7 @@ export default function AppHeader({
         <a
           aria-label={t("ui:header.liveLabel", { count: liveCount })}
           className="appbar-live"
-          href="/liveticker/"
+          href="/liveticker/v2/"
         >
           <span aria-hidden="true" className="appbar-live-dot" />
           <span aria-hidden="true" className="appbar-live-count">

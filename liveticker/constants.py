@@ -1,4 +1,6 @@
 LIVETICKER_HOME = "liveticker-home"
+# The legacy app's fallback address while it is being sunset.
+LIVETICKER_V1_HOME = "liveticker-v1-home"
 LIVETICKER_SWISS_STANDINGS = "liveticker-swiss-standings"
 LIVETICKER_V2_HOME = "liveticker-v2-home"
 # Path-based v2 URLs: /liveticker/v2/gameday/<id>/[game/<id>/]

@@ -45,7 +45,6 @@ Disallow: /*/transfer/
 Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
-Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
 Allow: /roster/team/
@@ -68,7 +67,6 @@ Disallow: /*/transfer/
 Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
-Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
 Allow: /roster/team/

@@ -19,7 +19,7 @@ def _login(page: Page, live_server_url: str) -> str:
             username=username, password=password, email="test@test.com"
         )
 
-    page.goto(f"{live_server_url}/scorecard/#/login")
+    page.goto(f"{live_server_url}/scorecard/v1/#/login")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
 
@@ -76,6 +76,7 @@ def _complete_vorrunde_game(gameinfo: Gameinfo, home_score: int, away_score: int
 
 
 @pytest.mark.django_db(transaction=True)
+# query-assertion-exempt: Playwright browser e2e flow: SQL query count is not a meaningful assertion for a user journey
 def test_schedule_update_resolves_finalrunde_teams(live_server, page: Page):
     """
     Verify that completing Vorrunde games triggers ScheduleUpdate which replaces
@@ -134,7 +135,7 @@ def test_schedule_update_resolves_finalrunde_teams(live_server, page: Page):
     # ---- 7. Re-navigate to games list (full navigation for SPA) ---------
     # page.reload() does not work reliably for React SPAs after ORM mutations,
     # so we navigate back to the root and re-select the gameday instead.
-    page.goto(f"{live_server.url}/scorecard/")
+    page.goto(f"{live_server.url}/scorecard/v1/")
     _navigate_to_games_list(page, gameday)
 
     # ---- 8. Phase 2: verify Finalrunde now shows resolved team names ----

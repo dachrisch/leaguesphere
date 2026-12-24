@@ -60,6 +60,12 @@ msgstr "Hinweis"
 msgid "liveticker.shell.title"
 msgstr "LeagueSphere - Liveticker"
 
+msgid "liveticker.shell.sunset_notice"
+msgstr "Diese alte Version wird demnächst abgeschaltet."
+
+msgid "liveticker.shell.sunset_link"
+msgstr "Zur neuen Version"
+
 msgid "liveticker.swiss.title"
 msgstr "Swiss Tabelle"
 

@@ -1,9 +1,8 @@
 # Scorecard v2
 
-Die Scorecard v2 ist die neue Erfassung am Feld (Beta). Sie führt dich von der
-Spieltagsauswahl bis zum abgeschickten Ergebnis und schreibt dieselben Einträge
-wie die bisherige Scorecard
-([Ergebnisse erfassen](/help/recording-results/)).
+Die Scorecard v2 ist die Standard-Erfassung am Feld. Sie führt dich von der
+Spieltagsauswahl bis zum abgeschickten Ergebnis. Den Ablauf in Kurzform zeigt
+[Ergebnisse erfassen](/help/recording-results/).
 
 <figure class="help-figure">
   <img src="/static/help/img/spieltag-v2.png" alt="Scorecard v2 im Spiel: Spielstand, Ballbesitz, Aktionen und Spielverlauf mit Rückgängig">
@@ -12,7 +11,7 @@ wie die bisherige Scorecard
 
 ## Schritt für Schritt
 
-1. Öffne **Team → 📱 Scorecard v2 (Beta)** (oder `/scorecard/v2/`) und tippe auf
+1. Öffne **Team → 📱 Scorecard** (oder `/scorecard/v2/`) und tippe auf
    einen Spieltag unter **Meine Spieltage**.
    Laufende Spiele setzen die Erfassung fort, geplante öffnen **Spiel
    vorbereiten**.
@@ -262,8 +261,9 @@ die Turnierleitung.
 ## Häufige Fragen
 
 **Wo ist die alte Scorecard hin?**
-Sie bleibt unter `/scorecard/` unverändert erreichbar. Beide Apps schreiben
-dieselben Ergebnisse.
+`/scorecard/` öffnet jetzt die Scorecard v2. Die alte Version ist nur noch
+übergangsweise unter `/scorecard/v1/` erreichbar und wird demnächst
+abgeschaltet. Beide Apps schreiben dieselben Ergebnisse.
 
 **Warum lässt sich das Ergebnis nicht abschicken?**
 Solange Einträge warten oder abgelehnt wurden, ist der Knopf gesperrt. Übertrage
