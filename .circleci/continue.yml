@@ -1692,7 +1692,9 @@ jobs:
               echo "Deploy gate returned an unexpected payload - leaving hold_production for manual approval"
               exit 0
             fi
-            read -r active_count upcoming_count <<< "$counts"
+            # Split without a here-string: CircleCI 2.1 reads those as parameter tags.
+            active_count=${counts% *}
+            upcoming_count=${counts#* }
 
             if [ "$active_count" -gt 0 ]; then
               echo "Active games detected ($active_count) - leaving hold_production for manual approval"
