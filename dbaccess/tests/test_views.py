@@ -387,7 +387,9 @@ def test_revoke_sets_the_state_the_sidecar_acts_on(client, requester):
 
 @pytest.mark.django_db
 def test_the_form_only_offers_grantable_tables(client, requester):
-    GrantableTable.objects.create(name="divisions", grantable=True)
+    GrantableTable.objects.all().delete()
+    GrantableTable.objects.create(name="gamedays_team", grantable=True)
+    GrantableTable.objects.create(name="passcheck_player", grantable=True)
     GrantableTable.objects.create(name="auth_user", grantable=False)
     client.force_login(requester)
 
@@ -395,7 +397,7 @@ def test_the_form_only_offers_grantable_tables(client, requester):
 
     assert response.status_code == 200
     offered = response.context["form"].fields["tables"].queryset
-    assert list(offered.values_list("name", flat=True)) == ["divisions"]
+    assert list(offered.values_list("name", flat=True)) == ["gamedays_team"]
 
 
 @pytest.mark.django_db
