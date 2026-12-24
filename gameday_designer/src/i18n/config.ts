@@ -29,12 +29,20 @@ const resources = {
   },
 };
 
-// Detection is the shared cookie -> localStorage -> navigator order (the
-// django_language cookie wins), so the page language and the app agree.
+// The designer is embedded in a Django page: the server already chose the
+// language and wrote it to <html lang>. Follow it, so header, footer and app
+// always agree. Detecting it again here (localStorage, navigator) can differ
+// once the django_language session cookie is gone. An unsupported or missing
+// value falls through to the shared detection order.
+const pageLanguage = (['de', 'en'] as const).find(
+  (language) => language === document.documentElement.lang,
+);
+
 const i18n = await createI18n({
   resources,
   fallbackLng: 'de',
   namespaces,
+  lng: pageLanguage,
 });
 
 export default i18n;

@@ -294,6 +294,23 @@
     });
   });
 
+  /* Language switch: the server wrote `next` at page load, but an embedded
+   * app may have navigated since. Return to the URL shown now. */
+  header.addEventListener("click", function (event) {
+    var target = event.target;
+    var link =
+      target instanceof Element &&
+      target.closest("[data-language-switcher] a[hreflang]");
+    if (link) {
+      var url = new URL(link.href);
+      url.searchParams.set(
+        "next",
+        window.location.pathname + window.location.search
+      );
+      link.href = url.toString();
+    }
+  });
+
   /* Outside click, Escape, focus trap and Ctrl/Cmd+K ------------------- */
   document.addEventListener("click", function (event) {
     var target = event.target;

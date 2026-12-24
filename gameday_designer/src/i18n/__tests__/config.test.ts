@@ -90,6 +90,24 @@ describe('i18n/config', () => {
   });
 
   describe('Language Detection', () => {
+    it.each(['de', 'en'])('follows the language of the Django page (%s)', async (lang) => {
+      localStorage.setItem('i18nextLng', lang === 'de' ? 'en' : 'de');
+      document.documentElement.setAttribute('lang', lang);
+
+      const i18n = await import('../config');
+
+      expect(i18n.default.language).toBe(lang);
+    });
+
+    it('falls back to detection when the page names no supported language', async () => {
+      localStorage.setItem('i18nextLng', 'en');
+      document.documentElement.setAttribute('lang', 'fr');
+
+      const i18n = await import('../config');
+
+      expect(i18n.default.language).toBe('en');
+    });
+
     it('should configure the shared cookie-first detection order', async () => {
       const i18n = await import('../config');
 

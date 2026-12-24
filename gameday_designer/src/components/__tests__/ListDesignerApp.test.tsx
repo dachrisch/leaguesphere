@@ -33,10 +33,6 @@ vi.mock('../modals/TeamSelectionModal', () => ({
     ) : null,
 }));
 
-vi.mock('../LanguageSelector', () => ({
-  default: () => <div data-testid="language-selector">LanguageSelector</div>,
-}));
-
 // Mock the API singleton
 vi.mock('../../api/gamedayApi', () => ({
   gamedayApi: {

@@ -4,30 +4,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AppHeader from '../AppHeader';
 import { GamedayProvider, useGamedayContext } from '../../../context/GamedayContext';
-import { designerApi } from '../../../api/designerApi';
 import i18n from '../../../i18n/testConfig';
-
-// Mock LanguageSelector since it's tested separately
-vi.mock('../../../components/LanguageSelector', () => ({
-  default: () => <div data-testid="language-selector">LanguageSelector</div>,
-}));
-
-const baseConfig = {
-  mock_teams: false,
-  permissions: {
-    'template.share': false,
-    'template.share_global': false,
-    'team.create_mock': false,
-  },
-  username: '',
-  avatar_url: null,
-};
 
 describe('AppHeader', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
-    vi.restoreAllMocks();
-    vi.spyOn(designerApi, 'getConfig').mockResolvedValue(baseConfig);
   });
 
   const renderHeader = (path = '/') => {
@@ -42,52 +23,22 @@ describe('AppHeader', () => {
     );
   };
 
-  describe('option D brand bar', () => {
-    it('renders the on-dark ball mark and light wordmark linking home', () => {
-      renderHeader();
+  describe('single app bar', () => {
+    // The Django site header (base.html) already carries brand, search, help,
+    // account and the DE/EN switcher; a second copy here is the duplicate bar.
+    it.each(['/', '/designer/1'])('adds no brand, search, help or account state on %s', (path) => {
+      renderHeader(path);
 
-      const brand = screen.getByRole('link', { name: 'LeagueSphere home' });
-      expect(brand).toHaveAttribute('href', '/');
-      expect(brand.querySelector('img[src="/static/league_manager/brand/logo-ball-swoosh-on-dark.svg"]')).toBeInTheDocument();
-      expect(brand.querySelector('img[src="/static/league_manager/brand/logo-wordmark-light.svg"]')).toBeInTheDocument();
-    });
-
-    it('links the search icon to the site omnisearch entry point', () => {
-      renderHeader();
-
-      const search = screen.getByRole('link', { name: 'Search' });
-      expect(search).toHaveAttribute('href', '/?search=1');
-      expect(search).toHaveAccessibleName('Search');
-    });
-
-    it('links the help icon to /help/', () => {
-      renderHeader();
-
-      const help = screen.getByRole('link', { name: 'Help' });
-      expect(help).toHaveAttribute('href', '/help/');
-    });
-
-    it('shows "Anmelden" as a guest instead of an avatar', async () => {
-      await i18n.changeLanguage('de');
-      renderHeader();
-
-      const signIn = screen.getByRole('link', { name: 'Anmelden' });
-      expect(signIn).toHaveAttribute('href', '/login/');
+      const header = screen.getByTestId('app-header');
+      expect(header.querySelectorAll('a')).toHaveLength(0);
+      expect(header.querySelectorAll('img')).toHaveLength(0);
       expect(screen.queryByTestId('user-avatar')).not.toBeInTheDocument();
     });
 
-    it('shows the avatar with initials for a signed-in user', async () => {
-      vi.spyOn(designerApi, 'getConfig').mockResolvedValue({
-        ...baseConfig,
-        username: 'jdoe',
-        avatar_url: '/media/avatars/jdoe.png',
-      });
-      renderHeader();
+    it.each(['/', '/designer/1'])('offers no language switcher of its own on %s', (path) => {
+      renderHeader(path);
 
-      const avatar = await screen.findByTestId('user-avatar');
-      expect(avatar).toHaveTextContent('JD');
-      expect(screen.getByRole('img', { name: 'Signed in as jdoe' })).toBe(avatar);
-      expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(DE|EN)$/ })).not.toBeInTheDocument();
     });
   });
 
@@ -97,7 +48,7 @@ describe('AppHeader', () => {
       expect(screen.getByText(/Gameday Designer/i)).toBeInTheDocument();
     });
 
-    it('renders dashboard title via brand click', () => {
+    it('renders the dashboard title on the list', () => {
       renderHeader('/');
       expect(screen.getByText(/Gameday Designer/i)).toBeInTheDocument();
     });
@@ -115,23 +66,9 @@ describe('AppHeader', () => {
       expect(screen.getByTitle(/Back to Dashboard/i)).toBeInTheDocument();
     });
 
-    it('keeps app controls in a toolbar below the brand bar', () => {
+    it('keeps the back button in the toolbar', () => {
       renderHeader('/designer/1');
-
-      const bar = screen.getByTestId('app-header').querySelector('.gd-header__bar') as HTMLElement;
-      const toolbar = screen.getByTestId('app-toolbar');
-      const back = screen.getByTitle(/Back to Dashboard/i);
-      const language = screen.getByTestId('language-selector');
-
-      expect(bar).not.toContainElement(back);
-      expect(bar).not.toContainElement(language);
-      expect(toolbar).toContainElement(back);
-      expect(toolbar).toContainElement(language);
-    });
-
-    it('renders language selector', () => {
-      renderHeader();
-      expect(screen.getByTestId('language-selector')).toBeInTheDocument();
+      expect(screen.getByTestId('app-toolbar')).toContainElement(screen.getByTitle(/Back to Dashboard/i));
     });
   });
 

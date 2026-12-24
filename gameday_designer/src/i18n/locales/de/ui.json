@@ -1,11 +1,4 @@
 {
-  "header": {
-    "brandHome": "LeagueSphere Startseite",
-    "search": "Suche",
-    "help": "Hilfe",
-    "signIn": "Anmelden",
-    "accountNamed": "Angemeldet als {{username}}"
-  },
   "hint": {
     "unlockBlockedResults": "Freischalten nicht möglich: Für diesen Spieltag wurden bereits Ergebnisse erfasst. Beim erneuten Veröffentlichen würde der Spielplan neu erzeugt und die Ergebnisse gelöscht."
   },
@@ -65,8 +58,6 @@
     "gameResults": "Spielergebnisse",
     "back": "Zurück",
     "language": "Sprache",
-    "german": "Deutsch",
-    "english": "Englisch",
     "stage": "Phase",
     "standing": "Platzierung",
     "time": "Zeit",
