@@ -184,7 +184,9 @@ mobile sheet.
 The SPAs cannot embed the Django template; the option D lane gave each its own
 brand bar using the same tokens/assets and strings in its own `ui.json`
 catalog. They do not embed omnisearch — their search icon hands off to the
-site's search entry point (`/?search=1`).
+site's search entry point (`/?search=1`); that URL opens the search on load
+(focusing the desktop field or opening the mobile search sheet) and then
+strips `search=1` from the address bar.
 
 | App | Header file | Notes |
 |---|---|---|

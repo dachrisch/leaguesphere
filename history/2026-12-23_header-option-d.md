@@ -120,7 +120,7 @@ in the API lane; this lane does not change them.
 - **Lane E (page toolbars)** is a separate follow-up: app-level controls
   outside the brand bar (designer toolbar, Passcheck Scorecard link, etc.)
   are not unified in this stack.
-- The React app search icons point at `/?search=1`; the root view currently
-  redirects to the gameday list and no handler focuses omnisearch from that
-  query string yet (observed during lane F QA — list as a follow-up, not
-  changed here).
+- The React app search icons point at `/?search=1`; the root view preserves
+  the query and that URL opens the search on load (desktop field/panel or the
+  mobile search sheet), stripping the flag afterwards (lane F QA follow-up,
+  fixed in stack assembler round 3).
