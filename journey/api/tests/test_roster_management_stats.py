@@ -800,6 +800,29 @@ class RosterManagementEtagTests(RosterManagementStatsBase):
         assert fresh.headers["ETag"] != etag
         assert fresh.json()["windows"]["30"]["adoption"]["roster_changes"] == 1
 
+    def test_weak_and_listed_validators_return_304(self):
+        etag = self.get().headers["ETag"]
+
+        for validator in (f"W/{etag}", f'"x", {etag}'):
+            with self.subTest(validator=validator):
+                with self.assertNumQueries(EXPECTED_QUERIES):
+                    cached = self.client.get(URL, HTTP_IF_NONE_MATCH=validator)
+                assert cached.status_code == 304
+                assert cached.headers["ETag"] == etag
+                assert cached.content == b""
+
+    def test_weak_and_listed_validators_go_stale_on_roster_change(self):
+        row = _playerlist(self.team_a, self.season, jersey=1)
+        etag = self.get().headers["ETag"]
+        _history(row, "updated", at=_now_minus(days=1))
+
+        for validator in (f"W/{etag}", f'"x", {etag}'):
+            with self.subTest(validator=validator):
+                with self.assertNumQueries(EXPECTED_QUERIES):
+                    fresh = self.client.get(URL, HTTP_IF_NONE_MATCH=validator)
+                assert fresh.status_code == 200
+                assert fresh.headers["ETag"] != etag
+
 
 class RosterManagementPermissionTests(RosterManagementStatsBase):
     # query-assertion-exempt: permission gating; query flatness is asserted in test_query_count_is_flat_with_data_volume
