@@ -468,3 +468,59 @@ def test_locked_lockfile_does_not_truncate_and_releases(tmp_path):
         fcntl.flock(other, fcntl.LOCK_UN)
     finally:
         other.close()
+
+
+def make_fake_npm_store(store):
+    (store / "react").mkdir(parents=True)
+    (store / "react" / "package.json").write_text("{}")
+    (store / "@vitejs" / "plugin-react").mkdir(parents=True)
+    (store / "@vitejs" / "plugin-react" / "package.json").write_text("{}")
+    (store / ".bin").mkdir()
+    (store / "ls-client").symlink_to("../../packages/ls-client")
+
+
+def test_link_node_modules_overrides_file_deps_from_worktree(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("liveticker")
+    (root / app).mkdir(parents=True)
+    (root / app / "package.json").write_text(
+        json.dumps({"dependencies": {"ls-client": "file:../packages/ls-client"}})
+    )
+    (root / "packages" / "ls-client").mkdir(parents=True)
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+
+    module.link_node_modules(root, app, store, relink=False)
+
+    dest = root / app / "node_modules"
+    assert (dest / "react").is_symlink()
+    assert (dest / "react").resolve() == (store / "react").resolve()
+    assert (dest / "@vitejs" / "plugin-react").is_symlink()
+    assert (dest / "ls-client").is_symlink()
+    assert (dest / "ls-client").resolve() == (root / "packages" / "ls-client").resolve()
+    assert (dest / module.LINK_MARKER).is_file()
+
+    module.link_node_modules(root, app, store, relink=False)  # idempotent
+    assert (dest / "ls-client").resolve() == (root / "packages" / "ls-client").resolve()
+
+
+def test_link_node_modules_refuses_real_dir_without_relink(tmp_path):
+    module = load_module()
+    root = tmp_path / "wt"
+    app = Path("share")
+    dest = root / app / "node_modules"
+    (dest / "react").mkdir(parents=True)
+    (dest / ".package-lock.json").write_text("{}")
+    store = tmp_path / "store" / "node_modules"
+    make_fake_npm_store(store)
+
+    try:
+        module.link_node_modules(root, app, store, relink=False)
+    except SystemExit as exc:
+        assert "--relink" in str(exc)
+    else:
+        raise AssertionError("expected refusal")
+
+    module.link_node_modules(root, app, store, relink=True)
+    assert (dest / module.LINK_MARKER).is_file()

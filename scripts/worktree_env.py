@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -177,3 +178,93 @@ def link_venv(root: Path, envdir: Path, relink: bool) -> None:
         shutil.rmtree(old)
         return
     os.symlink(envdir, link)
+
+
+def npm_inputs(root: Path, app: Path, deps: dict[str, Path]) -> list[Path]:
+    inputs = [root / app / "package.json", root / app / "package-lock.json"]
+    for target in deps.values():
+        manifest = target / "package.json"
+        if manifest.is_file():
+            inputs.append(manifest)
+    return inputs
+
+
+def ensure_npm(root: Path, shared: Path, app: Path, relink: bool) -> None:
+    deps = file_dependencies(root, app)
+    key = content_hash(npm_inputs(root, app, deps))
+    slug = str(app).replace("/", "__")
+    store = shared / "npm" / slug / key / "node_modules"
+    with locked_lockfile(shared / "locks" / f"npm-{slug}-{key}.lock"):
+        if not store.exists():
+            build_npm_store(root, app, deps, shared, store)
+    link_node_modules(root, app, store, relink)
+    print(f"node: {app}/node_modules -> {store}")
+
+
+def build_npm_store(
+    root: Path, app: Path, deps: dict[str, Path], shared: Path, store: Path
+) -> None:
+    tmp_parent = shared / "tmp"
+    tmp_parent.mkdir(parents=True, exist_ok=True)
+    tmp_root = Path(tempfile.mkdtemp(prefix="npm-", dir=tmp_parent))
+    try:
+        stage = tmp_root / app
+        stage.mkdir(parents=True)
+        shutil.copy2(root / app / "package.json", stage / "package.json")
+        shutil.copy2(root / app / "package-lock.json", stage / "package-lock.json")
+        for target in deps.values():
+            relative = target.relative_to(root)
+            link = tmp_root / relative
+            link.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(target, link)
+        subprocess.run(
+            ["npm", "ci", "--no-audit", "--no-fund", "--prefer-offline"],
+            cwd=stage,
+            env={**os.environ, "CI": "1"},
+            check=True,
+        )
+        store.parent.mkdir(parents=True, exist_ok=True)
+        (stage / "node_modules").rename(store)
+    finally:
+        shutil.rmtree(tmp_root, ignore_errors=True)
+
+
+def link_node_modules(root: Path, app: Path, store: Path, relink: bool) -> None:
+    manifest = root / app / "package.json"
+    deps = file_dependencies(root, app) if manifest.is_file() else {}
+    app_root = root / app
+    dest = app_root / "node_modules"
+    generated = dest.is_dir() and (dest / LINK_MARKER).is_file()
+    if dest.is_symlink():
+        if not relink:
+            raise SystemExit(
+                f"{dest} is a plain symlink; rerun with --relink to replace it"
+            )
+        dest.unlink()
+    elif dest.exists() and not generated:
+        if not relink:
+            raise SystemExit(
+                f"{dest} exists and is not shared-linked; rerun with --relink"
+            )
+        if not (dest / ".package-lock.json").exists():
+            raise SystemExit(f"refusing to delete {dest}: not an npm install")
+        shutil.rmtree(dest)
+    tmp = app_root / f".node_modules.new.{os.getpid()}"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir()
+    for entry in sorted(store.iterdir(), key=lambda item: item.name):
+        if entry.name.startswith("@") and entry.is_dir():
+            scope = tmp / entry.name
+            scope.mkdir()
+            for child in sorted(entry.iterdir()):
+                name = f"{entry.name}/{child.name}"
+                target = deps.get(name, child)
+                os.symlink(target, scope / child.name)
+        else:
+            target = deps.get(entry.name, entry)
+            os.symlink(target, tmp / entry.name)
+    (tmp / LINK_MARKER).write_text(json.dumps({"store": str(store)}) + "\n")
+    if dest.exists():
+        shutil.rmtree(dest)
+    tmp.rename(dest)
