@@ -3201,6 +3201,39 @@ paths:
           description: ''
         '404':
           description: The league in ``league`` does not exist
+  /api/nav/search/:
+    get:
+      operationId: nav_search_retrieve
+      description: |-
+        Omnisearch across navigation pages, actions, teams and gamedays.
+
+        Public read contract: GET only; a guest receives only public navigation
+        entries and published gamedays/teams, while session or Knox
+        authentication yields the caller's permission-filtered entries and drafts.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Maximum items per group (default 5, capped at 10).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search text, matched as a case-insensitive substring.
+      tags:
+      - nav
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NavSearchResponse'
+          description: ''
   /api/officials/crew-positions/game/{id}:
     get:
       operationId: officials_crew_positions_game_retrieve
@@ -5392,6 +5425,89 @@ components:
       - actions
       - id
       - name
+    NavSearchGroup:
+      type: object
+      properties:
+        key:
+          enum:
+          - pages
+          - actions
+          - entities
+          - account
+          type: string
+          description: |-
+            * `pages` - pages
+            * `actions` - actions
+            * `entities` - entities
+            * `account` - account
+          x-spec-enum-id: 215b6134e128fdfb
+        label:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavSearchItem'
+      required:
+      - items
+      - key
+      - label
+    NavSearchItem:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          enum:
+          - page
+          - action
+          - team
+          - gameday
+          - account
+          type: string
+          description: |-
+            * `page` - page
+            * `action` - action
+            * `team` - team
+            * `gameday` - gameday
+            * `account` - account
+          x-spec-enum-id: 0468893b2b7249bd
+        label:
+          type: string
+        sublabel:
+          type: string
+        url:
+          type: string
+        method:
+          enum:
+          - get
+          - post
+          type: string
+          description: |-
+            * `get` - get
+            * `post` - post
+          x-spec-enum-id: fb6966684fb3a471
+      required:
+      - id
+      - kind
+      - label
+      - method
+      - sublabel
+      - url
+    NavSearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavSearchGroup'
+        total:
+          type: integer
+      required:
+      - groups
+      - query
+      - total
     OfficialTeamListScorecard:
       type: object
       properties:

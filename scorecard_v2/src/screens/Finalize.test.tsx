@@ -127,6 +127,7 @@ async function renderFinalize(overrides: RenderOverrides = {}) {
       onBack={onBack}
       onFinalizeConflict={onFinalizeConflict}
       onFinalized={onFinalized}
+      onLogout={vi.fn()}
       pendingWrites={overrides.pendingWrites ?? 0}
     />,
   );

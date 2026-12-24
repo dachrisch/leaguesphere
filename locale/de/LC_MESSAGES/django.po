@@ -84,6 +84,18 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.nav.actions_section"
+msgstr "Aktionen"
+
+msgid "league_manager.nav.switch_season"
+msgstr "Saison wechseln"
+
+msgid "league_manager.nav.choose_league"
+msgstr "Liga wählen"
+
+msgid "league_manager.nav.create_gameday"
+msgstr "Neuen Spieltag anlegen"
+
 msgid "league_manager.nav.switch_language"
 msgstr "Sprache wechseln"
 
@@ -104,6 +116,18 @@ msgstr "Abmelden"
 
 msgid "league_manager.nav.sign_in"
 msgstr "Anmelden"
+
+msgid "league_manager.nav.search.team"
+msgstr "Team"
+
+msgid "league_manager.nav.search.pages"
+msgstr "Seiten"
+
+msgid "league_manager.nav.search.actions"
+msgstr "Aktionen"
+
+msgid "league_manager.nav.search.entities"
+msgstr "Spieltage & Teams"
 
 msgid "league_manager.error.403.title"
 msgstr "403 - Kein Zugriff"
@@ -292,9 +316,6 @@ msgstr "Suche schließen"
 
 msgid "league_manager.nav.account"
 msgstr "Mein Konto"
-
-msgid "league_manager.nav.choose_league"
-msgstr "Liga wählen"
 
 msgid "league_manager.nav.switch_league"
 msgstr "Liga wechseln"
