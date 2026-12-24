@@ -16,7 +16,7 @@ Der zweite Weg führt über die [Spieltage](/help/gamedays/): Die Zeile des
 heutigen Spieltags trägt einen Chip wie **LIVE** oder **heute 13:30**, der
 selbst zum Ticker führt.
 
-Der dritte Weg ist das Menü **Team** → **📡 Liveticker v2**.
+Der dritte Weg ist das Menü **Team** → **📡 Liveticker**.
 
 ## Live-Anzeige
 

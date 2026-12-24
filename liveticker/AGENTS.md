@@ -39,7 +39,9 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
   another host must add it to that setting.
 - `api/` (`views.py`, `serializers.py`, `urls.py`, `push_views.py`) — the polling
   endpoints and the anonymous push config/subscribe/unsubscribe API.
-- `urls.py`: `''` serves the legacy page, `v2/` (and `v2/gameday|game/...`)
+- `urls.py`: `''` redirects to `v2/` (the legacy page with
+  `LIVETICKER_V2_ENABLED=false`), `v1/` serves the legacy page until its
+  [sunset](../docs/topics/features/legacy-app-sunset.md), `v2/` (and `v2/gameday|game/...`)
   serves the v2 ticker, `v2/sw.js` the PWA worker, `v2/result-card/<id>.png`
   the share image, and `calendar/team|league|gameday/<id>.ics`
   the public calendar subscriptions (deliberately outside the `/liveticker/v2/` PWA scope).
@@ -116,7 +118,7 @@ and push; inspect tables, payloads and logs for PII.
   legacy JavaScript/Redux app; do not extend the legacy one.
 - The legacy app (`src/index.jsx`, Redux under `src/actions/` and
   `src/reducers/`, built by `vite.config.mjs`) still lives in the same folder
-  for the old route.
+  for `/liveticker/v1/`.
 - The v2 app is installable: `static/liveticker/v2/manifest.webmanifest` with
   its icons, `app-shell.html` / `offline.html`, and the Django-rendered worker
   at `/liveticker/v2/sw.js` (`LivetickerV2ServiceWorkerView`). Registration is

@@ -2,6 +2,7 @@
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8"/>
+    <meta content="noindex" name="robots"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <link
             crossorigin="anonymous"
@@ -14,6 +15,10 @@
     <title>{% translate "liveticker.shell.title" %}</title>
 </head>
 <body>
+<div class="alert alert-warning rounded-0 mb-0 text-center" role="status">
+  {% translate "liveticker.shell.sunset_notice" %}
+  <a class="alert-link" href="{% url 'liveticker-v2-home' %}">{% translate "liveticker.shell.sunset_link" %}</a>
+</div>
 <div id="liveticker-app"></div>
 <script
         crossorigin="anonymous"

@@ -60,8 +60,9 @@ class StaticViewSitemap(LeagueSphereSitemap):
 
     Includes:
     - Home page (/)
-    - Liveticker (/liveticker/)
-    - Scorecard (/scorecard/)
+    - Liveticker (/liveticker/v2/)
+
+    The scorecard is not listed: v2 is behind the login.
 
     These pages change frequently during game days.
     """
@@ -73,8 +74,7 @@ class StaticViewSitemap(LeagueSphereSitemap):
         """Return list of static page URLs."""
         return [
             "/",
-            "/liveticker/",
-            "/scorecard/",
+            "/liveticker/v2/",
             "/venues/map/",
         ]
 

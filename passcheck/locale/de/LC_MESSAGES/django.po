@@ -65,10 +65,10 @@ msgid "passcheck.menu.scorecard_passcheck"
 msgstr "Scorecard / Passcheck"
 
 msgid "passcheck.menu.scorecard_v2"
-msgstr "📱 Scorecard v2 (Beta)"
+msgstr "📱 Scorecard"
 
 msgid "passcheck.menu.liveticker_v2"
-msgstr "📡 Liveticker v2"
+msgstr "📡 Liveticker"
 
 msgid "passcheck.menu.pass_number_requests"
 msgstr "Passnummern-Anträge"

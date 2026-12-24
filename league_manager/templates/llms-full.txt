@@ -20,7 +20,7 @@ Core entities and their relationships:
 - [Gameday overview](https://leaguesphere.app/gamedays/): all league gamedays with dates and status. Landing page of the site.
 - [League dashboard](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/): one league season (calendar year) on one page: upcoming gamedays (on a gameday the running scores), standings per group, teams, the top three teams and players, past gamedays. `{league}` is the URL-encoded league name (not a slug), `{year}` the calendar year.
 - [League statistics](https://leaguesphere.app/gamedays/gamedays/{year}/{league}/statistics): player statistics (points, touchdowns, extra points, interceptions, safeties) and team statistics of one league season, without finals and relegation. Same `{league}` and `{year}` as the dashboard.
-- [Liveticker](https://leaguesphere.app/liveticker/): live-updating scores for today's games, including the latest game events (touchdowns, extra points, timeouts). Best source for current in-play data.
+- [Liveticker](https://leaguesphere.app/liveticker/v2/): live-updating scores for today's games, including the latest game events (touchdowns, extra points, timeouts). Best source for current in-play data.
 - [League table](https://leaguesphere.app/leaguetable/): standings per league and season, including points, wins/losses, score difference, and tie-break resolution.
 - [Gameday detail](https://leaguesphere.app/gamedays/gameday/{id}/): schedule of all games on a gameday with results and progress; finalized after the last game ends.
 - [Team roster](https://leaguesphere.app/roster/team/{id}/list/): public roster of a single team (players per season).
@@ -46,7 +46,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Spielort-Karte](https://leaguesphere.app/help/venue-map/): Alle Spielorte der Vereine auf OpenStreetMap, filterbar nach Liga, Saison, Verband und Kategorie.
 - [Roster](https://leaguesphere.app/help/roster/): Spieler:innen im Kader pflegen: Trikotnummer, Saison, Austritt, Verlauf und Transfers.
 - [Ergebnisse erfassen](https://leaguesphere.app/help/recording-results/): Auf dem Platz Ergebnisse eintragen: Offizielle, Spielzüge, Halbzeit und Abschluss.
-- [Scorecard v2](https://leaguesphere.app/help/scorecard-v2/): Beta: die neue Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.
+- [Scorecard v2](https://leaguesphere.app/help/scorecard-v2/): Die Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.
 - [Offizielle: Übersicht & Statistik](https://leaguesphere.app/help/officials-stats/): Wer welche Spiele geleitet hat – Übersicht, Bestenliste und alle Einsätze.
 - [Auswertungen](https://leaguesphere.app/help/journey-analytics/): Nur für Staff – Nutzung, Kaderverwaltung und Saisonbereitschaft im Journey Dashboard; dazu Spiel-Fortschritt und Vereinskennzahlen.
 - [Liveticker](https://leaguesphere.app/help/live-ticker/): Live-Ergebnisse und Spielverlauf eines Spieltags, ohne Neuladen.

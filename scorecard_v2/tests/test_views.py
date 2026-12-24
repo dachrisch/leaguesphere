@@ -14,6 +14,7 @@ class TestScorecardV2View(WebTest):
             f"{reverse('login')}?next={reverse('scorecard-v2-home')}"
         )
 
+    # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
     def test_logged_in_user_sees_the_app_shell(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)
@@ -28,6 +29,7 @@ class TestScorecardV2View(WebTest):
         assert "/static/scorecard_v2/js/scorecard_v2.css" in response.text
         assert "csrftoken" in response.client.cookies
 
+    # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
     def test_a_gameday_and_a_game_path_serve_the_same_shell(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)
@@ -56,11 +58,16 @@ class TestScorecardV2View(WebTest):
 
         assert response.location.startswith(f"{reverse('login')}?next=")
 
-    def test_old_scorecard_route_is_untouched(self):
+    def test_v2_is_the_default_and_the_old_app_moves_to_v1(self):
         assert reverse("scorecard-home") == "/scorecard/"
         assert reverse("scorecard-v2-home") == "/scorecard/v2/"
-        assert resolve("/scorecard/").func.view_class.__name__ == "ScorecardView"
+        assert resolve("/scorecard/v1/").func.view_class.__name__ == "ScorecardView"
 
+        response = self.app.get("/scorecard/?game=42", status=302)
+
+        assert response.location == "/scorecard/v2/?game=42"
+
+    # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
     def test_page_carries_the_version_for_the_footer(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)
@@ -71,6 +78,7 @@ class TestScorecardV2View(WebTest):
             in response.text
         )
 
+    # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
     def test_page_and_offline_shell_carry_the_league_favicon(self):
         user = User.objects.create_user("official", password="x")
         self.app.set_user(user)

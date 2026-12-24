@@ -263,7 +263,7 @@ After starting Django server, access React apps:
 |-----|-----|---------|
 | Gameday Designer | http://127.0.0.1:8000/designer/ | Schedule builder |
 | PassCheck | http://127.0.0.1:8000/passcheck/ | Eligibility checker |
-| LiveTicker | http://127.0.0.1:8000/liveticker/ | Live updates |
+| LiveTicker | http://127.0.0.1:8000/liveticker/v2/ | Live updates |
 | Journey Dashboard | http://127.0.0.1:8000/journey/ | Game progress |
-| Scorecard | http://127.0.0.1:8000/scorecard/ | Score entry |
+| Scorecard | http://127.0.0.1:8000/scorecard/v2/ | Score entry |
 | Admin | http://127.0.0.1:8000/admin/ | Django admin panel |

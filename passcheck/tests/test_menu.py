@@ -12,8 +12,8 @@ from django.contrib.auth.models import AnonymousUser
 from league_manager.utils.utils import get_menu_items
 from passcheck.menu import PasscheckMenu
 
-SCORECARD_V2_LABEL = "\U0001f4f1 Scorecard v2 (Beta)"
-LIVETICKER_V2_LABEL = "\U0001f4e1 Liveticker v2"
+SCORECARD_V2_LABEL = "\U0001f4f1 Scorecard"
+LIVETICKER_V2_LABEL = "\U0001f4e1 Liveticker"
 TEAM_MENU_NAME = "Team"
 
 
@@ -24,6 +24,7 @@ def _team_items(rf, user=None):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_scorecard_v2_entry_follows_the_passcheck_entry(rf):
     names = [item.get("name") for item in _team_items(rf)]
     assert SCORECARD_V2_LABEL in names
@@ -33,6 +34,7 @@ def test_scorecard_v2_entry_follows_the_passcheck_entry(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_scorecard_v2_entry_points_at_the_app(rf):
     entry = next(
         item for item in _team_items(rf) if item.get("name") == SCORECARD_V2_LABEL
@@ -42,6 +44,7 @@ def test_scorecard_v2_entry_points_at_the_app(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_liveticker_v2_entry_follows_the_scorecard_entry(rf):
     names = [item.get("name") for item in _team_items(rf)]
     assert LIVETICKER_V2_LABEL in names
@@ -51,6 +54,7 @@ def test_liveticker_v2_entry_follows_the_scorecard_entry(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_liveticker_v2_entry_points_at_the_v2_app(rf):
     entry = next(
         item for item in _team_items(rf) if item.get("name") == LIVETICKER_V2_LABEL
@@ -60,6 +64,7 @@ def test_liveticker_v2_entry_points_at_the_v2_app(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_liveticker_v2_entry_is_visible_when_anonymous(rf):
     """The ticker is public; a demo visitor must find it without an account."""
     names = [item.get("name") for item in _team_items(rf)]
@@ -67,6 +72,7 @@ def test_liveticker_v2_entry_is_visible_when_anonymous(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_scorecard_v2_entry_is_visible_when_anonymous(rf):
     """A demo visitor has no account yet; the app redirects to /login/ itself."""
     names = [item.get("name") for item in _team_items(rf)]
@@ -82,6 +88,7 @@ def test_menu_class_still_builds_its_own_items(rf):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_entry_renders_in_the_site_header_for_visitors(client):
     html = client.get("/", follow=True).content.decode()
     assert SCORECARD_V2_LABEL in html
