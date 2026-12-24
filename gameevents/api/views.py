@@ -46,6 +46,7 @@ tab is refused the same way whichever endpoint it hits.
 from gamedays.service.draft_visibility import hide_drafts
 from dataclasses import replace
 from http import HTTPStatus
+import logging
 import uuid
 
 from django.db import transaction
@@ -77,15 +78,23 @@ from gameevents.service.feed import (
     state_body,
 )
 from gameevents.service.legacy import from_legacy_entries
-from gameevents.service.projector import GameEventValue, GameStateValue, InvalidEnvelope
+from gameevents.service.projector import (
+    GameEventValue,
+    GameStateValue,
+    InvalidEnvelope,
+    invalid_envelope_detail,
+)
 from gamedays.models import GameLogSubmission, Gameinfo, Team, TeamLog
 from gamedays.service.game_service import GameService
 from gamedays.service.gameday_settings import GAME_END, GAME_START, SECOND_HALF_START
 from gamedays.service.jersey_validation import (
     JerseySelectionRefused,
     event_claims,
+    refusal_detail,
     validate_jerseys,
 )
+
+logger = logging.getLogger(__name__)
 
 # Lifecycle markers ``GameService`` writes for either app (game start, second
 # half, end): not plays, so they never make a game the old app's.
@@ -306,7 +315,16 @@ class GameEventsAPIView(APIView):
         try:
             parsed = parse_event_request(request.data)
         except InvalidEnvelope as error:
-            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+            # The message is internal and stays in the log; the client gets a
+            # fixed detail chosen by the stable reason (CodeQL
+            # py/stack-trace-exposure).
+            logger.warning(
+                "Event submission for game %s could not be parsed: %s", game_id, error
+            )
+            return Response(
+                {"detail": invalid_envelope_detail(error.reason)},
+                status=HTTPStatus.BAD_REQUEST,
+            )
         if parsed.game_id is not None and parsed.game_id != game.pk:
             return Response(
                 {"detail": _("gameevents.api.game_id_mismatch")},
@@ -359,7 +377,7 @@ class GameEventsAPIView(APIView):
                     write_rows=True,
                     author=write_guards.recorder(request),
                 )
-                if outcome.applied:
+                if outcome.applied:  # pragma: no branch -- replay answered above
                     write_guards.record_game_write(request)
         except SequenceConflict as error:
             return Response(
@@ -367,9 +385,16 @@ class GameEventsAPIView(APIView):
                 status=HTTPStatus.CONFLICT,
             )
         except InvalidEnvelope as error:
-            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+            logger.exception("Append of game %s rejected", game.pk)
+            return Response(
+                {"detail": invalid_envelope_detail(error.reason)},
+                status=HTTPStatus.BAD_REQUEST,
+            )
         except JerseySelectionRefused as error:
-            return Response({"detail": str(error)}, status=HTTPStatus.BAD_REQUEST)
+            logger.exception("Jersey selection of game %s refused", game.pk)
+            return Response(
+                {"detail": refusal_detail(error)}, status=HTTPStatus.BAD_REQUEST
+            )
         except Team.DoesNotExist:
             # "Team matching query does not exist: 4" names the ORM object
             # and the id; the client only needs to know the team is unknown

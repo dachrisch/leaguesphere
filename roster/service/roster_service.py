@@ -335,10 +335,10 @@ class RosterService:
         if not bans:
             return
         names = {player_id: f"{first} {last}" for player_id, first, last in rows}
+        entries = [(names[player_id], message) for player_id, message in bans.items()]
         raise BannedPlayerSelected(
-            "; ".join(
-                f"{names[player_id]}: {message}" for player_id, message in bans.items()
-            )
+            "; ".join(f"{name}: {message}" for name, message in entries),
+            entries=entries,
         )
 
     @staticmethod

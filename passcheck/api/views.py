@@ -289,5 +289,13 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                 )
             except BannedPlayerSelected as error:
                 # The ban is roster data: refuse the write with its message.
-                raise ValidationError(detail=str(error))
+                # The exception text is internal and stays in the log; the
+                # client detail is rebuilt from the structured entries
+                # (CodeQL py/stack-trace-exposure).
+                logger.warning("Selection on gameday %s refused: %s", gameday_id, error)
+                raise ValidationError(
+                    detail="; ".join(
+                        f"{name}: {message}" for name, message in error.entries
+                    )
+                )
         return Response(status=HTTPStatus.OK)
