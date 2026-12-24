@@ -515,6 +515,9 @@ describe("TopBar", () => {
     expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent(
       "Sa 21.03.2026 · Osterholzer Heerstr. 158, Bremen · 12 Spiele",
     );
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "12\u00A0Spiele",
+    );
     expect(screen.getByRole("button", { name: "Kalender abonnieren" })).toBeInTheDocument();
   });
 
@@ -533,6 +536,9 @@ describe("TopBar", () => {
     );
 
     expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent("1 Spiel");
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "1\u00A0Spiel",
+    );
     expect(container.querySelector(".lt-live-count")).toBeNull();
   });
 

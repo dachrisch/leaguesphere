@@ -233,6 +233,13 @@
   background: var(--lt-surface);
 }
 
+/* Header triggers stand on the grey page and need the old button outline;
+   the ones inside the score card stay borderless. */
+#liveticker-v2-app .lt-topbar .lt-action-trigger {
+  border-color: var(--lt-line);
+  background: var(--lt-surface);
+}
+
 .lt-action-icon {
   display: inline-flex;
   align-items: center;
