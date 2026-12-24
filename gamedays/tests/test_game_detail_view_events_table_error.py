@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -35,6 +36,9 @@ class TestGamedayGameDetailEventsTableError(TestCase):
         )
         # Warm the process-wide caches with one unmeasured request so the
         # count below does not depend on which tests ran before this one.
+        # Clear them first: the database guard caches its probe for 10 s, and an
+        # entry left by an earlier test could expire between both requests.
+        cache.clear()
         self.client.get(url)
         with self.assertNumQueries(11):
             resp = self.client.get(url)
