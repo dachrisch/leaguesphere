@@ -106,8 +106,7 @@ class LeaguetableSitemap(LeagueSphereSitemap):
         """Return list of league table page URLs."""
         # Only configured seasons have a table, and the URL takes slugs.
         tables = (
-            LeagueSeasonConfig.objects.filter(ruleset__isnull=False)
-            .order_by("-season__slug", "league__slug")
+            LeagueSeasonConfig.objects.order_by("-season__slug", "league__slug")
             .values_list("league__slug", "season__slug")
             .distinct()
         )

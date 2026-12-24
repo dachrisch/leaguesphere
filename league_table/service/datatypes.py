@@ -79,7 +79,9 @@ class LeagueConfig:
 
     @classmethod
     def from_league_season_config(cls, league_season_config: LeagueSeasonConfig):
-        ruleset = league_season_config.ruleset
+        ruleset = league_season_config.effective_ruleset()
+        if ruleset is None:
+            raise LeagueRuleset.DoesNotExist
         excluded_gameday_ids = league_season_config.get_excluded_gameday_ids()
         return cls(
             ruleset=LeagueConfigRuleset.from_ruleset(ruleset),

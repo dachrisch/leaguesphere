@@ -13,7 +13,6 @@ from django.test import TestCase, Client
 from django.utils import timezone
 
 from gamedays.models import Gameday, Season, League, Team
-from league_table.models import LeagueSeasonConfig
 from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
@@ -89,9 +88,6 @@ class TestLeaguetableSitemap(TestCase):
         """The slugs of the leagues and seasons that have a table."""
         season = Season.objects.create(name="2025/2026", slug="2025-2026")
         LeagueSeasonConfigFactory(league=self.league, season=season)
-        LeagueSeasonConfig.objects.create(
-            league=self.league, season=self.season, ruleset=None
-        )
         with self.assertNumQueries(1):
             items = list(self.sitemap.items())
         assert items == [f"/leaguetable/{self.league.slug}/2025-2026/"]

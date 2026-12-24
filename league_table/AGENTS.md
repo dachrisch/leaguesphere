@@ -41,11 +41,12 @@ behavior here, not in views:**
 ## Routes (`urls.py`)
 - `<str:league>/<str:season>/` — standings for a league+season.
 - `<str:league>/` — league overview.
-- `all-games/` — full game list.
 
 ## Conventions & gotchas
 - Tie-break ordering is data-driven (`TieBreakStep` / `LeagueRulesetTieBreak`); extend the ruleset
   models rather than hard-coding comparison logic.
+- A `LeagueSeasonConfig` without a ruleset is ranked by the shared default
+  (`LeagueRuleset.shared_default()`, seeded by migration 0011): read `effective_ruleset()`, not `ruleset`.
 - `TeamPointAdjustments` applies manual point corrections — factor it in for any new aggregation.
 
 ## Tests
