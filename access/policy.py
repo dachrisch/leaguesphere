@@ -110,8 +110,10 @@ def _load(actor: Actor) -> Tuple[Tuple[Held, ...], Tuple[Optional[int], ...]]:
     elif actor.user_id is not None:
         from access.models import Grant
 
-        rows = Grant.objects.filter(user_id=actor.user_id).values_list(
-            "preset", "action", "league_id", "team_id", "club_id"
+        rows = (
+            Grant.objects.filter(user_id=actor.user_id)
+            .order_by("pk")
+            .values_list("preset", "action", "league_id", "team_id", "club_id")
         )
         held = tuple(
             Held(catalogue.actions_of(p, a), lg, tm, p, cl) for p, a, lg, tm, cl in rows
@@ -127,6 +129,7 @@ def _grants_and_links(actor: Actor):
     rows = (
         get_user_model()
         .objects.filter(pk=actor.user_id)
+        .order_by("grants__pk")
         .values_list(
             "official__pk",
             "person__pk",

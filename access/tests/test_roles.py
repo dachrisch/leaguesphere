@@ -605,12 +605,17 @@ class RevocableTest(RolesTestBase):
         from gamedays.models import SeasonLeagueTeam
 
         SeasonLeagueTeam.objects.get(league=self.w.b).teams.add(self.w.x)
-        Grant.objects.grant(self.tm, preset="TEAM_MANAGER", team=self.w.y, by=SYSTEM)
+        # Make X the first grant by primary key: the menu looks at X (in A
+        # and off B) before Y (in A only).
+        user = User.objects.create_user("tm_x_first")
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.w.x, by=SYSTEM)
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.w.y, by=SYSTEM)
         self.on()
 
         class Req:
-            user = self.tm
+            pass
 
+        Req.user = user
         # rollout rows, grants, X's leagues, Y's leagues
         with self.assertNumQueries(4):
             assert AccessMenu().get_menu_items(Req())
@@ -620,6 +625,25 @@ class RevocableTest(RolesTestBase):
         Req.user = b_admin
         with self.assertNumQueries(2):  # rollout rows, grants
             assert AccessMenu().get_menu_items(Req()) == []
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_menu_stops_at_an_on_team_whose_grant_comes_first(self):
+        from gamedays.models import SeasonLeagueTeam
+
+        SeasonLeagueTeam.objects.get(league=self.w.b).teams.add(self.w.x)
+        # Y (the team that is on) is first by primary key, so the menu never
+        # looks up X's leagues.
+        user = User.objects.create_user("tm_y_first")
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.w.y, by=SYSTEM)
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.w.x, by=SYSTEM)
+        self.on()
+
+        class Req:
+            user = user
+
+        # rollout rows, grants, Y's leagues
+        with self.assertNumQueries(3):
+            assert AccessMenu().get_menu_items(Req())
 
 
 class RevokeRaceTest(RolesTestBase):
