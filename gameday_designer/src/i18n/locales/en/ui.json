@@ -199,12 +199,14 @@
     "manualAssignNote": "Placeholders will be created, you can assign teams manually later.",
     "autoClearTitle": "Existing Schedule",
     "autoClearWarning": "Generating a new tournament will overwrite the current schedule.",
-    "progressionInspectorEmpty": "Add fields, stages and games to see a simulated progression here."
+    "progressionInspectorEmpty": "Add fields, stages and games to see a simulated progression here.",
+    "placeInGroup": "Place {{place}} in {{group}} ({{stage}})"
   },
   "error": {
     "nameRequired": "Name is required",
     "gamedayNotFound": "Gameday not found",
-    "saveUrlsFailed": "Failed to save links"
+    "saveUrlsFailed": "Failed to save links",
+    "saveTemplateFailed": "Failed to save template"
   },
   "migration": {
     "loading": "Migrating gameday to Designer…",
@@ -287,7 +289,8 @@
     "replayTour": "Replay onboarding tour",
     "moveGame": "Move this game to another stage or field (drag & drop or menu)",
     "dropToMove": "Drop to move a game into this stage",
-    "expertMode": "Toggle Expert Mode: inspect the simulated progression and see correctness findings (never blocks saving)"
+    "expertMode": "Toggle Expert Mode: inspect the simulated progression and see correctness findings (never blocks saving)",
+    "swapTeams": "Swap Home/Away"
   },
   "notification": {
     "gameResultSaved": "Game result saved",

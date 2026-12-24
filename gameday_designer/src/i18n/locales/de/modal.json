@@ -60,8 +60,8 @@
     "moveDown": "Nach unten",
     "back": "Zurück",
     "confirm": "Runde 1 generieren →",
-    "decrease": "{{label}} decrease",
-    "increase": "{{label}} increase"
+    "decrease": "{{label}} verringern",
+    "increase": "{{label}} erhöhen"
   },
   "swissAdjust": {
     "title": "Runde {{n}} anpassen",
