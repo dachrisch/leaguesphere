@@ -273,15 +273,20 @@ class RosterSessionReportTests(TestCase):
         self.assertNotIn("111111", body)
 
     def test_roster_history_without_journey_builds_synthetic_session(self):
+        # Anchor both entries to the same local day so the test does not
+        # split the synthetic day session when the suite runs past midnight.
+        midday = timezone.localtime(timezone.now()).replace(
+            hour=12, minute=0, second=0, microsecond=0
+        ) - timedelta(days=1)
         first = self._history(
             "created",
             actor=self.other,
-            at=timezone.now() - timedelta(hours=2),
+            at=midday - timedelta(hours=1),
         )
         second = self._history(
             "left",
             actor=self.other,
-            at=timezone.now() - timedelta(hours=1),
+            at=midday,
         )
 
         with self.assertNumQueries(2):
