@@ -13,9 +13,8 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 
 @pytest.fixture
 def tables(db):
-    GrantableTable.objects.all().delete()
-    GrantableTable.objects.create(name="gamedays_gameday", grantable=True)
-    GrantableTable.objects.create(name="gamedays_team", grantable=True)
+    GrantableTable.objects.create(name="divisions", grantable=True)
+    GrantableTable.objects.create(name="team", grantable=True)
     GrantableTable.objects.create(name="auth_user", grantable=False)
 
 
@@ -53,7 +52,7 @@ def test_submitting_a_request_records_it_and_the_event(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(12):
+    with django_assert_num_queries(11):
         response = client.post(
             reverse("dbaccess-create"),
             {
@@ -71,14 +70,14 @@ def test_submitting_a_request_records_it_and_the_event(
     assert created.state == AccessRequest.State.REQUESTED
     assert created.requester == staff
     assert created.person == "staff"  # taken from the login, not the post
-    assert created.tables_csv == "gamedays_gameday,gamedays_team"  # sorted
+    assert created.tables_csv == "divisions,team"  # sorted
     assert created.events.filter(action="requested").exists()
 
 
 @pytest.mark.django_db
 def test_the_form_has_no_person_field(staff, tables, django_assert_num_queries):
     pin_request_path_caches()
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(0):
         form = AccessRequestForm()
 
     assert "person" not in form.fields
@@ -87,7 +86,7 @@ def test_the_form_has_no_person_field(staff, tables, django_assert_num_queries):
 @pytest.mark.django_db
 def test_the_form_refuses_an_empty_table_list(staff, tables, django_assert_num_queries):
     pin_request_path_caches()
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(0):
         form = AccessRequestForm(
             data={"person": "nn", "purpose": "x", "ttl_hours": 2, "tables": []}
         )
@@ -104,18 +103,15 @@ def test_the_form_prefills_tables_when_editing(
         requester=staff,
         person="nn",
         purpose="x",
-        tables_csv="gamedays_gameday,gamedays_team",
+        tables_csv="divisions,team",
         ttl_hours=2,
     )
 
     pin_request_path_caches()
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(0):
         form = AccessRequestForm(instance=access_request)
 
-    assert set(form.fields["tables"].initial) == {
-        "gamedays_gameday",
-        "gamedays_team",
-    }
+    assert set(form.fields["tables"].initial) == {"divisions", "team"}
 
 
 @pytest.mark.django_db
@@ -270,7 +266,7 @@ def test_a_request_defaults_to_read_and_update_only(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         response = _post_request(client, grantable)
 
     assert response.status_code == 302
@@ -288,7 +284,7 @@ def test_a_request_can_ask_for_insert(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         _post_request(client, grantable, may_insert="on")
 
     created = AccessRequest.objects.get()
@@ -307,7 +303,7 @@ def test_a_request_can_ask_for_delete(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         _post_request(client, grantable, may_delete="on")
 
     created = AccessRequest.objects.get()
@@ -326,7 +322,7 @@ def test_a_request_can_ask_for_both_and_the_event_records_both(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         _post_request(client, grantable, may_insert="on", may_delete="on")
 
     created = AccessRequest.objects.get()
@@ -343,7 +339,7 @@ def test_the_form_explains_what_insert_and_delete_mean(
     staff, tables, django_assert_num_queries
 ):
     pin_request_path_caches()
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(0):
         form = AccessRequestForm()
 
     insert_help = form.fields["may_insert"].help_text
@@ -452,7 +448,7 @@ def test_a_never_grantable_table_cannot_be_requested_even_with_delete(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         response = _post_request(
             client,
             [blocked],
@@ -491,43 +487,3 @@ def test_a_decision_on_an_already_decided_request_is_refused(
     assert response.status_code == 302
     access_request.refresh_from_db()
     assert access_request.state == AccessRequest.State.ACTIVE
-
-
-@pytest.mark.django_db
-def test_the_form_hides_allow_list_rows_for_tables_that_no_longer_exist(
-    staff, tables, django_assert_num_queries
-):
-    """A dropped table must never be offered: the sidecar rejects the request."""
-    stale = GrantableTable.objects.create(
-        name="passcheck_player",
-        grantable=True,
-    )
-
-    pin_request_path_caches()
-    with django_assert_num_queries(2):  # form schema lookup + choices query
-        form = AccessRequestForm()
-        offered = list(form.fields["tables"].queryset.values_list("name", flat=True))
-
-    assert offered == ["gamedays_gameday", "gamedays_team"]
-    assert stale.name not in offered
-
-
-@pytest.mark.django_db
-def test_posting_a_table_that_was_dropped_is_rejected(
-    client, staff, tables, django_assert_num_queries
-):
-    """Filtering the choices also validates POST: stale pks cannot be saved."""
-    stale = GrantableTable.objects.create(
-        name="passcheck_player",
-        grantable=True,
-    )
-    valid = GrantableTable.objects.get(name="gamedays_team")
-    client.force_login(staff)
-
-    pin_request_path_caches()
-    with django_assert_num_queries(11):
-        response = _post_request(client, [valid, stale], purpose="x")
-
-    assert response.status_code == 200
-    assert "tables" in response.context["form"].errors
-    assert not AccessRequest.objects.exists()

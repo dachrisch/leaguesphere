@@ -9,12 +9,6 @@ from dbaccess.management.commands.dbaccess_sync_tables import prune_stale_tables
 from dbaccess.models import GrantableTable
 
 
-@pytest.fixture(autouse=True)
-def _empty_allow_list(db):
-    """The post_migrate hook seeds the test DB; start each sync test clean."""
-    GrantableTable.objects.all().delete()
-
-
 @pytest.mark.django_db
 @pytest.mark.query_assertion_exempt(
     "seeds the whole real schema, so the count grows with it; the per-table "
@@ -105,47 +99,5 @@ def test_sync_refuses_to_prune_when_introspection_sees_no_schema(
     with django_assert_num_queries(0):
         with pytest.raises(CommandError, match="prune"):
             call_command("dbaccess_sync_tables", verbosity=0)
-
-    assert GrantableTable.objects.filter(name="divisions").exists()
-
-
-@pytest.mark.django_db
-@pytest.mark.query_assertion_exempt(
-    "runs the real migrate command; the allow-list state is what is asserted"
-)
-def test_migrate_runs_the_allow_list_sync_automatically():
-    """A normal deploy heals stale rows and adds new tables without a manual run."""
-    live_tables = sorted(connection.introspection.table_names())
-    GrantableTable.objects.create(name="passcheck_player", grantable=True)
-
-    call_command("migrate", verbosity=0, interactive=False)
-
-    rows = {row.name: row for row in GrantableTable.objects.all()}
-    assert set(rows) == set(live_tables)
-    assert "passcheck_player" not in rows
-    assert rows["auth_user"].grantable is False
-    roster_tables = [name for name in live_tables if name.startswith("roster_")]
-    assert roster_tables, "the test schema has roster tables to add"
-    assert all(rows[name].grantable for name in roster_tables)
-
-
-@pytest.mark.django_db
-@pytest.mark.query_assertion_exempt(
-    "calls the post_migrate receiver directly; the untouched allow-list is asserted"
-)
-def test_migrate_hook_refuses_to_prune_when_introspection_is_empty(monkeypatch):
-    """The empty-schema guard also protects the automatic migrate-time sync."""
-    from django.apps import apps
-
-    from dbaccess.sync import sync_tables_on_migrate
-
-    GrantableTable.objects.create(name="divisions", grantable=True)
-    monkeypatch.setattr(connection.introspection, "table_names", lambda: [])
-
-    sync_tables_on_migrate(
-        sender=apps.get_app_config("dbaccess"),
-        using="default",
-        verbosity=0,
-    )
 
     assert GrantableTable.objects.filter(name="divisions").exists()

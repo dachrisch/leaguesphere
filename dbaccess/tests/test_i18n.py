@@ -5,10 +5,7 @@ assertions below are the visible text; the English ones prove the en catalog
 is filled for the same keys.
 """
 
-from unittest.mock import patch
-
 from django import forms
-from django.db import connection
 from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import translation
@@ -21,16 +18,6 @@ from gamedays.tests.setup_factories.factories import UserFactory
 
 
 class DbaccessFormI18nTest(SimpleTestCase):
-    def setUp(self):
-        super().setUp()
-        patcher = patch.object(
-            connection.introspection,
-            "table_names",
-            return_value=[],
-        )
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def test_form_labels_and_help_texts_render_in_both_languages(self):
         form = AccessRequestForm()
 
@@ -90,11 +77,10 @@ def test_a_login_without_letters_or_digits_gets_a_form_error(
     client, django_assert_num_queries
 ):
     user = UserFactory(username="___", is_staff=True)
-    GrantableTable.objects.all().delete()
-    table = GrantableTable.objects.create(name="gamedays_team", grantable=True)
+    table = GrantableTable.objects.create(name="divisions", grantable=True)
     client.force_login(user)
 
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(10):
         response = client.post(
             reverse("dbaccess-create"),
             {

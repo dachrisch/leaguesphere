@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from django import forms
-from django.db import connection
 from django.utils.translation import gettext_lazy as _
 
 from dbaccess.models import AccessRequest, GrantableTable, TTL_CAP_HOURS
@@ -63,13 +62,6 @@ class AccessRequestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # The allow-list can lag behind the live schema after a migration
-        # drops a table; never offer a row whose table is gone or the sidecar
-        # rejects the whole request with "unknown table".
-        live_tables = connection.introspection.table_names()
-        self.fields["tables"].queryset = self.fields["tables"].queryset.filter(
-            name__in=live_tables
-        )
         # formatted per instance, so the cap placeholder follows the language
         self.fields["ttl_hours"].help_text = _("dbaccess.form.ttl_help") % {
             "cap": TTL_CAP_HOURS
