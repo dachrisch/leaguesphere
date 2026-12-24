@@ -13,7 +13,8 @@ Safari in einem normalen Tab kann keine Push-Nachrichten empfangen.
 ## Team folgen
 
 1. Im Ticker ein Spiel öffnen und das Glocken-Symbol (**Benachrichtigungen**)
-   oben rechts auf der Ergebnis-Karte antippen.
+   oben rechts auf der Ergebnis-Karte antippen. Bei einem kommenden Spiel
+   findest du das Glocken-Symbol oben rechts im Panel **Nächstes Spiel**.
 2. Die Mannschaft auswählen, deren Spiele dich interessieren.
 3. **Benachrichtigungen aktivieren** antippen und im Browser **Erlauben**
    wählen.

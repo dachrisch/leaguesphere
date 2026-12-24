@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Game } from "../types";
 import { formatBerlinClock, teamDisplayName } from "../format";
 import { isDelayed, minutesUntil } from "../selectors";
+import { FollowTeamButton } from "./FollowTeamButton";
 
 interface NoLiveProps {
   next: Game | null;
@@ -41,6 +42,12 @@ export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
         ? formatBerlinClock(next.scheduled_at)
         : t("ui:noLive.inMinutes", { count: remaining })
       : null;
+  const teams = next
+    ? [
+        { id: next.home.id, name: teamDisplayName(next.home) },
+        { id: next.away.id, name: teamDisplayName(next.away) },
+      ]
+    : [];
 
   return (
     <section className="lt-no-live" aria-label={t("ui:noLive.aria")}>
@@ -55,10 +62,15 @@ export function NoLive({ next, now, cancelled = false }: NoLiveProps) {
             </p>
           )}
         </div>
-        {delayed ? (
-          <p className="lt-delayed-badge">{t("ui:noLive.delayed")}</p>
-        ) : (
-          countdown !== null && <p className="lt-countdown">{countdown}</p>
+        {next && (
+          <div className="lt-no-live-side">
+            {delayed ? (
+              <p className="lt-delayed-badge">{t("ui:noLive.delayed")}</p>
+            ) : (
+              countdown !== null && <p className="lt-countdown">{countdown}</p>
+            )}
+            <FollowTeamButton teams={teams} />
+          </div>
         )}
       </div>
       <p className="lt-status">{t("ui:noLive.status")}</p>

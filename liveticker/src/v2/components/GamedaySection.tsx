@@ -158,17 +158,32 @@ export function GamedaySection({
     finished.find((game) => game.gameId === selectedId) ?? null;
   const selectedGame =
     group.games.find((game) => game.gameId === selectedId) ?? null;
-  const lead = liveGames.length === 0 ? upcoming[0] ?? null : null;
-  const upcomingRows = lead ? upcoming.slice(1) : upcoming;
-  const detailGame =
+  // A link that names an upcoming game shows that game in the NoLive panel,
+  // even while other games of the gameday are live. Once it goes live it
+  // leaves `upcoming` and the normal detail takes over.
+  const selectedUpcoming =
+    upcoming.find((game) => game.gameId === selectedId) ?? null;
+  const autoDetail =
     selectedFinished ??
     (liveGames.length > 0
       ? liveSelected
       : autoSelect
         ? selectAutoGame(group.games)
         : null);
+  const detailGame = selectedUpcoming ? null : autoDetail;
+  const lead =
+    selectedUpcoming ??
+    (liveGames.length === 0 ? upcoming[0] ?? null : null);
+  const upcomingRows = selectedUpcoming
+    ? upcoming.filter((game) => game.gameId !== selectedUpcoming.gameId)
+    : lead
+      ? upcoming.slice(1)
+      : upcoming;
+  const panelGame = cancelled ? null : lead;
   const shareGame =
-    selectedGame ?? detailGame ?? upcoming[0] ?? finished[0] ?? null;
+    detailGame || cancelled
+      ? null
+      : panelGame ?? selectedGame ?? finished[0] ?? null;
   const headingId = `gameday-${group.gameday.id}`;
   const calendarHref = calendarUrl("gameday", group.gameday.id);
   const date = group.games[0]?.scheduled_at

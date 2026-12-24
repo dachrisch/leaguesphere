@@ -1147,6 +1147,13 @@
   gap: 14px;
 }
 
+.lt-no-live-side {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  flex: none;
+}
+
 .lt-no-live h2 {
   font-family: var(--lt-display);
   font-size: 24px;

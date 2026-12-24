@@ -89,7 +89,8 @@ Known gaps and deferred checks:
 - The final push only fires from the scorecard `/finalize` path; designer or
   admin result entry sends none.
 - Placeholder bracket games are omitted from the calendar until their team is
-  assigned.
+  assigned. The feed has no placeholder-team flag, so the upcoming follow sheet
+  can list a bracket placeholder; the push subscribe endpoint rejects it.
 - A notice reaches every follower of the gameday's teams: the three match
   switches do not apply to it in v1.
 - No inactive-subscription sweep: the 180-day retention prunes outbox rows
@@ -126,10 +127,18 @@ and push; inspect tables, payloads and logs for PII.
   an explicit button press).
 - **Action placement (issue #3331):** game-scoped actions sit in the score
   card's `actions` slot (icon-only bell followed by `ShareMenu`), while
-  gameday-scoped actions sit in `TopBar` (date/venue/game count and one
-  `CalendarButton`). `ActionMenu.tsx` is the shared disclosure popover; share
-  and clipboard logic lives in `share.ts` / `clipboard.ts`. The header's
-  `ShareButton` renders only when no game detail is open.
+  gameday-scoped actions sit in `TopBar` (date/venue/game count, the schedule
+  link and one `CalendarButton`). `ActionMenu.tsx` is the shared disclosure
+  popover; share and clipboard logic lives in `share.ts` / `clipboard.ts`. The
+  header's `ShareButton` renders only when no game detail is open.
+- **Following upcoming games (issue #3333):** `NoLive` mounts the same
+  `FollowTeamButton` at the top right of the "Nächstes Spiel" panel for the two
+  teams of the game it shows; there is no bell when no upcoming game exists or
+  the gameday is cancelled. `GamedaySection` treats a URL that names a
+  `Geplant` game as that panel's game (even while other games are live, with
+  the live strip still visible to switch), keeps it out of the Next list, and
+  shows its normal `GameDetail` once it goes live. The header share button
+  follows the same game as the panel.
 
 ---
 
