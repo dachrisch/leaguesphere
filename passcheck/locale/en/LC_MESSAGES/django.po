@@ -71,7 +71,7 @@ msgid "passcheck.menu.scorecard_v2"
 msgstr "📱 Scorecard"
 
 msgid "passcheck.menu.liveticker_v2"
-msgstr "📡 Liveticker"
+msgstr "📡 Live ticker"
 
 msgid "passcheck.menu.pass_number_requests"
 msgstr "Pass number requests"

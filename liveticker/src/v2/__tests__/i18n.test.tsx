@@ -50,7 +50,7 @@ describe("liveticker renders in both languages", () => {
     );
 
     expect(screen.getByText("2 LIVE")).toBeInTheDocument();
-    expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
+    expect(screen.getAllByText("Live ticker")).not.toHaveLength(0);
     expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
       "1\u00A0game",
     );
@@ -67,7 +67,7 @@ describe("liveticker renders in both languages", () => {
 
       await waitFor(() =>
         expect(share).toHaveBeenCalledWith({
-          title: "Walldorf Wanderers – Düsseldorf Firecats · Liveticker",
+          title: "Walldorf Wanderers – Düsseldorf Firecats · Live ticker",
           url: expect.any(String),
         }),
       );

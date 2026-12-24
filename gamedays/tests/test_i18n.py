@@ -51,7 +51,7 @@ class GamedaysCatalogRenderTest(SimpleTestCase):
             assert GamedaysMenuAdmin.get_name() == "Orga"
         with translation.override("en"):
             assert GamedaysMenu.get_name() == "Gamedays"
-            assert GamedaysMenuAdmin.get_name() == "Organisation"
+            assert GamedaysMenuAdmin.get_name() == "Organization"
 
     def test_form_label_follows_the_active_language(self):
         with translation.override("de"):

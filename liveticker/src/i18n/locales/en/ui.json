@@ -10,7 +10,7 @@
     "second": "2nd half {{home}}:{{away}}"
   },
   "topbar": {
-    "default": "Liveticker",
+    "default": "Live ticker",
     "liveCount": "{{count}} LIVE",
     "gameCount_one": "{{count}}\u00a0game",
     "gameCount_other": "{{count}}\u00a0games"
@@ -42,7 +42,7 @@
     "failed": "Sharing failed",
     "button": "Share ticker",
     "link": "Share link",
-    "title": "{{home}} – {{away}} · Liveticker"
+    "title": "{{home}} – {{away}} · Live ticker"
   },
   "context": {
     "tipoff": "Kickoff {{time}}"
@@ -89,7 +89,7 @@
     "formerly": "formerly {{names}}"
   },
   "app": {
-    "title": "Liveticker",
+    "title": "Live ticker",
     "loading": "Loading live ticker …",
     "gameGone": "Game no longer in the ticker",
     "loadError": "The live ticker could not be loaded."

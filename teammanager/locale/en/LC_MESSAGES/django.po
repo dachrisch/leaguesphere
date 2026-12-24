@@ -290,10 +290,10 @@ msgid "teammanager.club_detail.venue_map_open"
 msgstr "Open in OpenStreetMap"
 
 msgid "teammanager.club_detail.live_ticker"
-msgstr "Liveticker"
+msgstr "Live ticker"
 
 msgid "teammanager.club_detail.live_ticker_open"
-msgstr "Open liveticker"
+msgstr "Open live ticker"
 
 msgid "teammanager.club_detail.metrics"
 msgstr "Key figures"
@@ -388,7 +388,7 @@ msgstr "Fan-facing team display names"
 
 msgid "teammanager.club_edit.teams_help"
 msgstr ""
-"These names appear to fans in the liveticker, schedule and widget. The full "
+"These names appear to fans in the live ticker, schedule and widget. The full "
 "team description stays unchanged for management and passcheck."
 
 msgid "teammanager.club_edit.team_column"

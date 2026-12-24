@@ -52,7 +52,7 @@
     "allLeagues": "All",
     "noLeagueForTeam": "No league found for this team.",
     "multipleLeagues": "Several leagues found – please pick one for the table.",
-    "accentColor": "Accent colour",
+    "accentColor": "Accent color",
     "logoUrl": "Logo URL (optional)",
     "liveLink": "Live link (optional)",
     "showPast": "Show past games",
