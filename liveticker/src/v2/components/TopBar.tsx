@@ -21,6 +21,21 @@ interface TopBarProps {
   scheduleHref: string;
 }
 
+/** Glue the separator to the first word of the following item; the rest
+ *  stays wrappable (a long venue address must still break across lines). */
+function DetailPart({ text, first }: { text: string; first: boolean }) {
+  if (first) return <>{text}</>;
+  const [head, ...tail] = text.split(" ");
+  const rest = tail.join(" ");
+  return (
+    <>
+      {" "}
+      <span className="lt-meta-nowrap">· {head}</span>
+      {rest ? ` ${rest}` : null}
+    </>
+  );
+}
+
 /** League/title with gameday actions, then date · venue · game count · schedule link below. */
 export function TopBar({
   league,
@@ -61,13 +76,15 @@ export function TopBar({
       </div>
       {details.length > 0 && (
         <p className="lt-topbar-meta">
-          {details.join(" · ")}
-          <span className="lt-sep" aria-hidden="true">
-            {" · "}
+          {details.map((detail, index) => (
+            <DetailPart key={`${index}-${detail}`} text={detail} first={index === 0} />
+          ))}{" "}
+          <span className="lt-meta-nowrap">
+            {"· "}
+            <a className="lt-topbar-schedule" href={scheduleHref}>
+              {t("ui:tabs.schedule")}
+            </a>
           </span>
-          <a className="lt-topbar-schedule" href={scheduleHref}>
-            {t("ui:tabs.schedule")}
-          </a>
         </p>
       )}
     </header>

@@ -111,12 +111,15 @@
   overflow-wrap: anywhere;
 }
 
-/* A link, not another button box; 44px tall for comfortable phone taps. */
+/* A link, not another button box. The 44px tap area extends mostly upwards
+   with a negative block margin so the details line stays plain-text height
+   and the target ends at the bottom of the header, clear of the live tabs. */
 .lt-topbar-schedule {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 4px;
+  min-width: 44px;
+  margin-block: -20px -8px;
   color: var(--lt-focus);
   font-size: 11px;
   font-weight: 600;
