@@ -18,6 +18,7 @@ fluently.
 - /llms-full.txt — extended page and API descriptions
 - /llms-dynamic.txt — live data endpoints, freshness, status vocabulary
 - /openapi.json — OpenAPI schema of the public API
+- /data-license.txt — licence of the data (CC BY-NC 4.0)
 - /facts.json — machine-readable facts and endpoint catalog
 - /.well-known/security.txt — security contact
 

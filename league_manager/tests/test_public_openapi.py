@@ -4,6 +4,7 @@ import json
 
 from django.test import SimpleTestCase
 
+from league_manager.constants import DATA_LICENSE_CREDIT, DATA_LICENSE_URL
 from league_manager.middleware.maintenance import MaintenanceModeMiddleware
 from league_manager.public_openapi import public_openapi_document
 
@@ -90,3 +91,45 @@ class PublicOpenApiTest(SimpleTestCase):
         ):
             with self.subTest(path=path):
                 self.assertContains(self.client.get(path), "/openapi.json")
+
+
+class DataLicenseTest(SimpleTestCase):
+    # query-assertion-exempt: SimpleTestCase already fails on any query
+    def test_license_text_names_terms_and_exceptions(self):
+        response = self.client.get("/data-license.txt")
+
+        assert response["Content-Type"] == "text/plain; charset=utf-8"
+        for expected in (
+            DATA_LICENSE_URL,
+            DATA_LICENSE_CREDIT,
+            "CC-BY-NC-4.0",
+            "logos",
+            "personal data",
+            "AGPL-3.0-or-later",
+        ):
+            with self.subTest(expected=expected):
+                self.assertContains(response, expected)
+
+    # query-assertion-exempt: SimpleTestCase already fails on any query
+    def test_machine_readable_files_carry_the_license(self):
+        license_info = self.client.get("/openapi.json").json()["info"]["license"]
+        facts = self.client.get("/facts.json").json()["dataLicense"]
+
+        assert license_info == {"name": "CC-BY-NC-4.0", "url": DATA_LICENSE_URL}
+        assert facts["url"] == DATA_LICENSE_URL
+        assert facts["details"] == "/data-license.txt"
+
+    # query-assertion-exempt: SimpleTestCase already fails on any query
+    def test_agent_files_link_the_license(self):
+        for path in (
+            "/llms.txt",
+            "/llms-full.txt",
+            "/llms-dynamic.txt",
+            "/agents.md",
+            "/robots.txt",
+        ):
+            with self.subTest(path=path):
+                self.assertContains(self.client.get(path), "/data-license.txt")
+
+    def test_stays_reachable_during_maintenance(self):
+        assert MaintenanceModeMiddleware._is_exempt("/data-license.txt")

@@ -6,7 +6,12 @@ from django.views.decorators.http import require_safe
 from django.views.generic import TemplateView
 from django.conf import settings
 
-from league_manager.constants import STATIC_INFO_PATHS
+from league_manager.constants import (
+    DATA_LICENSE_CREDIT,
+    DATA_LICENSE_ID,
+    DATA_LICENSE_URL,
+    STATIC_INFO_PATHS,
+)
 from league_manager.public_openapi import public_openapi_document
 
 DATABASE_ERROR_HTML = """<!DOCTYPE html>
@@ -141,6 +146,12 @@ def facts_json_view(request):
                 "Other /api/ paths are internal."
             ),
             "openapi": STATIC_INFO_PATHS["openapi"],
+        },
+        "dataLicense": {
+            "id": DATA_LICENSE_ID,
+            "url": DATA_LICENSE_URL,
+            "credit": DATA_LICENSE_CREDIT,
+            "details": STATIC_INFO_PATHS["data-license"],
         },
         "dynamicEndpoints": [
             {

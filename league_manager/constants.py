@@ -20,10 +20,17 @@ STATIC_INFO_PATHS = {
     "llms-dynamic": "/llms-dynamic.txt",
     "facts": "/facts.json",
     "openapi": "/openapi.json",
+    "data-license": "/data-license.txt",
     "agents": "/agents.md",
     "security": "/.well-known/security.txt",
     "agent-card": "/.well-known/agent-card.json",
 }
+
+# Licence of the data /api/snapshot/ serves (not of the software, which is
+# AGPL). Scope and exceptions: the /data-license.txt template.
+DATA_LICENSE_ID = "CC-BY-NC-4.0"
+DATA_LICENSE_URL = "https://creativecommons.org/licenses/by-nc/4.0/"
+DATA_LICENSE_CREDIT = "Data: LeagueSphere (https://leaguesphere.app), CC BY-NC 4.0"
 
 # Prefix-based exemptions for static assets and the RFC 8615 well-known
 # directory (covers security.txt and agent-card.json).

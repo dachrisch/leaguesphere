@@ -38,6 +38,10 @@ Gameday entries carry `league`, `league_display`, `season` and `season_display`;
 Example — a club's current season with full names and its league table:
 `GET /api/snapshot/?team=159&year=2026&include=games,teams,standings`
 
+## Licence and credit
+
+The snapshot data is licensed under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): free to reuse and adapt with credit, not for commercial use, which includes selling it. Club logos, the LeagueSphere brand and personal data are excluded; see /data-license.txt. Suggested credit: "Data: LeagueSphere (https://leaguesphere.app), CC BY-NC 4.0".
+
 ## Status vocabulary
 
 Game status values are German strings:

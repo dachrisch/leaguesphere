@@ -12,6 +12,7 @@ from django.utils import translation
 from drf_spectacular.generators import SchemaGenerator
 
 from gamedays.api.snapshot import SCHEMA_VERSION, SnapshotAPIView
+from league_manager.constants import DATA_LICENSE_ID, DATA_LICENSE_URL
 
 PUBLIC_SERVER = "https://leaguesphere.app"
 
@@ -30,8 +31,10 @@ def public_openapi_document() -> dict:
             "Flag-football gamedays, results, teams and standings. "
             "/api/snapshot/ is LeagueSphere's only public API; every other "
             "/api/ path is internal and may change without notice. "
-            f"Guide: {PUBLIC_SERVER}/llms-dynamic.txt"
+            f"Guide: {PUBLIC_SERVER}/llms-dynamic.txt. "
+            f"Data licence and exceptions: {PUBLIC_SERVER}/data-license.txt"
         ),
+        "license": {"name": DATA_LICENSE_ID, "url": DATA_LICENSE_URL},
     }
     document["servers"] = [{"url": PUBLIC_SERVER}]
     # Anonymous only: do not advertise the login schemes of internal routes.

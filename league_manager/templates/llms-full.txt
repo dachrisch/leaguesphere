@@ -63,6 +63,7 @@ LeagueSphere has one **official public API**, `/api/snapshot/`: anonymous, read-
 
 - [API: Snapshot](https://leaguesphere.app/api/snapshot/): gamedays for a scope (`team`, `league`, `season`, `year`, `date_from`/`date_to`, `status`), with opt-in `include=games` (games and scores), `logs` (event logs), `teams` (full team names and logos), `standings` (league tables of the league-seasons in scope) and `live` (today's live scores and ticker events). Schema version 1 changes additively only.
 - [OpenAPI schema](https://leaguesphere.app/openapi.json): machine-readable parameters and response fields of the snapshot API (OpenAPI 3, JSON).
+- [Data licence](https://leaguesphere.app/data-license.txt): CC BY-NC 4.0: free to reuse with credit, not for commercial use such as selling it; logos and personal data are excluded.
 - [Dynamic data guide](https://leaguesphere.app/llms-dynamic.txt): freshness, cache headers, and game-status vocabulary for the public snapshot endpoint.
 
 ## Dynamic content policy

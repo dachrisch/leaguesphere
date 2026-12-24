@@ -23,6 +23,14 @@ Implementation: `gamedays/api/snapshot.py`. Tests:
   plus a looser 600/hour per-IP rebuild rate.
   A `429` carries `Retry-After`.
 
+## Licence
+
+The data is licensed under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Logos, the
+LeagueSphere brand and personal data are excluded. The published text is
+`league_manager/templates/data-license.txt` (`/data-license.txt`); the id, URL
+and credit line are constants in `league_manager/constants.py`.
+
 ## Scope parameters
 
 A repeated parameter is OR, different parameters are AND.
