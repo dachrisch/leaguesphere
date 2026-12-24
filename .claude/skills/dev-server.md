@@ -29,9 +29,13 @@ uv sync --extra test  # primary checkout only
 
 Installs all dependencies including dev extras.
 
-**Linked worktree:** do not run `uv sync` there; run
-`python3 scripts/worktree_env.py` instead and use `.venv/bin/python manage.py ...`
-(see `AGENTS.md` → "Linked git worktrees: shared Python/Node env").
+**Linked worktree:** do not run `uv sync`, `uv run` (unless `--no-sync`),
+`uv add`, `npm ci`, or `npm install` — they write into the shared environment.
+From the repo root run `python3 scripts/worktree_env.py` after `git worktree add`
+or lockfile changes, then use `.venv/bin/python manage.py ...` (full rules:
+`AGENTS.md` → "Linked git worktrees: shared Python/Node env"). For dependency
+changes use only lockfile commands (`uv lock`, `npm --prefix <app> install
+--package-lock-only`) and re-run the helper.
 
 ### 2. Set Up Test Database
 
@@ -133,12 +137,18 @@ After `seed_demo_data`:
 
 If also developing React apps:
 
+**Primary checkout:**
 ```bash
 # In a separate terminal, from gameday_designer (or other app)
 cd gameday_designer
-npm install  # primary checkout only; in a linked worktree run python3 scripts/worktree_env.py instead
+npm install  # primary checkout only
+
 npm run dev
 ```
+
+**Linked worktree:** do not run `npm install` (or `npm ci`). From the repo root
+(if you are in `gameday_designer/`, `cd .. && python3 scripts/worktree_env.py`)
+run `python3 scripts/worktree_env.py`, then `npm --prefix gameday_designer run dev`.
 
 Frontend dev server runs at `http://localhost:5173` and proxies API to Django.
 

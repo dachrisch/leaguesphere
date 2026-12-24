@@ -29,13 +29,13 @@ python manage.py runserver
 ### Working with Dependencies
 
 ```bash
-# Add a new dependency
-uv add <package>
+# Add a new dependency (primary checkout only; linked worktrees: edit pyproject.toml, run uv lock, then the helper)
+uv add <package>  # primary checkout only
 
 # Add a test-only dependency
-uv add --extra test <package>
+uv add --extra test <package>  # primary checkout only
 
-# Update lock file
+# Update lock file (no sync; required when pyproject.toml changes)
 uv lock
 
 # Sync environment after pyproject.toml changes (primary checkout only; linked worktrees: python3 scripts/worktree_env.py)
@@ -44,24 +44,31 @@ uv sync  # primary checkout only
 
 ### Linked worktrees
 
-A linked worktree must not run `uv sync` or `npm ci`. Its Python and Node
-dependencies are shared, lockfile-keyed and linked by the repo helper:
+A linked worktree (`git rev-parse --git-dir` != `--git-common-dir`) must not
+run `uv sync`, `uv run` (unless `--no-sync`), `uv add`, `npm ci`, or `npm install`:
+those write dependencies into the shared venv/node_modules. Its dependencies
+are shared, lockfile-keyed and linked by the repo helper:
 
 ```bash
 python3 scripts/worktree_env.py           # after `git worktree add` or lockfile changes
 python3 scripts/worktree_env.py --relink  # convert an existing worktree
 ```
 
-After that use `.venv/bin/python -m pytest ...` / `.venv/bin/python manage.py ...`
-and the normal `npm --prefix <app> run ...` commands. Shared stores live in
-`../.leaguesphere-shared` beside the primary checkout; the primary checkout
-keeps its own `.venv` and `node_modules` and may still use `uv sync` / `npm ci`.
-
-If a branch changes `pyproject.toml`/`uv.lock`, run `uv lock` and re-run the
-helper. If it changes an app's `package.json`/`package-lock.json` (including its
-`file:` dependency on `packages/ls-client`), update the lockfile with
-`npm --prefix <app> install --package-lock-only` and re-run the helper — the
-lockfile keys which shared store the app's `node_modules` links to.
+After that use `.venv/bin/python -m pytest ...` / `.venv/bin/python manage.py
+...` and `npm --prefix <app> run ...`. For dependency changes use lockfile-only
+commands: if you change `pyproject.toml`, run `uv lock` and then the helper; if
+you change an app's `package.json` (including its `file:` dependency on
+`packages/ls-client`), run `npm --prefix <app> install --package-lock-only` and
+then the helper. After a branch switch that brings a different `uv.lock` or
+`package-lock.json`, just re-run the helper. `--relink` converts an existing
+`.venv` (must contain `pyvenv.cfg`) or `node_modules` (must contain
+`.package-lock.json`) and refuses anything else. Shared stores live in
+`<primary-checkout-parent>/.leaguesphere-shared`; set `LEAGUESPHERE_SHARED_ENV`
+to override that path, but keep it scoped to one primary clone (GC only scans
+that clone's worktrees). Run `python3 scripts/worktree_env.py --gc` to reclaim
+stores no live worktree references. The primary checkout keeps its own `.venv`
+and `node_modules` and may still use `uv sync` / `uv run` / `uv add` / `npm ci`
+/ `npm install`.
 
 ### Database Setup
 

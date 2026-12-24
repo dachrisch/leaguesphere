@@ -28,10 +28,13 @@ uv sync --extra test  # primary checkout only
 
 Installs all Python dependencies including test extras (pytest, pytest-cov, pytest-xdist).
 
-**Linked worktree:** do not run `uv sync` there; its dependencies are shared
-and keyed by the lockfile. In a linked worktree run
-`python3 scripts/worktree_env.py` instead and use `.venv/bin/python -m pytest ...`
-(the setup is described in `AGENTS.md` → "Linked git worktrees: shared Python/Node env").
+**Linked worktree:** do not run `uv sync`, `uv run` (unless `--no-sync`),
+`uv add`, `npm ci`, or `npm install` — they write into the shared environment.
+From the repo root run `python3 scripts/worktree_env.py` after `git worktree add`
+or lockfile changes, then use `.venv/bin/python -m pytest ...` (full rules:
+`AGENTS.md` → "Linked git worktrees: shared Python/Node env"). For dependency
+changes use only lockfile commands (`uv lock`, `npm --prefix <app> install
+--package-lock-only`) and re-run the helper.
 
 ### 2. Set Up Test Database
 
