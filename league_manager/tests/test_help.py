@@ -133,7 +133,7 @@ class TestHelpOpenGraph(TestCase):
 
         content = response.content.decode()
         assert (
-            '<meta property="og:title" content="Leaguesphere - Erste Schritte">'
+            '<meta property="og:title" content="LeagueSphere - Erste Schritte">'
             in content
         )
 

@@ -93,11 +93,11 @@ class TestGamedayServiceI18n(SimpleTestCase):
             )
             assert (
                 EmptyOffenseStatisticTable().to_html()
-                == "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+                == "Offense-Statistiken sind nach dem 1. Spiel verfügbar."
             )
             assert (
                 EmptyDefenseStatisticTable().to_html()
-                == "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+                == "Defense-Statistiken sind nach dem 1. Spiel verfügbar."
             )
             assert EmptySplitScoreTable.to_html() == "Leider gibt es keine Daten."
             assert EmptyEventsTable.to_html() == "Leider gibt es keine Daten."

@@ -194,7 +194,7 @@ msgstr "This role does not exist here (any more)."
 msgid "access.roles.revoke_not_allowed"
 msgstr ""
 "Not allowed: your own roles, roles beyond your own, and the last person with "
-"role management of a league stay."
+"role management of a league cannot be removed."
 
 msgid "access.display.platform"
 msgstr "Platform"

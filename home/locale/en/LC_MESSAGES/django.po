@@ -150,7 +150,7 @@ msgid "home.cards.table.improved"
 msgstr "improved"
 
 msgid "home.cards.table.worsened"
-msgstr "worse"
+msgstr "worsened"
 
 msgid "home.cards.table.unchanged"
 msgstr "unchanged"
@@ -355,7 +355,7 @@ msgstr "Nothing to do"
 
 msgid "home.providers.guest_summary"
 msgstr ""
-"No team is assigned to your account. Gamedays and tables are still open."
+"No team is assigned to your account. You can still view gamedays and tables."
 
 msgid "home.providers.guest_link_gamedays"
 msgstr "Gamedays"

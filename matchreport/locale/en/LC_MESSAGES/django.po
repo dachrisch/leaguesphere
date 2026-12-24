@@ -347,7 +347,7 @@ msgid "matchreport.common.games"
 msgstr "Games"
 
 msgid "matchreport.gameday_list.title"
-msgstr "Game sheet Lite"
+msgstr "Game sheet lite"
 
 msgid "matchreport.gameday_list.download_csv"
 msgstr "Download Referee Game Info"

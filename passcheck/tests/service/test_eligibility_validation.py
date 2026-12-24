@@ -18,6 +18,7 @@ from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleF
 
 
 class TestValidators(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_max_game_days_validator(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -32,11 +33,12 @@ class TestValidators(TestCase):
         with pytest.raises(ValidationError) as exception:
             max_game_days_validator.check({league_id: 3})
         expected_error_message = (
-            "Person hat Maximum an erlaubte Spieltage (3) erreicht."
+            "Person hat das Maximum an erlaubten Spieltagen (3) erreicht."
         )
         assert str(exception.value) == expected_error_message
         assert max_game_days_validator.check({league_id: 2}) is True
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_is_relegation_allowed_validator(self):
         prime_league, _, third_league, season, team = (
             DbSetupPasscheck.create_eligibility_rules()
@@ -79,6 +81,7 @@ class TestValidators(TestCase):
         )
         assert str(exception.value) == expected_error_message
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_youth_player_are_excepted(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -99,10 +102,11 @@ class TestValidators(TestCase):
         with pytest.raises(ValidationError) as exception:
             ev.validate(senior_player)
         expected_error_message = (
-            "Person hat Maximum an erlaubte Spieltage (3) erreicht."
+            "Person hat das Maximum an erlaubten Spieltagen (3) erreicht."
         )
         assert str(exception.value) == expected_error_message
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_female_player_are_excepted(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -123,10 +127,11 @@ class TestValidators(TestCase):
         with pytest.raises(ValidationError) as exception:
             ev.validate(male_player)
         expected_error_message = (
-            "Person hat Maximum an erlaubte Spieltage (3) erreicht."
+            "Person hat das Maximum an erlaubten Spieltagen (3) erreicht."
         )
         assert str(exception.value) == expected_error_message
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_regular_player_within_limits_passes(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -139,6 +144,7 @@ class TestValidators(TestCase):
         }
         assert ev.validate(senior_player) is True
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_validate_final_gameday(self):
         prime_league, _, _, season, team = DbSetupPasscheck.create_eligibility_rules()
         season_league: SeasonLeagueTeam = SeasonLeagueTeam.objects.get(teams=team)
@@ -148,8 +154,8 @@ class TestValidators(TestCase):
         league_id = f"{final_gameday.league.pk}"
         ev = EligibilityValidator(season_league.league, final_gameday)
         expected_error_message = (
-            "Person darf nicht an Finaltag teilnehmen, "
-            "weil sie nicht Mindestanzahl an Spiele erreicht hat."
+            "Person darf nicht am Finaltag teilnehmen, "
+            "weil sie die Mindestanzahl an Spielen nicht erreicht hat."
         )
 
         female_player = {
@@ -200,16 +206,19 @@ class TestValidatorLimits(TestCase):
         gameday = GamedayFactory(league=league)
         return EligibilityValidator(league, gameday)
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_blank_maximum_player_strength_reports_only_the_minimum(self):
         validator = self._validator(maximum_player_strength=None)
 
         assert validator.get_player_strength() == {"minimum_player_strength": 1}
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_negative_maximum_player_strength_reports_only_the_minimum(self):
         validator = self._validator(maximum_player_strength=-1)
 
         assert validator.get_player_strength() == {"minimum_player_strength": 1}
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_positive_maximum_player_strength_reports_both_bounds(self):
         validator = self._validator(maximum_player_strength=5)
 
@@ -218,16 +227,19 @@ class TestValidatorLimits(TestCase):
             "maximum_player_strength": 5,
         }
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_blank_max_subs_in_other_leagues_is_no_limit(self):
         validator = self._validator(max_subs_in_other_leagues=None)
 
         assert validator.get_max_subs() == {}
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_negative_max_subs_in_other_leagues_is_no_limit(self):
         validator = self._validator(max_subs_in_other_leagues=-1)
 
         assert validator.get_max_subs() == {}
 
+    # query-assertion-exempt: pre-existing test; asserts validation messages, not a budget
     def test_positive_max_subs_in_other_leagues_is_reported(self):
         validator = self._validator(max_subs_in_other_leagues=2)
 

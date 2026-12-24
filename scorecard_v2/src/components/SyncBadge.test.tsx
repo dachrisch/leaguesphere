@@ -278,7 +278,7 @@ describe("the inline chip", () => {
     // The screen read the outbox once; the hook would say "Synchron" here.
     use(makeStatus());
     render(<SyncBadge status={makeStatus({ pending: 1 })} variant="inline" />);
-    expect(screen.getByText("1 warten")).toBeInTheDocument();
+    expect(screen.getByText("1 wartet")).toBeInTheDocument();
 
     render(<SyncDetails status={makeStatus({ paused: "device" })} />);
     expect(

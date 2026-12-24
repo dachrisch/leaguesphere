@@ -1,6 +1,6 @@
 {
   "api": {
-    "requestFailed": "Request failed with status code {{status}}",
+    "requestFailed": "Anfrage fehlgeschlagen (Statuscode {{status}})",
     "signInFirst": "Bitte erst anmelden."
   },
   "app": {
@@ -57,7 +57,7 @@
     "approvalLoading": "Genehmigung wird geladen ...",
     "approvedBy": "Abgenommen durch: {{name}}",
     "cancelSelection": "Auswahl abbrechen",
-    "clickNameToSelect": "Zum Auswählen auf Name klicken",
+    "clickNameToSelect": "Zum Auswählen auf den Namen klicken",
     "confirmPassList": "Passliste bestätigen",
     "notes": "Anmerkungen",
     "notesLine": "Anmerkungen: {{note}}",
@@ -88,7 +88,7 @@
   },
   "validation": {
     "jerseyNumberBetween": "Trikotnummer muss eine Zahl zwischen {{min}} und {{max}} sein.",
-    "maxSubsInOtherLeagues": "Maximale Anzahl an Durchlässigkeitsregel erreicht, da bereits {{max}} Personen ausgewählt wurden.\n    Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
+    "maxSubsInOtherLeagues": "Maximale Anzahl an Personen gemäß Durchlässigkeitsregel erreicht, da bereits {{max}} Personen ausgewählt wurden.\n    Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
     "maximumForeignerMarkerPlayers": "Maximale Anzahl an A-Spielern ({{max}}) wurde erreicht. Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
     "maximumPlayerStrength": "Maximalspielstärke von {{max}} Personen wurde erreicht.\n    Zum Auswählen muss eine vorherige Auswahl verworfen werden.",
     "minimumPlayerStrength": "Mindestspielstärke von {{min}} Personen wurde nicht erreicht",

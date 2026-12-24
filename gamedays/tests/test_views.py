@@ -274,7 +274,7 @@ class TestGamedayDetailViewCanMigrate(TestCase):
             )
 
         assert resp.context_data["can_migrate"] is True
-        assert "Zu Designer migrieren" in resp.content.decode()
+        assert "Zum Designer migrieren" in resp.content.decode()
 
     @patch(
         "gamedays.service.gameday_migration_service.GamedayMigrationService.build_plan"
@@ -294,7 +294,7 @@ class TestGamedayDetailViewCanMigrate(TestCase):
             )
 
         assert resp.context_data["can_migrate"] is False
-        assert "Zu Designer migrieren" not in resp.content.decode()
+        assert "Zum Designer migrieren" not in resp.content.decode()
 
     @patch(
         "gamedays.service.gameday_migration_service.GamedayMigrationService.build_plan"
@@ -310,7 +310,7 @@ class TestGamedayDetailViewCanMigrate(TestCase):
             )
 
         assert resp.context_data["can_migrate"] is False
-        assert "Zu Designer migrieren" not in resp.content.decode()
+        assert "Zum Designer migrieren" not in resp.content.decode()
         mock_build_plan.assert_not_called()
 
 

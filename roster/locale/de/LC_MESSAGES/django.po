@@ -116,7 +116,7 @@ msgid "Notiz"
 msgstr "Notiz"
 
 msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
-msgstr "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
+msgstr "Bitte eine neue Passnummer eingeben oder eine Kennzeichnung ändern."
 
 msgid "Genehmigen"
 msgstr "Genehmigen"
@@ -257,9 +257,6 @@ msgstr "Die Passnummer ist bereits gesetzt."
 
 msgid "Die Änderung entspricht dem aktuellen Stand."
 msgstr "Die Änderung entspricht dem aktuellen Stand."
-
-msgid "roster.player_detail.yards"
-msgstr "Yards"
 
 msgid "roster.player_detail.stat_points"
 msgstr "Punkte"

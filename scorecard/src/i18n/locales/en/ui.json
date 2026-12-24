@@ -58,8 +58,8 @@
   },
   "halftime": {
     "direction": "2nd half direction",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "to the left",
+    "directionRight": "to the right",
     "done": "Done",
     "end": "End",
     "halftime": "Halftime",
@@ -97,9 +97,9 @@
     "search": "Search"
   },
   "officials": {
-    "coinTossHas": "Coin toss won by:",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "coinTossHas": "Coin toss called by:",
+    "directionLeft": "to the left",
+    "directionRight": "to the right",
     "firstHalfDirection": "1st half direction (from the scorecard judge's view)",
     "firstHalfPossession": "Team with possession in the 1st half",
     "gameContext": "Field {{field}} - {{time}} - {{standing}}",
@@ -144,7 +144,7 @@
     "title": "Timeout {{team}}"
   },
   "timer": {
-    "remaining": "remaining game time interruption:",
+    "remaining": "time remaining in the break:",
     "seconds": "Seconds"
   },
   "toast": {

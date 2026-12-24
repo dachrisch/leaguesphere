@@ -79,10 +79,10 @@ class AccessCatalogRenderTest(SimpleTestCase):
 
         with translation.override("de"):
             assert ngettext(one, other, 1) % {"count": 1, "league": "L"} == (
-                "1 Vorgabe(n) für L kopiert."
+                "1 Vorgabe für L kopiert."
             )
             assert ngettext(one, other, 2) % {"count": 2, "league": "L"} == (
-                "2 Vorgabe(n) für L kopiert."
+                "2 Vorgaben für L kopiert."
             )
 
         with translation.override("en"):

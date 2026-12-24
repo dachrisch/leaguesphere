@@ -185,12 +185,12 @@ describe('Validator', () => {
     });
 
     it('uses the configured limit and does not overwrite an existing error', () => {
-      const existing = { ...marked(3, false), validationError: 'Person hat Maximum an erlaubte Spieltage (3) erreicht.' };
+      const existing = { ...marked(3, false), validationError: 'Person hat das Maximum an erlaubten Spieltagen (3) erreicht.' };
       const roster: Roster = [marked(1, true), marked(2, true), existing];
       const validator = new Validator({ max_foreigner_marker_players: 2 }, roster);
 
       expect(validator.validateAndUpdate()).toBe(false);
-      expect(existing.validationError).toBe('Person hat Maximum an erlaubte Spieltage (3) erreicht.');
+      expect(existing.validationError).toBe('Person hat das Maximum an erlaubten Spieltagen (3) erreicht.');
       expect(existing.isMarkerLimitReached).toBe(true);
     });
 

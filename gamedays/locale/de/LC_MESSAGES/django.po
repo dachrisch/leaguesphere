@@ -49,8 +49,8 @@ msgstr "Team-Logs konnten nicht erstellt werden … Team %(team)s nicht gefunden
 
 msgid "gamedays.api.send_exactly_one_identifier"
 msgstr ""
-"Genau einen der Parameter 'sequence' (ganzer Spielzug) oder 'team_log_id' "
-"(eine Zeile) senden."
+"Genau einen der Parameter 'sequence' (ganzer Spielzug) oder "
+"'team_log_id' (eine Zeile) senden."
 
 msgid "gamedays.api.delete_team_logs_game_not_found"
 msgstr "Team-Logs konnten nicht gelöscht werden … gameId %(id)s nicht gefunden"
@@ -262,13 +262,13 @@ msgid "gamedays.forms.schedule_5_2"
 msgstr "5 Teams 1 Gruppe 2 Felder"
 
 msgid "gamedays.forms.schedule_5_dfflf_2"
-msgstr "5 Teams 1 Grupppe 2 Felder - 20 Min Pause (DFFL Frauen)"
+msgstr "5 Teams 1 Gruppe 2 Felder - 20 Min Pause (DFFL Frauen)"
 
 msgid "gamedays.forms.schedule_5_dffl1_2"
 msgstr "5 Teams 1 Gruppe 2 Felder - 30 Min Pause"
 
 msgid "gamedays.forms.schedule_6_2"
-msgstr "6 Teams 2 Gruppen 2 Feldern"
+msgstr "6 Teams 2 Gruppen 2 Felder"
 
 msgid "gamedays.forms.schedule_8_2"
 msgstr "8 Teams 2 Gruppen 2 Felder"
@@ -295,10 +295,10 @@ msgid "gamedays.forms.schedule_9_3"
 msgstr "9 Teams 3 Gruppen 3 Felder"
 
 msgid "gamedays.forms.schedule_name_7_2"
-msgstr "7 Teams 2 Gruppen 2 Feldern"
+msgstr "7 Teams 2 Gruppen 2 Felder"
 
 msgid "gamedays.forms.schedule_name_9_groupfinals_2"
-msgstr "9 Teams 3 Gruppen 2 Felder mit Gruppen Finale"
+msgstr "9 Teams 3 Gruppen 2 Felder mit Gruppenfinale"
 
 msgid "gamedays.forms.schedule_name_8_final8_3"
 msgstr "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)"
@@ -445,7 +445,7 @@ msgid "gamedays.models.person_sex_male"
 msgstr "Männlich"
 
 msgid "gamedays.models.resource_url_help"
-msgstr "URL welche auf der Gameday Seite sichtbar sein soll"
+msgstr "URL, die auf der Spieltagsseite sichtbar sein soll"
 
 msgid "gamedays.models.resource_description_help"
 msgstr "Beschreibung der URL"
@@ -525,8 +525,8 @@ msgstr "Keine Vorsaison gefunden – es wurde nichts übernommen."
 
 msgid "gamedays.season.copy_summary"
 msgstr ""
-"%(created)s Zuordnung(en) übernommen, %(skipped)s übersprungen. (aus %"
-"(source)s)"
+"%(created)s Zuordnung(en) übernommen, %(skipped)s übersprungen. (aus "
+"%(source)s)"
 
 msgid "gamedays.season.team_selection_not_saved"
 msgstr "Die Teamauswahl für %(league)s konnte nicht gespeichert werden."
@@ -664,10 +664,10 @@ msgid "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
 msgstr "Abschlusstabelle wird nicht berechnet, da es keine Playoffs gibt."
 
 msgid "Offense Statistiken sind nach dem 1. Spiel verfügbar."
-msgstr "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Offense-Statistiken sind nach dem 1. Spiel verfügbar."
 
 msgid "Defense Statistiken sind nach dem 1. Spiel verfügbar."
-msgstr "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+msgstr "Defense-Statistiken sind nach dem 1. Spiel verfügbar."
 
 msgid ""
 "Ereignisdaten für dieses Spiel sind nicht verfügbar. Bitte kontaktieren Sie "
@@ -706,14 +706,14 @@ msgstr "Endstand"
 
 msgid "gamedays.api.jersey_ambiguous_in_passcheck_selection"
 msgstr ""
-"Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von %"
-"(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
+"Trikotnummer %(jersey)s kommt mehrfach im bestätigten Passcheck-Kader von "
+"%(team)s vor – der Spieler ist nicht eindeutig. Bitte den Passcheck "
 "korrigieren."
 
 msgid "gamedays.api.jersey_not_in_passcheck_selection"
 msgstr ""
-"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von %"
-"(team)s."
+"Trikotnummer %(jersey)s ist nicht im bestätigten Passcheck-Kader von "
+"%(team)s."
 
 msgid "gamedays.statistics.col_td"
 msgstr "TD"
@@ -740,7 +740,7 @@ msgid "gamedays.statistics.tab_touchdowns"
 msgstr "Touchdowns"
 
 msgid "gamedays.statistics.tab_extra_points"
-msgstr "Extra Punkte"
+msgstr "Extrapunkte"
 
 msgid "gamedays.statistics.tab_interceptions"
 msgstr "Interceptions"
@@ -1153,7 +1153,7 @@ msgstr ""
 "verwendet – die Organisation prüft die Anmeldungen."
 
 msgid "gamedays.applications.applicants"
-msgstr "Bewerbungen"
+msgstr "Anmeldungen"
 
 msgid "gamedays.applications.team"
 msgstr "Team"
@@ -1198,7 +1198,7 @@ msgid "gamedays.detail.og_description %(date)s %(address)s %(start)s"
 msgstr "Spieltag am %(date)s in %(address)s. Turnierbeginn: %(start)s Uhr."
 
 msgid "gamedays.detail.info_title"
-msgstr "Spieltag Informationen"
+msgstr "Spieltag-Informationen"
 
 msgid "gamedays.common.league"
 msgstr "Liga"
@@ -1217,7 +1217,7 @@ msgid "gamedays.common.address"
 msgstr "Adresse"
 
 msgid "gamedays.detail.admin_options"
-msgstr "Admin Optionen"
+msgstr "Admin-Optionen"
 
 msgid "gamedays.detail.edit_gameday"
 msgstr "Spieltag bearbeiten"
@@ -1262,7 +1262,7 @@ msgid "gamedays.detail.edit_in_designer"
 msgstr "Im Designer bearbeiten"
 
 msgid "gamedays.detail.migrate_to_designer"
-msgstr "Zu Designer migrieren"
+msgstr "Zum Designer migrieren"
 
 msgid "gamedays.format.create_schedule"
 msgstr "Spielplan erstellen"
@@ -1306,7 +1306,7 @@ msgid "gamedays.detail.overall_table"
 msgstr "Gesamttabelle"
 
 msgid "gamedays.detail.statistics"
-msgstr "Spieltags Statistiken"
+msgstr "Spieltagsstatistiken"
 
 msgid "gamedays.detail.scoring_plays"
 msgstr "Scoring Plays"
@@ -1350,7 +1350,7 @@ msgid "gamedays.form.create_games"
 msgstr "Spiele erstellen"
 
 msgid "gamedays.form_update.create"
-msgstr "Gameday anlegen"
+msgstr "Spieltag anlegen"
 
 msgid "gamedays.form_update.edit_details"
 msgstr "Details bearbeiten"
@@ -1363,7 +1363,7 @@ msgstr "Weiter"
 
 #, python-format
 msgid "gamedays.list.og_title %(season)s"
-msgstr "Leaguesphere %(season)s Spieltage"
+msgstr "LeagueSphere %(season)s Spieltage"
 
 msgid "gamedays.list.heading"
 msgstr "Spieltage"
@@ -1504,7 +1504,7 @@ msgid "gamedays.season.save_teams %(league)s"
 msgstr "Teams für %(league)s speichern"
 
 msgid "gamedays.season.next_title"
-msgstr "Weiter zu Spieltag"
+msgstr "Weiter zum Spieltag"
 
 msgid "gamedays.season.next_hint"
 msgstr ""
@@ -1563,7 +1563,7 @@ msgstr "%(league)s %(season)s Statistiken"
 
 #, python-format
 msgid "gamedays.statistics.og_description %(league)s %(season)s"
-msgstr "Spieler und Teamstatistiken für die %(league)s %(season)s"
+msgstr "Spieler- und Teamstatistiken für die %(league)s %(season)s"
 
 msgid "gamedays.statistics.players"
 msgstr "Spieler"
@@ -1617,7 +1617,7 @@ msgid "gamedays.applications.current_applications"
 msgstr "Bisherige Anmeldungen"
 
 msgid "gamedays.tournament_detail.info_title"
-msgstr "Turnier Informationen"
+msgstr "Turnierinformationen"
 
 msgid "gamedays.tournament_detail.description"
 msgstr "Beschreibung"
@@ -1644,7 +1644,7 @@ msgid "gamedays.wizard.current_step"
 msgstr "Current step:"
 
 msgid "gamedays.wizard.last_step"
-msgstr "Current step:"
+msgstr "Last step:"
 
 msgid "gamedays.wizard.step_index"
 msgstr "Step index (0-based):"
@@ -1722,7 +1722,7 @@ msgstr ""
 "Spielergebnisse zurückgesetzt! Wirklich fortfahren?"
 
 msgid "gamedays.gameinfos.reset_schedule"
-msgstr "Reset Spielplan"
+msgstr "Spielplan zurücksetzen"
 
 msgid "gamedays.login.legend"
 msgstr "Anmelden"
@@ -1842,14 +1842,11 @@ msgstr "Spieltag erstellen"
 msgid "gamedays.views.update_gameday_action"
 msgstr "Spieltag aktualisieren"
 
-msgid "gamedays.views.split_score_warning"
-msgstr "Die Aufteilung der Punkte je Halbzeit kann eventuell inkorrekt sein."
-
 msgid "gamedays.views.create_schedule_action"
 msgstr "Spielplan erstellen"
 
 msgid "gamedays.views.schedule_name_missing"
-msgstr "ERROR - Name nicht gefunden für Format!"
+msgstr "FEHLER - Kein Name für das Format gefunden!"
 
 msgid "gamedays.views.create_schedule_action_with_name"
 msgstr "Spielplan erstellen - %(name)s"

@@ -488,7 +488,7 @@ msgid "teammanager.create_team.submit"
 msgstr "submit"
 
 msgid "teammanager.create_user.title"
-msgstr "create Team"
+msgstr "User hinzufügen"
 
 msgid "teammanager.create_user.heading"
 msgstr "User hinzufügen"
@@ -505,7 +505,7 @@ msgstr "submit"
 
 #, python-format
 msgid "teammanager.edit_user.title %(first_name)s%(last_name)s"
-msgstr "Edit %(first_name)s%(last_name)s"
+msgstr "Edit %(first_name)s %(last_name)s"
 
 msgid "teammanager.edit_user.submit"
 msgstr "submit"

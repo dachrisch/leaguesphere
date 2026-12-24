@@ -22,9 +22,11 @@ LEGACY_PATH = "/officials/gameday/sign-up/login/"
 
 
 class TestCanonicalLoginPath(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_named_url_is_the_short_canonical_path(self):
         assert reverse(MOODLE_LOGIN) == CANONICAL_PATH
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_canonical_path_renders_the_login_page(self):
         response = Client().get(CANONICAL_PATH)
 
@@ -33,12 +35,14 @@ class TestCanonicalLoginPath(TestCase):
 
 
 class TestLegacyLoginRedirect(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_old_path_redirects_to_canonical_path(self):
         response = Client().get(LEGACY_PATH)
 
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == CANONICAL_PATH
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_old_path_keeps_next_query_string_on_redirect(self):
         response = Client().get(LEGACY_PATH, {"next": "/officials/einsaetze/"})
 
@@ -49,6 +53,7 @@ class TestLegacyLoginRedirect(TestCase):
 
 
 class TestLoginUrlFor(TestCase):
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_login_url_for_points_at_canonical_path_with_next(self):
         request = RequestFactory().get("/officials/einsaetze/")
         request.user = AnonymousUser()
@@ -64,20 +69,24 @@ class TestLoginPageContent(TestCase):
     def setUp(self):
         self.html = Client().get(reverse(MOODLE_LOGIN)).content.decode()
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_forgot_password_link_points_at_moodle_with_safe_target(self):
         assert 'href="https://offd.de/login/forgot_password.php"' in self.html
         assert 'target="_blank"' in self.html
         assert 'rel="noopener noreferrer"' in self.html
         assert "Passwort vergessen?" in self.html
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_forgot_password_link_explains_that_leaguesphere_is_left(self):
-        assert "Du verlässt Leaguesphere" in self.html
+        assert "Du verlässt LeagueSphere" in self.html
         assert "AFVD Flag Academy (offd.de)" in self.html
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_submit_button_is_primary_and_full_width(self):
         assert 'class="btn btn-primary w-100"' in self.html
         assert "btn btn-outline-info" not in self.html
 
+    # query-assertion-exempt: pre-existing test; asserts login page routing and wording, not a budget
     def test_scorecard_v2_link_is_rendered_in_warning_alert(self):
         assert "alert alert-warning" in self.html
         assert f'href="{reverse("scorecard-v2-home")}"' in self.html

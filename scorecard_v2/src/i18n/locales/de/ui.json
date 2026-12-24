@@ -240,7 +240,7 @@
     "language": "Sprache"
   },
   "log": {
-    "count_one": "{{count}} Einträge",
+    "count_one": "{{count}} Eintrag",
     "count_other": "{{count}} Einträge",
     "ctrlZ": "Strg Z",
     "deleted": "gelöscht",
@@ -313,7 +313,7 @@
     "jerseySection": "Trikotnummer",
     "jerseySectionSafety": "Trikotnummer {{opponent}}",
     "noteOvertime": "Overtime {{team}}",
-    "noteSafety": "Sicherheit gegen {{team}} – {{points}} für {{opponent}}.",
+    "noteSafety": "Safety gegen {{team}} – {{points}} für {{opponent}}.",
     "optionalTeam": "Ganzes Team",
     "overtimeNoNumber": "Overtime (ohne Nummer)",
     "overtimeNumber": "Overtime #{{number}}",
@@ -387,7 +387,7 @@
       "refused_other": "{{count}} verweigert",
       "rejected_one": "{{count}} abgelehnt",
       "rejected_other": "{{count}} abgelehnt",
-      "waiting_one": "{{count}} warten",
+      "waiting_one": "{{count}} wartet",
       "waiting_other": "{{count}} warten"
     },
     "transfer": "Übertragung: {{label}}",
@@ -424,7 +424,7 @@
       "jerseyRequired": "Trikotnummer (Pflicht)",
       "label": "Trikot",
       "missingJersey": "Bei einer Disqualifikation ist die Trikotnummer Pflicht.",
-      "noHistory": "Noch kein Unsportliches Verhalten für {{team}} erfasst.",
+      "noHistory": "Noch kein unsportliches Verhalten für {{team}} erfasst.",
       "noRoster": "Kein Kader geladen – die Strafe wird für das ganze Team gespeichert.",
       "repeated": "Nr. {{number}} hat bereits {{prior}} UNV – dieser Eintrag wäre der {{next}}.",
       "rosterLoading": "Kader lädt …",
@@ -714,7 +714,7 @@
       "title": "Quarterback (optional)"
     },
     "retry": "Erneut prüfen",
-    "sideHint": "Die Wahl der Seite hat immer das Gastteam – das zweit genannte Team.",
+    "sideHint": "Die Wahl der Seite hat immer das Gastteam – das zweitgenannte Team.",
     "slot": {
       "withoutPosition": "Ohne Position"
     },

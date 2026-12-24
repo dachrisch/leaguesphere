@@ -113,7 +113,7 @@ msgid "gamedays.api.migration_plan_failed"
 msgstr "The migration plan could not be built from this gameday's schedule."
 
 msgid "gamedays.api.schedule_get_parameter_required"
-msgstr "Please use parameter - get "
+msgstr "Please use the 'get' parameter"
 
 msgid "gamedays.api.gameday_not_found"
 msgstr "Gameday not found"
@@ -158,7 +158,7 @@ msgid "gamedays.applications.withdrawn_message"
 msgstr "Application withdrawn."
 
 msgid "gamedays.applications.applied_message"
-msgstr "Team applied."
+msgstr "Team application submitted."
 
 msgid "gamedays.applications.link_revoked_message"
 msgstr "Application link revoked."
@@ -284,7 +284,7 @@ msgid "gamedays.forms.schedule_name_7_2"
 msgstr "7 Teams 2 Groups 2 Fields"
 
 msgid "gamedays.forms.schedule_name_9_groupfinals_2"
-msgstr "9 Teams 3 Groups 2 Fields with group final"
+msgstr "9 Teams 3 Groups 2 Fields with group finals"
 
 msgid "gamedays.forms.schedule_name_8_final8_3"
 msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
@@ -505,11 +505,11 @@ msgid "gamedays.season.source_not_found"
 msgstr "The selected previous season was not found."
 
 msgid "gamedays.season.no_previous_season"
-msgstr "No previous season found - nothing was adopted."
+msgstr "No previous season found - nothing was copied."
 
 msgid "gamedays.season.copy_summary"
 msgstr ""
-"%(created)s assignment(s) adopted, %(skipped)s skipped. (from %(source)s)"
+"%(created)s assignment(s) copied, %(skipped)s skipped. (from %(source)s)"
 
 msgid "gamedays.season.team_selection_not_saved"
 msgstr "The team selection for %(league)s could not be saved."
@@ -755,8 +755,8 @@ msgstr "A Spielgemeinschaft has no single club."
 
 msgid "gamedays.models.team_sg_club_count"
 msgstr ""
-"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: %"
-"(count)s)."
+"A Spielgemeinschaft needs %(min)s to %(max)s member clubs (selected: "
+"%(count)s)."
 
 msgid "gamedays.sg.non_sg_members_forbidden"
 msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
@@ -1202,13 +1202,13 @@ msgid "gamedays.detail.delete_gameday_prefix"
 msgstr "Are you really sure that the gameday"
 
 msgid "gamedays.detail.delete_gameday_middle"
-msgstr "and all its games and entries"
+msgstr "and all its games and entries should"
 
 msgid "gamedays.detail.irreversible"
-msgstr "permanently deleted"
+msgstr "permanently"
 
 msgid "gamedays.detail.delete_gameday_suffix"
-msgstr "should be deleted?"
+msgstr "be deleted?"
 
 msgid "gamedays.detail.delete_gameday"
 msgstr "Delete gameday"
@@ -1247,7 +1247,7 @@ msgid "gamedays.detail.edit_schedule"
 msgstr "edit"
 
 msgid "gamedays.detail.delete_schedule_prefix"
-msgstr "Are you really sure that the schedule and all its entries"
+msgstr "Are you really sure that the schedule and all its entries should"
 
 msgid "gamedays.detail.delete_schedule"
 msgstr "Delete schedule"
@@ -1329,7 +1329,7 @@ msgstr "Next"
 
 #, python-format
 msgid "gamedays.list.og_title %(season)s"
-msgstr "Leaguesphere %(season)s gamedays"
+msgstr "LeagueSphere %(season)s gamedays"
 
 msgid "gamedays.list.heading"
 msgstr "Gamedays"
@@ -1573,7 +1573,7 @@ msgid "gamedays.applications.link_title"
 msgstr "Team application via link"
 
 msgid "gamedays.applications.apply_for_team"
-msgstr "Apply a team"
+msgstr "Apply with a team"
 
 msgid "gamedays.applications.current_applications"
 msgstr "Current applications"
@@ -1606,7 +1606,7 @@ msgid "gamedays.wizard.current_step"
 msgstr "Current step:"
 
 msgid "gamedays.wizard.last_step"
-msgstr "Current step:"
+msgstr "Last step:"
 
 msgid "gamedays.wizard.step_index"
 msgstr "Step index (0-based):"
@@ -1802,9 +1802,6 @@ msgstr "Create gameday"
 
 msgid "gamedays.views.update_gameday_action"
 msgstr "Update gameday"
-
-msgid "gamedays.views.split_score_warning"
-msgstr "The split of points per half may be incorrect."
 
 msgid "gamedays.views.create_schedule_action"
 msgstr "Create schedule"

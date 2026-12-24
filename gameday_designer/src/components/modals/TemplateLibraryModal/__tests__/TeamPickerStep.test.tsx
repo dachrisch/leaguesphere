@@ -103,8 +103,8 @@ describe('TeamPickerStep', () => {
     fireEvent.click(screen.getByText('Team B'));
     fireEvent.click(screen.getByText('Team C'));
 
-    // Now the button should show "auto-generate 1 missing teams"
-    const genButton = await screen.findByText(/auto-generate 1 missing teams/i);
+    // Now the button should show "auto-generate 1 missing team"
+    const genButton = await screen.findByText(/auto-generate 1 missing team/i);
     fireEvent.click(genButton);
 
     await waitFor(() => {

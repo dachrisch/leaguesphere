@@ -29,7 +29,7 @@ class LeagueTableTemplateTest(SimpleTestCase):
         # the labels live inside the Alpine x-text expression of the attribute
         assert "Kurze Tabellennamen anzeigen" in german
         assert "Show short table names" in english
-        assert "TieBreak Spalten ausblenden" in german
+        assert "Tiebreak\\u002DSpalten ausblenden" in german  # escapejs
         assert "Hide tiebreak columns" in english
 
     def test_column_headers_render_in_both_languages(self):
@@ -38,7 +38,7 @@ class LeagueTableTemplateTest(SimpleTestCase):
 
         assert "Rang" in german and "Rank" in english
         assert "Erzielte Punkte" in german and "Points scored" in english
-        assert "Summe Erzielte Punkte" in german and "Total points scored" in english
+        assert "Summe erzielte Punkte" in german and "Total points scored" in english
 
 
 class LeagueTableBackendI18nTest(SimpleTestCase):
