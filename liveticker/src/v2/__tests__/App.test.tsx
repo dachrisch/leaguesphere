@@ -508,6 +508,20 @@ describe("Liveticker v2 App", () => {
     expect(document.querySelectorAll(".lt-calendar")).toHaveLength(1);
   });
 
+  it("links to the gameday schedule in the header details line", () => {
+    renderApp([liveGame, upcomingGame, finishedGame]);
+
+    const meta = document.querySelector(".lt-topbar-meta");
+    expect(meta?.textContent).toContain("3\u00A0Spiele · Spielplan");
+    expect(screen.getByRole("link", { name: "Spielplan" })).toHaveAttribute(
+      "href",
+      `${window.location.origin}/gamedays/gameday/2/`,
+    );
+    expect(
+      screen.queryByRole("tab", { name: "Spielplan" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("puts Next and Results at the top of the rail", () => {
     renderApp([liveGame, upcomingGame, finishedGame]);
 

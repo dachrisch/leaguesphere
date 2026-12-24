@@ -492,6 +492,7 @@ describe("EventList", () => {
 
 describe("TopBar", () => {
   const calendarHref = "https://leaguesphere.app/liveticker/calendar/gameday/2.ics";
+  const scheduleHref = "https://leaguesphere.app/gamedays/gameday/2/";
 
   it("keeps the league above the title and adds the details line below", () => {
     const { container } = render(
@@ -504,6 +505,7 @@ describe("TopBar", () => {
         date="Sa 21.03.2026"
         venue="Osterholzer Heerstr. 158, Bremen"
         gameCount={12}
+        scheduleHref="https://leaguesphere.app/gamedays/gameday/2/"
       />,
     );
 
@@ -519,6 +521,41 @@ describe("TopBar", () => {
       "12\u00A0Spiele",
     );
     expect(screen.getByRole("button", { name: "Kalender abonnieren" })).toBeInTheDocument();
+    const schedule = screen.getByRole("link", { name: "Spielplan" });
+    expect(schedule).toHaveAttribute("href", scheduleHref);
+    expect(
+      container.querySelector(".lt-topbar-meta")?.lastElementChild?.contains(
+        schedule,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps each separator with the following item while the venue can wrap", () => {
+    const { container } = render(
+      <TopBar
+        league="Testliga"
+        gamedayName="Testtag"
+        liveCount={0}
+        shareGame={null}
+        calendarHref={calendarHref}
+        date="Sa 21.03.2026"
+        venue="Osterholzer Heerstr. 158, 28325 Bremen"
+        gameCount={12}
+        scheduleHref={scheduleHref}
+      />,
+    );
+
+    const meta = container.querySelector(".lt-topbar-meta") as HTMLElement;
+    const glued = Array.from(meta.querySelectorAll(".lt-meta-nowrap")).map(
+      (part) => part.textContent,
+    );
+    expect(glued).toContain("· Osterholzer");
+    expect(glued).toContain("· 12\u00A0Spiele");
+    expect(glued[glued.length - 1]).toBe("· Spielplan");
+    expect(glued.join("|")).not.toContain("Heerstr.");
+    expect(meta).toHaveTextContent(
+      "Sa 21.03.2026 · Osterholzer Heerstr. 158, 28325 Bremen · 12 Spiele · Spielplan",
+    );
   });
 
   it("uses the singular for one game", () => {
@@ -532,6 +569,7 @@ describe("TopBar", () => {
         date=""
         venue=""
         gameCount={1}
+        scheduleHref={scheduleHref}
       />,
     );
 
@@ -553,6 +591,7 @@ describe("TopBar", () => {
         date=""
         venue="Testfeld"
         gameCount={3}
+        scheduleHref={scheduleHref}
       />,
     );
 

@@ -93,7 +93,7 @@ export function FieldPositionBar({ game }: { game: Game }) {
       <p className="lt-field-team">{teamDisplayName(possessingTeam)}</p>
       <svg
         className="lt-field-svg"
-        viewBox={`0 0 ${FIELD_LENGTH} 20`}
+        height="56"
         role="img"
         aria-label={t("ui:fieldBar.aria")}
       >
@@ -101,27 +101,33 @@ export function FieldPositionBar({ game }: { game: Game }) {
           className="lt-field-turf"
           x="0"
           y="0"
-          width={FIELD_LENGTH}
-          height="20"
+          width="100%"
+          height="56"
         />
-        <rect className="lt-field-no-run-zone-home" x="0" y="0" width="8" height="20" />
+        <rect
+          className="lt-field-no-run-zone-home"
+          x="0"
+          y="0"
+          width="8%"
+          height="56"
+        />
         <rect
           className="lt-field-no-run-zone-away"
-          x={FIELD_LENGTH - 8}
+          x="92%"
           y="0"
-          width="8"
-          height="20"
+          width="8%"
+          height="56"
         />
         {situation.goal && (
           <line
             className="lt-field-line-to-gain"
-            x1={lineToGainX}
-            x2={lineToGainX}
+            x1={`${lineToGainX}%`}
+            x2={`${lineToGainX}%`}
             y1="0"
-            y2="20"
+            y2="56"
           />
         )}
-        <circle className="lt-field-ball" cx={ballX} cy="10" r="2.2" />
+        <circle className="lt-field-ball" cx={`${ballX}%`} cy="28" r="5" />
       </svg>
     </section>
   );

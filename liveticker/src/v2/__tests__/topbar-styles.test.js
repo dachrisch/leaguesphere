@@ -98,4 +98,37 @@ describe("v2 topbar styles", () => {
     expect(styles).not.toMatch(/\.lt-halves\s*\{/);
     expect(styles).not.toMatch(/\.lt-board-card\s*\{[^}]*overflow:\s*hidden/);
   });
+
+  it("lets the team-specific possession colour out-specify the base rule without !important", () => {
+    expect(styles).toMatch(
+      /#liveticker-v2-app \.lt-team-home \.lt-possession\s*\{[^}]*color:\s*#c0392b/,
+    );
+    expect(styles).toMatch(
+      /#liveticker-v2-app \.lt-team-away \.lt-possession\s*\{[^}]*color:\s*#198754/,
+    );
+    expect(styles).not.toMatch(/color:[^;]*!important/);
+  });
+
+  it("gives the field SVG a full-width 56px box and a spaced bar", () => {
+    expect(styles).toMatch(/\.lt-field-svg\s*\{[^}]*width:\s*100%/);
+    expect(styles).toMatch(/\.lt-field-svg\s*\{[^}]*height:\s*56px/);
+    expect(styles).toMatch(/\.lt-field-bar\s*\{[^}]*margin:\s*12px/);
+  });
+
+  it("makes the header schedule link recognisable and touch-friendly", () => {
+    expect(styles).toMatch(/\.lt-topbar-schedule\s*\{[^}]*min-height:\s*44px/);
+    expect(styles).toMatch(
+      /\.lt-topbar-schedule\s*\{[^}]*text-decoration:\s*underline/,
+    );
+    expect(styles).not.toMatch(/\.lt-stats-halves\s*\{/);
+  });
+
+  it("keeps the schedule tap area from adding height or covering the live tabs", () => {
+    expect(styles).toMatch(
+      /\.lt-topbar-schedule\s*\{[^}]*margin-block:\s*-20px -8px/,
+    );
+    expect(styles).not.toMatch(
+      /\.lt-topbar-schedule\s*\{[^}]*padding:\s*0 4px/,
+    );
+  });
 });

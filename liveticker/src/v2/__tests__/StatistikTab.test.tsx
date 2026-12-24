@@ -19,10 +19,11 @@ describe("StatistikTab", () => {
     expect(screen.getByText(/First Downs/i)).toBeInTheDocument();
   });
 
-  it("shows the half-by-half score above the stats for a points-tier game", () => {
+  it("does not repeat the half scores already shown on the score card", () => {
     render(<StatistikTab game={game} />);
 
-    expect(screen.getByText(/1\. HZ 7:6/i)).toBeInTheDocument();
+    expect(screen.queryByText(/1\. HZ 7:6/i)).not.toBeInTheDocument();
+    expect(document.querySelector(".lt-stats-halves")).toBeNull();
   });
 
   it("labels each team's row with teamDisplayName (not the raw name) and shows its stat counts", () => {

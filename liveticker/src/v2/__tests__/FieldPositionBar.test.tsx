@@ -143,6 +143,57 @@ describe("FieldPositionBar", () => {
     expect(screen.queryByText(/3rd & M/)).not.toBeInTheDocument();
   });
 
+  it("fills the full column with percentage geometry and a circular ball", () => {
+    const { container } = render(<FieldPositionBar game={liveFullTierGame} />);
+    const svg = container.querySelector("svg.lt-field-svg");
+    expect(svg).not.toBeNull();
+    expect(svg).not.toHaveAttribute("viewBox");
+    expect(svg).not.toHaveAttribute("preserveAspectRatio");
+    expect(svg).toHaveAttribute("role", "img");
+    expect(svg).toHaveAttribute("aria-label", "Ballposition");
+
+    const turf = svg?.querySelector("rect.lt-field-turf");
+    expect(turf).toHaveAttribute("x", "0");
+    expect(turf).toHaveAttribute("width", "100%");
+    expect(turf).toHaveAttribute("height", "56");
+
+    const homeZone = svg?.querySelector("rect.lt-field-no-run-zone-home");
+    expect(homeZone).toHaveAttribute("width", "8%");
+    const awayZone = svg?.querySelector("rect.lt-field-no-run-zone-away");
+    expect(awayZone).toHaveAttribute("x", "92%");
+    expect(awayZone).toHaveAttribute("width", "8%");
+
+    const ball = svg?.querySelector("circle.lt-field-ball");
+    expect(ball).toHaveAttribute("cx", "12%");
+    expect(ball).toHaveAttribute("cy", "28");
+    expect(Number(ball?.getAttribute("r"))).toBeGreaterThan(0);
+  });
+
+  it("places the line to gain at the goal-line percentage when it is goal", () => {
+    const goalGame: Game = {
+      ...game,
+      tick_count: 1,
+      ticks: [
+        {
+          text: "Lauf: #12 - 2 Yards · 1st & G · M",
+          type: "run",
+          team: "away",
+          time: "2026-08-15T12:07:00+00:00",
+        },
+      ],
+    };
+    const { container } = render(<FieldPositionBar game={goalGame} />);
+    const line = container.querySelector("line.lt-field-line-to-gain");
+    expect(line).toHaveAttribute("x1", "8%");
+    expect(line).toHaveAttribute("x2", "8%");
+    expect(line).toHaveAttribute("y1", "0");
+    expect(line).toHaveAttribute("y2", "56");
+    expect(container.querySelector("circle.lt-field-ball")).toHaveAttribute(
+      "cx",
+      "50%",
+    );
+  });
+
   it("falls back to the plain `Nth` ordinal beyond 3rd down", () => {
     const fourthDown: Game = {
       ...game,
