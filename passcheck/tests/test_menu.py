@@ -1,8 +1,8 @@
 """The Team menu carries the Scorecard v2 entry.
 
 The v2 app is the field capture client; without a menu entry the only way in is
-to know the URL. It sits directly under "Scorecard / Passcheck" because that is
-the entry it replaces for the crew, and it is visible to anonymous users too so
+to know the URL. It sits directly under "Passcheck" because both are
+the crew's gameday tools, and it is visible to anonymous users too so
 a demo visitor can find it (the app itself redirects to the login page).
 """
 
@@ -29,7 +29,7 @@ def test_scorecard_v2_entry_follows_the_passcheck_entry(rf):
     names = [item.get("name") for item in _team_items(rf)]
     assert SCORECARD_V2_LABEL in names
 
-    passcheck_index = names.index("Scorecard / Passcheck")
+    passcheck_index = names.index("Passcheck")
     assert names[passcheck_index + 1] == SCORECARD_V2_LABEL
 
 

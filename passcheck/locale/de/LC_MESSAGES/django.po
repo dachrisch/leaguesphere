@@ -62,7 +62,7 @@ msgid "passcheck.menu.create_player"
 msgstr "Player erstellen"
 
 msgid "passcheck.menu.scorecard_passcheck"
-msgstr "Scorecard / Passcheck"
+msgstr "Passcheck"
 
 msgid "passcheck.menu.scorecard_v2"
 msgstr "📱 Scorecard"
