@@ -36,7 +36,7 @@
     <form method="post">
         {% csrf_token %}
         <button class="btn btn-danger" type="submit">{% translate "officials.selfservice.delete_entry_submit" %}</button>
-        <a class="btn btn-outline-danger"
+        <a class="btn btn-outline-secondary"
            href="{% url 'view-officials-profile-gamelist' pk=entry.official_id season=entry.date.year %}">{% translate "officials.common.cancel" %}</a>
     </form>
     {% else %}
@@ -68,7 +68,7 @@
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next_url }}">
         <button class="btn btn-danger" type="submit">{% translate "officials.selfservice.unassign_submit" %}</button>
-        <a class="btn btn-outline-danger"
+        <a class="btn btn-outline-secondary"
            href="{{ next_url }}">{% translate "officials.common.cancel" %}</a>
     </form>
     {% endif %}

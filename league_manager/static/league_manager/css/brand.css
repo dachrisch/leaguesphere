@@ -270,8 +270,11 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   --bs-btn-disabled-border-color: var(--ls-field-line);
 }
 
-/* The confirming step of a delete is the filled one. */
-.modal-footer .btn-danger {
+/* The step that really deletes is filled, so it cannot be mistaken for the
+   outlined buttons around it. Buttons that only open a confirm dialog, and
+   buttons that repeat per table row, stay outlined. */
+.modal-footer .btn-danger,
+.btn-danger[type="submit"]:not(:where(#help-chat *, .table *)) {
   --bs-btn-color: #FFFFFF;
   --bs-btn-bg: var(--ls-danger);
   --bs-btn-hover-color: #FFFFFF;
@@ -324,7 +327,7 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   --bs-nav-tabs-link-active-border-color: var(--ls-navy);
 }
 
-/* Bootstrap paints this tab in the card's white. */
+/* Bootstrap paints this tab in the card's white (it leaves pills alone). */
 .card-header-tabs .nav-link.active {
   border-bottom-color: var(--ls-navy);
   background-color: var(--ls-navy);
@@ -381,6 +384,13 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   margin-bottom: -.5rem;
   padding-top: .5rem;
   padding-bottom: .5rem;
+}
+
+.form-control-sm::file-selector-button {
+  margin-top: -.25rem;
+  margin-bottom: -.25rem;
+  padding-top: .25rem;
+  padding-bottom: .25rem;
 }
 
 .form-control:focus:not(:where(#help-chat *)),
@@ -447,27 +457,59 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
 }
 
 /* The surfaces above are pale now: white text on them would vanish. */
-:is(.bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary) .text-white {
+:is(.bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary, .text-bg-primary, .text-bg-info,
+    .text-bg-success, .text-bg-warning, .text-bg-danger, .text-bg-secondary) .text-white {
   color: inherit !important;
 }
 
-/* A bar is a shape, not a label: it needs the strong tone of the pair. */
-.progress-bar.bg-success { background-color: var(--ls-success-ink) !important; }
-.progress-bar.bg-warning { background-color: var(--ls-orange) !important; }
-.progress-bar.bg-danger { background-color: var(--ls-danger) !important; }
-.progress-bar:is(.bg-info, .bg-secondary) { background-color: var(--ls-navy) !important; }
+/* A bar is a shape first: it needs the strong tone of the pair. */
+.progress-bar:is(.bg-info, .bg-secondary) { background-color: var(--ls-navy) !important; color: #FFFFFF !important; }
+.progress-bar.bg-success { background-color: var(--ls-success-ink) !important; color: #FFFFFF !important; }
+.progress-bar.bg-danger { background-color: var(--ls-danger) !important; color: #FFFFFF !important; }
+.progress-bar.bg-warning { background-color: var(--ls-orange) !important; color: var(--ls-navy) !important; }
 
-.table-primary, .table-info { --bs-table-bg: var(--ls-soft); --bs-table-color: var(--ls-navy); }
-.table-success { --bs-table-bg: var(--ls-success-bg); --bs-table-color: var(--ls-success-ink); }
-.table-warning { --bs-table-bg: var(--ls-warning-bg); --bs-table-color: var(--ls-warning-ink); }
-.table-danger { --bs-table-bg: var(--ls-danger-bg); --bs-table-color: var(--ls-danger-ink); }
-.table-secondary { --bs-table-bg: var(--ls-neutral-bg); --bs-table-color: var(--ls-neutral-ink); }
-.table-light { --bs-table-bg: var(--ls-ground); --bs-table-color: var(--ls-navy); }
+/* The designer's countdown bar was made for dark toasts; toasts are pale now. */
+.toast .progress-bar { background-color: var(--ls-navy) !important; }
+
+/* Row colours. The league table cycles through all of them to mark tie groups
+   (TableContextBuilder.GROUP_CLASSES), so they differ in lightness and not
+   only in hue: neighbours there are at least 5 L* apart. */
+.table-light { --bs-table-bg: #E4E9F0; }
+.table-secondary { --bs-table-bg: #BCC5D2; }
+.table-info { --bs-table-bg: #C9DDF7; }
+.table-warning { --bs-table-bg: #FFC04D; }
+.table-primary { --bs-table-bg: #9BB4DE; }
+.table-dark { --bs-table-bg: var(--ls-navy); }
+.table-success { --bs-table-bg: #C3EBD0; }
+.table-danger { --bs-table-bg: #EFA994; }
+
+:is(.table-light, .table-secondary, .table-info, .table-warning, .table-primary, .table-success, .table-danger) {
+  --bs-table-color: var(--ls-navy);
+  --bs-table-border-color: var(--ls-line);
+  --bs-table-hover-color: var(--ls-navy);
+  --bs-table-hover-bg: rgba(22, 41, 75, .08);
+  --bs-table-active-color: var(--ls-navy);
+  --bs-table-active-bg: rgba(22, 41, 75, .1);
+  --bs-table-striped-color: var(--ls-navy);
+  --bs-table-striped-bg: rgba(22, 41, 75, .05);
+}
+
+.table-dark {
+  --bs-table-border-color: var(--ls-muted);
+  --bs-table-hover-bg: rgba(255, 255, 255, .1);
+  --bs-table-active-bg: rgba(255, 255, 255, .15);
+  --bs-table-striped-bg: rgba(255, 255, 255, .05);
+}
+
+/* Muted grey and the red link hover are made for white, not for these rows. */
+:is(.table-light, .table-secondary, .table-info, .table-warning, .table-primary, .table-dark, .table-success, .table-danger) :is(.text-muted, a:not(.btn, .badge)) {
+  color: inherit !important;
+}
 
 /* Focus ----------------------------------------------------------------- */
 :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(:where(#help-chat *, .site-header *, #ls-omnisearch *, #liveticker-v2-app *)),
 .btn-check:focus-visible + .btn {
-  outline: 3px solid var(--ls-orange);
+  outline: 3px solid var(--ls-navy);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -477,8 +519,14 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   outline-offset: -3px;
 }
 
+/* Navy on navy would vanish. */
+:is(.list-group-item-action, .dropdown-item).active:focus-visible,
+:is(.table-dark, .bg-primary:not(.badge), .bg-dark, .text-bg-dark) :focus-visible {
+  outline-color: var(--ls-orange);
+}
+
 /* Phones: touch targets -------------------------------------------------- */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
   /* Makes up for the larger buttons, so wide tables do not grow wider. */
   .table > :not(caption) > * > * {
     padding-right: .35rem;
@@ -497,17 +545,38 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
     padding-bottom: 11px;
   }
 
+  .form-control::file-selector-button {
+    margin-top: -11px;
+    margin-bottom: -11px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
   .btn-sm:not(:where(#help-chat *)),
-  .btn-group-sm > .btn {
+  .btn-group-sm > .btn,
+  .input-group-sm > .btn {
     --bs-btn-padding-y: 10px;
     min-height: 44px;
   }
 
   .form-control-sm,
-  .form-select-sm {
+  .form-select-sm,
+  .input-group-sm > :is(.form-control, .form-select) {
     min-height: 44px;
     padding-top: 10px;
     padding-bottom: 10px;
+  }
+
+  .form-control-sm::file-selector-button {
+    margin-top: -10px;
+    margin-bottom: -10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  /* A link button inside running text is text. */
+  .btn-link.p-0 {
+    min-height: 0;
   }
 
   /* Exempt: the designer's accordion headers and game tables are too dense,

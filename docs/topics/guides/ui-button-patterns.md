@@ -11,13 +11,16 @@ Bootstrap classes to four looks. Pick the class by what the button does:
 |------|---------|------|
 | Main action / Hauptaktion | `btn-primary`, `btn-success` | orange, navy text |
 | Second action / Nebenaktion | `btn-secondary`, `btn-outline-*` (except danger), `btn-info`, `btn-warning`, `btn-light`, `btn-dark` | white, navy border |
-| Delete, `Abbrechen` / Löschen | `btn-danger`, `btn-outline-danger` | white, red border; `btn-danger` in a `.modal-footer` is filled red |
+| Delete / Löschen | `btn-danger` with `type="submit"`, or in a `.modal-footer` | filled red, white text |
+| Opens a delete dialog; `Abbrechen` | `btn-danger` without submit, `btn-outline-danger` | white, red border |
 | Link | `btn-link` | navy, underlined |
 
 - At most **one orange button per view**. Prefer `btn-primary` for it and
   `btn-outline-primary` for the others.
-- Always second, even with `btn-primary`: dropdown toggles and buttons inside a
-  `.table` (they repeat per row).
+- Buttons inside a `.table` repeat per row, so none of them is filled:
+  `btn-primary`/`btn-success` look like a second action there (also the sign-up
+  button of the officials sign-up list) and a submitting `btn-danger` stays
+  outlined. Dropdown toggles are always second, too.
 - A chosen option is navy with white text: `.active`, `.btn-check:checked`, or
   `btn-primary` with `aria-pressed="true"` (buttons) or `data-filter-active` (links).
 - Colour never carries a status alone: `btn-success` and `btn-primary` look the
@@ -31,6 +34,8 @@ Bootstrap classes to four looks. Pick the class by what the button does:
    `Einsatz übernehmen` — takes the full remaining width of the row (`w-100`
    inside a flex column that grows, or `col` next to the cancel button).
    `Abbrechen` keeps its natural size and uses `class="btn btn-outline-danger"`.
+   Exception: next to a destructive submit (`btn-danger`) `Abbrechen` or `Zurück`
+   is `btn-outline-secondary`, so only the button that deletes is red.
 2. **One shared row / Eine gemeinsame Zeile** — the primary action and
    `Abbrechen` sit in the same row below the form body. Secondary actions such
    as `Weitere Zeile hinzufügen` stay in their own row **above** it.
