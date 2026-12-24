@@ -122,4 +122,13 @@ describe("v2 topbar styles", () => {
     );
     expect(styles).not.toMatch(/\.lt-stats-halves\s*\{/);
   });
+
+  it("keeps the schedule tap area from adding height or covering the live tabs", () => {
+    expect(styles).toMatch(
+      /\.lt-topbar-schedule\s*\{[^}]*margin-block:\s*-20px -8px/,
+    );
+    expect(styles).not.toMatch(
+      /\.lt-topbar-schedule\s*\{[^}]*padding:\s*0 4px/,
+    );
+  });
 });
