@@ -97,6 +97,11 @@
   border-radius: 8px;
 }
 
+/* Inside the list there is no room for a ring around the field. */
+.select2-container--default .select2-search--dropdown .select2-search__field:focus-visible {
+  outline-offset: -3px;
+}
+
 .select2-container--default .select2-results__option[aria-selected="true"] {
   background-color: var(--ls-soft);
 }
