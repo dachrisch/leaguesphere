@@ -117,35 +117,35 @@
       "file": "gameday-list-page.html",
       "kind": "html",
       "path": "/gamedays/",
-      "sha256": "b990a6c05643934512387d05859f80b64b2b4d4c74f0878893faba21ce0e0684",
+      "sha256": "00508bcd988497e904994934973c1575f6749cf0011eff8bb0824c5d1837499b",
       "status": 200
     },
     "gameday-page#canvas-published:19": {
       "file": "gameday-page_canvas-published_19.html",
       "kind": "html",
       "path": "/gamedays/gameday/19/",
-      "sha256": "422b4c2a7d03934bfa386b7e39f234c4c560b20e37555b00406eb8e24b533943",
+      "sha256": "c99cef4e5d7d2e38ee1b3380d9aaae9528f8622ec34bf26ac2de1948293bccc0",
       "status": 200
     },
     "gameday-page#canvas-published:30": {
       "file": "gameday-page_canvas-published_30.html",
       "kind": "html",
       "path": "/gamedays/gameday/30/",
-      "sha256": "f6cef36dcb6091997b769ebf0fd761a99faee8e0bc7ffb95c5ac5a593855436c",
+      "sha256": "396b24df240c0f11dde799eebe00cf50d3c14e39195ec544862c7b1f85d3daba",
       "status": 200
     },
     "gameday-page#designer-template:4": {
       "file": "gameday-page_designer-template_4.html",
       "kind": "html",
       "path": "/gamedays/gameday/4/",
-      "sha256": "4e9901af1da179174e96af787593486990611504c3a1b85a42b33dd5eb99b95a",
+      "sha256": "5348f8b6461fab990b988fb9e6951b328db7f6d3fdaba9953e7651783a0e05c4",
       "status": 200
     },
     "gameday-page#designer-template:6": {
       "file": "gameday-page_designer-template_6.html",
       "kind": "html",
       "path": "/gamedays/gameday/6/",
-      "sha256": "9e681fcaefaf1443fdcfc0177e38a82c3e37da1996937555563a72cc59b7b4bb",
+      "sha256": "fdaf4468a0386cf23ed07d24a3607600f1b5ddfc9e573e07f50dc06759ba0e8f",
       "status": 200
     },
     "gameday-standings-api": {
@@ -159,7 +159,7 @@
       "file": "league-table-page.html",
       "kind": "html",
       "path": "/leaguetable/dffl/",
-      "sha256": "427fd5b15d0445dd98d666364cb7f04d9c15d4852581299c72e06b1ec0514573",
+      "sha256": "6a4da645d1e7ceed64f851170e9ff26fb494eb32536060aa98e37bf7496dc452",
       "status": 200
     },
     "liveticker-api#canvas-published:19": {

@@ -21,6 +21,7 @@
           integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" rel="stylesheet">
     <link rel="shortcut icon" href="/static/league_manager/favicon.ico">
     <link href='/static/gamedays/css/main.css' rel="stylesheet" type="text/css">
+    <link href='/static/league_manager/css/brand.css' rel="stylesheet" type="text/css">
     <title>LeagueSphere</title>
     <!-- jQuery first, then Popper.js, then Bootstrap JS -->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
@@ -32,11 +33,11 @@
             src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/alpinejs" defer></script>
     <meta property="og:title" content="&quot;Fire Bowl&quot; Odelzhausen - Süd">
-    <meta property="og:description" content="Spieltag am Sa, 26. Juni 2021  in . Turnierbeginn: 10:00 Uhr.">
+    <meta property="og:description" content="Spieltag am Sa, 26. Juni 2021 in . Turnierbeginn: 10:00 Uhr.">
     <meta property="og:site_name" content="Leaguesphere">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="https://localhost/static/teammanager/icons/football-og.jpg">
-    <meta property="og:url" content="https://localhost/gamedays/gameday/4/">
+    <meta property="og:image" content="https://stage.leaguesphere.app/static/teammanager/icons/football-og.jpg">
+    <meta property="og:url" content="https://stage.leaguesphere.app/gamedays/gameday/4/">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,293 +45,359 @@
     {
       "@type": "Organization",
       "name": "LeagueSphere",
-      "url": "https://localhost",
-      "logo": "https://localhost/static/teammanager/icons/football-og.jpg"
+      "url": "https://stage.leaguesphere.app",
+      "logo": "https://stage.leaguesphere.app/static/teammanager/icons/football-og.jpg"
     },
     {
       "@type": "WebSite",
       "name": "LeagueSphere",
-      "url": "https://localhost"
+      "url": "https://stage.leaguesphere.app"
     }
   ]
 }
 </script>
 </head>
 <body>
-<header class="site-header">
-    <nav class="navbar navbar-expand-md navbar-dark bg-steel fixed-top">
-        <div class="container">
-            <a class="navbar-brand mr-4" href="/gamedays/">
-            </a>
-            <div class="d-md-none me-auto">
-<a class="nav-link ls-ticker" href="https://stage.leaguesphere.app/liveticker/v2/" data-live-nav
-   data-state="idle"
-   aria-label="Liveticker öffnen">
-  <span class="ls-ticker__dot" aria-hidden="true"></span>
-  <i class="bi bi-broadcast ls-ticker__mark" aria-hidden="true"></i>
-  <span class="ls-ticker__label">Liveticker</span>
-</a>
-            </div>
-            <button aria-controls="navbarToggle" aria-expanded="false" class="navbar-toggler"
-                    data-bs-target="#navbarToggle" data-bs-toggle="collapse"
-                    role="button">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarToggle">
-                <ul class="navbar-nav me-md-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/home/">Home</a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            Spieltage
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/gamedays/gamedays/"
-                                   >
-                                    Übersicht
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            Ligatabelle
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/afvd-schul-flag-bowl/"
-                                   >
-                                    AFVD Schul Flag Bowl
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/afvby_u16/"
-                                   >
-                                    Bayern U16
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/dffl2/"
-                                   >
-                                    DFFL2
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/dfflf2/"
-                                   >
-                                    DFFLF2
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/dffl/"
-                                   >
-                                    DKB DFFL
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/dfflf/"
-                                   >
-                                    DKB DFFLF
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/ff-bl/"
-                                   >
-                                    FF BL
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/nrw_u10/"
-                                   >
-                                    NRW U10
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/nrw_u13/"
-                                   >
-                                    NRW U13
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/nrw_u16/"
-                                   >
-                                    NRW U16
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/ol-nrw/"
-                                   >
-                                    OL NRW
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/ol_ost/"
-                                   >
-                                    OL_Ost
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/rl-bayern/"
-                                   >
-                                    RL Bayern
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/rl-hessen/"
-                                   >
-                                    RL Hessen
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/rl-nrw/"
-                                   >
-                                    RL NRW
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/leaguetable/rl_ost/"
-                                   >
-                                    RL_Ost
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            Offizielle
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/officials/team/all/list/"
-                                   >
-                                    Übersicht
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/officials/statistics/"
-                                   >
-                                    Statistik
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/officials/einsaetze/"
-                                   >
-                                    Alle Einsätze
-                                </a>
-                            </li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/officials/meine-einsaetze/"
-                                   >
-                                    Meine Einsätze
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            Team
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/passcheck/team/all/list/"
-                                   >
-                                    Übersicht
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/passcheck/transfer/list/"
-                                   >
-                                    offene Transfers
-                                </a>
-                            </li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/passcheck/"
-                                   >
-                                    Scorecard / Passcheck
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/scorecard/v2/"
-                                   >
-                                    📱 Scorecard v2 (Beta)
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/liveticker/v2/"
-                                   >
-                                    📡 Liveticker v2
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item"
-                                   href="/share/"
-                                   >
-                                    📺 Widget einbetten
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-                <!-- Navbar Right Side -->
-                <div class="d-none d-md-flex align-items-center">
-<a class="nav-link ls-ticker" href="https://stage.leaguesphere.app/liveticker/v2/" data-live-nav
-   data-state="idle"
-   aria-label="Liveticker öffnen">
-  <span class="ls-ticker__dot" aria-hidden="true"></span>
-  <i class="bi bi-broadcast ls-ticker__mark" aria-hidden="true"></i>
-  <span class="ls-ticker__label">Liveticker</span>
-</a>
-                </div>
-                <div class="navbar-nav">
-                    <a class="nav-link" href="/help/">
-                        <i class="bi bi-question-circle me-1"></i>Hilfe
-                    </a>
-                </div>
-                <div class="navbar-nav">
-                    <a class="nav-link" href="/login/">Login</a>
-                </div>
+<link href="/static/league_manager/css/site_header.css" rel="stylesheet" type="text/css">
+<header class="site-header" data-site-header>
+    <div class="ls-bar ls-bar--desktop">
+        <a class="ls-brand" href="/gamedays/" aria-label="LeagueSphere Startseite">
+            <img alt="" class="ls-brand__mark" height="32" src="/static/league_manager/brand/logo-ball-swoosh-on-dark.svg" width="32">
+            <img alt="" class="ls-brand__word" height="20" src="/static/league_manager/brand/logo-wordmark-light.svg" width="159">
+        </a>
+        <button aria-controls="ls-all-areas-panel" aria-expanded="false" class="ls-all-areas" data-panel-toggle type="button">
+            <i aria-hidden="true" class="bi bi-grid-3x3-gap-fill"></i>
+            <span>Alle Bereiche</span>
+        </button>
+        <div class="ls-search-slot" data-search-desktop>
+            <div class="ls-search-surface" data-search-surface>
+                <div data-endpoint="/api/nav/search/" id="ls-omnisearch"></div>
+                <form action="/help/" class="ls-omnisearch-fallback" method="get" role="search">
+                    <label class="visually-hidden" for="ls-omnisearch-input">Suche</label>
+                    <i aria-hidden="true" class="bi bi-search"></i>
+                    <input autocomplete="off" id="ls-omnisearch-input" name="q" placeholder="Suchen: Seiten, Teams, Spieltage, Aktionen" type="search">
+                    <kbd aria-hidden="true" class="ls-search-hint">Strg K</kbd>
+                </form>
             </div>
         </div>
-    </nav>
-    <script src="/static/league_manager/js/live_nav.js" defer></script>
+        <div aria-hidden="true" class="ls-bar__spacer"></div>
+        <div class="d-none d-xl-flex align-items-center"><a class="ls-ticker" href="https://stage.leaguesphere.app/liveticker/v2/" data-live-nav
+   data-state="idle"
+   data-live-count="0"
+   data-live-prefix="Live · "
+   aria-label="Liveticker öffnen">
+  <span class="ls-ticker__dot" aria-hidden="true"></span>
+  <span class="ls-ticker__label">Liveticker</span>
+</a>
+</div>
+        <a aria-label="Hilfe" class="ls-icon-btn ls-help" href="/help/">
+            <i aria-hidden="true" class="bi bi-question-circle"></i>
+        </a>
+        <a class="ls-signin" href="/login/">Anmelden</a>
+    </div>
+    <div class="ls-bar ls-bar--mobile">
+        <button aria-controls="ls-all-areas-sheet" aria-expanded="false" aria-label="Menü öffnen" class="ls-icon-btn ls-hamburger" data-sheet-toggle type="button">
+            <i aria-hidden="true" class="bi bi-list"></i>
+        </button>
+        <a class="ls-brand" href="/gamedays/" aria-label="LeagueSphere Startseite">
+            <img alt="" class="ls-brand__mark" height="26" src="/static/league_manager/brand/logo-ball-swoosh-on-dark.svg" width="26">
+            <img alt="" class="ls-brand__word" height="15" src="/static/league_manager/brand/logo-wordmark-light.svg" width="119">
+        </a>
+        <div aria-hidden="true" class="ls-bar__spacer"></div>
+        <button aria-controls="ls-search-sheet" aria-expanded="false" aria-label="Suche öffnen" class="ls-icon-btn ls-search-toggle" data-search-trigger type="button">
+            <i aria-hidden="true" class="bi bi-search"></i>
+        </button>
+        <div class="d-xl-none me-auto ls-ticker-bar"><a class="ls-ticker" href="https://stage.leaguesphere.app/liveticker/v2/" data-live-nav
+   data-state="idle"
+   data-live-count="0"
+   data-live-prefix="Live · "
+   aria-label="Liveticker öffnen">
+  <span class="ls-ticker__dot" aria-hidden="true"></span>
+  <span class="ls-ticker__label">Liveticker</span>
+</a>
+</div>
+        <a class="ls-signin ls-signin--mobile" href="/login/">Anmelden</a>
+    </div>
+    <div aria-label="Alle Bereiche" class="ls-panel" data-panel hidden id="ls-all-areas-panel" role="dialog">
+        <div class="ls-panel__inner">
+            <div class="ls-panel__top">
+                <button aria-label="Menü schließen" class="ls-icon-btn ls-panel__close" data-panel-close type="button">
+                    <i aria-hidden="true" class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <nav aria-label="Alle Bereiche" class="ls-panel__grid">
+                <div class="ls-panel__col ls-panel__col--home">
+                    <a class="ls-panel__my-area" href="/home/">
+                        <i aria-hidden="true" class="bi bi-person"></i>Mein Bereich
+                    </a>
+                </div>
+                <div class="ls-panel__col" data-section="spieltage">
+                    <h2 class="ls-panel__heading">Spieltage</h2>
+                    <ul class="ls-panel__list">
+                        <li>
+                            <a href="/gamedays/gamedays/">Übersicht</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="ls-panel__col" data-section="ligatabelle">
+                    <h2 class="ls-panel__heading">Ligatabelle</h2>
+                    <ul class="ls-panel__list">
+                        <li>
+                            <a href="/leaguetable/afvd-schul-flag-bowl/">AFVD Schul Flag Bowl</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/afvby_u16/">Bayern U16</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dffl2/">DFFL2</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dfflf2/">DFFLF2</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dffl/">DKB DFFL</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dfflf/">DKB DFFLF</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ff-bl/">FF BL</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u10/">NRW U10</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u13/">NRW U13</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u16/">NRW U16</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ol-nrw/">OL NRW</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ol_ost/">OL_Ost</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-bayern/">RL Bayern</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-hessen/">RL Hessen</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-nrw/">RL NRW</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl_ost/">RL_Ost</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="ls-panel__col" data-section="offizielle">
+                    <h2 class="ls-panel__heading">Offizielle</h2>
+                    <ul class="ls-panel__list">
+                        <li>
+                            <a href="/officials/team/all/list/">Übersicht</a>
+                        </li>
+                        <li>
+                            <a href="/officials/statistics/">Statistik</a>
+                        </li>
+                        <li>
+                            <a href="/officials/einsaetze/">Alle Einsätze</a>
+                        </li>
+                        <li>
+                            <a href="/officials/meine-einsaetze/">Meine Einsätze</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="ls-panel__col" data-section="team">
+                    <h2 class="ls-panel__heading">Team</h2>
+                    <ul class="ls-panel__list">
+                        <li>
+                            <a href="/venues/map/">Team Map</a>
+                        </li>
+                        <li>
+                            <a href="/roster/team/all/list/">Übersicht</a>
+                        </li>
+                        <li>
+                            <a href="/roster/transfer/list/">offene Transfers</a>
+                        </li>
+                        <li>
+                            <a href="/passcheck/">Scorecard / Passcheck</a>
+                        </li>
+                        <li>
+                            <a href="/scorecard/v2/">📱 Scorecard v2 (Beta)</a>
+                        </li>
+                        <li>
+                            <a href="/liveticker/v2/">📡 Liveticker v2</a>
+                        </li>
+                        <li>
+                            <a href="/share/">📺 Widget einbetten</a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </div>
+    <div aria-labelledby="ls-sheet-title" aria-modal="true" class="ls-sheet" data-mobile-sheet hidden id="ls-all-areas-sheet" role="dialog">
+        <div class="ls-sheet__head">
+            <h2 class="ls-sheet__title" id="ls-sheet-title">Alle Bereiche</h2>
+            <button aria-label="Menü schließen" class="ls-icon-btn" data-sheet-close type="button">
+                <i aria-hidden="true" class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="ls-sheet__scroll">
+            <button aria-controls="ls-search-sheet" aria-expanded="false" class="ls-sheet__search" data-search-trigger type="button">
+                <i aria-hidden="true" class="bi bi-search"></i>
+                <span>Suchen: Seiten, Teams, Spieltage, Aktionen</span>
+            </button>
+            <nav aria-label="Alle Bereiche" class="ls-sheet__nav">
+                <a class="ls-sheet__my-area" href="/home/">
+                    <i aria-hidden="true" class="bi bi-person"></i>Mein Bereich
+                </a>
+                <details class="ls-accordion" data-section="spieltage">
+                    <summary class="ls-accordion__summary">
+                        <span>Spieltage</span>
+                        <i aria-hidden="true" class="bi bi-chevron-down ls-accordion__chevron"></i>
+                    </summary>
+                    <ul class="ls-accordion__list">
+                        <li>
+                            <a href="/gamedays/gamedays/">Übersicht</a>
+                        </li>
+                    </ul>
+                </details>
+                <details class="ls-accordion" data-section="ligatabelle">
+                    <summary class="ls-accordion__summary">
+                        <span>Ligatabelle</span>
+                        <i aria-hidden="true" class="bi bi-chevron-down ls-accordion__chevron"></i>
+                    </summary>
+                    <ul class="ls-accordion__list">
+                        <li>
+                            <a href="/leaguetable/afvd-schul-flag-bowl/">AFVD Schul Flag Bowl</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/afvby_u16/">Bayern U16</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dffl2/">DFFL2</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dfflf2/">DFFLF2</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dffl/">DKB DFFL</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/dfflf/">DKB DFFLF</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ff-bl/">FF BL</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u10/">NRW U10</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u13/">NRW U13</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/nrw_u16/">NRW U16</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ol-nrw/">OL NRW</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/ol_ost/">OL_Ost</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-bayern/">RL Bayern</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-hessen/">RL Hessen</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl-nrw/">RL NRW</a>
+                        </li>
+                        <li>
+                            <a href="/leaguetable/rl_ost/">RL_Ost</a>
+                        </li>
+                    </ul>
+                </details>
+                <details class="ls-accordion" data-section="offizielle">
+                    <summary class="ls-accordion__summary">
+                        <span>Offizielle</span>
+                        <i aria-hidden="true" class="bi bi-chevron-down ls-accordion__chevron"></i>
+                    </summary>
+                    <ul class="ls-accordion__list">
+                        <li>
+                            <a href="/officials/team/all/list/">Übersicht</a>
+                        </li>
+                        <li>
+                            <a href="/officials/statistics/">Statistik</a>
+                        </li>
+                        <li>
+                            <a href="/officials/einsaetze/">Alle Einsätze</a>
+                        </li>
+                        <li>
+                            <a href="/officials/meine-einsaetze/">Meine Einsätze</a>
+                        </li>
+                    </ul>
+                </details>
+                <details class="ls-accordion" data-section="team">
+                    <summary class="ls-accordion__summary">
+                        <span>Team</span>
+                        <i aria-hidden="true" class="bi bi-chevron-down ls-accordion__chevron"></i>
+                    </summary>
+                    <ul class="ls-accordion__list">
+                        <li>
+                            <a href="/venues/map/">Team Map</a>
+                        </li>
+                        <li>
+                            <a href="/roster/team/all/list/">Übersicht</a>
+                        </li>
+                        <li>
+                            <a href="/roster/transfer/list/">offene Transfers</a>
+                        </li>
+                        <li>
+                            <a href="/passcheck/">Scorecard / Passcheck</a>
+                        </li>
+                        <li>
+                            <a href="/scorecard/v2/">📱 Scorecard v2 (Beta)</a>
+                        </li>
+                        <li>
+                            <a href="/liveticker/v2/">📡 Liveticker v2</a>
+                        </li>
+                        <li>
+                            <a href="/share/">📺 Widget einbetten</a>
+                        </li>
+                    </ul>
+                </details>
+            </nav>
+        </div>
+        <div class="ls-sheet__foot">
+<div class="ls-language" data-language-switcher>
+    <span class="ls-language__label">Sprache</span>
+    <span class="ls-language__option is-active" lang="de">Deutsch</span>
+    <a class="ls-language__option" href="/i18n/setlang/?language=en&amp;next=/gamedays/gameday/4/"
+       hreflang="en" lang="en">English</a>
+</div>
+            <a class="ls-sheet__foot-link" href="/help/">
+                <i aria-hidden="true" class="bi bi-question-circle"></i>Hilfe
+            </a>
+            <a class="ls-sheet__foot-link" href="/login/">
+                <i aria-hidden="true" class="bi bi-box-arrow-in-right"></i>Anmelden
+            </a>
+        </div>
+    </div>
+    <div aria-labelledby="ls-search-title" aria-modal="true" class="ls-mobile-search" data-mobile-search hidden id="ls-search-sheet" role="dialog">
+        <div class="ls-sheet__head">
+            <h2 class="ls-sheet__title" id="ls-search-title">Suche</h2>
+            <button aria-label="Suche schließen" class="ls-icon-btn" data-search-close type="button">
+                <i aria-hidden="true" class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="ls-mobile-search__slot" data-mobile-search-mount></div>
+    </div>
+    <script defer src="/static/league_manager/js/live_nav.js"></script>
+    <script defer src="/static/league_manager/js/site_header.js"></script>
 </header>
 <main class="container" role="main">
     <div>
@@ -633,7 +700,7 @@
     </div>
     <div aria-labelledby="headingQualify" class="collapse" id="collapseQualify">
         <div class="card-body">
-            <div x-data="{
+<div x-data="{
                     showTieBreakCols: false,
                     showTableLong: false,
                     search: '',
@@ -765,7 +832,9 @@
         <tr class=""
             x-show="fuzzyMatch(search, `Munich Spatzen 2`)">
             <td></td>
-            <td x-html="highlightMultiple(`Munich Spatzen 2`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Munich Spatzen 2`)"></span>
+            </td>
             <td></td>
             <td>104</td>
             <td>31</td>
@@ -801,7 +870,9 @@
         <tr class=""
             x-show="fuzzyMatch(search, `Munich Spatzen`)">
             <td></td>
-            <td x-html="highlightMultiple(`Munich Spatzen`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Munich Spatzen`)"></span>
+            </td>
             <td></td>
             <td>101</td>
             <td>25</td>
@@ -837,7 +908,9 @@
         <tr class=""
             x-show="fuzzyMatch(search, `Starnberg Argonauts`)">
             <td></td>
-            <td x-html="highlightMultiple(`Starnberg Argonauts`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Starnberg Argonauts`)"></span>
+            </td>
             <td></td>
             <td>62</td>
             <td>113</td>
@@ -873,7 +946,9 @@
         <tr class=""
             x-show="fuzzyMatch(search, `Odelzhausen Red Dragons`)">
             <td></td>
-            <td x-html="highlightMultiple(`Odelzhausen Red Dragons`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Odelzhausen Red Dragons`)"></span>
+            </td>
             <td></td>
             <td>24</td>
             <td>122</td>
@@ -909,7 +984,9 @@
         <tr class="table-light"
             x-show="fuzzyMatch(search, `Augsburg Centurions`)">
             <td></td>
-            <td x-html="highlightMultiple(`Augsburg Centurions`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Augsburg Centurions`)"></span>
+            </td>
             <td></td>
             <td>25</td>
             <td>18</td>
@@ -945,7 +1022,9 @@
         <tr class="table-light"
             x-show="fuzzyMatch(search, `1. ASC Badener Greifs`)">
             <td></td>
-            <td x-html="highlightMultiple(`1. ASC Badener Greifs`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`1. ASC Badener Greifs`)"></span>
+            </td>
             <td></td>
             <td>38</td>
             <td>32</td>
@@ -981,7 +1060,9 @@
         <tr class="table-light"
             x-show="fuzzyMatch(search, `Augsburg Lions`)">
             <td></td>
-            <td x-html="highlightMultiple(`Augsburg Lions`)"></td>
+            <td>
+                <span x-html="highlightMultiple(`Augsburg Lions`)"></span>
+            </td>
             <td></td>
             <td>25</td>
             <td>38</td>
@@ -1162,7 +1243,9 @@
     </div>
 </div>
 <div id="playoff-bracket"></div>
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true"
+     data-confirm-label="Ja, löschen"
+     data-deleting-label="Wird gelöscht ...">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
@@ -1199,14 +1282,14 @@
         form.action = url;
         confirmButton.disabled = false;
         cancelButton.disabled = false;
-        confirmButton.innerHTML = 'Ja, löschen';
+        confirmButton.innerHTML = deleteModal.dataset.confirmLabel;
     });
     form.addEventListener('submit', function() {
         confirmButton.disabled = true;
         cancelButton.disabled = true;
         confirmButton.innerHTML = `
           <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-          Wird gelöscht ...
+          ${deleteModal.dataset.deletingLabel}
         `;
     });
 });
@@ -1228,6 +1311,7 @@ $(document).ready(function(){
 </script>
     </div>
 </main>
+<script defer src="/static/league_manager/js/omnisearch.js?v=<asset>"></script>
 <script>
     console.log("%c⚽ LeagueSphere", "font-size: 20px; font-weight: bold;");
     console.log("%cLive scores, standings, and beautiful game data.", "color: #2563EB;");
@@ -1237,9 +1321,9 @@ $(document).ready(function(){
 <footer class="footer mt-auto py-3 bg-light border-top">
     <div class="container text-center">
         <div class="small text-muted">
-            <a href="https://github.com/dachrisch/leaguesphere/releases/tag/v6.9.14" target="_blank"
+            <a href="https://github.com/dachrisch/leaguesphere/releases/tag/v6.38.1" target="_blank"
                rel="noopener"
-               class="text-muted text-decoration-none">v6.9.14</a>
+               class="text-muted text-decoration-none">v6.38.1</a>
             &middot;
             <a href="https://www.bumbleflies.de/impressum" target="_blank" rel="noopener"
                class="text-muted text-decoration-none">Impressum</a>
