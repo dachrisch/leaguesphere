@@ -435,12 +435,17 @@ describe("Liveticker v2 App", () => {
     expect(resultRows()).toHaveLength(1);
   });
 
-  it("shares the deep link of the selected game", async () => {
+  it("shares the deep link of the selected game from the score card", async () => {
     const share = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
     renderApp([finishedGame], gamePath(3));
 
-    await userEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
+    await userEvent.click(
+      document.querySelector(
+        ".lt-board-card button[aria-label='Ticker teilen']",
+      ) as HTMLElement,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Link teilen" }));
 
     expect(share).toHaveBeenCalledTimes(1);
     const payload = share.mock.calls[0] as unknown as {
@@ -453,7 +458,7 @@ describe("Liveticker v2 App", () => {
     expect(shared.search).toBe("");
   });
 
-  it("shows a compact gameday bar with live count and share", () => {
+  it("shows a compact gameday bar with live count and calendar", () => {
     renderApp([liveGame, upcomingGame, finishedGame]);
 
     const topbar = document.querySelector(".lt-topbar");
@@ -463,7 +468,7 @@ describe("Liveticker v2 App", () => {
     expect(topbar?.textContent).toContain("1 LIVE");
     expect(
       topbar?.querySelector("button[aria-label='Ticker teilen']"),
-    ).not.toBeNull();
+    ).toBeNull();
   });
 
   it("keeps the league in the header for narrow screens", () => {
@@ -522,10 +527,33 @@ describe("Liveticker v2 App", () => {
     expect(row.querySelector(".lt-result-home")).not.toHaveClass("lt-winner");
   });
 
-  it("keeps the share action in the gameday bar", async () => {
+  it("has exactly one share and one bell control while a game is open", () => {
+    renderApp([finishedGame], gamePath(3));
+
+    expect(
+      screen.getAllByRole("button", { name: "Ticker teilen" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: "Benachrichtigungen" }),
+    ).toHaveLength(1);
+    expect(document.querySelectorAll(".lt-card-share")).toHaveLength(0);
+    expect(
+      document.querySelector(".lt-board-card button[aria-label='Ticker teilen']"),
+    ).not.toBeNull();
+  });
+
+  it("shows the header share only when no game detail is open", async () => {
     const share = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn() } });
-    renderApp([finishedGame], gamePath(3));
+    const noDetail: Game = {
+      ...finishedGame,
+      gameId: 12,
+      status: "Geplant",
+      scheduled_at: minutesFromNow(90),
+      home: { ...finishedGame.home, score: null, fh: null, sh: null },
+      away: { ...finishedGame.away, score: null, fh: null, sh: null },
+    };
+    renderApp([noDetail], GAMEDAY_PATH);
 
     const button = screen.getByRole("button", { name: "Ticker teilen" });
     expect(button.closest(".lt-topbar")).not.toBeNull();

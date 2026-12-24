@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { ContextHeader } from "../components/ContextHeader";
 import { EventList } from "../components/EventList";
+import { FollowTeamButton } from "../components/FollowTeamButton";
+import { GameDetail } from "../components/GameDetail";
 import { LiveStrip } from "../components/LiveStrip";
 import { Scoreboard } from "../components/Scoreboard";
 import { TopBar } from "../components/TopBar";
@@ -139,6 +141,83 @@ describe("Scoreboard", () => {
     expect(meta).toHaveClass("lt-final");
     expect(meta?.querySelector(".lt-meta-status")).toHaveTextContent("Endstand");
     expect(container.querySelector(".lt-live-dot")).toBeNull();
+  });
+
+  it("keeps the live dot a direct flex child of the meta line, outside the text wrapper", () => {
+    const { container } = render(<Scoreboard game={game} />);
+    const meta = container.querySelector(".lt-board-meta");
+    const dot = container.querySelector(".lt-live-dot");
+
+    expect(dot).not.toBeNull();
+    expect(dot?.parentElement).toBe(meta);
+    expect(container.querySelector(".lt-board-meta-text .lt-live-dot")).toBeNull();
+  });
+
+  it("keeps every separator with the text that follows so none dangles at a line end", () => {
+    const { container } = render(<Scoreboard game={game} />);
+    const separators = container.querySelectorAll(".lt-board-meta .lt-meta-nowrap");
+
+    expect(separators.length).toBeGreaterThan(1);
+    for (const part of Array.from(separators)) {
+      expect(part.textContent?.startsWith("·")).toBe(false);
+      if (part.textContent?.includes("·")) {
+        expect(part.textContent.trim().endsWith("·")).toBe(false);
+      }
+    }
+    expect(container.querySelector(".lt-board-meta")).toHaveTextContent(
+      "LIVE · 1. HZ · Feld 1 · Vorrunde · Anstoß 11:30",
+    );
+  });
+
+  it("renders an actions slot on the right, outside the styled meta text element", () => {
+    const { container } = render(
+      <Scoreboard game={game} actions={<button type="button">Aktion</button>} />,
+    );
+
+    const actions = container.querySelector(".lt-board-actions");
+    const head = container.querySelector(".lt-board-head");
+    expect(actions).toHaveTextContent("Aktion");
+    expect(actions?.parentElement).toBe(head);
+    expect(
+      actions?.previousElementSibling?.classList.contains("lt-board-meta"),
+    ).toBe(true);
+    expect(container.querySelector(".lt-board-meta .lt-board-actions")).toBeNull();
+  });
+
+  it("falls back to initials when a team logo fails to load", () => {
+    const { container, rerender } = render(
+      <Scoreboard
+        game={{ ...game, home: { ...game.home, logo: "/media/broken.png" } }}
+      />,
+    );
+    const img = container.querySelector("img.lt-crest");
+    expect(img).toHaveAttribute("src", "/media/broken.png");
+
+    fireEvent.error(img as HTMLImageElement);
+
+    expect(container.querySelector("img.lt-crest")).toBeNull();
+    expect(container.querySelector(".lt-team-home .lt-crest")).toHaveTextContent(
+      "WA",
+    );
+
+    rerender(
+      <Scoreboard
+        game={{ ...game, home: { ...game.home, logo: "/media/fixed.png" } }}
+      />,
+    );
+    expect(container.querySelector("img.lt-crest")).toHaveAttribute(
+      "src",
+      "/media/fixed.png",
+    );
+  });
+
+  it("keeps the initials badge when a team has no logo", () => {
+    const { container } = render(<Scoreboard game={game} />);
+
+    expect(container.querySelector("img.lt-crest")).toBeNull();
+    expect(container.querySelector(".lt-team-home .lt-crest")).toHaveTextContent(
+      "WA",
+    );
   });
 
   it("shows both halves as one labelled line once the second half is live", () => {
@@ -517,5 +596,63 @@ describe("ConnectionStatus", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Verbindung wird wiederhergestellt",
     );
+  });
+});
+
+describe("FollowTeamButton", () => {
+  it("is an icon-only button with an accessible name", () => {
+    render(<FollowTeamButton teams={[{ id: 1, name: "BBS" }]} />);
+
+    const bell = screen.getByRole("button", { name: "Benachrichtigungen" });
+    expect(bell.textContent).toBe("");
+    expect(bell.querySelector("svg")).toBeInTheDocument();
+    expect(bell).toHaveAttribute("aria-haspopup", "dialog");
+  });
+});
+
+describe("GameDetail", () => {
+  it("mounts the share popover outside the styled meta text element", async () => {
+    const { container } = render(
+      <GameDetail
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
+    expect(container.querySelector(".lt-action-popover")).not.toBeNull();
+    expect(container.querySelector(".lt-board-meta .lt-action-popover")).toBeNull();
+    expect(
+      container.querySelector(".lt-board-head .lt-action-popover"),
+    ).not.toBeNull();
+  });
+
+  it("places bell and share inside the score card and tabs directly below", () => {
+    const { container } = render(
+      <GameDetail
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={() => {}}
+      />,
+    );
+
+    const board = container.querySelector(".lt-board-card");
+    expect(board).not.toBeNull();
+    expect(board?.querySelector(".lt-board-actions")).not.toBeNull();
+    expect(
+      board?.querySelector("button[aria-label='Benachrichtigungen']"),
+    ).not.toBeNull();
+    expect(
+      board?.querySelector("button[aria-label='Ticker teilen']"),
+    ).not.toBeNull();
+
+    const tabs = container.querySelector(".lt-tabs");
+    expect(tabs).not.toBeNull();
+    expect(board?.nextElementSibling).toBe(tabs);
+    expect(container.querySelector(".lt-card-share")).toBeNull();
+    expect(container.querySelector(".lt-board-actions .lt-card-share")).toBeNull();
   });
 });
