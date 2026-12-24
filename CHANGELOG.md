@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.38.2](https://github.com/dachrisch/leaguesphere/compare/v6.38.1...v6.38.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** update dependency vite to v8.4.6 ([#3348](https://github.com/dachrisch/leaguesphere/issues/3348)) ([aab35e2](https://github.com/dachrisch/leaguesphere/commit/aab35e22e9389735d59f11dd506826a9ca57cd58))
+
 ## [6.38.1](https://github.com/dachrisch/leaguesphere/compare/v6.38.0...v6.38.1) (2026-12-23)
 
 
