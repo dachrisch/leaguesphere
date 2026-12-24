@@ -179,6 +179,12 @@ msgstr "gameinfo_id not found!"
 msgid "officials.import.official_not_found"
 msgstr "official_id not found!"
 
+msgid "officials.license_check.moodle_unavailable"
+msgstr "Moodle is not configured or cannot be reached."
+
+msgid "officials.license_check.course_not_found"
+msgstr "Course not found."
+
 msgid "officials.import.unknown_association"
 msgstr "Unknown association - row not imported"
 

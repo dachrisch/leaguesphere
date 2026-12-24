@@ -1,7 +1,4 @@
-import csv
-import io
 import json
-from datetime import datetime
 from types import SimpleNamespace
 
 import pandas as pd
@@ -10,8 +7,9 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.http import Http404, JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
@@ -28,6 +26,7 @@ from gamedays.service.venue_geocoding import geocode_address
 from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
 from roster.service.club_roster_metrics import team_leagues, team_seasons
+from teammanager.player_csv import PlayerCsvError, import_players
 from teammanager.team_leave_rename import can_request_team_leave_rename
 
 import gamedays.models
@@ -428,10 +427,11 @@ def showteams(request):
 def teamdetail(request, team_id):
     members = []
 
-    team = (
-        gamedays.models.Team.objects.select_related("club")
-        .prefetch_related("name_history")
-        .get(pk=team_id)
+    team = get_object_or_404(
+        gamedays.models.Team.objects.select_related("club").prefetch_related(
+            "name_history"
+        ),
+        pk=team_id,
     )
     _gate_visible_team(request, team)
     members = list(gamedays.models.UserProfile.objects.filter(team=team))
@@ -467,13 +467,18 @@ def teamdetail(request, team_id):
     )
 
 
+@require_POST
 def deleteteam(request, team_id):
-    if request.user.is_superuser:
-        team = gamedays.models.Team.objects.get(pk=team_id)
-        team.delete()
-        return redirect(showteams)
-    else:
+    """Delete a team without games (POST only: a followed link must not)."""
+    if not request.user.is_superuser:
         return redirect("login")
+    team = _team(team_id)
+    try:
+        team.delete()
+    except ProtectedError:
+        messages.error(request, _("teammanager.team_detail.delete_team_in_use"))
+        return redirect(teamdetail, team_id=team_id)
+    return redirect(showteams)
 
 
 @can_required(
@@ -488,8 +493,7 @@ def createuser(request, team_id):
         form = Userform(request.POST, request.FILES)
         if form.is_valid():
             obj = form.save(commit=False)
-            team = gamedays.models.Team.objects.get(pk=team_id)
-            obj.team = team
+            obj.team = _team(team_id)
             obj.save()
             return redirect(teamdetail, team_id=team_id)
         else:
@@ -511,7 +515,7 @@ def editteam(request, team_id):
     No catalogue action covers a team's own details; today its team manager
     edits them, which ``roster.edit`` keeps.
     """
-    team = gamedays.models.Team.objects.get(pk=team_id)
+    team = _team(team_id)
     if request.method == "POST":
         form = Teamform(request.POST, request.FILES, instance=team)
         if form.is_valid():
@@ -536,7 +540,7 @@ def edituser(request, user_id):
 
     GET renders the form; only POST writes.
     """
-    user_is_being_edited = gamedays.models.UserProfile.objects.get(pk=user_id)
+    user_is_being_edited = get_object_or_404(gamedays.models.UserProfile, pk=user_id)
     if request.method == "POST":
         form = Userform(request.POST, instance=user_is_being_edited)
         if form.is_valid():
@@ -561,7 +565,7 @@ def edituser(request, user_id):
 def deleteuser(request, user_id):
     """Delete a player profile: ``roster.edit`` on its team (R3-5). POST only
     (a GET deleted before: the declared equivalence diff)."""
-    user_is_being_deleted = gamedays.models.UserProfile.objects.get(pk=user_id)
+    user_is_being_deleted = get_object_or_404(gamedays.models.UserProfile, pk=user_id)
     user_is_being_deleted.delete()
     return redirect(teamdetail, team_id=user_is_being_deleted.team_id)
 
@@ -570,12 +574,17 @@ def deleteuser(request, user_id):
 
 
 def _team(team_id):
-    return gamedays.models.Team.objects.get(pk=team_id)
+    return get_object_or_404(gamedays.models.Team, pk=team_id)
+
+
+def _own_profile(request):
+    """The account's profile; ``None`` for the many accounts without one."""
+    return gamedays.models.UserProfile.objects.filter(user=request.user).first()
 
 
 def _profile_team(user_id):
     profile = gamedays.models.UserProfile.objects.select_related("team")
-    return profile.get(pk=user_id).team
+    return get_object_or_404(profile, pk=user_id).team
 
 
 def _manages_team(request, team) -> bool:
@@ -584,8 +593,8 @@ def _manages_team(request, team) -> bool:
         return False
     if request.user.is_superuser:
         return True
-    user = gamedays.models.UserProfile.objects.get(user=request.user)
-    return bool(team == user.team and user.check_teammanager())
+    profile = _own_profile(request)
+    return bool(profile and team == profile.team and profile.check_teammanager())
 
 
 def _manages_team_pk(request, team_id) -> bool:
@@ -601,22 +610,20 @@ def _manages_team_id(request, team_id) -> bool:
         return False
     if request.user.is_superuser:
         return True
-    user = gamedays.models.UserProfile.objects.get(user=request.user)
-    return bool((user.team.id == team_id) & user.check_teammanager())
+    profile = _own_profile(request)
+    return bool(profile and profile.team_id == team_id and profile.check_teammanager())
 
 
 def _manages_profile(request, user_id) -> bool:
-    """Today's ``edituser``/``deleteuser`` rule: both profiles load first."""
+    """Today's ``edituser``/``deleteuser`` rule: a team manager of the profile's team."""
     if not request.user.is_authenticated:
         return False
-    user_editing = gamedays.models.UserProfile.objects.get(user=request.user)
-    user_is_being_edited = gamedays.models.UserProfile.objects.get(pk=user_id)
+    if request.user.is_superuser:
+        return True
+    editor = _own_profile(request)
+    edited = get_object_or_404(gamedays.models.UserProfile, pk=user_id)
     return bool(
-        request.user.is_superuser
-        | (
-            (user_editing.team == user_is_being_edited.team)
-            & user_editing.check_teammanager()
-        )
+        editor and editor.team_id == edited.team_id and editor.check_teammanager()
     )
 
 
@@ -624,7 +631,7 @@ def _refuse_delete(request, user_id):
     """Today's refusal: the anonymous to the login, anyone else back to the team."""
     if not request.user.is_authenticated:
         return redirect("login")
-    profile = gamedays.models.UserProfile.objects.get(pk=user_id)
+    profile = get_object_or_404(gamedays.models.UserProfile, pk=user_id)
     return redirect(teamdetail, team_id=profile.team_id)
 
 
@@ -632,8 +639,8 @@ def playerdetail(request, player_id):
     achievements = {}
     # `gamedays` is the module here: a local of the same name shadowed it and
     # made this view a 500 on every call (found while gating it for R5-2).
-    player = gamedays.models.UserProfile.objects.select_related("team").get(
-        pk=player_id
+    player = get_object_or_404(
+        gamedays.models.UserProfile.objects.select_related("team"), pk=player_id
     )
     _gate_visible_team(request, player.team)
     playerAchievements = pd.DataFrame(
@@ -676,31 +683,26 @@ def uploadplayerscsv(request, team_id):
     if request.method == "GET":
         return render(request, "uploadplayerscsv.html")
 
-    team = list(gamedays.models.Team.objects.filter(pk=team_id))
-    csv_file = request.FILES["file"]
+    team = gamedays.models.Team.objects.filter(pk=team_id).first()
+    csv_file = request.FILES.get("file")
 
-    if not csv_file.name.endswith(".csv") and not csv_file.name.endswith(".CSV"):
+    if csv_file is None or not csv_file.name.lower().endswith(".csv"):
         messages.error(request, _("teammanager.csv.not_a_csv_file"))
         return render(request, "uploadplayerscsv.html")
-    elif not team:
+    if team is None:
         messages.error(request, _("teammanager.csv.team_not_found"))
         return render(request, "uploadplayerscsv.html")
 
-    team = gamedays.models.Team.objects.get(pk=team_id)
-
-    data_set = csv_file.read().decode("ANSI")
-
-    io_string = io.StringIO(data_set)
-    next(io_string)
-    for column in csv.reader(io_string, delimiter=";", quotechar="|"):
-        created = gamedays.models.UserProfile.objects.update_or_create(
-            team=team,
-            firstname=column[0],
-            lastname=column[1],
-            playernumber=column[2],
-            position=column[3],
-            birth_date=datetime.strptime(column[4], "%d.%m.%Y"),
-        )
+    try:
+        import_players(team, csv_file.read())
+    except PlayerCsvError as error:
+        if error.line is None:
+            messages.error(request, _("teammanager.csv.unreadable"))
+        else:
+            messages.error(
+                request, _("teammanager.csv.invalid_row") % {"line": error.line}
+            )
+        return render(request, "uploadplayerscsv.html")
     return redirect(teamdetail, team_id=team_id)
 
 

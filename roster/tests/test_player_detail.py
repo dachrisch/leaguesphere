@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django_webtest import WebTest
 
-from gamedays.models import Gameinfo, Gameresult, TeamLog, Season
+from gamedays.models import Gameday, Gameinfo, Gameresult, TeamLog, Season
 from gamedays.service.team_permission import UserRequestPermission
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
@@ -25,6 +25,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonFactory,
     SeasonLeagueTeamFactory,
     TeamFactory,
+    UserFactory,
 )
 from gameevents.models import GameEvent
 from roster.constants import (
@@ -611,6 +612,30 @@ class TestPlayerDetailEdges(TestCase):
             for appearance in group["appearances"]
             if appearance.game == game
         )
+
+
+class TestDraftGamedays(TestCase):
+    """A draft gameday is not public: neither its game link nor its count."""
+
+    def setUp(self):
+        self.data = PlayerDetailScenario().build()
+        author = UserFactory()
+        self.data.gameday.status = Gameday.STATUS_DRAFT
+        self.data.gameday.author = author
+        self.data.gameday.save()
+        self.author = author
+
+    def appearances(self, actor, queries):
+        with self.assertNumQueries(queries):
+            page = PlayerDetailService(self.data.player, STAFF, actor=actor).page(
+                self.data.season
+            )
+        return page["appearance_count"]
+
+    # query-assertion-exempt: appearances() pins the count of every request
+    def test_only_a_reader_of_the_draft_sees_the_appearance(self):
+        assert self.appearances(None, 9) == 1
+        assert self.appearances(self.author, 10) == 2
 
 
 class TestPlayerDetailViews(WebTest):

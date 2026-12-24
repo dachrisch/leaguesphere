@@ -265,6 +265,9 @@ msgstr "+add"
 msgid "teammanager.team_detail.delete_team"
 msgstr "Delete"
 
+msgid "teammanager.team_detail.delete_team_confirm"
+msgstr "Really delete this team? This cannot be undone."
+
 msgid "teammanager.team_detail.edit_team"
 msgstr "Edit"
 
@@ -731,8 +734,17 @@ msgstr "Team display name edited"
 msgid "teammanager.club_edit.saved"
 msgstr "Club profile saved."
 
+msgid "teammanager.team_detail.delete_team_in_use"
+msgstr "The team still has games or other linked data and cannot be deleted."
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "This is not a CSV file."
 
 msgid "teammanager.csv.team_not_found"
 msgstr "Team not found."
+
+msgid "teammanager.csv.unreadable"
+msgstr "The CSV file is empty or cannot be read."
+
+msgid "teammanager.csv.invalid_row"
+msgstr "Line %(line)s is invalid. Nothing was imported."

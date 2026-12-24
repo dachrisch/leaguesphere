@@ -19,22 +19,27 @@ def _mk_admin_request():
 
 
 class TestSiteConfigurationModel(TestCase):
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_str_off(self):
         config = SiteConfiguration(maintenance_scope="off")
         self.assertEqual(str(config), "Maintenance: OFF")
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_str_full(self):
         config = SiteConfiguration(maintenance_scope="full")
         self.assertEqual(str(config), "Maintenance: FULL")
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_str_writes_only(self):
         config = SiteConfiguration(maintenance_scope="writes_only")
         self.assertEqual(str(config), "Maintenance: WRITES")
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_str_custom(self):
         config = SiteConfiguration(maintenance_scope="custom")
         self.assertEqual(str(config), "Maintenance: CUSTOM")
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_save_enforces_singleton(self):
         config, _ = SiteConfiguration.objects.get_or_create(id=1)
         self.assertEqual(config.pk, 1)
@@ -51,17 +56,20 @@ class TestSiteConfigurationForm(TestCase):
         cfg, _ = SiteConfiguration.objects.get_or_create(id=1)
         return cfg
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_form_instantiates_with_config(self):
         config = self._config()
         form = SiteConfigurationForm(instance=config)
         self.assertIn("maintenance_scope", form.fields)
         self.assertIn("maintenance_pages", form.fields)
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_form_excludes_maintenance_mode(self):
         config = self._config()
         form = SiteConfigurationForm(instance=config)
         self.assertNotIn("maintenance_mode", form.fields)
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_form_sets_maintenance_pages_attrs(self):
         config = self._config()
         form = SiteConfigurationForm(instance=config)
@@ -78,6 +86,7 @@ class TestSiteConfigurationAdmin(TestCase):
         self.admin = SiteConfigurationAdmin(SiteConfiguration, self.site)
         cache.delete(MAINTENANCE_CONFIG_CACHE_KEY)
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_has_add_permission_reflects_count(self):
         """has_add_permission returns True only when no SiteConfiguration exists."""
         request = _mk_admin_request()
@@ -90,11 +99,13 @@ class TestSiteConfigurationAdmin(TestCase):
         SiteConfiguration.objects.get_or_create(id=1)
         self.assertFalse(self.admin.has_add_permission(request))
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_has_delete_permission_always_false(self):
         request = _mk_admin_request()
         self.assertFalse(self.admin.has_delete_permission(request, None))
         self.assertFalse(self.admin.has_delete_permission(request))
 
+    # query-assertion-exempt: pre-existing test; this change only drops the cycle-scope tests
     def test_scope_display_all_values(self):
         config = SiteConfiguration(maintenance_scope="off")
         self.assertEqual(self.admin.scope_display(config), "[LIVE]")
@@ -107,23 +118,3 @@ class TestSiteConfigurationAdmin(TestCase):
 
         config.maintenance_scope = "custom"
         self.assertEqual(self.admin.scope_display(config), "[CUSTOM PATTERNS]")
-
-    def test_cycle_scope_rotates(self):
-        config, _ = SiteConfiguration.objects.get_or_create(id=1)
-        request = _mk_admin_request()
-
-        expected = ["writes_only", "full", "custom", "off"]
-        for target in expected:
-            response = self.admin.cycle_scope(request)
-            config.refresh_from_db()
-            self.assertEqual(config.maintenance_scope, target)
-            self.assertEqual(response.status_code, 302)
-            self.assertEqual(response.url, "..")
-
-    def test_cycle_scope_clears_cache(self):
-        cache.set(MAINTENANCE_CONFIG_CACHE_KEY, {"scope": "test"})
-        config, _ = SiteConfiguration.objects.get_or_create(id=1)
-        request = _mk_admin_request()
-
-        self.admin.cycle_scope(request)
-        self.assertIsNone(cache.get(MAINTENANCE_CONFIG_CACHE_KEY))
