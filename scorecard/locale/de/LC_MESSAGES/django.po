@@ -29,4 +29,5 @@ msgstr "Zur neuen Version"
 
 msgid "scorecard.shell.beforeunload"
 msgstr ""
-"Are you sure you want to leave this page? Your changes may not be saved."
+"Möchtest du diese Seite wirklich verlassen? Deine Änderungen werden "
+"möglicherweise nicht gespeichert."

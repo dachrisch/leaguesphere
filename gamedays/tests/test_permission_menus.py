@@ -150,7 +150,7 @@ class TestMenusOn(MenuBase):
     def test_team_manager_keeps_team_entries(self):
         set_rollout(league=self.w.a, area="rosters", mode="on")
         with self.active(self.tm.user, self.w.a) as request:
-            assert "Player erstellen" in self.names(PasscheckMenu, request)
+            assert "Spieler erstellen" in self.names(PasscheckMenu, request)
             assert self.names(PasscheckMenuAddEntryToOrgaGameday, request) == [
                 "offene Transfers"
             ]

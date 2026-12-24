@@ -59,7 +59,7 @@ class TeamdetailRequestAccessTest(TestCase):
         body = self.page(self.member("member"))
         assert 'id="request-access"' in body
         assert f"action=roster.edit&amp;scope=team%3A{self.team.pk}" in body
-        assert "edit" not in body.split("<table")[0]  # no action button
+        assert "Bearbeiten" not in body.split("<table")[0]  # no action button
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
@@ -70,13 +70,13 @@ class TeamdetailRequestAccessTest(TestCase):
         Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.team, by=SYSTEM)
         body = self.page(user)
         assert 'id="request-access"' not in body
-        assert 'value="+add"' in body
+        assert 'value="+ Hinzufügen"' in body
 
     # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
     def test_the_legacy_holder_keeps_the_buttons(self):
         body = self.page(self.legacy_manager("legacy-tm"))
         assert 'id="request-access"' not in body
-        assert 'value="+add"' in body
+        assert 'value="+ Hinzufügen"' in body
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
@@ -84,7 +84,7 @@ class TeamdetailRequestAccessTest(TestCase):
         set_rollout(league=self.league, area="people", mode="off")
         body = self.page(self.member("member"))
         assert 'id="request-access"' not in body
-        assert 'value="+add"' not in body
+        assert 'value="+ Hinzufügen"' not in body
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
@@ -97,4 +97,4 @@ class TeamdetailRequestAccessTest(TestCase):
         Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.team, by=SYSTEM)
         body = self.page(user)
         assert 'id="request-access"' not in body
-        assert 'value="+add"' not in body  # today's answer: no legacy right
+        assert 'value="+ Hinzufügen"' not in body  # today's answer: no legacy right

@@ -7,35 +7,35 @@ erlischt spätestens nach acht Stunden von selbst.
 
 ## Zugang beantragen
 
-1. Öffne `/dbaccess/` und klicke **New request**.
+1. Öffne `/dbaccess/` und klicke **Neue Anfrage**.
 2. Trage den Zweck, die Laufzeit und – falls vorhanden – das Ticket ein. Unter
-   **Tables** wählst du die Tabellen aus, die du ändern willst. Lesen darfst du
+   **Tabellen** wählst du die Tabellen aus, die du ändern willst. Lesen darfst du
    alle Tabellen der Freigabeliste – **nicht** das ganze Schema: Identitäten,
    Sitzungen, Tokens und der Zugangs-Verlauf bleiben ausgenommen.
-3. Unter **What it may do** stehen zwei Kästchen, beide standardmäßig aus:
+3. Unter **Was es darf** stehen zwei Kästchen, beide standardmäßig aus:
    **INSERT** erlaubt neue Zeilen, **DELETE** erlaubt das Löschen von Zeilen –
    jeweils nur in den ausgewählten Tabellen. Ohne Haken bleibt es bei
    **Lesen + UPDATE**, wie bisher.
-4. Klicke **Submit for approval**. LeagueSphere vergibt automatisch einen
+4. Klicke **Zur Freigabe einreichen**. LeagueSphere vergibt automatisch einen
    Kontonamen der Form `dbeaver_prod_<dein Login>_r<Anfrage-Nummer>`: die
    Anfrage-Nummer macht ihn zu **dieser** Anfrage. Eine zweite Anfrage von dir
    bekommt einen anderen Benutzer und ein anderes Passwort. Den genauen Namen
-   zeigt **Show password**, sobald die Anfrage aktiv ist.
+   zeigt **Passwort anzeigen**, sobald die Anfrage aktiv ist.
 5. Üblicherweise öffnet eine andere Person mit der Berechtigung
-   `dbaccess.approve_requests` die Anfrage und klickt **Approve**. Sie sieht
+   `dbaccess.approve_requests` die Anfrage und klickt **Genehmigen**. Sie sieht
    dabei die volle Rechte-Menge („Lesen + UPDATE“, „+ INSERT“, „+ DELETE“) –
    auch **DELETE** ist als irreversibel markiert. Hast du diese Berechtigung
    selbst (oder bist Superuser), kannst du die eigene Anfrage über
-   **Approve my own request** freigeben – mit Pflicht-Begründung. Im Verlauf
+   **Eigene Anfrage genehmigen** freigeben – mit Pflicht-Begründung. Im Verlauf
    steht dann `self-approved` statt `approve`; die Rechte-Menge steht in beiden
    Fällen im Ereignis. Für INSERT und DELETE gelten dieselben Regeln, es gibt
    keine zusätzliche zweite Unterschrift.
-6. Klicke nach der Arbeit **Revoke now**. Ohne Freigabe wird nie ein Konto
+6. Klicke nach der Arbeit **Jetzt widerrufen**. Ohne Freigabe wird nie ein Konto
    angelegt; nach Ablauf entfernt es sich selbst.
 
 ## In DBeaver verbinden
 
-Sobald die Anfrage **Active** ist, zeigt **Show password** die
+Sobald die Anfrage **aktiv** ist, zeigt **Passwort anzeigen** die
 Verbindungsdetails. Übernimm Benutzername, Datenbank und Passwort von dort – sie
 gelten nur für diese eine Sitzung. Den Knopf siehst **nur du** als
 antragstellende Person: Genehmiger, andere Staff-Accounts und Admins können das
@@ -45,7 +45,7 @@ Im Reiter **Main** der Verbindung:
 
 - URL `jdbc:mariadb://127.0.0.1:33063/<datenbank>`
 - Server Host `127.0.0.1`, Port `33063`, Database aus den Verbindungsdetails
-- Username und Password aus **Show password** – der Benutzer
+- Username und Password aus **Passwort anzeigen** – der Benutzer
   `dbeaver_prod_<dein Login>_r<Anfrage-Nummer>` gehört nur zu dieser Anfrage;
   gespeicherte Zugangsdaten einer früheren Sitzung funktionieren hier nicht.
 
@@ -104,12 +104,12 @@ aber eine Begründung und wird ohne zweite Unterschrift protokolliert. Als
 Genehmiger steht dabei nie der Antragsteller – es fehlt also bewusst eine zweite
 Person.
 
-**Was bedeutet „Read + UPDATE + INSERT + DELETE“?**
+**Was bedeutet „Lesen + UPDATE + INSERT + DELETE“?**
 Das ist die Rechte-Menge, die der Genehmiger freigibt: Lesen und UPDATE auf den
 gewählten Tabellen, dazu die ausdrücklich angehakten Rechte. Ohne Haken steht
-dort nur „Read + UPDATE“. Fehlt `INSERT` oder `DELETE` in der Anzeige, hat das
+dort nur „Lesen + UPDATE“. Fehlt `INSERT` oder `DELETE` in der Anzeige, hat das
 Konto dieses Recht auch nicht.
 
 **Das Passwort lässt sich nicht mehr anzeigen.**
-Das geht nur im Zustand **Active** – also nach der Freigabe und vor Ablauf oder
-**Revoke now**. Danach hilft nur eine neue Anfrage.
+Das geht nur im Zustand **aktiv** – also nach der Freigabe und vor Ablauf oder
+**Jetzt widerrufen**. Danach hilft nur eine neue Anfrage.

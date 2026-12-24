@@ -340,11 +340,13 @@ class TestPublishCreatesGameinfos:
     def _publish(self):
         return self.client.post(f"/api/gamedays/{self.gameday.id}/publish/")
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_without_designer_state_creates_no_gameinfos(self):
         response = self._publish()
         assert response.status_code == 200
         assert Gameinfo.objects.filter(gameday=self.gameday).count() == 0
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_republish_blocked_when_results_already_entered(self):
         """Re-publishing a gameday that already has entered scores must be refused
         and must NOT delete the existing games/results.
@@ -378,6 +380,7 @@ class TestPublishCreatesGameinfos:
         home.refresh_from_db()
         assert (home.fh, home.sh) == (3, 4)
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_with_canvas_state_creates_gameinfos(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=MINIMAL_CANVAS_STATE
@@ -386,6 +389,7 @@ class TestPublishCreatesGameinfos:
         assert response.status_code == 200
         assert Gameinfo.objects.filter(gameday=self.gameday).count() == 1
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_blocked_when_progression_is_invalid(self):
         """#2038: a canvas whose winner/loser references nothing must not
         publish, must not materialize games, and must keep the gameday a draft."""
@@ -394,7 +398,7 @@ class TestPublishCreatesGameinfos:
         )
         response = self._publish()
         assert response.status_code == 400
-        assert "progression" in response.data["detail"].lower()
+        assert "turnierverlauf" in response.data["detail"].lower()
         assert {issue["code"] for issue in response.data["issues"]} == {
             "dangling_reference"
         }
@@ -402,6 +406,7 @@ class TestPublishCreatesGameinfos:
         assert self.gameday.status == Gameday.STATUS_DRAFT
         assert Gameinfo.objects.filter(gameday=self.gameday).count() == 0
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_sets_gameinfo_fields_from_canvas(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=MINIMAL_CANVAS_STATE
@@ -413,6 +418,7 @@ class TestPublishCreatesGameinfos:
         assert gi.stage == "Vorrunde"
         assert gi.standing == "Gruppe 1"
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_creates_gameresults_for_home_and_away(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=MINIMAL_CANVAS_STATE
@@ -426,6 +432,7 @@ class TestPublishCreatesGameinfos:
         assert home.team.name == "Team Alpha"
         assert away.team.name == "Team Beta"
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_official_resolved_from_global_team_label(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=MINIMAL_CANVAS_STATE
@@ -455,6 +462,7 @@ class TestPublishCreatesGameinfos:
             ),
         ],
     )
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_dynamic_official_resolved_to_readable_label(
         self, official_ref, expected_name
     ):
@@ -485,6 +493,7 @@ class TestPublishCreatesGameinfos:
         gi = Gameinfo.objects.get(gameday=self.gameday, designer_node_id="game-1")
         assert gi.officials.name == expected_name
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_republish_after_unlock_replaces_gameinfos(self):
         """
         Full unlock → edit → re-publish cycle:
@@ -529,6 +538,7 @@ class TestPublishCreatesGameinfos:
         gi = Gameinfo.objects.get(gameday=self.gameday)
         assert gi.standing == "Gruppe 2"
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_publish_playoff_game_has_placeholder_teams(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=PROGRESSION_CANVAS_STATE
@@ -540,6 +550,7 @@ class TestPublishCreatesGameinfos:
         assert home.team.name == "Gewinner Game A1"
         assert away.team.name == "Verlierer Game A1"
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_progression_resolves_team_via_finalize_endpoint(self):
         """Progression fires through the post_save signal, not just GameResultUpdateAPIView.
         The scorecard uses PUT /api/game/<pk>/finalize to complete a game."""
@@ -574,6 +585,7 @@ class TestPublishCreatesGameinfos:
         assert home_result.team.name == "Team Alpha"  # winner (7 points)
         assert away_result.team.name == "Team Beta"  # loser (0 points)
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_progression_resolves_team_after_game_completes(self):
         GamedayDesignerState.objects.create(
             gameday=self.gameday, state_data=PROGRESSION_CANVAS_STATE
@@ -600,6 +612,7 @@ class TestPublishCreatesGameinfos:
 @pytest.mark.parametrize(
     "home_ref,away_ref,expected_home,expected_away", DYNAMIC_REF_CASES
 )
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_publish_dynamic_ref_creates_placeholder_team(
     home_ref, away_ref, expected_home, expected_away
 ):

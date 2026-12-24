@@ -57,7 +57,7 @@ class TestGamedayServiceI18n(SimpleTestCase):
 
     def test_status_label_follows_the_active_language(self):
         with translation.override("de"):
-            assert status_label(Gameinfo.STATUS_DRAFT) == "DRAFT"
+            assert status_label(Gameinfo.STATUS_DRAFT) == "Entwurf"
             assert status_label(Gameinfo.STATUS_PUBLISHED) == "Geplant"
             assert status_label(Gameinfo.STATUS_IN_PROGRESS) == "Gestartet"
             assert status_label(Gameinfo.STATUS_COMPLETED) == "beendet"

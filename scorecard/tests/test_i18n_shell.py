@@ -27,11 +27,19 @@ def test_shell_announces_the_sunset_and_links_to_v2():
 
 
 def test_shell_title_and_unload_prompt_come_from_the_catalog():
-    for page in (render("de"), render("en")):
+    for language, prompt in (
+        (
+            "de",
+            "Möchtest du diese Seite wirklich verlassen? Deine Änderungen "
+            "werden möglicherweise nicht gespeichert.",
+        ),
+        (
+            "en",
+            "Are you sure you want to leave this page? Your changes may not be saved.",
+        ),
+    ):
+        page = render(language)
         assert "<title>LeagueSphere - Scorecard</title>" in page
         assert "scorecard.shell.title" not in page
         assert "scorecard.shell.beforeunload" not in page
-        assert (
-            "Are you sure you want to leave this page? Your changes may not be saved."
-            in page
-        )
+        assert prompt in page

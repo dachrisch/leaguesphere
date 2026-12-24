@@ -28,10 +28,10 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
         german = _render("uploadplayerscsv.html", "de")
         english = _render("uploadplayerscsv.html", "en")
 
-        assert "Upload a file" in german
-        assert "Only accepts CSV files" in german
-        assert "CSV file should look like this:" in german
-        assert "Player 1" in german
+        assert "Datei hochladen" in german
+        assert "Nur CSV-Dateien werden akzeptiert" in german
+        assert "Die CSV-Datei sollte so aussehen:" in german
+        assert "Spieler 1" in german
 
         assert "Upload a file" in english
         assert "Only CSV files are accepted" in english
@@ -45,7 +45,7 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
         english = _render("showTeams.html", "en", {"teams": []})
 
         assert "Ort" in german
-        assert "add +" in german
+        assert "Hinzufügen +" in german
 
         assert "Location" in english
         assert "Ort" not in english

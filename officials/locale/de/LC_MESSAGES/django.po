@@ -38,7 +38,8 @@ msgid "officials.api.game_not_found"
 msgstr "Spiel %(id)s wurde nicht gefunden"
 
 msgid "officials.api.name_param_required"
-msgstr "You need to specify a 'name' param to search for official"
+msgstr ""
+"Für die Suche nach Offiziellen muss der Parameter 'name' angegeben werden"
 
 msgid "officials.api.name_full_required"
 msgstr ""
@@ -357,10 +358,10 @@ msgid "officials.menu.entries"
 msgstr "Offizielle Einträge"
 
 msgid "officials.menu.moodle_report"
-msgstr "Moodle Report"
+msgstr "Moodle-Bericht"
 
 msgid "officials.menu.moodle_license_check"
-msgstr "Moodle Lizenz check"
+msgstr "Moodle-Lizenzprüfung"
 
 msgid "officials.menu.my_assignments"
 msgstr "Meine Einsätze"
@@ -674,7 +675,7 @@ msgid "officials.signup.limit_reached"
 msgstr "%(gameday)s - Das Limit von %(limit)s wurde erreicht."
 
 msgid "officials.pagination.aria_label"
-msgstr "Game official entries"
+msgstr "Einträge der Offiziellen"
 
 msgid "officials.pagination.first"
 msgstr "Anfang"
@@ -734,7 +735,7 @@ msgid "officials.teams.og_description"
 msgstr "Übersicht aller Teams mit ihren Offiziellen und Lizenzen"
 
 msgid "officials.teams.title"
-msgstr "Team Officials"
+msgstr "Offizielle der Teams"
 
 msgid "officials.teams.intro"
 msgstr ""
@@ -1054,7 +1055,7 @@ msgstr "Jahre mit F2/F1"
 
 #, python-format
 msgid "officials.moodle_report.execution_time %(duration)s"
-msgstr "Execution Time: %(duration)s"
+msgstr "Ausführungszeit: %(duration)s"
 
 #, python-format
 msgid "officials.list.og_title %(team)s"
@@ -1628,7 +1629,7 @@ msgid "officials.statistics.include_external"
 msgstr "Externe Spiele in Wertung und Sortierung einbeziehen"
 
 msgid "officials.views.team_not_found"
-msgstr "Team does not exist."
+msgstr "Team existiert nicht."
 
 msgid "officials.views.too_many_entries"
 msgstr "Zu viele Einträge in der ersten Zeile! Maximal 3 erlaubt."

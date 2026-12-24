@@ -90,7 +90,7 @@ def test_roster_permission_denied(mock_lookup, django_assert_num_queries):
         response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1, gameday=2)
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert str(response.data["detail"]) == "Permission denied for Gameday: 2"
+    assert str(response.data["detail"]) == "Kein Zugriff auf den Spieltag: 2"
 
 
 @pytest.mark.django_db
@@ -111,5 +111,5 @@ def test_roster_lookup_error_hides_the_cause_and_logs_it(
             )
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
-    assert str(response.data["detail"]) == "Not found for Team: 1 on Gameday: 2"
+    assert str(response.data["detail"]) == "Nicht gefunden für Team 1 am Spieltag 2"
     assert "No EligibilityRule" in caplog.text

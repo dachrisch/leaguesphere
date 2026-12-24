@@ -19,45 +19,47 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "gameevents.api.offline_recorded_by_string"
-msgstr "must be a string"
+msgstr "muss ein Text sein"
 
 msgid "gameevents.api.offline_recorded_by_max_length"
-msgstr "must be at most %(max)s characters"
+msgstr "darf höchstens %(max)s Zeichen lang sein"
 
 msgid "gameevents.api.challenge_text_max_length"
-msgstr "a challenge text may be at most %(max)s characters"
+msgstr "ein Challenge-Text darf höchstens %(max)s Zeichen lang sein"
 
 msgid "gameevents.api.game_id_integer"
-msgstr "must be an integer"
+msgstr "muss eine Ganzzahl sein"
 
 msgid "gameevents.api.json_object_required"
-msgstr "a JSON object is required"
+msgstr "ein JSON-Objekt ist erforderlich"
 
 msgid "gameevents.api.exactly_one_payload"
 msgstr ""
-"send exactly one of 'events' (envelopes) or 'event' (the legacy gamelog "
-"payload)"
+"genau eines von 'events' (Envelopes) oder 'event' (das alte Gamelog-Payload) "
+"senden"
 
 msgid "gameevents.api.legacy_team_required"
-msgstr "is required for a legacy payload"
+msgstr "ist für ein altes Payload erforderlich"
 
 msgid "gameevents.api.events_non_empty_list"
-msgstr "must be a non-empty list of event objects"
+msgstr "muss eine nicht-leere Liste von Ereignis-Objekten sein"
 
 msgid "gameevents.api.result_correction_via_result_edit"
-msgstr "correction/result is recorded by the result edit, not by the scorecard"
+msgstr ""
+"correction/result wird über die Ergebnisbearbeitung erfasst, nicht über die "
+"Scorecard"
 
 msgid "gameevents.api.client_id_shared"
-msgstr "all events of one submission share one client_id"
+msgstr "alle Ereignisse einer Übertragung haben dieselbe client_id"
 
 msgid "gameevents.api.client_id_mismatch"
-msgstr "the request's client_id contradicts the events' client_id"
+msgstr "die client_id der Anfrage widerspricht der client_id der Ereignisse"
 
 msgid "gameevents.api.game_not_found"
-msgstr "No game found for gameId %(id)s"
+msgstr "Kein Spiel gefunden für gameId %(id)s"
 
 msgid "gameevents.api.after_non_negative"
-msgstr "after must be a non-negative integer"
+msgstr "after muss eine nicht-negative Ganzzahl sein"
 
 msgid "gameevents.api.v1_owned"
 msgstr ""
@@ -65,10 +67,10 @@ msgstr ""
 "führen."
 
 msgid "gameevents.api.game_id_mismatch"
-msgstr "gameId does not match the game in the URL"
+msgstr "gameId passt nicht zum Spiel in der URL"
 
 msgid "gameevents.api.team_not_found"
-msgstr "team not found"
+msgstr "Team nicht gefunden"
 
 msgid "gameevents.app.verbose_name"
-msgstr "Game events"
+msgstr "Spielereignisse"

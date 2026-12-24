@@ -4924,11 +4924,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time
@@ -4998,11 +4998,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         has_designer_state:
           type: boolean
           readOnly: true
@@ -5046,11 +5046,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
           readOnly: true
         league:
           type: integer
@@ -5127,11 +5127,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time
@@ -5909,11 +5909,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time

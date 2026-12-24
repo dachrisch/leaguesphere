@@ -27,8 +27,8 @@ describe('Touchdown payload vocabulary', () => {
   it('sends the touchdown and the one-point conversion', async () => {
     const user = userEvent.setup();
     setup();
-    await user.type(screen.getByRole('textbox', {name: 'touchdown number'}), '19');
-    await user.type(screen.getByRole('textbox', {name: 'PAT number'}), '7');
+    await user.type(screen.getByRole('textbox', {name: 'Touchdown-Nummer'}), '19');
+    await user.type(screen.getByRole('textbox', {name: 'PAT-Nummer'}), '7');
 
     expect(lastEntries()).toEqual([
       {name: TOUCHDOWN, player: '19'},

@@ -111,9 +111,9 @@ def test_demo_info_renders_in_both_languages():
     for page in (german, english):
         # base.html renders its own <title>; the child's title block is inert.
         assert "<title>LeagueSphere</title>" in page
-        assert "Game Demo Environment" in page
-        assert "Demo Accounts" in page
         assert "league_manager.demo." not in page
+    assert "Demo-Umgebung" in german and "Demo-Konten" in german
+    assert "Game Demo Environment" in english and "Demo Accounts" in english
 
 
 def test_maintenance_page_renders_in_both_languages():

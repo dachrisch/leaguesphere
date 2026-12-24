@@ -83,7 +83,7 @@ class CsvUploadViewTest(TestCase):
         with translation.override("de"):
             with self.assertNumQueries(1):
                 self.call(request)
-        assert request._messages.recorded == ["THIS IS NOT A CSV FILE"]
+        assert request._messages.recorded == ["Das ist keine CSV-Datei."]
 
         request = self.request(self.admin, filename="p.txt")
         with translation.override("en"):
@@ -96,7 +96,7 @@ class CsvUploadViewTest(TestCase):
         with translation.override("de"):
             with self.assertNumQueries(1):
                 self.call(request, team_id=999999)
-        assert request._messages.recorded == ["TEAM not Found"]
+        assert request._messages.recorded == ["Team nicht gefunden."]
 
         request = self.request(self.admin, filename="p.csv")
         with translation.override("en"):

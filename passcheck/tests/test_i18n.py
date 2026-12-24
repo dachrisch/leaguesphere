@@ -140,7 +140,7 @@ def test_roster_missing_ids_validation_error_is_translated(django_assert_num_que
             response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1)
         assert response.status_code == 400
         assert [str(item) for item in response.data] == [
-            "Team-ID and Gameday-ID is required!"
+            "Team-ID und Spieltag-ID sind erforderlich!"
         ]
 
     with translation.override("en"):

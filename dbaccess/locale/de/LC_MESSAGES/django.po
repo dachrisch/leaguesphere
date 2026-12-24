@@ -19,12 +19,13 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "dbaccess.app.verbose_name"
-msgstr "Temporary DB access"
+msgstr "Temporärer DB-Zugang"
 
 msgid "dbaccess.form.tables_help"
 msgstr ""
-"Only tables on the curated list can be requested. The account can read every "
-"table on the allow-list, but write only the tables picked here."
+"Nur Tabellen aus der kuratierten Liste können beantragt werden. Das Konto "
+"kann jede Tabelle der Freigabeliste lesen, aber nur in die hier ausgewählten "
+"Tabellen schreiben."
 
 msgid "dbaccess.form.may_insert_label"
 msgstr "INSERT"
@@ -43,34 +44,34 @@ msgstr ""
 "wiederherstellbar – dieser Schritt ist irreversibel."
 
 msgid "dbaccess.form.ttl_label"
-msgstr "How long (hours)"
+msgstr "Wie lange (Stunden)"
 
 msgid "dbaccess.form.ttl_help"
 msgstr ""
-"1 to %(cap)s hours. The account stops working at the cap whether or not "
-"anyone remembers it."
+"1 bis %(cap)s Stunden. Das Konto funktioniert ab der Höchstdauer nicht mehr, "
+"auch wenn niemand daran denkt."
 
 msgid "dbaccess.form.purpose_label"
-msgstr "What needs fixing"
+msgstr "Was behoben werden muss"
 
 msgid "dbaccess.form.ticket_label"
 msgstr "Ticket"
 
 msgid "dbaccess.form.purpose_placeholder"
-msgstr ""
-"What is wrong, what will you change, and how will you check it afterwards?"
+msgstr "Was ist falsch, was wirst du ändern und wie prüfst du es danach?"
 
 msgid "dbaccess.form.ticket_placeholder"
 msgstr "https://… (optional)"
 
 msgid "dbaccess.form.tables_required"
-msgstr "Pick at least one table."
+msgstr "Wähle mindestens eine Tabelle aus."
 
 msgid "dbaccess.model.person_help"
-msgstr "Login this request belongs to; the account also carries its request id"
+msgstr ""
+"Login, zu dem diese Anfrage gehört; das Konto trägt zusätzlich die Anfrage-ID"
 
 msgid "dbaccess.model.tables_help"
-msgstr "Comma-separated table names"
+msgstr "Kommagetrennte Tabellennamen"
 
 msgid "dbaccess.model.may_insert_help"
 msgstr "Darf neue Zeilen in den gewählten Tabellen anlegen"
@@ -79,326 +80,334 @@ msgid "dbaccess.model.may_delete_help"
 msgstr "Darf Zeilen in den gewählten Tabellen löschen"
 
 msgid "dbaccess.model.actor_help"
-msgstr "username, or \"system\""
+msgstr "Benutzername oder \"system\""
+
+msgid "dbaccess.privileges.read_update"
+msgstr "Lesen + UPDATE"
 
 msgid "dbaccess.state.active"
-msgstr "active"
+msgstr "aktiv"
 
 msgid "dbaccess.state.approved"
-msgstr "approved"
+msgstr "genehmigt"
 
 msgid "dbaccess.state.requested"
-msgstr "awaiting approval"
+msgstr "wartet auf Freigabe"
 
 msgid "dbaccess.state.revoke_requested"
-msgstr "revoking"
+msgstr "wird widerrufen"
 
 msgid "dbaccess.state.dropped"
-msgstr "dropped"
+msgstr "entfernt"
 
 msgid "dbaccess.state.expired"
-msgstr "expired"
+msgstr "abgelaufen"
 
 msgid "dbaccess.state.rejected"
-msgstr "rejected"
+msgstr "abgelehnt"
 
 msgid "dbaccess.state.failed"
-msgstr "failed"
+msgstr "fehlgeschlagen"
 
 #, python-format
 msgid "dbaccess.tables.more %(count)s"
-msgstr "%(count)s more"
+msgstr "%(count)s weitere"
 
 msgid "dbaccess.tables.none"
-msgstr "none recorded"
+msgstr "keine erfasst"
 
 msgid "dbaccess.forbidden.back_to_request"
-msgstr "Back to the request"
+msgstr "Zurück zur Anfrage"
 
 msgid "dbaccess.common.title"
-msgstr "Temporary database access"
+msgstr "Temporärer Datenbankzugang"
 
 #, python-format
 msgid "dbaccess.detail.asked_by %(requester)s %(date)s"
-msgstr "Asked by %(requester)s on %(date)s"
+msgstr "Angefragt von %(requester)s am %(date)s"
 
 #, python-format
 msgid "dbaccess.detail.decided_by %(approver)s"
-msgstr "decided by %(approver)s"
+msgstr "entschieden von %(approver)s"
 
 msgid "dbaccess.detail.self_approved"
-msgstr "self-approved"
+msgstr "selbst genehmigt"
 
 msgid "dbaccess.detail.request_header"
-msgstr "The request"
+msgstr "Die Anfrage"
 
 msgid "dbaccess.detail.what_needs_fixing"
-msgstr "What needs fixing"
+msgstr "Was behoben werden muss"
 
 msgid "dbaccess.detail.privileges_header"
-msgstr "Privileges on the picked tables"
+msgstr "Rechte an den ausgewählten Tabellen"
 
 msgid "dbaccess.detail.delete_warning_title"
-msgstr "DELETE is irreversible:"
+msgstr "DELETE ist irreversibel:"
 
 msgid "dbaccess.detail.delete_warning_prefix"
-msgstr "deleted rows come back only from the"
+msgstr "Gelöschte Zeilen stellt nur die Sicherungskopie"
 
 msgid "dbaccess.detail.delete_warning_suffix"
-msgstr "backup copy. Newly INSERTed rows are not in that copy."
+msgstr ""
+"wieder her. Neu per INSERT angelegte Zeilen stehen nicht in dieser Kopie."
 
 msgid "dbaccess.detail.tables_header"
-msgstr "Tables"
+msgstr "Tabellen"
 
 msgid "dbaccess.detail.database_user"
-msgstr "Database user"
+msgstr "Datenbankbenutzer"
 
 #, python-format
 msgid "dbaccess.detail.from_host <code>%(host)s</code>"
-msgstr "from <code>%(host)s</code>"
+msgstr "von <code>%(host)s</code>"
 
 msgid "dbaccess.detail.not_minted"
-msgstr "not minted yet"
+msgstr "noch nicht erstellt"
 
 msgid "dbaccess.detail.valid_for"
-msgstr "Valid for"
+msgstr "Gültig für"
 
 #, python-format
 msgid "dbaccess.detail.hard_cap %(hours)s %(expires)s"
-msgstr "%(hours)s h, hard cap %(expires)s"
+msgstr "%(hours)s Std., spätestens bis %(expires)s"
 
 msgid "dbaccess.detail.ticket"
 msgstr "Ticket"
 
 msgid "dbaccess.detail.last_attempt_failed"
-msgstr "The last attempt failed."
+msgstr "Der letzte Versuch ist fehlgeschlagen."
 
 msgid "dbaccess.detail.audit_trail"
-msgstr "Audit trail"
+msgstr "Verlauf"
 
 msgid "dbaccess.detail.nothing_recorded"
-msgstr "Nothing recorded yet."
+msgstr "Noch nichts erfasst."
 
 msgid "dbaccess.detail.what_you_can_do"
-msgstr "What you can do"
+msgstr "Was du tun kannst"
 
 msgid "dbaccess.detail.you_are_approving"
-msgstr "You are approving:"
+msgstr "Du genehmigst:"
 
 msgid "dbaccess.detail.signature_delete_prefix"
-msgstr "This signature also covers"
+msgstr "Diese Freigabe umfasst auch"
 
 msgid "dbaccess.detail.signature_delete_suffix"
 msgstr ""
-"on the picked tables. That cannot be undone from the app; the only way back "
-"is the backup copy."
+"an den ausgewählten Tabellen. Das lässt sich in der App nicht rückgängig "
+"machen; der einzige Weg zurück ist die Sicherungskopie."
 
 msgid "dbaccess.detail.self_approval_prefix"
-msgstr "This is your own request. Approving it happens"
+msgstr "Das ist deine eigene Anfrage. Die Freigabe erfolgt"
 
 msgid "dbaccess.detail.self_approval_without"
-msgstr "without a second signature"
+msgstr "ohne zweite Unterschrift"
 
 msgid "dbaccess.detail.self_approval_middle"
-msgstr ", is recorded as"
+msgstr "und wird festgehalten als"
 
 msgid "dbaccess.detail.self_approval_suffix"
-msgstr ", and needs a reason below."
+msgstr " und braucht unten eine Begründung."
 
 msgid "dbaccess.detail.reason_self"
-msgstr "Reason for self-approval"
+msgstr "Begründung für die eigene Freigabe"
 
 msgid "dbaccess.detail.approve_own"
-msgstr "Approve my own request"
+msgstr "Eigene Anfrage genehmigen"
 
 msgid "dbaccess.detail.reason_reject"
-msgstr "Reason for rejection"
+msgstr "Begründung für die Ablehnung"
 
 msgid "dbaccess.detail.reject"
-msgstr "Reject"
+msgstr "Ablehnen"
 
 msgid "dbaccess.detail.mine_no_approve"
 msgstr ""
-"You asked for this one and cannot approve it without the approver "
-"permission. Somebody who has it has to decide."
+"Du hast diese Anfrage gestellt und kannst sie ohne die Freigabe-Berechtigung "
+"nicht genehmigen. Jemand mit dieser Berechtigung muss entscheiden."
 
 msgid "dbaccess.detail.approve"
-msgstr "Approve"
+msgstr "Genehmigen"
 
 msgid "dbaccess.detail.waiting_approver"
-msgstr "Waiting for somebody with the approver permission."
+msgstr "Wartet auf jemanden mit der Freigabe-Berechtigung."
 
 #, python-format
 msgid "dbaccess.detail.rejected_by %(approver)s"
-msgstr "Rejected by %(approver)s."
+msgstr "Abgelehnt von %(approver)s."
 
 msgid "dbaccess.detail.rejected"
-msgstr "Rejected."
+msgstr "Abgelehnt."
 
 msgid "dbaccess.detail.no_account_created"
-msgstr "No account was created."
+msgstr "Es wurde kein Konto erstellt."
 
 msgid "dbaccess.detail.account_works_prefix"
-msgstr "The account works until"
+msgstr "Das Konto funktioniert bis"
 
 msgid "dbaccess.detail.account_works_suffix"
-msgstr " — unless it is revoked or the cap passes first."
+msgstr ""
+" – außer es wird vorher widerrufen oder die Höchstdauer ist früher erreicht."
 
 msgid "dbaccess.detail.account_gone"
-msgstr "The account is gone. Nothing to do here but read the trail."
+msgstr ""
+"Das Konto existiert nicht mehr. Hier bleibt nur der Verlauf zum Nachlesen."
 
 msgid "dbaccess.detail.failed_hint"
-msgstr "The last attempt failed; see the error on the left."
+msgstr "Der letzte Versuch ist fehlgeschlagen; siehe die Fehlermeldung links."
 
 msgid "dbaccess.detail.show_password"
-msgstr "Show password"
+msgstr "Passwort anzeigen"
 
 msgid "dbaccess.detail.revoke_now"
-msgstr "Revoke now"
+msgstr "Jetzt widerrufen"
 
 msgid "dbaccess.form.title"
-msgstr "Request temporary production access"
+msgstr "Temporären Produktionszugang beantragen"
 
 msgid "dbaccess.form.intro_prefix"
 msgstr ""
-"A second person normally approves this; whoever may approve can also approve "
-"their own request, with a reason and a"
+"Normalerweise genehmigt das eine zweite Person; wer genehmigen darf, kann "
+"auch die eigene Anfrage genehmigen, mit einer Begründung und dem Vermerk"
 
 msgid "dbaccess.form.intro_suffix"
 msgstr ""
-"mark in the trail. The account is created within about fifteen seconds of "
-"approval and stops working at the hard cap, whether or not anyone remembers "
-"it."
+"im Verlauf. Das Konto wird innerhalb von etwa fünfzehn Sekunden nach der "
+"Freigabe erstellt und funktioniert ab der Höchstdauer nicht mehr, auch wenn "
+"niemand daran denkt."
 
 msgid "dbaccess.form.account_header"
-msgstr "The account"
+msgstr "Das Konto"
 
 msgid "dbaccess.form.unique_per_request"
-msgstr "unique per request"
+msgstr "einmalig pro Anfrage"
 
 #, python-format
 msgid "dbaccess.form.handle_explanation <code>%(handle)s</code>"
 msgstr ""
-"The handle comes from your login (<code>%(handle)s</code>), and the request "
-"id makes this account yours alone: a second request gets a different user "
-"and a different password. It can read the allow-listed tables and update "
-"only the tables you pick below."
+"Der Name stammt aus deinem Login (<code>%(handle)s</code>), und durch die "
+"Anfrage-ID gehört dieses Konto nur dir: Eine zweite Anfrage bekommt einen "
+"anderen Benutzer und ein anderes Passwort. Es kann die Tabellen der "
+"Freigabeliste lesen und nur die unten ausgewählten Tabellen ändern."
 
 msgid "dbaccess.form.reason_header"
-msgstr "The reason"
+msgstr "Der Grund"
 
 msgid "dbaccess.form.tables_header"
-msgstr "Tables"
+msgstr "Tabellen"
 
 #, python-format
 msgid "dbaccess.form.selected_of %(total)s"
-msgstr "of %(total)s selected"
+msgstr "von %(total)s ausgewählt"
 
 msgid "dbaccess.form.filter"
 msgstr "Filter"
 
 msgid "dbaccess.form.filter_placeholder"
-msgstr "team, gameday, …"
+msgstr "team, gameday, … (Tabellenname)"
 
 msgid "dbaccess.form.filter_aria"
-msgstr "Filter the table list"
+msgstr "Tabellenliste filtern"
 
 msgid "dbaccess.form.clear_selection"
-msgstr "Clear selection"
+msgstr "Auswahl aufheben"
 
 msgid "dbaccess.form.what_it_may_do"
-msgstr "What it may do"
+msgstr "Was es darf"
 
 msgid "dbaccess.form.privileges_intro_prefix"
-msgstr "Every request includes"
+msgstr "Jede Anfrage enthält"
 
 msgid "dbaccess.form.privileges_intro_read_update"
-msgstr "read + UPDATE"
+msgstr "Lesen + UPDATE"
 
 msgid "dbaccess.form.privileges_intro_suffix"
 msgstr ""
-"on the picked tables. Tick either box to ask for more; both stay off by "
-"default and apply only to the tables above."
+"an den ausgewählten Tabellen. Setze ein Häkchen, um mehr zu beantragen; "
+"beide sind standardmäßig aus und gelten nur für die Tabellen oben."
 
 msgid "dbaccess.form.delete_warning_title"
-msgstr "DELETE is irreversible."
+msgstr "DELETE ist irreversibel."
 
 msgid "dbaccess.form.delete_warning_prefix"
-msgstr "Deleted rows come back only from the"
+msgstr "Gelöschte Zeilen stellt nur die Sicherungskopie"
 
 msgid "dbaccess.form.delete_warning_middle"
-msgstr "backup copy taken before the session. Newly INSERTed rows are"
+msgstr ""
+"wieder her, die vor der Sitzung erstellt wird. Neu per INSERT angelegte "
+"Zeilen stehen"
 
 msgid "dbaccess.form.delete_warning_not"
-msgstr "not"
+msgstr "nicht"
 
 msgid "dbaccess.form.delete_warning_suffix"
-msgstr "in that copy."
+msgstr "in dieser Kopie."
 
 msgid "dbaccess.form.submit"
-msgstr "Submit for approval"
+msgstr "Zur Freigabe einreichen"
 
 msgid "dbaccess.common.cancel"
-msgstr "Cancel"
+msgstr "Abbrechen"
 
 msgid "dbaccess.list.intro"
 msgstr ""
-"Every session is asked for, approved by a second person (or marked self-"
-"approved), and dies at its cap."
+"Jede Sitzung wird beantragt, von einer zweiten Person genehmigt (oder als "
+"selbst genehmigt markiert) und endet mit ihrer Höchstdauer."
 
 msgid "dbaccess.list.guide"
-msgstr "Guide"
+msgstr "Anleitung"
 
 msgid "dbaccess.list.new_request"
-msgstr "New request"
+msgstr "Neue Anfrage"
 
 msgid "dbaccess.list.waiting_for_decision"
-msgstr "Waiting for a decision"
+msgstr "Wartet auf eine Entscheidung"
 
 msgid "dbaccess.list.col_person"
 msgstr "Person"
 
 msgid "dbaccess.list.col_tables"
-msgstr "Tables"
+msgstr "Tabellen"
 
 msgid "dbaccess.list.col_valid_for"
-msgstr "Valid for"
+msgstr "Gültig für"
 
 msgid "dbaccess.list.col_asked_by"
-msgstr "Asked by"
+msgstr "Angefragt von"
 
 #, python-format
 msgid "dbaccess.list.ttl_hours %(hours)s"
-msgstr "%(hours)s h"
+msgstr "%(hours)s Std."
 
 msgid "dbaccess.list.you"
-msgstr "you"
+msgstr "du"
 
 msgid "dbaccess.list.history"
-msgstr "History"
+msgstr "Verlauf"
 
 msgid "dbaccess.list.col_state"
-msgstr "State"
+msgstr "Status"
 
 msgid "dbaccess.list.col_expires"
-msgstr "Expires"
+msgstr "Läuft ab"
 
 msgid "dbaccess.list.col_asked"
-msgstr "Asked"
+msgstr "Angefragt"
 
 msgid "dbaccess.list.empty"
-msgstr "No requests yet."
+msgstr "Noch keine Anfragen."
 
 msgid "dbaccess.reveal.title"
-msgstr "Connection details"
+msgstr "Verbindungsdaten"
 
 msgid "dbaccess.reveal.intro_prefix"
 msgstr ""
-"Everything DBeaver needs for this session: the account below only exists for "
-"these hours, and the password stops working after"
+"Alles, was DBeaver für diese Sitzung braucht: Das Konto unten existiert nur "
+"für diese Stunden, und das Passwort funktioniert nicht mehr ab"
 
 msgid "dbaccess.reveal.intro_suffix"
-msgstr "Every reveal is recorded."
+msgstr "Jedes Anzeigen wird protokolliert."
 
 msgid "dbaccess.reveal.server_host"
 msgstr "Server Host"
@@ -414,19 +423,19 @@ msgstr "Username"
 
 #, python-format
 msgid "dbaccess.reveal.accepted_from <code>%(host)s</code>"
-msgstr "accepted only from <code>%(host)s</code>"
+msgstr "nur akzeptiert von <code>%(host)s</code>"
 
 msgid "dbaccess.reveal.user_note"
 msgstr ""
-"This user belongs to this request alone. A new request by you gets a "
-"different user, so saved credentials from an earlier session will not work "
-"here."
+"Dieser Benutzer gehört nur zu dieser Anfrage. Eine neue Anfrage von dir "
+"bekommt einen anderen Benutzer, gespeicherte Zugangsdaten aus einer früheren "
+"Sitzung funktionieren hier also nicht."
 
 msgid "dbaccess.reveal.password"
 msgstr "Password"
 
 msgid "dbaccess.reveal.password_note"
-msgstr "Your session only. Never put it in a ticket or a chat."
+msgstr "Nur für deine Sitzung. Schreibe es nie in ein Ticket oder einen Chat."
 
 msgid "dbaccess.reveal.host_ip"
 msgstr "Host/IP"
@@ -445,58 +454,61 @@ msgstr "Private Key"
 
 msgid "dbaccess.reveal.vault_note"
 msgstr ""
-"From Vaultwarden, saved locally. The tunnel account is transport only — the "
-"username and password above are your identity."
+"Aus Vaultwarden, lokal gespeichert. Das Tunnel-Konto dient nur dem Transport "
+"– Benutzername und Passwort oben sind deine Identität."
 
 msgid "dbaccess.reveal.test_connection"
 msgstr "Test Connection"
 
 msgid "dbaccess.reveal.test_note_prefix"
 msgstr ""
-"only works once the tunnel is up. Auto-commit off before you touch anything. "
-"Every write needs a scoped"
+"funktioniert erst, wenn der Tunnel steht. Schalte Auto-Commit aus, bevor du "
+"etwas änderst. Jeder Schreibzugriff braucht ein eingegrenztes"
 
 msgid "dbaccess.reveal.test_note_middle"
-msgstr "first, and the pre-session"
+msgstr "vorab, und die vor der Sitzung erstellten Kopien"
 
 msgid "dbaccess.reveal.test_note_exist"
-msgstr "copies already exist"
+msgstr "existieren bereits"
 
 msgid "dbaccess.reveal.test_note_long_table"
-msgstr "for a table name too long for MariaDB's 64-character limit the copy is"
+msgstr ""
+"bei einem Tabellennamen, der für das 64-Zeichen-Limit von MariaDB zu lang "
+"ist, heißt die Kopie"
 
 msgid "dbaccess.reveal.test_note_no_create"
-msgstr "Do not try to create your own, the account has no"
+msgstr "Versuche nicht, eigene Kopien anzulegen, das Konto hat kein Recht für"
 
 msgid "dbaccess.reveal.full_guide"
-msgstr "The full guide"
+msgstr "Die vollständige Anleitung"
 
 msgid "dbaccess.reveal.back_to_session"
-msgstr "Back to the session"
+msgstr "Zurück zur Sitzung"
 
 msgid "dbaccess.views.login_has_no_handle"
 msgstr ""
-"Your login name has no letters or digits in it, so no database account can "
-"be named after you. Ask an admin to rename the account first."
+"Dein Login-Name enthält keine Buchstaben oder Ziffern, deshalb kann kein "
+"Datenbankkonto nach dir benannt werden. Bitte zuerst eine Administration, "
+"den Account umzubenennen."
 
 msgid "dbaccess.views.request_submitted"
-msgstr "Request submitted for approval."
+msgstr "Anfrage zur Freigabe eingereicht."
 
 msgid "dbaccess.forbidden.title"
-msgstr "Approver permission required"
+msgstr "Freigabe-Berechtigung erforderlich"
 
 msgid "dbaccess.forbidden.detail"
 msgstr ""
-"Approving and rejecting are limited to people holding the "
-"dbaccess.approve_requests permission."
+"Genehmigen und Ablehnen ist nur mit der Berechtigung "
+"dbaccess.approve_requests möglich."
 
 msgid "dbaccess.views.only_requested_decidable"
-msgstr "Only a requested session can be decided."
+msgstr "Nur über eine beantragte Sitzung kann entschieden werden."
 
 msgid "dbaccess.views.self_approval_reason_required"
 msgstr ""
-"Approving your own request needs a reason - it is the only record of why no "
-"second person signed."
+"Die Freigabe der eigenen Anfrage braucht eine Begründung – nur sie hält "
+"fest, warum keine zweite Person unterschrieben hat."
 
 msgid "dbaccess.views.no_live_credential"
-msgstr "This session has no live credential."
+msgstr "Für diese Sitzung gibt es keine gültigen Zugangsdaten."
