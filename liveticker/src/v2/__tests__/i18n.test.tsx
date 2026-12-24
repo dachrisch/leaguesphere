@@ -35,7 +35,7 @@ describe("liveticker renders in both languages", () => {
   it("renders the live count from the catalog", async () => {
     await i18n.changeLanguage("en");
 
-    render(
+    const { container } = render(
       <TopBar
         league=""
         gamedayName=""
@@ -51,6 +51,9 @@ describe("liveticker renders in both languages", () => {
 
     expect(screen.getByText("2 LIVE")).toBeInTheDocument();
     expect(screen.getAllByText("Liveticker")).not.toHaveLength(0);
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "1\u00A0game",
+    );
   });
 
   it("shares the translated title", async () => {

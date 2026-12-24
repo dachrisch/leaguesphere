@@ -223,7 +223,7 @@
   display: inline-flex;
 }
 
-.lt-action-trigger {
+#liveticker-v2-app .lt-action-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -241,7 +241,14 @@
   transition: background 120ms ease, border-color 120ms ease;
 }
 
-.lt-action-trigger:hover {
+#liveticker-v2-app .lt-action-trigger:hover {
+  border-color: var(--lt-line);
+  background: var(--lt-surface);
+}
+
+/* Header triggers stand on the grey page and need the old button outline;
+   the ones inside the score card stay borderless. */
+#liveticker-v2-app .lt-topbar .lt-action-trigger {
   border-color: var(--lt-line);
   background: var(--lt-surface);
 }
@@ -270,9 +277,6 @@
   background: var(--lt-surface);
   box-shadow: var(--lt-shadow);
   text-align: left;
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: 400;
 }
 
 .lt-action-popover-left {
@@ -284,7 +288,7 @@
   display: none;
 }
 
-.lt-action-item {
+#liveticker-v2-app .lt-action-item {
   display: flex;
   align-items: center;
   width: 100%;
@@ -301,12 +305,12 @@
   cursor: pointer;
 }
 
-.lt-action-item:hover {
+#liveticker-v2-app .lt-action-item:hover {
   background: var(--lt-home-wash);
   color: var(--lt-head);
 }
 
-.lt-action-link {
+#liveticker-v2-app .lt-action-link {
   color: var(--lt-focus);
 }
 
@@ -485,13 +489,23 @@
    cards. All children have transparent backgrounds, so the card's own
    border-radius still rounds the corners cleanly. */
 
-.lt-board-meta {
+.lt-board-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
   padding: 0 12px 0 16px;
+}
+
+/* The typography lives on the text block only, never on the header wrapper:
+   the actions' sheet and popovers inherit normal body text. */
+.lt-board-meta {
+  display: flex;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0 7px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -503,7 +517,6 @@
 .lt-board-meta-text {
   flex: 1;
   min-width: 0;
-  padding: 9px 0 7px;
   overflow-wrap: anywhere;
 }
 
@@ -535,6 +548,7 @@
   width: 6px;
   height: 6px;
   flex: none;
+  margin-top: 4px;
   margin-right: 3px;
   border-radius: 50%;
   background: var(--lt-live);

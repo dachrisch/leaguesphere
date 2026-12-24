@@ -144,6 +144,16 @@ describe("Scoreboard", () => {
     expect(container.querySelector(".lt-live-dot")).toBeNull();
   });
 
+  it("keeps the live dot a direct flex child of the meta line, outside the text wrapper", () => {
+    const { container } = render(<Scoreboard game={game} />);
+    const meta = container.querySelector(".lt-board-meta");
+    const dot = container.querySelector(".lt-live-dot");
+
+    expect(dot).not.toBeNull();
+    expect(dot?.parentElement).toBe(meta);
+    expect(container.querySelector(".lt-board-meta-text .lt-live-dot")).toBeNull();
+  });
+
   it("keeps every separator with the text that follows so none dangles at a line end", () => {
     const { container } = render(<Scoreboard game={game} />);
     const separators = container.querySelectorAll(".lt-board-meta .lt-meta-nowrap");
@@ -160,17 +170,19 @@ describe("Scoreboard", () => {
     );
   });
 
-  it("renders an actions slot on the right of the meta line", () => {
+  it("renders an actions slot on the right, outside the styled meta text element", () => {
     const { container } = render(
       <Scoreboard game={game} actions={<button type="button">Aktion</button>} />,
     );
 
     const actions = container.querySelector(".lt-board-actions");
+    const head = container.querySelector(".lt-board-head");
     expect(actions).toHaveTextContent("Aktion");
-    expect(actions?.parentElement).toHaveClass("lt-board-meta");
+    expect(actions?.parentElement).toBe(head);
     expect(
-      actions?.previousElementSibling?.classList.contains("lt-board-meta-text"),
+      actions?.previousElementSibling?.classList.contains("lt-board-meta"),
     ).toBe(true);
+    expect(container.querySelector(".lt-board-meta .lt-board-actions")).toBeNull();
   });
 
   it("falls back to initials when a team logo fails to load", () => {
@@ -505,6 +517,9 @@ describe("TopBar", () => {
     expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent(
       "Sa 21.03.2026 · Osterholzer Heerstr. 158, Bremen · 12 Spiele",
     );
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "12\u00A0Spiele",
+    );
     expect(screen.getByRole("button", { name: "Kalender abonnieren" })).toBeInTheDocument();
     const schedule = screen.getByRole("link", { name: "Spielplan" });
     expect(schedule).toHaveAttribute("href", scheduleHref);
@@ -529,6 +544,9 @@ describe("TopBar", () => {
     );
 
     expect(container.querySelector(".lt-topbar-meta")).toHaveTextContent("1 Spiel");
+    expect(container.querySelector(".lt-topbar-meta")?.textContent).toContain(
+      "1\u00A0Spiel",
+    );
     expect(container.querySelector(".lt-live-count")).toBeNull();
   });
 
@@ -650,6 +668,24 @@ describe("FollowTeamButton", () => {
 });
 
 describe("GameDetail", () => {
+  it("mounts the share popover outside the styled meta text element", async () => {
+    const { container } = render(
+      <GameDetail
+        game={game}
+        allExpanded={false}
+        onToggleAll={() => {}}
+        onEnsureAllTicks={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ticker teilen" }));
+    expect(container.querySelector(".lt-action-popover")).not.toBeNull();
+    expect(container.querySelector(".lt-board-meta .lt-action-popover")).toBeNull();
+    expect(
+      container.querySelector(".lt-board-head .lt-action-popover"),
+    ).not.toBeNull();
+  });
+
   it("places bell and share inside the score card and tabs directly below", () => {
     const { container } = render(
       <GameDetail

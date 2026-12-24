@@ -76,6 +76,21 @@ describe("v2 topbar styles", () => {
     expect(styles).toMatch(/\.lt-action-trigger\s*\{[^}]*min-height:\s*44px/);
   });
 
+  it("gives header triggers the old surface and border but leaves card triggers borderless", () => {
+    expect(styles).toMatch(
+      /#liveticker-v2-app \.lt-topbar \.lt-action-trigger\s*\{[^}]*border-color:\s*var\(--lt-line\)/,
+    );
+    expect(styles).toMatch(
+      /#liveticker-v2-app \.lt-topbar \.lt-action-trigger\s*\{[^}]*background:\s*var\(--lt-surface\)/,
+    );
+    expect(styles).toMatch(
+      /#liveticker-v2-app \.lt-action-trigger\s*\{[^}]*border:\s*1px solid transparent/,
+    );
+    expect(styles).not.toMatch(
+      /\.lt-board-head[^{}]*\.lt-action-trigger\s*\{[^}]*background:/,
+    );
+  });
+
   it("centres the one-line halves label on desktop with no halves table", () => {
     const start = styles.indexOf("@media (min-width: 640px)");
     const block = styles.slice(start, styles.indexOf("\n}\n", start));

@@ -49,7 +49,8 @@ neuen Tab öffnen. Der Link führt direkt zum aufgeklappten Spiel:
 Livetickers bleibt `/liveticker/v2/`.
 
 Ist kein Spiel aufgeklappt, teilt das Teilen-Symbol oben im Kopf den Link
-zum Spieltag. Den Kalender erreichst du über das Kalender-Symbol im Kopf.
+zum nächsten Spiel, wenn eins feststeht. Den Kalender erreichst du über das
+Kalender-Symbol im Kopf.
 
 ## Mehr vom Ticker
 

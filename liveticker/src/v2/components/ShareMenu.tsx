@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { teamDisplayName } from "../format";
@@ -39,14 +39,26 @@ interface ShareMenuProps {
  */
 export function ShareMenu({ game }: ShareMenuProps) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState("");
+  // The flip toggles an invisible zero-width character so a repeated copy
+  // changes the live region's text and is announced again.
+  const [status, setStatus] = useState({ text: "", flip: false });
   const url = resultCardUrl(game.gameId);
+
+  useEffect(() => {
+    if (!status.text) return undefined;
+    const timer = window.setTimeout(
+      () => setStatus({ text: "", flip: false }),
+      2500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   const report = (outcome: ShareOutcome) => {
     if (outcome === "cancelled") {
-      setStatus("");
+      setStatus({ text: "", flip: false });
     } else {
-      setStatus(t(`ui:share.${outcome}`));
+      const text = t(`ui:share.${outcome}`);
+      setStatus((previous) => ({ text, flip: !previous.flip }));
     }
   };
 
@@ -88,7 +100,8 @@ export function ShareMenu({ game }: ShareMenuProps) {
         </a>
       </ActionMenu>
       <p className="lt-action-status" role="status" aria-live="polite">
-        {status}
+        {status.text}
+        {status.text && status.flip ? "\u200B" : null}
       </p>
     </div>
   );
