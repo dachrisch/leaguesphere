@@ -10,13 +10,15 @@ Bootstrap classes to four looks. Pick the class by what the button does:
 | Role | Classes | Look |
 |------|---------|------|
 | Main action / Hauptaktion | `btn-primary`, `btn-success` | orange, navy text |
-| Second action / Nebenaktion | `btn-secondary`, `btn-outline-*` (except danger), `btn-info`, `btn-warning`, `btn-light`, `btn-dark` | white, navy border |
+| Second action / Nebenaktion | `btn-secondary`, `btn-outline-*` (except `-danger` and `-light`), `btn-info`, `btn-warning`, `btn-light`, `btn-dark` | white, navy border |
+| Second action on a dark surface / auf dunklem Grund | `btn-outline-light` | see-through, light border |
 | Delete / Löschen | `btn-danger` with `type="submit"`, or in a `.modal-footer` | filled red, white text |
 | Opens a delete dialog / Öffnet einen Löschdialog | `btn-danger` without submit, `btn-outline-danger` | white, red border |
 | Link | `btn-link` | navy, underlined |
 
-- At most **one orange button per view**. Prefer `btn-primary` for it and
-  `btn-outline-primary` for the others.
+- At most **one orange button per form or task**; a page with several independent
+  forms may have several. Prefer `btn-primary` for it and `btn-outline-primary` for
+  the others.
 - Buttons inside a `.table` repeat per row, so none of them is filled:
   `btn-primary`/`btn-success` look like a second action there (also the sign-up
   button of the officials sign-up list) and a submitting `btn-danger` stays
