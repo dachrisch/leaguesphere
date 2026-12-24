@@ -1234,6 +1234,12 @@ msgstr "Edit in the designer"
 msgid "gamedays.detail.migrate_to_designer"
 msgstr "Migrate to the designer"
 
+msgid "gamedays.format.create_schedule"
+msgstr "Create schedule"
+
+msgid "gamedays.detail.edit_schedule_label"
+msgstr "Edit schedule"
+
 msgid "gamedays.detail.create_schedule"
 msgstr "create"
 
@@ -1630,9 +1636,6 @@ msgstr "schedule"
 msgid "gamedays.format.intro_suffix %(name)s"
 msgstr "given - see: %(name)s"
 
-msgid "gamedays.format.create_schedule"
-msgstr "Create schedule"
-
 msgid "gamedays.gameinfos.games_suffix"
 msgstr " - games"
 
@@ -1722,9 +1725,6 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log in again"
 
-msgid "gamedays.venue_map.page_title"
-msgstr "Venue map"
-
 msgid "gamedays.venue_map.meta_description"
 msgstr "All club venues on OpenStreetMap, filterable by league and season."
 
@@ -1781,6 +1781,9 @@ msgstr "Missing coordinates"
 
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Only http and https URLs are allowed."
+
+msgid "gamedays.venue_map.page_title"
+msgstr "Venue map"
 
 msgid "gamedays.venue_map.next_gameday"
 msgstr "Next gameday"

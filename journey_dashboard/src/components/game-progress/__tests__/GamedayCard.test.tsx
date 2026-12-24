@@ -75,4 +75,22 @@ describe('GamedayCard', () => {
     // Minutes until start should be hidden if stale
     expect(screen.queryByText(/min until start/)).toBeNull();
   });
+
+  it('shows start and end time as HH:MM', () => {
+    const gameday = {
+      ...baseGameday,
+      start: '08:45:00',
+      games: [{ scheduled: '14:00:00' }],
+    };
+    render(<GamedayCard gameday={gameday as GamedayWithStats} />);
+
+    expect(screen.getByText('08:45–16:00')).toBeDefined();
+  });
+
+  it('leaves the time range empty without a start time and games', () => {
+    const gameday = { ...baseGameday, start: undefined };
+    render(<GamedayCard gameday={gameday as unknown as GamedayWithStats} />);
+
+    expect(screen.getByText('–')).toBeDefined();
+  });
 });

@@ -47,6 +47,7 @@ def venue_map_page(request):
         request,
         "venues/map.html",
         {
+            "title": _("gamedays.venue_map.page_title"),
             "filter_options": venue_map_filter_options(state),
             "initial_payload": initial_payload,
             "can_manage_venue_coverage": can_manage_venue_coverage(request.user),
