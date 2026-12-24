@@ -12,7 +12,7 @@ Bootstrap classes to four looks. Pick the class by what the button does:
 | Main action / Hauptaktion | `btn-primary`, `btn-success` | orange, navy text |
 | Second action / Nebenaktion | `btn-secondary`, `btn-outline-*` (except danger), `btn-info`, `btn-warning`, `btn-light`, `btn-dark` | white, navy border |
 | Delete / Löschen | `btn-danger` with `type="submit"`, or in a `.modal-footer` | filled red, white text |
-| Opens a delete dialog; `Abbrechen` | `btn-danger` without submit, `btn-outline-danger` | white, red border |
+| Opens a delete dialog / Öffnet einen Löschdialog | `btn-danger` without submit, `btn-outline-danger` | white, red border |
 | Link | `btn-link` | navy, underlined |
 
 - At most **one orange button per view**. Prefer `btn-primary` for it and
