@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.40.0](https://github.com/dachrisch/leaguesphere/compare/v6.39.1...v6.40.0) (2026-12-24)
+
+
+### Features
+
+* **scorecard:** show each official's licence status before the start ([80197e0](https://github.com/dachrisch/leaguesphere/commit/80197e0db5f9417afe9a76b23e4c4401da653117))
+
+
+### Bug Fixes
+
+* **access:** read grants in a fixed order in the menu check ([1ac2389](https://github.com/dachrisch/leaguesphere/commit/1ac238979ee4827cea107cb4e8b6a84452e93d3d))
+* **gamedays:** order public gameday lists deterministically ([ffa2802](https://github.com/dachrisch/leaguesphere/commit/ffa2802ba30467936ae1e441e044f9762e02b239))
+* **scorecard:** say Kick-Off instead of Anstoß ([38d4470](https://github.com/dachrisch/leaguesphere/commit/38d44702228828c34e9696a535544dbf9e42d5c1))
+
 ## [6.39.1](https://github.com/dachrisch/leaguesphere/compare/v6.39.0...v6.39.1) (2026-12-24)
 
 
