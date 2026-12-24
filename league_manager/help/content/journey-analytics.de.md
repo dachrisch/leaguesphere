@@ -1,6 +1,6 @@
 # Auswertungen
 
-Der Bereich **Analytics** zeigt, wie LeagueSphere systemweit genutzt wird und wie bereit die Ligen für den Spieltag sind. Du erreichst ihn über das Menü **Analytics** → **Journey Dashboard**. Er ist nur für Nutzer:innen mit der Berechtigung `analytics.read` sichtbar (derzeit Staff); Teams und Spieler:innen sehen ihn nicht.
+Der Bereich **Auswertungen** zeigt, wie LeagueSphere systemweit genutzt wird und wie bereit die Ligen für den Spieltag sind. Du erreichst ihn über das Menü **Auswertungen** → **Journey Dashboard**. Er ist nur für Nutzer:innen mit der Berechtigung `analytics.read` sichtbar (derzeit Staff); Teams und Spieler:innen sehen ihn nicht.
 
 ## Was du dort findest
 

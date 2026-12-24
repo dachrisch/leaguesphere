@@ -408,8 +408,8 @@ class TestStandaloneViewPermissions(WebTest):
         )
         assert response.status_code == 400
         assert response.json["detail"] == (
-            "Cannot publish: this gameday's progression is invalid. "
-            "Fix the highlighted games first."
+            "Veröffentlichen nicht möglich: Der Turnierverlauf dieses Spieltags "
+            "ist ungültig. Korrigiere zuerst die markierten Spiele."
         )
         assert response.json["issues"] == [
             {

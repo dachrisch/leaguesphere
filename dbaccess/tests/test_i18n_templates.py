@@ -14,13 +14,16 @@ from django.utils import translation
 
 class DbaccessTemplateCatalogTest(SimpleTestCase):
     def test_state_badges_render_from_the_catalog_in_both_languages(self):
-        for language in ("de", "en"):
+        for language, badge in (
+            ("de", "wartet auf Freigabe"),
+            ("en", "awaiting approval"),
+        ):
             with translation.override(language):
                 html = render_to_string(
                     "dbaccess/_state_badge.html", {"state": "requested"}
                 )
 
-            assert "awaiting approval" in html
+            assert badge in html
             assert "dbaccess.state.requested" not in html
 
     def test_forbidden_page_renders_in_both_languages(self):
@@ -29,7 +32,10 @@ class DbaccessTemplateCatalogTest(SimpleTestCase):
             "detail": "No access.",
             "access_request": SimpleNamespace(pk=1),
         }
-        for language in ("de", "en"):
+        for language, back, title in (
+            ("de", "Zurück zur Anfrage", "Temporärer Datenbankzugang"),
+            ("en", "Back to the request", "Temporary database access"),
+        ):
             with translation.override(language):
                 html = render_to_string(
                     "dbaccess/forbidden.html",
@@ -37,16 +43,16 @@ class DbaccessTemplateCatalogTest(SimpleTestCase):
                     request=RequestFactory().get("/"),
                 )
 
-            assert "Back to the request" in html
-            assert "Temporary database access" in html
+            assert back in html
+            assert title in html
             assert "dbaccess.forbidden.back_to_request" not in html
 
     def test_the_overflow_chip_renders_one_plus_in_both_languages(self):
         context = {"tables": ["a", "b", "c", "d"], "limit": 1}
 
-        for language in ("de", "en"):
+        for language, chip in (("de", "+3 weitere"), ("en", "+3 more")):
             with translation.override(language):
                 html = render_to_string("dbaccess/_tables.html", context)
 
-            assert "+3 more" in html
-            assert "++3 more" not in html
+            assert chip in html
+            assert f"+{chip}" not in html

@@ -83,7 +83,7 @@ describe('Details possession by event name', () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('radio', {name: 'Mehr...'}));
-    await user.type(screen.getByRole('textbox', {name: 'number'}), '8');
+    await user.type(screen.getByRole('textbox', {name: 'Nummer'}), '8');
     await user.click(screen.getByText('Fehlstart'));
     await save(user);
     expect(posted().event).toEqual([{name: 'Strafe', player: '8', input: 'Fehlstart'}]);

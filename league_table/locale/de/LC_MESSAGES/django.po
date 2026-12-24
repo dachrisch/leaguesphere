@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "league_table.api.unknown_league_or_season"
-msgstr "Unknown league or season."
+msgstr "Unbekannte Liga oder Saison."
 
 msgid "Liga-Tabelle"
 msgstr "Liga-Tabelle"

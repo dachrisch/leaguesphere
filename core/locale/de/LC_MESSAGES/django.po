@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "core.authz.unknown_league"
-msgstr "unknown league"
+msgstr "Unbekannte Liga"
 
 msgid "core.authz.refused_detail"
-msgstr "You are not allowed to do this."
+msgstr "Du hast keine Berechtigung für diese Aktion."

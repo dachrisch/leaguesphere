@@ -154,6 +154,6 @@ class TestRosterValidationSerializer(TestCase):
             "pass_number": 0000000,
             "foreigner_marker": False,
             "has_youth_pass": False,
-            "validationError": "Could not validate player due missing validator.",
+            "validationError": "Person konnte wegen eines fehlenden Validators nicht geprüft werden.",
             "isSelected": False,
         }

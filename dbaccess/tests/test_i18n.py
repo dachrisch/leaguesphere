@@ -22,9 +22,9 @@ class DbaccessFormI18nTest(SimpleTestCase):
         form = AccessRequestForm()
 
         with translation.override("de"):
-            assert str(form["ttl_hours"].label) == "How long (hours)"
+            assert str(form["ttl_hours"].label) == "Wie lange (Stunden)"
             assert "Sicherungskopie" in str(form["may_delete"].help_text)
-            assert str(form["purpose"].label) == "What needs fixing"
+            assert str(form["purpose"].label) == "Was behoben werden muss"
 
         with translation.override("en"):
             assert str(form["ttl_hours"].label) == "How long (hours)"
@@ -32,13 +32,12 @@ class DbaccessFormI18nTest(SimpleTestCase):
             assert str(form["purpose"].label) == "What needs fixing"
 
     def test_ttl_help_formats_the_cap_at_runtime(self):
-        form = AccessRequestForm()
-
+        # the cap is formatted when the form is built, so build one per language
         with translation.override("de"):
-            assert "1 to 8 hours" in str(form["ttl_hours"].help_text)
+            assert "1 bis 8 Stunden" in str(AccessRequestForm()["ttl_hours"].help_text)
 
         with translation.override("en"):
-            assert "1 to 8 hours" in str(form["ttl_hours"].help_text)
+            assert "1 to 8 hours" in str(AccessRequestForm()["ttl_hours"].help_text)
 
     def test_table_validation_error_renders_in_both_languages(self):
         def error():
@@ -51,7 +50,7 @@ class DbaccessFormI18nTest(SimpleTestCase):
             raise AssertionError("clean_tables accepted an empty selection")
 
         with translation.override("de"):
-            assert error() == "Pick at least one table."
+            assert error() == "Wähle mindestens eine Tabelle aus."
 
         with translation.override("en"):
             assert error() == "Pick at least one table."
@@ -92,4 +91,6 @@ def test_a_login_without_letters_or_digits_gets_a_form_error(
         )
 
     assert response.status_code == 200
-    assert "no database account can be named after you" in response.content.decode()
+    assert (
+        "kann kein Datenbankkonto nach dir benannt werden" in response.content.decode()
+    )

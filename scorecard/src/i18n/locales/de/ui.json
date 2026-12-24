@@ -68,14 +68,14 @@
   },
   "inputWithNumber": {
     "jersey": "{{label}} - Trikotnummer",
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "optional": "{{label}} - Nummer optional"
   },
   "login": {
     "hint": "Du hast keine Login-Daten? Oh, oh ... bitte an dein Teammanagement oder die Ligaorganisation wenden.",
     "password": "Passwort",
-    "submit": "Login",
-    "title": "Login",
+    "submit": "Anmelden",
+    "title": "Anmelden",
     "username": "Benutzername"
   },
   "modalDeleteEntry": {
@@ -119,16 +119,16 @@
     "won": "Gewonnen"
   },
   "penalty": {
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "pickPenalty": "Bitte auf eine Strafe tippen!",
     "search": "Strafe eingeben und auswählen...",
     "selected": "Ausgewählte Strafe"
   },
   "safety": {
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "opponentGetsPoints": "(Punkte bekommt gegnerisches Team)",
-    "pointsGroupAria": "points group",
-    "pointsbarAria": "pointsbar"
+    "pointsGroupAria": "Punktegruppe",
+    "pointsbarAria": "Punkteleiste"
   },
   "scorecardTable": {
     "points": "Pkt:"
@@ -156,10 +156,10 @@
   "touchdown": {
     "jerseyPAT": "Trikotnummer PAT",
     "jerseyTD": "Trikotnummer TD",
-    "numberAria": "touchdown number",
-    "patGroupAria": "PAT group",
-    "patNumberAria": "PAT number",
-    "patbarAria": "PATbar"
+    "numberAria": "Touchdown-Nummer",
+    "patGroupAria": "PAT-Gruppe",
+    "patNumberAria": "PAT-Nummer",
+    "patbarAria": "PAT-Leiste"
   },
   "turnover": {
     "hint": "Angriffswechsel? Bitte speichern klicken."

@@ -112,7 +112,7 @@ class AccessCatalogRenderTest(SimpleTestCase):
         action = _set_mode("on")
 
         with translation.override("de"):
-            assert str(action.short_description) == "Set selected rows to on"
+            assert str(action.short_description) == "Ausgewählte Zeilen auf on setzen"
 
         with translation.override("en"):
             assert str(action.short_description) == "Set selected rows to on"

@@ -374,11 +374,11 @@ def test_the_detail_page_shows_the_privileges_and_marks_delete_irreversible(
     with django_assert_num_queries(10):  # + the rollout rows (R3-9)
         html = client.get(url).content.decode()
 
-    assert "Read + UPDATE" in html
+    assert "Lesen + UPDATE" in html
     assert "+ INSERT" in html
     assert "+ DELETE" in html
-    assert "irreversible" in html
-    assert "backup copy" in html
+    assert "irreversibel" in html
+    assert "Sicherungskopie" in html
 
 
 @pytest.mark.django_db
@@ -403,7 +403,7 @@ def test_the_queue_shows_what_each_pending_request_would_get(
     with django_assert_num_queries(9):  # + the rollout rows (R3-9)
         html = client.get(reverse("dbaccess-list")).content.decode()
 
-    assert "Read + UPDATE" in html
+    assert "Lesen + UPDATE" in html
     assert "+ INSERT" in html
     assert "+ DELETE" in html
 
@@ -431,8 +431,8 @@ def test_the_decision_card_repeats_the_privilege_set_to_the_approver(
             reverse("dbaccess-detail", args=[access_request.pk])
         ).content.decode()
 
-    assert "You are approving" in html
-    assert "Read + UPDATE" in html
+    assert "Du genehmigst" in html
+    assert "Lesen + UPDATE" in html
     assert "+ DELETE" in html
 
 

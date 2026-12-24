@@ -25,10 +25,12 @@ class GameeventsCatalogRenderTest(TestCase):
     def test_serializer_details_follow_the_active_language(self):
         with self.assertNumQueries(0):
             with translation.override("de"):
-                assert _request_detail("not a dict") == "a JSON object is required"
+                assert (
+                    _request_detail("not a dict") == "ein JSON-Objekt ist erforderlich"
+                )
                 assert _request_detail({"event": [], "events": []}) == (
-                    "send exactly one of 'events' (envelopes) or 'event' "
-                    "(the legacy gamelog payload)"
+                    "genau eines von 'events' (Envelopes) oder 'event' "
+                    "(das alte Gamelog-Payload) senden"
                 )
             with translation.override("en"):
                 assert _request_detail("not a dict") == "a JSON object is required"
@@ -46,8 +48,8 @@ class GameeventsCatalogRenderTest(TestCase):
             with pytest.raises(ValidationError) as too_long:
                 _offline_recorded_by({"offline_recorded_by": "x" * 151})
 
-        assert "must be a string" in str(non_string.value.detail)
-        assert "must be at most 150 characters" in str(too_long.value.detail)
+        assert "muss ein Text sein" in str(non_string.value.detail)
+        assert "darf höchstens 150 Zeichen lang sein" in str(too_long.value.detail)
 
     def test_v1_owned_detail_follows_the_active_language(self):
         with self.assertNumQueries(0):

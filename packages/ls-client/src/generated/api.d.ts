@@ -2671,10 +2671,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2702,10 +2702,10 @@ export interface components {
             readonly author: number;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2724,10 +2724,10 @@ export interface components {
             /** Format: time */
             readonly start: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             readonly status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2754,10 +2754,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -3033,10 +3033,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";

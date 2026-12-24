@@ -268,12 +268,12 @@ class JourneyMenuTestCase(TestCase):
 
     # query-assertion-exempt: legacy journey tests; query budgets are pinned in the API tests
     def test_menu_name_is_analytics(self):
-        """Menu group name should be 'Analytics'"""
+        """Menu group name should be 'Auswertungen'"""
         from journey.menu import JourneyMenu
 
         menu = JourneyMenu()
 
-        self.assertEqual(menu.get_name(), "Analytics")
+        self.assertEqual(menu.get_name(), "Auswertungen")
 
 
 class JourneyDashboardViewTestCase(TestCase):

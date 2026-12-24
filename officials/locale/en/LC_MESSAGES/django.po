@@ -1037,7 +1037,7 @@ msgstr "Years with F2/F1"
 
 #, python-format
 msgid "officials.moodle_report.execution_time %(duration)s"
-msgstr "Execution Time: %(duration)s"
+msgstr "Execution time: %(duration)s"
 
 #, python-format
 msgid "officials.list.og_title %(team)s"

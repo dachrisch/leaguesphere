@@ -19,25 +19,27 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "journey.stats.days_invalid"
-msgstr "Must be comma-separated integers (e.g., \"7,30,90\")"
+msgstr "Muss aus kommagetrennten Ganzzahlen bestehen (z. B. \"7,30,90\")"
 
 msgid "journey.stats.season_invalid"
-msgstr "Invalid season."
+msgstr "Ungültige Saison."
 
 msgid "journey.menu.title"
-msgstr "Analytics"
+msgstr "Auswertungen"
 
 msgid "journey.menu.dashboard"
 msgstr "Journey Dashboard"
 
 msgid "journey.events.event_name_invalid"
-msgstr "event_name must contain only letters, digits and underscores."
+msgstr "event_name darf nur Buchstaben, Ziffern und Unterstriche enthalten."
 
 msgid "journey.events.metadata_too_large"
-msgstr "metadata must be at most %(max)s bytes serialized (got %(size)s)."
+msgstr ""
+"metadata darf serialisiert höchstens %(max)s Bytes groß sein (aktuell %"
+"(size)s)."
 
 msgid "journey.dashboard.access_denied"
-msgstr "You do not have access to this resource."
+msgstr "Du hast keinen Zugriff auf diese Ressource."
 
 msgid "journey.api.permission_denied"
-msgstr "Permission denied."
+msgstr "Zugriff verweigert."

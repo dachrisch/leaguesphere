@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "matchreport.app.verbose_name"
-msgstr "Matchreport"
+msgstr "Spielbericht"
 
 msgid "matchreport.passcheck_csv.jersey"
 msgstr "Trikotnr."
@@ -149,7 +149,7 @@ msgid "matchreport.common.second_half"
 msgstr "2. HZ"
 
 msgid "matchreport.common.total"
-msgstr "Total"
+msgstr "Gesamt"
 
 msgid "matchreport.common.penalties_first_half"
 msgstr "Strafen 1. HZ"
@@ -232,7 +232,7 @@ msgid "matchreport.common.referee"
 msgstr "Schiedsrichter"
 
 msgid "matchreport.common.account"
-msgstr "Account"
+msgstr "Konto"
 
 msgid "matchreport.common.note"
 msgstr "Notiz"
@@ -350,7 +350,7 @@ msgid "matchreport.gameday_list.title"
 msgstr "Spielberichtsbogen Lite"
 
 msgid "matchreport.gameday_list.download_csv"
-msgstr "Download Referee Game Info"
+msgstr "Schiedsrichter-Spieldaten herunterladen"
 
 msgid "matchreport.gameday_list.only_violations"
 msgstr "Nur Spieltage mit Verstößen"

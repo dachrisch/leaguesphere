@@ -20,7 +20,7 @@ const renderLogin = (isAuthenticated) => {
 describe('Login', () => {
   it('shows the form to anonymous users', () => {
     renderLogin(false);
-    expect(screen.getByRole('button', {name: 'Login'})).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Anmelden'})).toBeInTheDocument();
   });
 
   it('sends a signed-in user to the start page', () => {

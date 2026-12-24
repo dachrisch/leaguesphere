@@ -45,7 +45,8 @@ class PasscheckTemplateCatalogTest(SimpleTestCase):
             english = view.get_context_data()["i18n_strings"]["leaveConfirmation"]
 
         assert german == (
-            "Are you sure you want to leave this page? Your changes may not be saved."
+            "Möchtest du diese Seite wirklich verlassen? Deine Änderungen "
+            "werden möglicherweise nicht gespeichert."
         )
         assert english == (
             "Are you sure you want to leave this page? Your changes may not be saved."
@@ -65,7 +66,7 @@ class PasscheckTemplateCatalogTest(SimpleTestCase):
 
         assert "<title>LeagueSphere - Passcheck</title>" in german
         assert "<title>LeagueSphere - Passcheck</title>" in english
-        assert "You need to enable JavaScript to run this app." in german
+        assert "Bitte aktiviere JavaScript, um diese App zu nutzen." in german
         assert "i18n-strings" in german
         assert '"leaveConfirmation": "Confirm please."' in german
         assert "i18nStrings.leaveConfirmation" in german

@@ -73,6 +73,7 @@ def _result_corrections(game):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_result_edit_on_a_v2_game_moves_the_projection_and_the_ticker():
     game, _home, _away = make_live_game("result-v2")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -113,6 +114,7 @@ def test_a_result_edit_on_a_v2_game_moves_the_projection_and_the_ticker():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_check_game_projection_agrees_after_the_correction():
     game, _home, _away = make_live_game("result-check")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -130,6 +132,7 @@ def test_check_game_projection_agrees_after_the_correction():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_repeated_patch_records_one_correction():
     game, _home, _away = make_live_game("result-idempotent")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -148,6 +151,7 @@ def test_a_repeated_patch_records_one_correction():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_second_edit_records_a_second_correction_from_the_first():
     game, _home, _away = make_live_game("result-twice")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -162,6 +166,7 @@ def test_a_second_edit_records_a_second_correction_from_the_first():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_later_events_add_to_the_corrected_score():
     game, _home, _away = make_live_game("result-then-score")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -178,6 +183,7 @@ def test_later_events_add_to_the_corrected_score():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_result_edit_on_a_game_without_events_is_unchanged():
     game, home, _away = make_live_game("result-legacy")
     TeamLogFactory(
@@ -201,6 +207,7 @@ def test_a_result_edit_on_a_game_without_events_is_unchanged():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_shadow_only_game_stays_legacy_on_a_result_edit():
     game, _home, _away = make_live_game("result-shadow")
     append_submission(
@@ -220,6 +227,7 @@ def test_a_shadow_only_game_stays_legacy_on_a_result_edit():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_scorecard_cannot_post_a_result_correction(client):
     game, _home, _away = make_live_game("result-client")
     client.force_login(game.gameday.author)
@@ -242,6 +250,7 @@ def test_the_scorecard_cannot_post_a_result_correction(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_result_correction_cannot_be_undone_by_the_scorecard(client):
     game, _home, _away = make_live_game("result-undo")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -309,6 +318,7 @@ def test_the_projector_rejects_a_malformed_result_correction(payload):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_stranger_cannot_edit_the_result():
     game, _home, _away = make_live_game("result-stranger")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -327,6 +337,7 @@ def test_a_stranger_cannot_edit_the_result():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_negative_result_on_a_v2_game_rolls_the_edit_back():
     game, _home, _away = make_live_game("result-negative")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -334,12 +345,13 @@ def test_a_negative_result_on_a_v2_game_rolls_the_edit_back():
     response = _patch_result(game, {"final_score": {"home": -1, "away": 3}})
 
     assert response.status_code == 400
-    assert "non-negative" in response.json()["detail"]
+    assert "nicht-negative" in response.json()["detail"]
     assert _totals(game) == {"home": 6, "away": 0}
     assert not _result_corrections(game)
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_game_without_both_results_records_no_correction():
     game, _home, _away = make_live_game("result-one-side")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -409,6 +421,7 @@ def _undo_envelope(seq):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_undo_past_the_manual_result_follows_the_result_floor(client):
     # v2 TD 6:0, the official corrects the half to 0:0 by hand, then the
     # scorecard undoes the touchdown: Gameresult floors the half at 0, and the
@@ -437,6 +450,7 @@ def test_an_undo_past_the_manual_result_follows_the_result_floor(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_legacy_delete_past_the_manual_result_follows_the_result_floor(client):
     game, _home, _away = make_live_game("result-floor-legacy")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -458,6 +472,7 @@ def test_a_legacy_delete_past_the_manual_result_follows_the_result_floor(client)
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_undo_above_the_floor_needs_no_second_correction(client):
     game, _home, _away = make_live_game("result-no-floor")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -474,6 +489,7 @@ def test_an_undo_above_the_floor_needs_no_second_correction(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_game_without_a_manual_result_never_gets_a_follow_up():
     game, _home, _away = make_live_game("result-none")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -488,6 +504,7 @@ def test_a_game_without_a_manual_result_never_gets_a_follow_up():
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_log_that_cannot_record_the_result_answers_a_generic_400(monkeypatch):
     game, _home, _away = make_live_game("result-broken-log")
     submit(game, [event("score", "touchdown", "home", 7)], client_id="s1")
@@ -499,6 +516,6 @@ def test_a_log_that_cannot_record_the_result_answers_a_generic_400(monkeypatch):
     response = _patch_result(game, {"final_score": {"home": 21, "away": 3}})
 
     assert response.status_code == 400
-    assert "event log" in response.json()["detail"]
+    assert "Ereignis-Log" in response.json()["detail"]
     assert "internal detail" not in response.json()["detail"]
     assert _totals(game) == {"home": 6, "away": 0}

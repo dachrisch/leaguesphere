@@ -35,6 +35,7 @@ def _request(requester, **kwargs):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_anonymous_is_sent_to_login(client):
     response = client.get(reverse("dbaccess-list"))
 
@@ -43,6 +44,7 @@ def test_anonymous_is_sent_to_login(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_non_staff_cannot_open_the_queue(client, django_user_model):
     client.force_login(django_user_model.objects.create_user("visitor", password="x"))
 
@@ -50,6 +52,7 @@ def test_non_staff_cannot_open_the_queue(client, django_user_model):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_requester_without_the_permission_cannot_approve(client, requester):
     access_request = _request(requester)
     client.force_login(UserFactory(username="other", is_staff=True))
@@ -64,6 +67,7 @@ def test_a_requester_without_the_permission_cannot_approve(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_approver_may_self_approve_with_a_reason(client, approver):
     """Self-approval is allowed for whoever may approve - and leaves no approver.
 
@@ -90,6 +94,7 @@ def test_an_approver_may_self_approve_with_a_reason(client, approver):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_self_approval_without_a_reason_is_refused(client, approver):
     access_request = _request(approver)
     client.force_login(approver)
@@ -108,6 +113,7 @@ def test_self_approval_without_a_reason_is_refused(client, approver):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_staff_user_without_the_permission_still_cannot_self_approve(
     client, requester
 ):
@@ -125,6 +131,7 @@ def test_a_staff_user_without_the_permission_still_cannot_self_approve(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_detail_page_offers_self_approval_with_a_warning(client, approver):
     access_request = _request(approver)
     client.force_login(approver)
@@ -139,10 +146,11 @@ def test_the_detail_page_offers_self_approval_with_a_warning(client, approver):
         reverse("dbaccess-decide", args=[access_request.pk]).encode()
         in response.content
     )
-    assert b"without a second signature" in response.content
+    assert "ohne zweite Unterschrift" in response.content.decode()
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_self_approved_request_says_so_on_its_page(client, approver):
     access_request = _request(approver)
     access_request.state = AccessRequest.State.APPROVED
@@ -157,6 +165,7 @@ def test_a_self_approved_request_says_so_on_its_page(client, approver):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_detail_page_offers_the_decision_to_another_approver(
     client, requester, approver
 ):
@@ -173,6 +182,7 @@ def test_the_detail_page_offers_the_decision_to_another_approver(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_second_person_can_approve_and_it_is_recorded(client, requester, approver):
     access_request = _request(requester)
     client.force_login(approver)
@@ -190,6 +200,7 @@ def test_a_second_person_can_approve_and_it_is_recorded(client, requester, appro
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_approving_an_insert_and_delete_request_records_both(
     client, requester, approver
 ):
@@ -207,6 +218,7 @@ def test_approving_an_insert_and_delete_request_records_both(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_denial_keeps_the_request_out_of_the_minting_queue(
     client, requester, approver
 ):
@@ -224,6 +236,7 @@ def test_a_denial_keeps_the_request_out_of_the_minting_queue(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_reveal_is_refused_for_an_unrelated_staff_user(client, requester):
     access_request = _request(requester, state=AccessRequest.State.ACTIVE)
     client.force_login(UserFactory(username="nosy", is_staff=True))
@@ -234,6 +247,7 @@ def test_reveal_is_refused_for_an_unrelated_staff_user(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_approver_cannot_reveal(client, requester, approver, settings):
     """A second signature is a decision, not a right to the password."""
     settings.DBACCESS_SECRET_KEY = Fernet.generate_key().decode()
@@ -254,6 +268,7 @@ def test_the_approver_cannot_reveal(client, requester, approver, settings):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_superuser_who_is_not_the_requester_cannot_reveal(
     client, requester, settings
 ):
@@ -272,6 +287,7 @@ def test_a_superuser_who_is_not_the_requester_cannot_reveal(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_detail_page_offers_the_password_only_to_the_requester(
     client, requester, approver
 ):
@@ -283,15 +299,16 @@ def test_the_detail_page_offers_the_password_only_to_the_requester(
     client.force_login(approver)
     approver_view = client.get(url)
     assert approver_view.context["may_reveal"] is False
-    assert b"Show password" not in approver_view.content
+    assert b"Passwort anzeigen" not in approver_view.content
 
     client.force_login(requester)
     requester_view = client.get(url)
     assert requester_view.context["may_reveal"] is True
-    assert b"Show password" in requester_view.content
+    assert b"Passwort anzeigen" in requester_view.content
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_approver_can_still_end_the_session(client, requester, approver):
     """Reading the credential is forbidden; stopping the session is not."""
     access_request = _request(
@@ -302,10 +319,11 @@ def test_the_approver_can_still_end_the_session(client, requester, approver):
     response = client.get(reverse("dbaccess-detail", args=[access_request.pk]))
 
     assert response.context["may_revoke"] is True
-    assert b"Revoke now" in response.content
+    assert b"Jetzt widerrufen" in response.content
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_revoke_button_is_hidden_from_someone_who_cannot_use_it(client, requester):
     access_request = _request(requester, state=AccessRequest.State.ACTIVE)
     client.force_login(UserFactory(username="nosy", is_staff=True))
@@ -313,10 +331,11 @@ def test_the_revoke_button_is_hidden_from_someone_who_cannot_use_it(client, requ
     response = client.get(reverse("dbaccess-detail", args=[access_request.pk]))
 
     assert response.context["may_revoke"] is False
-    assert b"Revoke now" not in response.content
+    assert b"Jetzt widerrufen" not in response.content
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_reveal_hands_the_password_over_once_and_logs_it(client, requester, settings):
     settings.DBACCESS_SECRET_KEY = Fernet.generate_key().decode()
     access_request = _request(
@@ -334,6 +353,7 @@ def test_reveal_hands_the_password_over_once_and_logs_it(client, requester, sett
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_reveal_page_uses_the_configured_tunnel_and_database(
     client, requester, settings
 ):
@@ -362,6 +382,7 @@ def test_the_reveal_page_uses_the_configured_tunnel_and_database(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_reveal_is_refused_once_the_session_is_dropped(client, requester, settings):
     settings.DBACCESS_SECRET_KEY = Fernet.generate_key().decode()
     access_request = _request(requester, state=AccessRequest.State.DROPPED, secret="pw")
@@ -375,6 +396,7 @@ def test_reveal_is_refused_once_the_session_is_dropped(client, requester, settin
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_revoke_sets_the_state_the_sidecar_acts_on(client, requester):
     access_request = _request(requester, state=AccessRequest.State.ACTIVE)
     client.force_login(requester)
@@ -386,6 +408,7 @@ def test_revoke_sets_the_state_the_sidecar_acts_on(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_form_only_offers_grantable_tables(client, requester):
     GrantableTable.objects.create(name="divisions", grantable=True)
     GrantableTable.objects.create(name="auth_user", grantable=False)
@@ -399,6 +422,7 @@ def test_the_form_only_offers_grantable_tables(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_long_table_list_wraps_instead_of_widening_the_row(
     client, requester, approver
 ):
@@ -418,6 +442,7 @@ def test_a_long_table_list_wraps_instead_of_widening_the_row(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_history_shows_a_count_instead_of_every_table(client, requester, approver):
     """Fifteen tables used to make one row taller than the page."""
     tables = [f"wpdatabase_{n}" for n in range(1, 16)]
@@ -429,10 +454,11 @@ def test_the_history_shows_a_count_instead_of_every_table(client, requester, app
     for table in tables[:4]:
         assert table in html, table
     assert "wpdatabase_5" not in html
-    assert "+11 more" in html
+    assert "+11 weitere" in html
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_detail_page_shows_a_count_instead_of_every_table(client, requester):
     """Collapsed by default, but all of them are reachable with one click."""
     tables = [f"wpdatabase_{n}" for n in range(1, 16)]
@@ -443,7 +469,7 @@ def test_the_detail_page_shows_a_count_instead_of_every_table(client, requester)
         reverse("dbaccess-detail", args=[access_request.pk])
     ).content.decode()
 
-    assert "+5 more" in html
+    assert "+5 weitere" in html
     assert "<details" in html and "<summary" in html
     # the hidden ones are rendered inside the disclosure, not dropped
     for table in tables:
@@ -451,6 +477,7 @@ def test_the_detail_page_shows_a_count_instead_of_every_table(client, requester)
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_history_row_is_the_link_and_the_button_is_gone(
     client, requester, approver
 ):
@@ -467,6 +494,7 @@ def test_the_history_row_is_the_link_and_the_button_is_gone(
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_audit_trail_shortens_the_recorded_table_list(client, requester):
     tables = [f"wpdatabase_{n}" for n in range(1, 16)]
     access_request = _request(requester, tables_csv=",".join(tables))
@@ -488,6 +516,7 @@ def test_the_audit_trail_shortens_the_recorded_table_list(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_reveal_page_shows_the_whole_dbeaver_config(client, requester, settings):
     """The page is the connection recipe, not just the password.
 
@@ -526,6 +555,7 @@ def test_the_reveal_page_shows_the_whole_dbeaver_config(client, requester, setti
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_detail_page_shows_the_request_specific_account(client, requester):
     """The header is the account that will be minted, not just the person."""
     access_request = _request(requester, person="5eradmin")
@@ -540,6 +570,7 @@ def test_the_detail_page_shows_the_request_specific_account(client, requester):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_reveal_page_names_this_request_not_the_person(client, requester, settings):
     """A saved password from a previous request must visibly not apply here."""
     settings.DBACCESS_SECRET_KEY = Fernet.generate_key().decode()
@@ -560,6 +591,7 @@ def test_the_reveal_page_names_this_request_not_the_person(client, requester, se
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_form_previews_a_per_request_account(client, requester):
     client.force_login(requester)
 

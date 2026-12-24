@@ -13,13 +13,16 @@ from core.authz.errors import REFUSED_DETAIL
 
 class CoreCatalogRenderTest(SimpleTestCase):
     def test_refused_detail_renders_in_both_languages(self):
-        for language in ("de", "en"):
+        for language, expected in (
+            ("de", "Du hast keine Berechtigung für diese Aktion."),
+            ("en", "You are not allowed to do this."),
+        ):
             with translation.override(language):
-                assert str(REFUSED_DETAIL) == "You are not allowed to do this."
+                assert str(REFUSED_DETAIL) == expected
 
     def test_unknown_league_detail_renders_in_both_languages(self):
         from django.utils.translation import gettext
 
-        for language in ("de", "en"):
+        for language, expected in (("de", "Unbekannte Liga"), ("en", "unknown league")):
             with translation.override(language):
-                assert gettext("core.authz.unknown_league") == "unknown league"
+                assert gettext("core.authz.unknown_league") == expected

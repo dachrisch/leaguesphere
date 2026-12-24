@@ -81,6 +81,9 @@ msgstr "May delete rows in the selected tables"
 msgid "dbaccess.model.actor_help"
 msgstr "username, or \"system\""
 
+msgid "dbaccess.privileges.read_update"
+msgstr "Read + UPDATE"
+
 msgid "dbaccess.state.active"
 msgstr "active"
 

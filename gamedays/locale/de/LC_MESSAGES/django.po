@@ -421,19 +421,19 @@ msgid "Saison-Liga-Teams"
 msgstr "Saison-Liga-Teams"
 
 msgid "gamedays.models.gameday_status_draft"
-msgstr "Draft"
+msgstr "Entwurf"
 
 msgid "gamedays.models.gameday_status_published"
-msgstr "Published"
+msgstr "Veröffentlicht"
 
 msgid "gamedays.models.gameday_status_in_progress"
-msgstr "In Progress"
+msgstr "Läuft"
 
 msgid "gamedays.models.gameday_status_completed"
-msgstr "Completed"
+msgstr "Abgeschlossen"
 
 msgid "gamedays.models.designer_state_help"
-msgstr "React Flow designer state (nodes, edges, teams)"
+msgstr "Designer-Stand von React Flow (Knoten, Kanten, Teams)"
 
 msgid "gamedays.models.user_profile_avatar"
 msgstr "Avatar"
@@ -545,18 +545,19 @@ msgid "gamedays.service.display_name_club_required"
 msgstr "Ohne Verein kann kein Anzeigename protokolliert werden."
 
 msgid "gamedays.publish.already_published"
-msgstr "Gameday is already published or completed."
+msgstr "Der Spieltag ist bereits veröffentlicht oder abgeschlossen."
 
 msgid "gamedays.publish.conflict_entered_results"
 msgstr ""
-"Cannot re-publish: this gameday already has entered game results. Re-"
-"publishing regenerates the schedule and would delete them. Clear the results "
-"first if you really need to regenerate."
+"Erneutes Veröffentlichen nicht möglich: Für diesen Spieltag sind bereits "
+"Spielergebnisse eingetragen. Beim erneuten Veröffentlichen wird der "
+"Spielplan neu erzeugt und die Ergebnisse würden gelöscht. Lösche zuerst die "
+"Ergebnisse, wenn du den Spielplan wirklich neu erzeugen musst."
 
 msgid "gamedays.publish.invalid_progression"
 msgstr ""
-"Cannot publish: this gameday's progression is invalid. Fix the highlighted "
-"games first."
+"Veröffentlichen nicht möglich: Der Turnierverlauf dieses Spieltags ist "
+"ungültig. Korrigiere zuerst die markierten Spiele."
 
 msgid "DFFL-Punkte"
 msgstr "DFFL-Punkte"
@@ -640,7 +641,7 @@ msgid "gamedays.event.field_position"
 msgstr "Feldposition"
 
 msgid "DRAFT"
-msgstr "DRAFT"
+msgstr "Entwurf"
 
 msgid "Geplant"
 msgstr "Geplant"
@@ -753,16 +754,16 @@ msgstr "Safeties"
 
 msgid "gamedays.results.non_negative_score"
 msgstr ""
-"The result cannot be recorded: each team's score must be a non-negative "
-"number."
+"Ergebnis kann nicht gespeichert werden: Der Punktestand jedes Teams muss "
+"eine nicht-negative Zahl sein."
 
 msgid "gamedays.results.final_below_first_half"
-msgstr "The final score cannot be below the first-half score."
+msgstr "Der Endstand darf nicht unter dem Halbzeitstand liegen."
 
 msgid "gamedays.results.event_log_failed"
 msgstr ""
-"The result cannot be recorded in this game's event log. Please contact an "
-"administrator."
+"Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. Bitte "
+"an eine Administration wenden."
 
 msgid "gamedays.sg.club_required"
 msgstr "Ein Mitgliedsverein der Spielgemeinschaft ist ungültig."
@@ -795,16 +796,16 @@ msgid "gamedays.views.sports_event_description"
 msgstr "%(home)s vs. %(away)s – %(league)s, gespielt am %(date)s."
 
 msgid "gamedays.models.stage_category_preliminary"
-msgstr "Preliminary"
+msgstr "Vorrunde"
 
 msgid "gamedays.models.stage_category_final"
-msgstr "Final"
+msgstr "Finalrunde"
 
 msgid "gamedays.models.stage_category_placement"
-msgstr "Placement"
+msgstr "Platzierung"
 
 msgid "gamedays.models.stage_category_custom"
-msgstr "Custom"
+msgstr "Benutzerdefiniert"
 
 msgid "gamedays.applications.disabled"
 msgstr "Die Team-Anmeldung ist für diese Liga und Saison nicht freigeschaltet."
@@ -1638,25 +1639,25 @@ msgid "gamedays.tournament_detail.no_games"
 msgstr "Keine Spiele"
 
 msgid "gamedays.wizard.heading"
-msgstr "Gameday Setup"
+msgstr "Spieltag einrichten"
 
 msgid "gamedays.wizard.current_step"
-msgstr "Current step:"
+msgstr "Aktueller Schritt:"
 
 msgid "gamedays.wizard.last_step"
-msgstr "Last step:"
+msgstr "Letzter Schritt:"
 
 msgid "gamedays.wizard.step_index"
-msgstr "Step index (0-based):"
+msgstr "Schrittindex (ab 0):"
 
 msgid "gamedays.wizard.total_steps"
-msgstr "Total steps:"
+msgstr "Schritte gesamt:"
 
 msgid "gamedays.common.back"
 msgstr "Zurück"
 
 msgid "gamedays.common.finish"
-msgstr "Finish"
+msgstr "Fertigstellen"
 
 msgid "gamedays.fields_groups.title"
 msgstr "Spielplan - Format, Feld und Gruppen"
@@ -1740,13 +1741,13 @@ msgid "gamedays.login.role_admin"
 msgstr "Admin"
 
 msgid "gamedays.login.role_referee"
-msgstr "Referee"
+msgstr "Schiedsrichter"
 
 msgid "gamedays.login.role_manager"
 msgstr "Manager"
 
 msgid "gamedays.login.role_user"
-msgstr "User"
+msgstr "Benutzer"
 
 msgid "gamedays.login.demo_learn_more"
 msgstr "Mehr über die Demo erfahren"
