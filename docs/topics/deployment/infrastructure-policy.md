@@ -30,6 +30,7 @@ Staging provides a near-production environment for final validation before a rel
 ### Summary for Infrastructure Operators
 - **Standard path**: Developers use conventional commits → release-please auto-creates version bumps
 - **Manual approval**: After release PR merges, CircleCI runs `hold_production` — auto-approved when no game is active or scheduled within 4 hours, manual approval in CircleCI otherwise
+  - **Auto-approval gate**: the `auto_approve_hold_production` job reads the public, counts-only `GET https://www.leaguesphere.app/api/deploy-gate/` (`{"active_games", "upcoming_games", "window_hours": 4, "checked_at"}`; `gamedays/api/deploy_gate.py`, rule in `gamedays/service/deploy_gate.py`). Active = games on today's (Europe/Berlin) gamedays that are neither `beendet` nor `Geplant`; upcoming = games whose gameday date + scheduled time falls within the next 4 hours. Draft gamedays count (a false "busy" only costs a manual approval). Any curl error, non-JSON body or missing count leaves `hold_production` for manual approval (the job exits 0).
 - **Host swap**: `watchtower-prod` pulls `:latest` within two hours (health-check gated, `blue-green` for backend/frontend); the pipeline being green does not mean prod is live yet
 - **Version sync**: Finalize job automatically syncs all version files — do NOT edit manually
 - **RC testing**: Use `./container/deploy.sh stage` for optional release candidate testing on staging

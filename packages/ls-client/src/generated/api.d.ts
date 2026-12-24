@@ -92,6 +92,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deploy-gate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Public deploy gate: active and upcoming game counts (no names).
+         *
+         *     Anonymous GET only. ``active_games`` counts games on today's
+         *     (Europe/Berlin) gamedays that are neither finished nor planned;
+         *     ``upcoming_games`` counts games starting within the next ``window_hours``.
+         *     Draft gamedays are included. Never cached.
+         */
+        get: operations["deploy_gate_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/designer/config/": {
         parameters: {
             query?: never;
@@ -2529,6 +2553,13 @@ export interface components {
             order: number;
             required: boolean;
         };
+        DeployGateResponse: {
+            active_games: number;
+            upcoming_games: number;
+            window_hours: number;
+            /** Format: date-time */
+            checked_at: string;
+        };
         GameFinalizer: {
             homeCaptain?: string;
             awayCaptain?: string;
@@ -3643,6 +3674,25 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    deploy_gate_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployGateResponse"];
                 };
             };
         };
