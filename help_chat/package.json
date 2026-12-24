@@ -1,6 +1,6 @@
 {
   "name": "help-chat",
-  "version": "6.38.1",
+  "version": "6.38.2",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -39,7 +39,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }
