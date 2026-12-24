@@ -415,7 +415,7 @@ class TestEjections(TestCase):
 
         with self.assertNumQueries(EXPECTED):
             assert self._ejections() == [
-                ("Bären Demo", "12", "Zweites Unsportliches Verhalten")
+                ("Bären Demo", "12", "Zweites unsportliches Verhalten")
             ]
 
     def test_numbers_of_the_free_text_count(self):
@@ -425,7 +425,7 @@ class TestEjections(TestCase):
 
         with self.assertNumQueries(EXPECTED):
             assert self._ejections() == [
-                ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
+                ("Bären Demo", "7", "Zweites unsportliches Verhalten")
             ]
 
     def test_a_number_twice_in_one_call_counts_once(self):
@@ -467,7 +467,7 @@ class TestEjections(TestCase):
 
         with self.assertNumQueries(EXPECTED):
             assert self._ejections() == [
-                ("Bären Demo", "7", "Zweites Unsportliches Verhalten")
+                ("Bären Demo", "7", "Zweites unsportliches Verhalten")
             ]
 
     def test_an_unknown_penalty_name_is_ignored(self):

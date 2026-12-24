@@ -420,7 +420,7 @@ class TestPassNumberViews(PassNumberFixture):
         response = self.client.post(self.url, {"note": "nur Notiz"})
         assert response.status_code == 200
         assert (
-            "Bitte eine neue Passnummer oder eine Kennzeichnung"
+            "Bitte eine neue Passnummer eingeben oder eine Kennzeichnung"
             in response.content.decode()
         )
         assert not PassNumberChangeRequest.objects.exists()

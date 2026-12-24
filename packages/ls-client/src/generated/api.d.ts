@@ -3409,7 +3409,7 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description URL, die auf der Spieltagsseite sichtbar sein soll
              */
             url: string;
             /** @description Beschreibung der URL */
@@ -3419,7 +3419,7 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description URL, die auf der Spieltagsseite sichtbar sein soll
              */
             url: string;
             /** @description Beschreibung der URL */

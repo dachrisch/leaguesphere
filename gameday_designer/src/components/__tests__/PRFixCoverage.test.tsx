@@ -144,7 +144,7 @@ describe('Coverage Expansion - ListDesignerApp & useFlowState', () => {
     const addOfficialsBtns = await screen.findAllByTestId('add-officials-button');
     await userEvent.click(addOfficialsBtns[0]);
     
-    expect(await screen.findByText(/Officials/i)).toBeInTheDocument();
+    expect(await screen.findByText(/External Officials/i)).toBeInTheDocument();
   });
 
   describe('useFlowState logic coverage', () => {

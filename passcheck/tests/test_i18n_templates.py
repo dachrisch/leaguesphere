@@ -64,7 +64,7 @@ class PasscheckTemplateCatalogTest(SimpleTestCase):
             )
 
         assert "<title>LeagueSphere - Passcheck</title>" in german
-        assert "<title>LeagueSphere - Pass check</title>" in english
+        assert "<title>LeagueSphere - Passcheck</title>" in english
         assert "You need to enable JavaScript to run this app." in german
         assert "i18n-strings" in german
         assert '"leaveConfirmation": "Confirm please."' in german

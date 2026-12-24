@@ -115,11 +115,11 @@ describe('passcheck shared-back error parity', () => {
   it('falls back to the axios-style error message when there is no detail', async () => {
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
     await expect(apiGet('/api/check/')).rejects.toEqual({
-      message: 'Request failed with status code 500',
+      message: 'Anfrage fehlgeschlagen (Statuscode 500)',
     });
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
     await expect(apiPut('/api/check/', {})).rejects.toEqual({
-      message: 'Request failed with status code 500',
+      message: 'Anfrage fehlgeschlagen (Statuscode 500)',
     });
   });
 

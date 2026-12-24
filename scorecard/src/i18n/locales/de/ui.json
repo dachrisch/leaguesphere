@@ -5,7 +5,7 @@
     "series": "Serie"
   },
   "app": {
-    "nothingHere": "There is nothing here!"
+    "nothingHere": "Hier gibt es nichts!"
   },
   "common": {
     "cancel": "Abbrechen",
@@ -58,8 +58,8 @@
   },
   "halftime": {
     "direction": "Spielrichtung 2. HZ",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "nach links",
+    "directionRight": "nach rechts",
     "done": "Fertig",
     "end": "Ende",
     "halftime": "Halbzeit",
@@ -73,10 +73,10 @@
   },
   "login": {
     "hint": "Du hast keine Login-Daten? Oh, oh ... bitte an dein Teammanagement oder die Ligaorganisation wenden.",
-    "password": "Password",
+    "password": "Passwort",
     "submit": "Login",
     "title": "Login",
-    "username": "Username"
+    "username": "Benutzername"
   },
   "modalDeleteEntry": {
     "delete": "Löschen",
@@ -98,8 +98,8 @@
   },
   "officials": {
     "coinTossHas": "Münzwahl hat:",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "nach links",
+    "directionRight": "nach rechts",
     "firstHalfDirection": "Spielrichtung 1. Halbzeit (aus Blick Scorecard Judge)",
     "firstHalfPossession": "Team mit Ballbesitz in der 1. Halbzeit",
     "gameContext": "Feld {{field}} - {{time}} Uhr - {{standing}}",
@@ -148,10 +148,10 @@
     "seconds": "Sekunden"
   },
   "toast": {
-    "close": "Close",
+    "close": "Schließen",
     "entrySaved": "Eintrag gespeichert",
     "error": "Fehler",
-    "information": "nformation"
+    "information": "Information"
   },
   "touchdown": {
     "jerseyPAT": "Trikotnummer PAT",

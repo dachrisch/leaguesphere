@@ -95,8 +95,8 @@
     "in": "in",
     "of": "von",
     "user": "Benutzer",
-    "fh": "1H",
-    "sh": "2H",
+    "fh": "1. HZ",
+    "sh": "2. HZ",
     "total": "Gesamt",
     "fieldName": "Feldname",
     "templateName": "Name der Vorlage",
@@ -153,7 +153,7 @@
     "doubleClickToEditTeam": "Doppelklick zum Bearbeiten des Teamnamens",
     "gameday": "Spieltag",
     "dashboardSubtitle": "Erstellen und verwalten Sie Ihre Flag-Football-Turnierpläne",
-    "filteringTip": "Tipp: Verwenden Sie season:2026 oder status:draft for präzises Filtern.",
+    "filteringTip": "Tipp: Verwenden Sie season:2026 oder status:draft für präzises Filtern.",
     "noGamedaysFound": "Keine Spieltage gefunden",
     "getStartedMessage": "Beginnen Sie, indem Sie Ihren ersten Spieltag erstellen.",
     "winnerOf": "Sieger von {{match}}",
@@ -178,7 +178,7 @@
   },
   "tooltip": {
     "addTeamToGroup": "Ein neues Team zu dieser Gruppe hinzufügen",
-    "connectTeam": "Ein existierendes Team aus der Datenbank verbinden",
+    "connectTeam": "Ein vorhandenes Team aus der Datenbank verbinden",
     "editGroupName": "Klicken, um den Namen dieser Teamgruppe zu bearbeiten",
     "addFirstTeamToGroup": "Erstes Team zu dieser Gruppe hinzufügen",
     "moveGroupUp": "Diese Teamgruppe um eine Position nach oben verschieben",
@@ -223,21 +223,30 @@
       "empty": "Keine Spiele gefunden"
     },
     "section": {
-      "live": "Live ({{count}} Spiele)",
-      "today": "Heute ({{count}} Spieltage)",
-      "today_top": "Heute ({{count}} Spieltage)",
-      "today_results": "Ergebnisse ({{count}} Spieltage)",
-      "outlook": "Ausblick (nächste {{days}} Tage, {{count}} Spieltage)",
-      "recent": "Rückblick ({{count}} Spieltage)"
+      "live_one": "Live ({{count}} Spiel)",
+      "live_other": "Live ({{count}} Spiele)",
+      "today_one": "Heute ({{count}} Spieltag)",
+      "today_other": "Heute ({{count}} Spieltage)",
+      "today_top_one": "Heute ({{count}} Spieltag)",
+      "today_top_other": "Heute ({{count}} Spieltage)",
+      "today_results_one": "Ergebnisse ({{count}} Spieltag)",
+      "today_results_other": "Ergebnisse ({{count}} Spieltage)",
+      "outlook_one": "Ausblick (nächste {{days}} Tage, {{count}} Spieltag)",
+      "outlook_other": "Ausblick (nächste {{days}} Tage, {{count}} Spieltage)",
+      "recent_one": "Rückblick ({{count}} Spieltag)",
+      "recent_other": "Rückblick ({{count}} Spieltage)"
     },
     "card": {
-      "gamesScheduled": "{{count}} Spiele geplant",
-      "live": "{{count}} Spiele live",
+      "gamesScheduled_one": "{{count}} Spiel geplant",
+      "gamesScheduled_other": "{{count}} Spiele geplant",
+      "live_one": "{{count}} Spiel live",
+      "live_other": "{{count}} Spiele live",
       "upcomingBadge": "ANSTEHEND",
       "finishedBadge": "BEENDET",
       "played": "Gespielt {{played}}/{{total}}",
-      "pending": "{{count}} Spiele anstehend",
-      "stale": "Abgelaufen",
+      "pending_one": "{{count}} Spiel anstehend",
+      "pending_other": "{{count}} Spiele anstehend",
+      "stale": "Veraltet",
       "minutesUntil": "{{minutes}} Min bis zum Start"
     },
     "filters": {
@@ -283,7 +292,7 @@
         "losses": "Niederlagen",
         "ties": "Unentschieden",
         "pointsScored": "Erzielte Punkte",
-        "pointsConceded": "Gegentore"
+        "pointsConceded": "Gegenpunkte"
       },
       "categories": {
         "adults": "Erwachsene",
@@ -325,7 +334,7 @@
     "resultsSaved": "Ergebnisse erfolgreich gespeichert",
     "resultsSaveFailed": "Fehler beim Speichern der Ergebnisse"
   },
-  "rosterManagement":   {
+  "rosterManagement": {
     "title": "Kaderverwaltung",
     "subtitle": "Kaderaktivität, Workflows und Saisonbereitschaft für Saison {{season}}.",
     "subtitleNoSeason": "Keine passende Saison gefunden – es werden leere Kennzahlen angezeigt.",
@@ -414,7 +423,7 @@
   },
   "clubManagement": {
     "title": "Vereinsverwaltung",
-    "subtitle": "Nutzung der Club- und Teamverwaltung, Datenabdeckung und offene Workflows.",
+    "subtitle": "Nutzung der Vereins- und Teamverwaltung, Datenabdeckung und offene Workflows.",
     "loading": "Lade Kennzahlen zur Vereinsverwaltung...",
     "error": "Kennzahlen zur Vereinsverwaltung konnten nicht geladen werden.",
     "noWindows": "Keine Zeitfenster für die Vereinsverwaltung verfügbar.",

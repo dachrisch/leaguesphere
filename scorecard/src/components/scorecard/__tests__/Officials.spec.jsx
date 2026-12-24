@@ -164,7 +164,7 @@ describe('Officials component', () => {
     await user.type(screen.getByPlaceholderText('Side Judge (Vorname Nachname)'), 'SJ Name');
     await user.click(screen.getByText('Gewonnen'));
     await user.click(screen.getByText(selectedGame.home));
-    await user.click(screen.getByTitle('directionLeft'));
+    await user.click(screen.getByTitle('nach links'));
     await user.click(screen.getByText('Spiel starten'));
     expect(apiPut.mock.calls[0][0]).toBe(`/api/game/${selectedGame.id}/setup`);
     expect(apiPut.mock.calls[1][0]).toBe(`/api/game/${selectedGame.id}/officials`);

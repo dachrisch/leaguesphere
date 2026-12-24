@@ -37,7 +37,7 @@
     "confirm": "Jetzt veröffentlichen"
   },
   "teamSelection": {
-    "title": "Existierendes Team verbinden",
+    "title": "Vorhandenes Team verbinden",
     "placeholder": "Nach Teamname suchen...",
     "noResults": "Keine passenden Teams gefunden.",
     "hint": "Geben Sie mindestens 2 Zeichen ein, um zu suchen."

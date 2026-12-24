@@ -160,10 +160,10 @@ msgstr ""
 "Server führte."
 
 msgid "league_manager.base.og_title"
-msgstr "Leaguesphere"
+msgstr "LeagueSphere"
 
 msgid "league_manager.base.og_description"
-msgstr "Welcome to leaguesphere"
+msgstr "Willkommen bei LeagueSphere"
 
 msgid "league_manager.base.demo_prefix"
 msgstr "⚠️ Du siehst die"
@@ -249,7 +249,7 @@ msgstr "Ansehen"
 
 #, python-format
 msgid "Leaguesphere - %(topic_title)s"
-msgstr "Leaguesphere - %(topic_title)s"
+msgstr "LeagueSphere - %(topic_title)s"
 
 msgid "league_manager.help.detailed_tutorial"
 msgstr "Ausführliches Tutorial"
@@ -372,10 +372,10 @@ msgid "league_manager.team_directory.no_clubs"
 msgstr "Keine Vereine vorhanden."
 
 msgid "league_manager.team_navigation.brand"
-msgstr "Vereins Navigation"
+msgstr "Vereinsnavigation"
 
 msgid "league_manager.team_navigation.toggle"
-msgstr "Toggle Team navigation"
+msgstr "Teamnavigation umschalten"
 
 msgid "league_manager.team_navigation.teams"
 msgstr "Teams"

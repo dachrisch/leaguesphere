@@ -89,7 +89,8 @@ msgid "Spielberechtigungen"
 msgstr "Spielberechtigungen"
 
 msgid "passcheck.eligibility.max_gamedays_reached"
-msgstr "Person hat Maximum an erlaubte Spieltage (%(max_gamedays)s) erreicht."
+msgstr ""
+"Person hat das Maximum an erlaubten Spieltagen (%(max_gamedays)s) erreicht."
 
 msgid "passcheck.eligibility.relegation_not_allowed"
 msgstr ""
@@ -98,8 +99,8 @@ msgstr ""
 
 msgid "passcheck.eligibility.final_min_gamedays"
 msgstr ""
-"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an "
-"Spiele erreicht hat."
+"Person darf nicht am Finaltag teilnehmen, weil sie die Mindestanzahl an "
+"Spielen nicht erreicht hat."
 
 msgid "passcheck.games.team_not_playing"
 msgstr "Passcheck nicht erlaubt, da ihr als Team nicht am Spieltag spielt!"

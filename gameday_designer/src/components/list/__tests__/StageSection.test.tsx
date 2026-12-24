@@ -309,7 +309,7 @@ describe('StageSection', () => {
       })
     );
 
-    fireEvent.click(screen.getByTitle(/edit the name of this tournament phase/i));
+    fireEvent.click(screen.getByTitle(/edit the name of this tournament stage/i));
     const input = screen.getByDisplayValue('Preliminary');
     fireEvent.change(input, { target: { value: 'New Name' } });
     fireEvent.keyDown(input, { key: 'Escape' });
@@ -328,7 +328,7 @@ describe('StageSection', () => {
       })
     );
 
-    fireEvent.click(screen.getByTitle(/edit the name of this tournament phase/i));
+    fireEvent.click(screen.getByTitle(/edit the name of this tournament stage/i));
     const input = screen.getByDisplayValue('Preliminary');
     fireEvent.change(input, { target: { value: 'New Name' } });
     fireEvent.keyDown(input, { key: 'Enter' });

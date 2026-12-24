@@ -116,7 +116,7 @@ msgid "Notiz"
 msgstr "Notiz"
 
 msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
-msgstr "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
+msgstr "Bitte eine neue Passnummer eingeben oder eine Kennzeichnung ändern."
 
 msgid "Genehmigen"
 msgstr "Genehmigen"

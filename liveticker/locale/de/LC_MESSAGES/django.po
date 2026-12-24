@@ -67,7 +67,7 @@ msgid "liveticker.shell.sunset_link"
 msgstr "Zur neuen Version"
 
 msgid "liveticker.swiss.title"
-msgstr "Swiss Tabelle"
+msgstr "Tabelle im Schweizer System"
 
 msgid "liveticker.swiss.table_fallback"
 msgstr "Tabelle"
@@ -100,7 +100,8 @@ msgid "liveticker.swiss.bye"
 msgstr "Spielfrei"
 
 msgid "liveticker.swiss.no_standings"
-msgstr "Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle."
+msgstr ""
+"Für diesen Spieltag existiert (noch) keine Tabelle im Schweizer System."
 
 msgid "liveticker.v2.og_title"
 msgstr "Liveticker – Live-Ergebnisse"

@@ -26,7 +26,7 @@ class MatchreportTemplateTest(SimpleTestCase):
             )
 
         assert "Spielberichtsbogen Lite" in german
-        assert "Game sheet Lite" in english
+        assert "Game sheet lite" in english
         assert (
             "Keine Spieltage für diese Auswahl gefunden. Bitte wähle ein Jahr und eine Liga."
             in german

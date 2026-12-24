@@ -60,7 +60,7 @@ class OfficialsCatalogRenderTest(SimpleTestCase):
         form = MoodleLoginForm()
 
         with translation.override("de"):
-            assert str(form["username"].label) == "Benutername"
+            assert str(form["username"].label) == "Benutzername"
             assert str(form["password"].label) == "Passwort"
             assert str(form["remember_me"].label) == "Angemeldet bleiben"
 
@@ -189,7 +189,7 @@ class MoodleCourseWithoutExamsTest(SimpleTestCase):
         assert missed_official == []
         assert officials == []
         assert skip_reason == (
-            "Kurs hat kein Quiz (oder keine Ergenisse im Quiz) mit Namen "
+            "Kurs hat kein Quiz (oder keine Ergebnisse im Quiz) mit Namen "
             "'Lizenzprüfung' oder 'Exam'."
         )
 

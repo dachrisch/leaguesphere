@@ -83,10 +83,10 @@ msgstr ""
 "Judge)"
 
 msgid "officials.forms.moodle_username_label"
-msgstr "Benutername"
+msgstr "Benutzername"
 
 msgid "officials.forms.moodle_username_placeholder"
-msgstr "Benutername / E-Mail-Adresse"
+msgstr "Benutzername / E-Mail-Adresse"
 
 msgid "officials.forms.moodle_password_label"
 msgstr "Passwort"
@@ -610,14 +610,14 @@ msgstr ""
 
 msgid "officials.moodle.no_quiz"
 msgstr ""
-"Kurs hat kein Quiz (oder keine Ergenisse im Quiz) mit Namen 'Lizenzprüfung' "
+"Kurs hat kein Quiz (oder keine Ergebnisse im Quiz) mit Namen 'Lizenzprüfung' "
 "oder 'Exam'."
 
 msgid "officials.moodle.missing_team"
 msgstr "-> fehlendes Team: %(team)s"
 
 msgid "officials.moodle.association_not_found"
-msgstr "-> Association nicht gefunden: %(association)s"
+msgstr "-> Verband nicht gefunden: %(association)s"
 
 msgid "officials.moodle.license_label"
 msgstr "Lizenz"
@@ -826,7 +826,7 @@ msgid "officials.common.no"
 msgstr "Nein"
 
 msgid "officials.course_sync.title"
-msgstr "Moodle Kurse synchronisieren"
+msgstr "Moodle-Kurse synchronisieren"
 
 msgid "officials.course_sync.intro"
 msgstr ""
@@ -862,17 +862,17 @@ msgstr "Einsätze aus Datei importieren"
 
 #, python-format
 msgid "officials.game_list.og_title_team %(team)s"
-msgstr "%(team)s Alle Einsätze"
+msgstr "%(team)s – alle Einsätze"
 
 msgid "officials.game_list.og_title_all"
-msgstr "Alle Offizials Einsätze"
+msgstr "Alle Einsätze der Offiziellen"
 
 #, python-format
 msgid "officials.game_list.og_description_team %(team)s"
-msgstr "Übersicht aller Einsätze der Offizials der %(team)s"
+msgstr "Übersicht aller Einsätze der Offiziellen der %(team)s"
 
 msgid "officials.game_list.og_description_all"
-msgstr "Komplette Liste aller Offizials Einsätze"
+msgstr "Komplette Liste aller Einsätze der Offiziellen"
 
 msgid "officials.common.gameday_running"
 msgstr ""
@@ -895,16 +895,16 @@ msgid "officials.game_list.help_suffix"
 msgstr "ist alles erklärt."
 
 msgid "officials.game_list.question_mark_prefix"
-msgstr "Personen die ein"
+msgstr "Spiele von Personen, die ein"
 
 msgid "officials.game_list.question_mark_word"
 msgstr "Fragezeichen"
 
 msgid "officials.game_list.question_mark_explanation"
 msgstr ""
-"hinter dem Namen haben, deren Spiele werden nicht gezählt, da für diese kein "
-"Eintrag gefunden wurde. Entweder haben diese keine Lizenz oder der Name "
-"wurde nicht über die Scorecard ausgewählt / gesucht."
+"hinter dem Namen haben, werden nicht gezählt, da für diese kein Eintrag "
+"gefunden wurde. Entweder haben sie keine Lizenz oder der Name wurde nicht "
+"über die Scorecard ausgewählt / gesucht."
 
 msgid "officials.game_list.adjust_hint"
 msgstr "Zum Anpassen bitte über den folgenden Button anmelden:"
@@ -1018,7 +1018,7 @@ msgid "officials.internal_form.import_link"
 msgstr "Einsätze aus Datei importieren"
 
 msgid "officials.license_check.requirements"
-msgstr "Vorraussetzungen"
+msgstr "Voraussetzungen"
 
 #, python-format
 msgid "officials.license_check.course_date %(date)s"
@@ -1083,8 +1083,8 @@ msgstr "überprüfen, ob dein Einsatz in der 5er DFFL gezählt wurde."
 
 msgid "officials.list.report_missing_prefix"
 msgstr ""
-"Bei fehlenden Einsätzen, unabhänig ob DFFL, außerhalb der Liga oder Flag & "
-"Fun Turnieren, kannst du diese über"
+"Fehlende Einsätze, unabhängig davon, ob in der DFFL, außerhalb der Liga oder "
+"bei Flag-&-Fun-Turnieren, kannst du über"
 
 msgid "officials.list.my_assignments"
 msgstr "Meine Einsätze"
@@ -1201,21 +1201,21 @@ msgstr "Official #%(id)s der %(team)s"
 #, python-format
 msgid "officials.profile.season_mismatch %(season)s %(current_year)s"
 msgstr ""
-"Status Lizenzverlängerung unklar, da Season (%(season)s) nicht mit aktuellem "
-"Jahr (%(current_year)s) übereinstimmt."
+"Status der Lizenzverlängerung unklar, da die Saison (%(season)s) nicht mit "
+"dem aktuellen Jahr (%(current_year)s) übereinstimmt."
 
 #, python-format
 msgid "officials.profile.renewal_possible %(season)s"
-msgstr "Für die Season %(season)s kann eine Lizenzverlängerung erfolgen."
+msgstr "Für die Saison %(season)s kann eine Lizenzverlängerung erfolgen."
 
 #, python-format
 msgid "officials.profile.renewal_needed_one %(season)s %(count)s"
 msgid_plural "officials.profile.renewal_needed_other %(season)s %(count)s"
 msgstr[0] ""
-"Für die Season %(season)s werden noch %(count)s Spiele für "
+"Für die Saison %(season)s wird noch %(count)s Spiel für die "
 "Lizenzverlängerung benötigt."
 msgstr[1] ""
-"Für die Season %(season)s werden noch %(count)s Spiele für "
+"Für die Saison %(season)s werden noch %(count)s Spiele für die "
 "Lizenzverlängerung benötigt."
 
 msgid "officials.profile.renewal_ok"
@@ -1224,8 +1224,8 @@ msgstr "Lizenzverlängerung kann erfolgen"
 #, python-format
 msgid "officials.profile.renewal_needed_short_one %(count)s"
 msgid_plural "officials.profile.renewal_needed_short_other %(count)s"
-msgstr[0] "Noch %(count)s Spiele für Lizenzverlängerung benötigt"
-msgstr[1] "Noch %(count)s Spiele für Lizenzverlängerung benötigt"
+msgstr[0] "Noch %(count)s Spiel für die Lizenzverlängerung benötigt"
+msgstr[1] "Noch %(count)s Spiele für die Lizenzverlängerung benötigt"
 
 #, python-format
 msgid "officials.profile.dffl_games %(count)s"
@@ -1375,7 +1375,7 @@ msgstr "Verband: %(association)s"
 
 #, python-format
 msgid "officials.profile.valid_until %(until)s"
-msgstr "Gütlig bis: %(until)s"
+msgstr "Gültig bis: %(until)s"
 
 msgid "officials.selfservice.signed_in_as"
 msgstr "Angemeldet als"
@@ -1559,7 +1559,7 @@ msgid "officials.signup.moodle_title"
 msgstr "AFVD Flag Academy Login"
 
 msgid "officials.signup.moodle_intro_prefix"
-msgstr "Bitte melde dich über den AFVD Flag Academy Logindaten von der"
+msgstr "Bitte melde dich mit deinen Logindaten der AFVD Flag Academy von der"
 
 msgid "officials.signup.moodle_intro_suffix"
 msgstr "-Seite an:"
@@ -1572,7 +1572,7 @@ msgstr "Passwort vergessen?"
 
 msgid "officials.signup.leaving_hint"
 msgstr ""
-"Du verlässt Leaguesphere und landest bei der AFVD Flag Academy (offd.de)."
+"Du verlässt LeagueSphere und landest bei der AFVD Flag Academy (offd.de)."
 
 msgid "officials.signup.scorecard_hint_prefix"
 msgstr "Zur Anmeldung für Scorecard / Passcheck klicke"
@@ -1611,11 +1611,11 @@ msgid "officials.signup.sign_up"
 msgstr "Anmelden"
 
 msgid "officials.statistics.og_title"
-msgstr "Offizielle Statistik"
+msgstr "Statistik der Offiziellen"
 
 #, python-format
 msgid "officials.statistics.title %(season)s"
-msgstr "Officials Statistik %(season)s"
+msgstr "Statistik der Offiziellen %(season)s"
 
 msgid "officials.statistics.intro"
 msgstr ""

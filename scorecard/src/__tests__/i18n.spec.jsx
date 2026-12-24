@@ -25,7 +25,7 @@ describe('scorecard renders in both languages', () => {
     render(<Timer isOn={false} durationInSeconds={60} />);
 
     expect(
-      screen.getByText(/remaining game time interruption/),
+      screen.getByText(/time remaining in the break/),
     ).toBeInTheDocument();
   });
 

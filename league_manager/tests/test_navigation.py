@@ -350,7 +350,7 @@ class AccountEntryTests(SimpleTestCase):
 
         accounts = self._accounts(catalogue)
         assert (
-            accounts["account-league-manager-nav-my-accesses"]["label"] == "My accesses"
+            accounts["account-league-manager-nav-my-accesses"]["label"] == "My access"
         )
 
     def test_single_language_catalogue_has_no_language_switch(self):

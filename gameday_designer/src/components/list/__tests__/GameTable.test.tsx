@@ -341,7 +341,7 @@ describe('GameTable', () => {
         allNodes: [field1, rankingStage, stage2, gameInRanking, gameWithRank] 
       });
       
-      const refElement = screen.getByText(/1. Place from Placement/i).closest('div');
+      const refElement = screen.getByText(/Place 1 from Placement/i).closest('div');
       expect(refElement).toBeInTheDocument();
       await user.click(refElement!);
       expect(mockOnDynamicReferenceClick).toHaveBeenCalledWith('stage-ranking');

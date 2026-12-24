@@ -709,7 +709,7 @@ class TestAccess(TestCase):
             self.assertNotContains(resp, "Kein Passcheck")
             self.assertNotContains(resp, "passchecker")
             self.assertNotContains(resp, "nachgereicht")
-            self.assertNotContains(resp, "Passcheck CSV")
+            self.assertNotContains(resp, "Passcheck-CSV")
             # without officials.read_unmasked: no actions
             self.assertNotContains(resp, "Zuordn")
         # captain names stay visible to report readers

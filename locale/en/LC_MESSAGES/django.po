@@ -25,7 +25,8 @@ msgid "league_manager.chat.path.bug.label"
 msgstr "Bug"
 
 msgid "league_manager.chat.path.question.category"
-msgstr "Is it a bug (something does not work) or a wish (a new feature)?"
+msgstr ""
+"Is it a bug (something does not work) or a feature request (something new)?"
 
 msgid "league_manager.chat.path.question.title"
 msgstr "What is it about? Describe it briefly in one sentence."
@@ -100,7 +101,7 @@ msgid "league_manager.nav.account_section"
 msgstr "Account"
 
 msgid "league_manager.nav.my_accesses"
-msgstr "My accesses"
+msgstr "My access"
 
 msgid "league_manager.nav.requests"
 msgstr "Requests"
@@ -244,7 +245,7 @@ msgstr "View"
 
 #, python-format
 msgid "Leaguesphere - %(topic_title)s"
-msgstr "Leaguesphere - %(topic_title)s"
+msgstr "LeagueSphere - %(topic_title)s"
 
 msgid "league_manager.help.detailed_tutorial"
 msgstr "Detailed tutorial"
@@ -370,7 +371,7 @@ msgid "league_manager.team_navigation.brand"
 msgstr "Club Navigation"
 
 msgid "league_manager.team_navigation.toggle"
-msgstr "Toggle Team navigation"
+msgstr "Toggle team navigation"
 
 msgid "league_manager.team_navigation.teams"
 msgstr "Teams"

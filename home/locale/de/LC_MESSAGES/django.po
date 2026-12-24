@@ -40,7 +40,7 @@ msgstr[1] "in %(days)s Tagen"
 
 msgid "home.cards.countdown.days_ago_one"
 msgid_plural "home.cards.countdown.days_ago_other"
-msgstr[0] "vor %(days)s Tagen"
+msgstr[0] "vor %(days)s Tag"
 msgstr[1] "vor %(days)s Tagen"
 
 msgid "home.cards.ago.today"
@@ -253,7 +253,7 @@ msgstr[1] "%(count)s Spieltage · abgeschlossen"
 msgid "home.cards.staff.review_running_one"
 msgid_plural "home.cards.staff.review_running_other"
 msgstr[0] "%(count)s Spieltag · läuft noch"
-msgstr[1] "%(count)s Spieltage · läuft noch"
+msgstr[1] "%(count)s Spieltage · laufen noch"
 
 msgid "home.cards.staff.review_teams_leagues"
 msgstr "Teams %(teams)s · Ligen %(leagues)s"

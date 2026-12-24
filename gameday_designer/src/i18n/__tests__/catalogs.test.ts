@@ -43,7 +43,6 @@ const SAME_IN_BOTH = new Set([
   'ui:label.in',
   'ui:label.links',
   'ui:label.ranking',
-  'ui:label.stage',
   'ui:label.start',
   'ui:label.teams',
   'ui:label.url',

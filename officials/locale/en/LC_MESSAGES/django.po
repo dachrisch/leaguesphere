@@ -111,7 +111,7 @@ msgid "officials.forms.external_entries_help"
 msgstr ""
 "Entries in the following order, each separated by a comma: official_id, "
 "number of games, date (YYYY-MM-DD), position ({positions}), association, "
-"halftime duration"
+"duration of one half"
 
 msgid "officials.forms_selfservice.game_option"
 msgstr "Game #%(id)s"
@@ -141,7 +141,7 @@ msgid "officials.forms_selfservice.number_games_label"
 msgstr "Number of games"
 
 msgid "officials.forms_selfservice.halftime_duration_label"
-msgstr "Halftime duration (minutes)"
+msgstr "Length of a half (minutes)"
 
 msgid "officials.forms_selfservice.clock_control_label"
 msgstr "Clock control"
@@ -165,7 +165,7 @@ msgid "officials.forms_selfservice.date_in_future"
 msgstr "The date must not be in the future."
 
 msgid "officials.forms_selfservice.halftime_duration_invalid"
-msgstr "The halftime duration must be between 5 and 35 minutes."
+msgstr "The length of a half must be between 5 and 35 minutes."
 
 msgid "officials.forms_selfservice.duplicate_rows"
 msgstr "Two rows are identical. Please remove one of them."
@@ -760,7 +760,7 @@ msgid "officials.association.summary_teams"
 msgstr "Teams with officials"
 
 msgid "officials.association.summary_wants_to_whistle"
-msgstr "Wants to whistle"
+msgstr "Wants to referee"
 
 msgid "officials.association.summary_signed_up"
 msgstr "Signed up for an upcoming course"
@@ -845,17 +845,17 @@ msgstr "Import assignments from a file"
 
 #, python-format
 msgid "officials.game_list.og_title_team %(team)s"
-msgstr "%(team)s all assignments"
+msgstr "%(team)s – all assignments"
 
 msgid "officials.game_list.og_title_all"
-msgstr "All officials assignments"
+msgstr "All officials' assignments"
 
 #, python-format
 msgid "officials.game_list.og_description_team %(team)s"
 msgstr "Overview of all assignments of the officials of %(team)s"
 
 msgid "officials.game_list.og_description_all"
-msgstr "Complete list of all officials assignments"
+msgstr "Complete list of all officials' assignments"
 
 msgid "officials.common.gameday_running"
 msgstr ""
@@ -878,16 +878,16 @@ msgid "officials.game_list.help_suffix"
 msgstr "everything is explained."
 
 msgid "officials.game_list.question_mark_prefix"
-msgstr "People with a"
+msgstr "Games of people with a"
 
 msgid "officials.game_list.question_mark_word"
 msgstr "question mark"
 
 msgid "officials.game_list.question_mark_explanation"
 msgstr ""
-"after their name do not have their games counted, because no entry was found "
-"for them. Either they have no licence or the name was not selected / "
-"searched through the scorecard."
+"after their name are not counted, because no entry was found for them. "
+"Either they have no licence or the name was not selected / searched through "
+"the scorecard."
 
 msgid "officials.game_list.adjust_hint"
 msgstr "To adjust it, please sign in via the following button:"
@@ -1200,7 +1200,7 @@ msgstr "Licence renewal is possible"
 #, python-format
 msgid "officials.profile.renewal_needed_short_one %(count)s"
 msgid_plural "officials.profile.renewal_needed_short_other %(count)s"
-msgstr[0] "1 more game needed for licence renewal"
+msgstr[0] "%(count)s more game needed for licence renewal"
 msgstr[1] "%(count)s more games needed for licence renewal"
 
 #, python-format
@@ -1272,10 +1272,10 @@ msgid "officials.profile.tooltip_halftime"
 msgstr "Duration of one half"
 
 msgid "officials.selfservice.halftime_duration"
-msgstr "Halftime duration"
+msgstr "Length of a half"
 
 msgid "officials.profile.tooltip_clock_control"
-msgstr "Was there a clock control?"
+msgstr "Was the game played with clock control?"
 
 msgid "officials.selfservice.clock_control"
 msgstr "Clock Control"

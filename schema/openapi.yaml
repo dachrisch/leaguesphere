@@ -6801,7 +6801,7 @@ components:
         url:
           type: string
           format: uri
-          description: URL welche auf der Gameday Seite sichtbar sein soll
+          description: URL, die auf der Spieltagsseite sichtbar sein soll
           maxLength: 500
         description:
           type: string
@@ -6819,7 +6819,7 @@ components:
           type: string
           format: uri
           minLength: 1
-          description: URL welche auf der Gameday Seite sichtbar sein soll
+          description: URL, die auf der Spieltagsseite sichtbar sein soll
           maxLength: 500
         description:
           type: string

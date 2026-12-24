@@ -21,7 +21,7 @@
     "open": "Open"
   },
   "gameOverview": {
-    "loading": "Loading …",
+    "loading": "Loading game overview …",
     "pickGame": "Please choose a game:",
     "pickGameday": "Please choose a gameday",
     "selectAllGamedays": "Select all games"
@@ -50,14 +50,14 @@
     "youthTitle": "J – youth pass"
   },
   "playerModal": {
-    "confirmEligibility": "Are you really 100 % sure this person may take part in the gameday?!",
+    "confirmEligibility": "Are you really 100% sure this person may take part in the gameday?!",
     "jerseyMustBeNumber": "Jersey number must be a number.",
     "personAdded": "Person was added.",
     "personRemoved": "Person was removed."
   },
   "rosterOverview": {
     "approvalLoading": "Loading approval ...",
-    "approvedBy": "Accepted by: {{name}}",
+    "approvedBy": "Approved by: {{name}}",
     "cancelSelection": "Cancel selection",
     "clickNameToSelect": "Click a name to select",
     "confirmPassList": "Confirm pass list",
@@ -90,10 +90,10 @@
   },
   "validation": {
     "jerseyNumberBetween": "Jersey number must be a number between {{min}} and {{max}}.",
-    "maxSubsInOtherLeagues": "Maximum permeability rule reached, {{max}} people already selected.\n    A previous selection must be discarded to select another.",
+    "maxSubsInOtherLeagues": "Maximum number of people under the permeability rule reached: {{max}} people are already selected.\n    A previous selection must be discarded to select another.",
     "maximumForeignerMarkerPlayers": "Maximum number of A players ({{max}}) reached. A previous selection must be discarded to select another.",
-    "maximumPlayerStrength": "Maximum player strength of {{max}} people reached.\n    A previous selection must be discarded to select another.",
-    "minimumPlayerStrength": "Minimum player strength of {{min}} people was not reached",
+    "maximumPlayerStrength": "Maximum squad size of {{max}} people reached.\n    A previous selection must be discarded to select another.",
+    "minimumPlayerStrength": "Minimum squad size of {{min}} people was not reached",
     "uniqueJerseyNumber": "Jersey number is already in use and may only occur once."
   }
 }

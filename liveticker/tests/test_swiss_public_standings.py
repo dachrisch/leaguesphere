@@ -57,7 +57,7 @@ class TestSwissStandingsPublicView(TestCase):
         response = self.client.get(f"/liveticker/swiss/{gameday.pk}/standings/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "keine Schweizer-Tabelle")
+        self.assertContains(response, "keine Tabelle im Schweizer System")
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_renders_standings_after_round_one(self):

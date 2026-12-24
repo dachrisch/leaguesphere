@@ -112,7 +112,7 @@ msgid "Notiz"
 msgstr "Note"
 
 msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
-msgstr "Please change a pass number or a marker."
+msgstr "Please enter a new pass number or change a marker."
 
 msgid "Genehmigen"
 msgstr "Approve"
@@ -270,7 +270,7 @@ msgid "roster.player_detail.stat_pat2"
 msgstr "2-point"
 
 msgid "roster.player_detail.stat_pat_missed"
-msgstr "Tries missed"
+msgstr "Missed conversions"
 
 msgid "roster.player_detail.stat_safeties"
 msgstr "Safeties"

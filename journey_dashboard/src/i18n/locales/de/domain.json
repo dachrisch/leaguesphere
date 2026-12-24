@@ -22,7 +22,7 @@
   "status": {
     "draft": "Entwurf",
     "published": "Veröffentlicht",
-    "in_progress": "In Bearbeitung",
+    "in_progress": "Läuft",
     "completed": "Abgeschlossen"
   }
 }

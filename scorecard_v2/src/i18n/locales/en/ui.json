@@ -170,7 +170,7 @@
     "running": "Running",
     "runningWide": "Running · your game",
     "scopeGroup": "Show games",
-    "timetableGroup": "Field plan",
+    "timetableGroup": "Field schedule",
     "title": "Games",
     "when": "{{time}} · Field {{field}}"
   },
@@ -595,7 +595,7 @@
   },
   "result": {
     "finished": "Game finished",
-    "hint": "Table and liveticker are up to date.",
+    "hint": "Standings and live ticker are up to date.",
     "newGame": "New game",
     "sub": "{{home}} – {{away}} · Field {{field}}",
     "text": "The result is on the server. Further entries are not possible.",

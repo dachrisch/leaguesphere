@@ -511,7 +511,7 @@ describe("EventLog", () => {
 
     expect(screen.getByText("Touchdown Ravens")).toBeInTheDocument();
     expect(screen.getByText("#23")).toBeInTheDocument();
-    expect(screen.getByText("1 Einträge")).toBeInTheDocument();
+    expect(screen.getByText("1 Eintrag")).toBeInTheDocument();
     const time = document.querySelector("time");
     expect(time).toHaveAttribute("dateTime", "2026-10-26T12:00:00Z");
 

@@ -346,7 +346,7 @@ class TestNeutralGermanCopy(UserRequestTestBase):
             r"<legend[^>]*>\s*AFVD Flag Academy Login\s*</legend>", content
         ), content
         assert re.search(
-            r"<p>\s*Bitte melde dich über den AFVD Flag Academy Logindaten von der "
+            r"<p>\s*Bitte melde dich mit deinen Logindaten der AFVD Flag Academy von der "
             r'<a href="https://offd\.de/" target="_blank"'
             r' rel="noopener noreferrer">offd\.de</a>-Seite an:\s*</p>',
             content,
