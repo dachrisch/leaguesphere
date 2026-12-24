@@ -24,7 +24,7 @@ from django.db.models import Max
 
 from gamedays.models import Gameinfo, Gameresult, Team, TeamLog
 from gamedays.service.draft_visibility import hide_drafts
-from gamedays.service.fan_display import resolve_fan_displays
+from gamedays.service.fan_display import team_display_label
 
 CARD_WIDTH = 1200
 CARD_HEIGHT = 630
@@ -132,12 +132,12 @@ def _total(result) -> int | None:
     return (result.fh or 0) + (result.sh or 0)
 
 
-def _team_name(result, displays) -> str:
+def _team_name(result) -> str:
     if result is None or result.team is None:
         # Unresolved bracket slot: the ticker shows a designer placeholder
         # name, the card stays neutral rather than leaking one.
         return "TBD"
-    return displays[result.team_id].full_name
+    return team_display_label(result.team)
 
 
 def game_status(game: Gameinfo) -> str:
@@ -160,15 +160,12 @@ def game_status(game: Gameinfo) -> str:
 
 def card_from_game(game: Gameinfo) -> ResultCard:
     """Project one game onto the card's whitelisted fields."""
-    results = list(game.gameresult_set.select_related("team", "team__club"))
+    results = list(game.gameresult_set.select_related("team"))
     home = next((r for r in results if r.isHome), None)
     away = next((r for r in results if not r.isHome), None)
-    displays = resolve_fan_displays(
-        [r.team for r in (home, away) if r is not None and r.team is not None]
-    )
     return ResultCard(
-        home=_team_name(home, displays),
-        away=_team_name(away, displays),
+        home=_team_name(home),
+        away=_team_name(away),
         home_score=_total(home),
         away_score=_total(away),
         status=game_status(game),

@@ -26,7 +26,7 @@ describe('teamDisplayName', () => {
       display_badge: 'adults',
       display_suffix: '',
     });
-    expect(teamDisplayName(snapshot, result)).toBe('Nürnberg Renegades Herren');
+    expect(teamDisplayName(snapshot, result)).toBe('Nürnberg Renegades Erwachsene');
   });
 
   it('keeps team brand overrides without adding a badge', () => {

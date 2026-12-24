@@ -10,14 +10,14 @@ from django.core.cache import cache
 from django.contrib.messages import get_messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.db import connection, DataError
-from django.test import TestCase, Client, RequestFactory
+from django.test import SimpleTestCase, TestCase, Client, RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django_webtest import WebTest, DjangoWebtestResponse
 from rest_framework.reverse import reverse
 from webtest import Upload
 
-from gamedays.models import Gameinfo, GameOfficial
+from gamedays.models import Club, Gameinfo, GameOfficial
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from core.serializer_utils import Obfuscator
 from league_table.tests.setup_factories.factories_leaguetable import (
@@ -199,7 +199,8 @@ class TestOfficiatedGamesSection(TestCase):
 
         pin_request_path_caches()
         # R3-7: an anonymous visitor costs no rollout lookup and no team load
-        with self.assertNumQueries(4):
+        # +1: the team navigation's club lookup
+        with self.assertNumQueries(5):
             response = self.client.get(url)
 
         assert response.status_code == HTTPStatus.OK
@@ -260,6 +261,7 @@ class TestAllTeamsCardListView(WebTest):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: card markup content; flatness covered by the query-count test below
     def test_renders_new_card_template_with_search_and_cards(self):
         team = TeamFactory(name="Adler", description="Adler Hamburg")
         association = DBSetup().create_new_association()
@@ -272,7 +274,7 @@ class TestAllTeamsCardListView(WebTest):
             external_id="1",
         )
         OfficialLicenseHistoryFactory(
-            official=official, license=license_f1, created_at="2021-01-01"
+            official=official, license=license_f1, created_at=date.today()
         )
 
         response = self.app.get(reverse(OFFICIALS_LIST_FOR_ALL_TEAMS))
@@ -284,26 +286,48 @@ class TestAllTeamsCardListView(WebTest):
         content = response.content.decode()
         assert 'id="team-search"' in content
         assert 'class="card' in content
+        assert 'class="card-header"' in content
+        assert ">Adler Hamburg</h2>" in content
         assert f'data-team-name="{team.description.lower()}"' in content
-        assert "1 - Offizielle" in content
+        assert reverse(OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": team.pk}) in content
+        assert (
+            f'<div class="team-card__name"><a href="{reverse(OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": team.pk})}">Adler Hamburg</a></div>'
+            in content
+        )
+        assert (
+            '<div class="team-card__stats small text-muted">Offizielle: 1 · F1: 1 · F2: 0 · F3: 0 · F4: 0</div>'
+            in content
+        )
 
+    # query-assertion-exempt: card breakdown content; flatness covered by the query-count test below
     def test_officials_on_placeholder_team_do_not_inflate_other_team_counts(self):
         no_team = placeholder_team()  # first: see placeholder_team()
         team = TeamFactory(name="Adler", description="Adler Hamburg")
         association = DBSetup().create_new_association()
-        OfficialFactory(
+        license_f1 = OfficialLicenseFactory(id=1, name="F1")
+        team_official = OfficialFactory(
             first_name="A",
             last_name="One",
             team=team,
             association=association,
             external_id="1",
         )
-        OfficialFactory(
+        no_team_official = OfficialFactory(
             first_name="B",
             last_name="Two",
             team=no_team,
             association=association,
             external_id="2",
+        )
+        OfficialLicenseHistoryFactory(
+            official=team_official,
+            license=license_f1,
+            created_at=date.today(),
+        )
+        OfficialLicenseHistoryFactory(
+            official=no_team_official,
+            license=license_f1,
+            created_at=date.today(),
         )
 
         response = self.app.get(reverse(OFFICIALS_LIST_FOR_ALL_TEAMS))
@@ -313,6 +337,40 @@ class TestAllTeamsCardListView(WebTest):
             for entry in response.context["teams_with_breakdown"]
         }
         assert breakdown_by_team[team.pk]["total"] == 1
+        assert breakdown_by_team[team.pk]["F1"] == 1
+        assert breakdown_by_team[no_team.pk] == {}
+
+    # query-assertion-exempt: dummy exclusion content; flatness covered by the query-count test below
+    def test_dummy_club_and_dummy_teams_are_hidden(self):
+        dummy_club = Club.objects.create(name="dummy", slug="dummy")
+        TeamFactory(
+            name="Dummy Team",
+            description="Dummy Team",
+            location="dummy",
+            club=dummy_club,
+        )
+        real_club = Club.objects.create(name="Real Club", slug="real-club")
+        TeamFactory(
+            name="Dummy In Real",
+            description="Dummy In Real",
+            location="dummy",
+            club=real_club,
+        )
+        TeamFactory(
+            name="Real Team",
+            description="Real Team",
+            location="x",
+            club=real_club,
+        )
+
+        response = self.app.get(reverse(OFFICIALS_LIST_FOR_ALL_TEAMS))
+        content = response.content.decode()
+
+        assert "Dummy Team" not in content
+        assert "Dummy In Real" not in content
+        assert "Real Club" in content
+        assert "Real Team" in content
+        assert ">dummy</h2>" not in content
 
     def test_query_count_does_not_scale_with_number_of_teams_or_officials(self):
         # An absolute assertNumQueries() on the full response would also
@@ -354,6 +412,23 @@ class TestAllTeamsCardListView(WebTest):
         assert len(large_dataset.captured_queries) == len(
             small_dataset.captured_queries
         )
+
+
+class AllTeamsSearchAssetTest(SimpleTestCase):
+    def test_search_script_builds_a_case_insensitive_regex_from_terms(self):
+        from pathlib import Path
+
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "static"
+            / "officials"
+            / "js"
+            / "all_teams_search.js"
+        ).read_text(encoding="utf-8")
+        assert "new RegExp" in source
+        assert "split(/\\s+/)" in source
+        assert 'join(".*")' in source
+        assert '"i"' in source
 
 
 class TestOfficialsStatisticsView(WebTest):

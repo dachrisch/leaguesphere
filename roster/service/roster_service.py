@@ -56,7 +56,7 @@ def _get_team(team_id):
     if isinstance(team_id, str):
         return find_team_by_short_name(team_id)
     try:
-        return Team.objects.get(pk=team_id)
+        return Team.objects.select_related("club").get(pk=team_id)
     except Team.DoesNotExist:
         return None
 
@@ -180,9 +180,14 @@ class RosterService:
             selected is not None
             and not team_data["roster"]
             and self.user_permission.is_user_or_staff()
-            and SeasonCarryoverService.has_candidates(team, selected)
         ):
-            carryover_source = SeasonCarryoverService.source_season(team, selected)
+            # Resolve the source once and hand it to the candidate check: the
+            # empty-season banner used to run the same query twice.
+            source = SeasonCarryoverService.source_season(team, selected)
+            if source is not None and SeasonCarryoverService.has_candidates(
+                team, selected, source=source
+            ):
+                carryover_source = source
         return {
             "is_user_or_staff": self.user_permission.is_user_or_staff(),
             "all_leagues": list(all_leagues),
@@ -191,11 +196,6 @@ class RosterService:
             # the template gets the serialized TeamData under "team".
             "team_row": team,
             "team_id": team_id,
-            "related_teams": list(
-                team.relationship_additional_teams.all().values(
-                    "team__description", "team__id"
-                )
-            ),
             "seasons": seasons,
             "season": selected,
             "is_current_season": selected is None

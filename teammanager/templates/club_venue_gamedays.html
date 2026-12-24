@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n team_navigation %}
+
+{% block title %}{% translate "teammanager.club_detail.gamedays_hosted" %} - {{ club.name }}{% endblock %}
+
+{% block content %}
+<article class="media content-section">
+    {% team_navigation club=club club_teams=destination_teams %}
+    <div class="media-body">
+        <h1>{{ club.name }}</h1>
+        <p class="mb-2">
+            <a href="{% url 'club-detail' slug=club.slug %}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                {% translate "teammanager.club_history.back_to_club" %}
+            </a>
+        </p>
+        <h2 class="h4">{% translate "teammanager.club_detail.gamedays_hosted" %}</h2>
+        {% if season %}
+            <p class="text-muted small">
+                {% blocktranslate with season=season.name %}teammanager.club_detail.season_note {{ season }}{% endblocktranslate %}
+            </p>
+        {% endif %}
+        {% if gamedays %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.club_history.column_date" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_gameday" %}</th>
+                        <th scope="col">{% translate "teammanager.club_lists.column_league" %}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for gameday in gamedays %}
+                        <tr>
+                            <td>{{ gameday.date|date:"d.m.Y" }}</td>
+                            <td><a href="{{ gameday.detail_url }}">{{ gameday.name }}</a></td>
+                            <td>{{ gameday.league.name }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">{% translate "teammanager.club_lists.no_gamedays" %}</p>
+        {% endif %}
+        <p class="mt-3">
+            <a href="{% url 'club-detail' slug=club.slug %}">
+                {% translate "teammanager.club_history.back_to_club" %}
+            </a>
+        </p>
+    </div>
+</article>
+{% endblock %}

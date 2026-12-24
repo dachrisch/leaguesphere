@@ -747,6 +747,12 @@ msgstr "Team suchen …"
 msgid "officials.common.officials"
 msgstr "Offizielle"
 
+msgid "officials.teams.no_teams"
+msgstr "Keine Teams"
+
+msgid "officials.teams.no_clubs"
+msgstr "Keine Vereine vorhanden."
+
 msgid "officials.association.levels_title"
 msgstr "Bedeutung der Lizenzstufen:"
 

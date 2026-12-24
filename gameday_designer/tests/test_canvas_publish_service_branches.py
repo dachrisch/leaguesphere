@@ -81,11 +81,12 @@ class TestCanvasPublishServiceApplyResolution(TestCase):
         del data["startTime"]
         GamedayDesignerState.objects.create(gameday=gameday, state_data=state_data)
 
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(30):
             CanvasPublishService(gameday).apply()
 
         gi = Gameinfo.objects.get(gameday=gameday)
         assert gi.officials.name == "Ref Team"
+        assert gi.officials.club.name == "dummy"
         assert gi.field == 1
         assert gi.standing == "Tabelle"
         assert gi.status == Gameinfo.STATUS_PUBLISHED
@@ -96,18 +97,26 @@ class TestCanvasPublishServiceApplyResolution(TestCase):
             for gr in Gameresult.objects.filter(gameinfo=gi).select_related("team")
         }
         assert teams == {True: "Home Team", False: "A_2"}
+        assert set(
+            Gameresult.objects.filter(gameinfo=gi).values_list(
+                "team__club__name", flat=True
+            )
+        ) == {"dummy"}
 
 
 class TestCanvasPublishServiceResolveTeam(TestCase):
     def setUp(self):
         self.service = CanvasPublishService(DBSetup().create_empty_gameday())
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_falsy_team_id_returns_none(self):
         assert self.service._resolve_team(None, {"x": {"label": "X"}}) is None
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_unknown_team_id_returns_none(self):
         assert self.service._resolve_team("missing", {}) is None
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_team_without_label_returns_none(self):
         assert self.service._resolve_team("t1", {"t1": {"label": ""}}) is None
 
@@ -122,6 +131,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
     def setUp(self):
         self.service = CanvasPublishService(DBSetup().create_empty_gameday())
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_empty_ref_returns_none(self):
         assert self.service._resolve_dynamic_team(None) is None
 
@@ -129,6 +139,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
         with self.assertNumQueries(0):
             assert self.service._resolve_dynamic_team({"type": "static"}) is None
 
+    # query-assertion-exempt: placeholder team outcome, not a query budget
     def test_labelled_ref_creates_placeholder_team(self):
         team = self.service._resolve_dynamic_team(
             {"type": "winner", "matchName": "HF1"}
@@ -136,6 +147,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
         assert team.name == "Gewinner HF1"
         assert team.description == "Gewinner HF1"
         assert team.location == ""
+        assert team.club.name == "dummy"
 
 
 @pytest.mark.parametrize(
@@ -179,6 +191,7 @@ class TestCanvasPublishServiceResolveOfficial(TestCase):
             team = self.service._resolve_official(None, {}, self.fallback)
         assert team is self.fallback
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_static_official_resolves_global_team_id_to_label(self):
         globals_ = {"t1": {"id": "t1", "label": "Refs United"}}
         team = self.service._resolve_official(
@@ -186,6 +199,7 @@ class TestCanvasPublishServiceResolveOfficial(TestCase):
         )
         assert team.name == "Refs United"
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_static_official_global_team_without_label_keeps_id(self):
         team = self.service._resolve_official(
             {"type": "static", "name": "t1"}, {"t1": {"id": "t1"}}, self.fallback
@@ -207,10 +221,12 @@ class TestCanvasPublishServiceResolveOfficial(TestCase):
             )
         assert team is self.fallback
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_static_official_without_name_returns_fallback(self):
         team = self.service._resolve_official({"type": "static"}, {}, self.fallback)
         assert team is self.fallback
 
+    # query-assertion-exempt: branch truth table, not a query budget
     def test_dynamic_official_resolves_to_readable_label(self):
         team = self.service._resolve_official(
             {"type": "loser", "matchName": "HF2"}, {}, self.fallback

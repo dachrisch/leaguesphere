@@ -18,6 +18,9 @@ from rest_framework.views import APIView
 
 from gamedays.models import Gameday, Team
 from gameday_designer.models import ScheduleTemplate
+from gameday_designer.service.placeholder_team import (
+    get_or_create_placeholder_team,
+)
 from core.authz import ON, SHADOW, decide, mode_for, scopes_for, shadow_compare
 from core.authz.drf import CanPermission
 from gamedays.permissions import audited_write, authz_actor, legacy_message
@@ -531,10 +534,7 @@ class TeamCreationView(APIView):
             )
 
         try:
-            team, created = Team.objects.get_or_create(
-                name=name,
-                defaults={"description": name, "location": "placeholder"},
-            )
+            team, created = get_or_create_placeholder_team(name, location="placeholder")
         except IntegrityError:
             return Response(
                 {
@@ -599,10 +599,7 @@ class TeamBulkCreationView(APIView):
         for i in range(1, count + 1):
             name = f"Team {i}"
             try:
-                team, _ = Team.objects.get_or_create(
-                    name=name,
-                    defaults={"description": name, "location": "placeholder"},
-                )
+                team, _ = get_or_create_placeholder_team(name, location="placeholder")
             except IntegrityError:
                 return Response(
                     {

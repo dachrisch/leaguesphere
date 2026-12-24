@@ -1,5 +1,8 @@
 """Spielgemeinschaft (SG) model, validation and audit (#3243)."""
 
+import tempfile
+from pathlib import Path
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -50,8 +53,15 @@ class TestSGModel(TestCase):
         assert team.club_name == "SG Alpha"
         assert team.fan_display_name == "SG Alpha"
         assert team.display_logo is None
-        team.logo = "teammanager/logos/sg.png"
-        assert team.display_logo.name == "teammanager/logos/sg.png"
+        with (
+            tempfile.TemporaryDirectory() as media_root,
+            self.settings(MEDIA_ROOT=media_root),
+        ):
+            path = Path(media_root) / "teammanager/logos/sg.png"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"image")
+            team.logo = "teammanager/logos/sg.png"
+            assert team.display_logo.name == "teammanager/logos/sg.png"
 
     def test_clean_handles_unsaved_sg_and_normal_teams(self):
         unsaved = Team(name="New SG", description="New SG", location="x", is_sg=True)
@@ -244,7 +254,7 @@ class TestSGMembershipAudit(TestCase):
 
     def test_clearing_memberships_of_a_former_sg_is_audited(self):
         set_sg_clubs(self.team, [self.club_a, self.club_b], actor=self.actor)
-        Team.objects.filter(pk=self.team.pk).update(is_sg=False)
+        Team.objects.filter(pk=self.team.pk).update(is_sg=False, club=self.club_a)
         self.team.refresh_from_db()
         with self.assertNumQueries(7):
             set_sg_clubs(self.team, [], actor=self.actor)

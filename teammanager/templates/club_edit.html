@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n crispy_forms_tags %}
 
 {% block title %}{% blocktranslate with name=club.name %}teammanager.club_edit.title {{ name }}{% endblocktranslate %}{% endblock %}
 
@@ -16,8 +16,8 @@
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-3">
             {% csrf_token %}
-            {{ form.as_p }}
-            <h2 class="h4">{% translate "teammanager.club_edit.venue_map_heading" %}</h2>
+            {{ form|crispy }}
+            <h2 class="h4 mt-4">{% translate "teammanager.club_edit.venue_map_heading" %}</h2>
             <p class="text-muted small">{% translate "teammanager.club_edit.venue_map_help" %}</p>
             <div class="mb-2">
                 <button type="button" id="club-venue-map-update" class="btn btn-outline-secondary btn-sm">{% translate "teammanager.club_edit.venue_map_update" %}</button>
@@ -30,52 +30,57 @@
                  role="region"
                  aria-label="{% translate 'teammanager.club_edit.venue_map_label' %}"></div>
             {{ ui_labels|json_script:"club-venue-map-labels" }}
-            <h2 class="h4">{% translate "teammanager.club_edit.teams_heading" %}</h2>
+            <h2 class="h4 mt-4">{% translate "teammanager.club_edit.teams_heading" %}</h2>
             <p class="text-muted small">{% translate "teammanager.club_edit.teams_help" %}</p>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">{% translate "teammanager.club_edit.team_column" %}</th>
-                        <th scope="col">{% translate "teammanager.club_history.field_display_name" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for entry in team_entries %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
                         <tr>
-                            <td>
-                                {{ entry.team.description }}
-                                {% if entry.team.is_sg %}
-                                    <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
-                                {% endif %}
-                                {% if entry.team.category_badge %}
-                                    <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <label class="visually-hidden" for="{{ entry.input_name }}">
-                                    {% blocktranslate with team=entry.team.description %}teammanager.club_edit.team_display_label {{ team }}{% endblocktranslate %}
-                                </label>
-                                <input class="form-control{% if entry.error %} is-invalid{% endif %}"
-                                       id="{{ entry.input_name }}"
-                                       maxlength="255"
-                                       name="{{ entry.input_name }}"
-                                       type="text"
-                                       value="{{ entry.value }}">
-                                {% if entry.error %}
-                                    <div class="invalid-feedback d-block">{{ entry.error }}</div>
-                                {% endif %}
-                            </td>
+                            <th scope="col">{% translate "teammanager.club_edit.team_column" %}</th>
+                            <th scope="col">{% translate "teammanager.club_history.field_display_name" %}</th>
                         </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="2" class="text-muted">{% translate "teammanager.club_edit.no_teams" %}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            <div class="d-grid gap-2">
-                <button class="btn btn-primary" type="submit">{% translate "teammanager.club_edit.submit" %}</button>
-                <a class="btn btn-outline-danger" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>
+                    </thead>
+                    <tbody>
+                        {% for entry in team_entries %}
+                            <tr>
+                                <td>
+                                    {{ entry.team.description }}
+                                    {% if entry.team.is_sg %}
+                                        <span class="badge bg-info text-dark">{% translate "teammanager.club_detail.sg_badge" %}</span>
+                                    {% endif %}
+                                    {% if entry.team.category_badge %}
+                                        <span class="badge bg-primary">{{ entry.team.category_badge }}</span>
+                                    {% endif %}
+                                    {% for league in entry.leagues %}
+                                        <span class="badge bg-secondary">{{ league.name }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    <label class="visually-hidden" for="{{ entry.input_name }}">
+                                        {% blocktranslate with team=entry.team.description %}teammanager.club_edit.team_display_label {{ team }}{% endblocktranslate %}
+                                    </label>
+                                    <input class="form-control{% if entry.error %} is-invalid{% endif %}"
+                                           id="{{ entry.input_name }}"
+                                           maxlength="255"
+                                           name="{{ entry.input_name }}"
+                                           type="text"
+                                           value="{{ entry.value }}">
+                                    {% if entry.error %}
+                                        <div class="invalid-feedback d-block">{{ entry.error }}</div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-muted">{% translate "teammanager.club_edit.no_teams" %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-success" type="submit" style="flex: 0 0 80%;">{% translate "teammanager.club_edit.submit" %}</button>
+                <a class="btn btn-danger" style="flex: 1 1 auto;" href="{% url 'club-detail' slug=club.slug %}">{% translate "teammanager.club_edit.cancel" %}</a>
             </div>
         </form>
     </div>

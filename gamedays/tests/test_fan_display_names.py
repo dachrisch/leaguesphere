@@ -21,6 +21,7 @@ from gamedays.service.fan_display import (
     _roman,
     fan_base_name,
     resolve_fan_displays,
+    team_display_label,
 )
 from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.tests.setup_factories.db_setup import DBSetup
@@ -38,9 +39,12 @@ class TestDisplayNameFields(TestCase):
         with self.assertNumQueries(1):
             club = Club.objects.create(name="No Brand")
         assert club.display_name == ""
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):  # standalone club + team
             team = Team.objects.create(
-                name="No Team Brand", description="No Team Brand", location="x"
+                name="No Team Brand",
+                description="No Team Brand",
+                location="x",
+                club=ClubFactory(name="No Team Brand Club"),
             )
         assert team.display_name == ""
 
@@ -82,6 +86,18 @@ class TestDisplayNameFields(TestCase):
 
         assert Club.objects.get(pk=club.pk).updated_at > old
         assert Team.objects.get(pk=team.pk).updated_at > old
+
+
+class TestTeamDisplayLabel(SimpleTestCase):
+    def test_prefers_the_explicit_display_name_then_the_description(self):
+        team = SimpleNamespace(
+            display_name="  Lichtenberg Lions  ",
+            description="SV BVB 49 e.V. Herren",
+        )
+        assert team_display_label(team) == "Lichtenberg Lions"
+
+        team.display_name = "   "
+        assert team_display_label(team) == "SV BVB 49 e.V. Herren"
 
 
 class TestFanDisplayResolution(TestCase):
@@ -192,12 +208,12 @@ class TestFanDisplayResolution(TestCase):
 
         with override("de"):
             displays = resolve_fan_displays([adults, youth])
-            assert displays[adults.pk].full_name == "Augsburg Centurions Herren"
+            assert displays[adults.pk].full_name == "Augsburg Centurions Erwachsene"
             assert displays[youth.pk].full_name == "Augsburg Centurions U13"
             assert displays[youth.pk].category == TeamCategory.YOUTH_U13
         with override("en"):
             assert resolve_fan_displays([adults, youth])[adults.pk].full_name == (
-                "Augsburg Centurions Men"
+                "Augsburg Centurions Adults"
             )
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
@@ -234,7 +250,7 @@ class TestFanDisplayResolution(TestCase):
             category=TeamCategory.ADULTS,
         )
         display = resolve_fan_displays([team])[team.pk].full_name
-        assert display == "Nürnberg Renegades Herren"
+        assert display == "Nürnberg Renegades Erwachsene"
         assert "e.V." not in display
 
     # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
@@ -347,7 +363,7 @@ class TestFanDisplayResolution(TestCase):
         )
         with override("de"):
             displays = resolve_fan_displays([first, second])
-            assert displays[first.pk].full_name == "Lions Herren"
+            assert displays[first.pk].full_name == "Lions Erwachsene"
             assert displays[second.pk].full_name == "Lions U13"
 
 
@@ -413,8 +429,12 @@ class TestTeamDisplayNameService(TestCase):
                 update_team_display_name(team, "New", actor=self.actor)
 
     def test_clubless_team_cannot_be_updated(self):
-        team = TeamFactory(name="Lonely Brand", description="Lonely Brand")
-        with self.assertNumQueries(0):
+        team = TeamFactory(
+            name="Lonely Brand",
+            description="Lonely Brand",
+            is_sg=True,
+        )
+        with self.assertNumQueries(1):  # the SG membership lookup
             with pytest.raises(ValidationError):
                 update_team_display_name(team, "Nowhere", actor=self.actor)
         team.refresh_from_db()

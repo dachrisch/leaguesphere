@@ -22,7 +22,7 @@ class IdentityLinksNotExposedTest(TestCase):
 
         # The roster page is roster's now (Phase R2); the payload must still carry
         # no identity link.
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(5):
             roster = RosterService().get_roster(team.pk)["team"]["roster"]
 
         assert roster

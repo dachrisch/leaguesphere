@@ -14,7 +14,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
+from django.utils.translation import gettext_lazy
 from django.views import View
 
 from core.authz import decide
@@ -52,93 +52,97 @@ class TeamLeaveRenameForm(forms.Form):
     destination_club = forms.ModelChoiceField(
         queryset=Club.objects.none(),
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_destination_club"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_destination_club"),
     )
     new_club_name = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_name"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_name"),
     )
     new_club_display_name = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_display_name"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_display_name"),
     )
     new_club_homepage = forms.CharField(
         max_length=500,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_homepage"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_homepage"),
     )
     new_club_street = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_street"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_street"),
     )
     new_club_postal_code = forms.CharField(
         max_length=20,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_postal_code"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_postal_code"),
     )
     new_club_city = forms.CharField(
         max_length=100,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_city"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_city"),
     )
     new_club_country = forms.CharField(
         max_length=100,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_country"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_country"),
     )
     new_club_venue_name = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_venue_name"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_venue_name"),
     )
     new_club_venue_street = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_venue_street"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_venue_street"),
     )
     new_club_venue_postal_code = forms.CharField(
         max_length=20,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_venue_postal_code"),
+        label=gettext_lazy(
+            "teammanager.team_leave_rename.form_new_club_venue_postal_code"
+        ),
     )
     new_club_venue_city = forms.CharField(
         max_length=100,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_venue_city"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_venue_city"),
     )
     new_club_venue_country = forms.CharField(
         max_length=100,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_venue_country"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_venue_country"),
     )
     new_club_association = forms.ModelChoiceField(
         queryset=Association.objects.none(),
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_club_association"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_club_association"),
     )
     new_name = forms.CharField(
         max_length=100,
-        label=_lazy("teammanager.team_leave_rename.form_new_name"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_name"),
     )
     new_description = forms.CharField(
         max_length=255,
-        label=_lazy("teammanager.team_leave_rename.form_new_description"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_description"),
     )
     new_display_name = forms.CharField(
         max_length=255,
         required=False,
-        label=_lazy("teammanager.team_leave_rename.form_new_display_name"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_new_display_name"),
     )
     reason = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3}),
-        label=_lazy("teammanager.team_leave_rename.form_reason"),
+        label=gettext_lazy("teammanager.team_leave_rename.form_reason"),
     )
     effective_date = forms.DateField(
         initial=timezone.localdate,
-        label=_lazy("teammanager.team_leave_rename.form_effective_date"),
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        input_formats=["%Y-%m-%d"],
+        label=gettext_lazy("teammanager.team_leave_rename.form_effective_date"),
     )
 
     def __init__(self, *args, team, **kwargs):
@@ -177,6 +181,15 @@ class TeamLeaveRenameForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        if (
+            not self.team.is_sg
+            and not cleaned.get("destination_club")
+            and not self.new_club_data()
+        ):
+            self.add_error(
+                "destination_club",
+                _("teammanager.team_leave_rename.club_required"),
+            )
         if cleaned.get("effective_date") is None:
             return cleaned
         try:
@@ -397,7 +410,7 @@ class TeamLeaveRenameListView(LoginRequiredMixin, TeamLeaveRenameAccessMixin, Vi
     template_name = "team_leave_rename_list.html"
 
     def get(self, request, *args, **kwargs):
-        status_filter = request.GET.get("status", "pending")
+        status_filter = kwargs.get("status") or request.GET.get("status", "pending")
         if status_filter not in ("pending", "approved", "rejected", "all"):
             status_filter = "pending"
         queryset = TeamLeaveRenameRequest.objects.select_related(

@@ -26,8 +26,7 @@ class TestClubMembershipMigration(TestCase):
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
-        club = Club.objects.get()
-        assert club.name == "Augsburg Centurions"
+        club = Club.objects.get(name="Augsburg Centurions")
         assert club.slug == "augsburg-centurions"
         assert set(Team.objects.filter(club=club).values_list("pk", flat=True)) == {
             adults.pk,
@@ -46,7 +45,7 @@ class TestClubMembershipMigration(TestCase):
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
-        club = Club.objects.get()
+        club = Club.objects.get(name="Chain Club")
         assert set(Team.objects.filter(club=club).values_list("pk", flat=True)) == {
             a.pk,
             b.pk,
@@ -54,23 +53,29 @@ class TestClubMembershipMigration(TestCase):
         }
 
     # query-assertion-exempt: replays a data migration, not a runtime budget
-    def test_a_team_without_a_relationship_stays_unassigned(self):
+    def test_a_team_without_a_relationship_keeps_its_standalone_club(self):
         lonely = TeamFactory(name="Lonely", description="Lonely Team")
+        club_id = lonely.club_id
+        club_count = Club.objects.count()
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
         lonely.refresh_from_db()
-        assert lonely.club_id is None
-        assert Club.objects.count() == 0
+        assert lonely.club_id == club_id
+        assert Club.objects.count() == club_count
 
     # query-assertion-exempt: replays a data migration, not a runtime budget
     def test_a_relationship_without_partners_invents_no_club(self):
         team = TeamFactory(name="Alone", description="Alone Team")
+        club_id = team.club_id
+        club_count = Club.objects.count()
         TeamRelationship.objects.create(team=team, league=LeagueFactory())
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
-        assert Club.objects.count() == 0
+        team.refresh_from_db()
+        assert team.club_id == club_id
+        assert Club.objects.count() == club_count
 
     # query-assertion-exempt: replays a data migration, not a runtime budget
     def test_the_name_falls_back_to_the_smallest_team_description(self):
@@ -83,7 +88,7 @@ class TestClubMembershipMigration(TestCase):
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
-        assert Club.objects.get().name == "Zulu"
+        assert Club.objects.filter(name="Zulu").exists()
 
     # query-assertion-exempt: replays a data migration, not a runtime budget
     def test_names_and_slugs_stay_unique_across_groups(self):
@@ -98,7 +103,11 @@ class TestClubMembershipMigration(TestCase):
 
         MIGRATION.club_membership_from_relationships(django_apps, None)
 
-        clubs = list(Club.objects.order_by("pk"))
+        clubs = [
+            club
+            for club in Club.objects.order_by("pk")
+            if club.name == "Same Club" or club.name.startswith("Same Club (")
+        ]
         assert len(clubs) == 2
         assert len({club.name for club in clubs}) == 2
         assert len({club.slug for club in clubs}) == 2
@@ -114,9 +123,9 @@ class TestClubMembershipMigration(TestCase):
         )
         relationship.additional_teams.add(partner)
         MIGRATION.club_membership_from_relationships(django_apps, None)
-        assert Club.objects.count() == 1
+        assert Club.objects.filter(name="Reverse Team").exists()
 
-        MIGRATION.clear_club_membership(django_apps, None)
+        from django.db import IntegrityError
 
-        assert Club.objects.count() == 0
-        assert Team.objects.filter(club__isnull=False).count() == 0
+        with self.assertRaises(IntegrityError):
+            MIGRATION.clear_club_membership(django_apps, None)

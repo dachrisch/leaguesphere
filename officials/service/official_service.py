@@ -74,21 +74,45 @@ class OfficialService:
         self.official_repository_service = OfficialsRepositoryService()
 
     def get_all_teams_with_license_breakdown(self):
+        """Visible clubs with their visible teams and valid license counts.
+
+        The club/team directory reuses the cached all-teams data; the
+        per-team license breakdown is fresh on every call because licenses
+        expire and change. ``total`` and the F1-F4 buckets count only
+        currently valid licenses - expired and no-license officials are not
+        counted as valid officials.
         """
-        Combines the cached all-teams list (TeamRepositoryService.get_all_teams(),
-        reused as-is) with a fresh per-team license breakdown. The team list
-        may come from its existing 24h cache; the license breakdown is
-        never cached since it must reflect officials' current license data.
-        Officials without a currently valid license are only counted in
-        each breakdown's "total", not shown as their own bucket.
-        """
-        teams = TeamRepositoryService.get_all_teams()
+        cards = TeamRepositoryService.get_club_directory()
         breakdown = self.official_repository_service.get_team_license_breakdown()
+        club_cards = []
+        teams_with_breakdown = []
+        seen = set()
+        for card in cards:
+            entries = []
+            for member in card.teams:
+                entry = {
+                    "team": member.team,
+                    "display_name": member.display_name,
+                    "leagues": member.leagues,
+                    "license_breakdown": breakdown.get(member.team.pk, {}),
+                }
+                entries.append(entry)
+                if member.team.pk not in seen:
+                    seen.add(member.team.pk)
+                    teams_with_breakdown.append(entry)
+            club_cards.append(
+                {
+                    "club": card.club,
+                    "teams": entries,
+                    "search_text": card.search_text,
+                }
+            )
+        teams_with_breakdown.sort(
+            key=lambda entry: (entry["team"].description, entry["team"].pk)
+        )
         return {
-            "teams_with_breakdown": [
-                {"team": team, "license_breakdown": breakdown.get(team.pk, {})}
-                for team in teams
-            ],
+            "club_cards": club_cards,
+            "teams_with_breakdown": teams_with_breakdown,
             "license_levels": LICENSE_LEVELS,
         }
 

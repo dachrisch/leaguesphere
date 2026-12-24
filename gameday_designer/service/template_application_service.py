@@ -17,6 +17,9 @@ from django.contrib.auth.models import User
 
 from gamedays.models import Gameday, Team, Gameinfo, Gameresult
 from gameday_designer.service.canvas_publish_service import OFFICIALS_PLACEHOLDER
+from gameday_designer.service.placeholder_team import (
+    get_or_create_placeholder_team,
+)
 from gameday_designer.models import ScheduleTemplate, TemplateSlot, TemplateApplication
 from gameday_designer.service.time_service import TimeService
 
@@ -386,9 +389,8 @@ class TemplateApplicationService:
 
     def _officials_placeholder(self) -> Team:
         if self._placeholder_official is None:
-            self._placeholder_official, _ = Team.objects.get_or_create(
-                name=OFFICIALS_PLACEHOLDER,
-                defaults={"description": OFFICIALS_PLACEHOLDER, "location": ""},
+            self._placeholder_official, _ = get_or_create_placeholder_team(
+                OFFICIALS_PLACEHOLDER
             )
         return self._placeholder_official
 

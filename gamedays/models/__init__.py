@@ -9,9 +9,19 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
-from gamedays.models.club import Club
+from gamedays.models.club import (
+    Club,
+    ClubHistoryEntry,
+    create_club_for_team,
+    get_or_create_dummy_club,
+    is_dummy_location,
+)
 from gamedays.models.team_leave import TeamFormerNamesMixin
-from gamedays.service.fan_display import club_brand, resolve_fan_display
+from gamedays.service.fan_display import (
+    club_brand,
+    normalize_display_name,
+    resolve_fan_display,
+)
 from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 from gamedays.service.venue import venue_address_text
@@ -53,22 +63,6 @@ class Association(models.Model):
         return f"{self.pk}: {self.abbr} - {self.name}"
 
 
-class ClubHistoryEntry(models.Model):
-    """Append-only club audit trail (#3252); written only by ClubHistoryService.
-    Rows follow their Club (CASCADE): deleting a club removes its own history.
-    """
-
-    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="history")
-    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    action = models.CharField(max_length=40, choices=CLUB_HISTORY_ACTIONS)
-    changes = models.JSONField(default=dict)
-    note = models.TextField(blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-created_at"]
-
-
 class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, unique=True)
@@ -88,7 +82,7 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     association = models.ForeignKey(Association, on_delete=models.DO_NOTHING, null=True)
     club = models.ForeignKey(
         Club,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="teams",
@@ -113,6 +107,15 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        self.display_name = normalize_display_name(self.display_name or "")
+        if not self.is_sg and self.club_id is None:
+            if is_dummy_location(self.location):
+                self.club = get_or_create_dummy_club()
+            else:
+                self.club = create_club_for_team(self.description, self.association_id)
+        super().save(*args, **kwargs)
+
     @property
     def club_name(self) -> str:
         club = self.club
@@ -129,13 +132,30 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
 
     @property
     def display_logo(self):
-        """The team's own logo, falling back to the club's; an SG never falls back."""
-        if self.logo:
-            return self.logo
+        """The team's own logo, falling back to the club's; an SG never falls back.
+
+        A readable team logo wins; otherwise the club logo is used. If neither
+        file is readable, fall back to the stored team/club path so callers
+        that check storage (snapshot, liveticker) can decide whether to serve
+        it.
+        """
+        if self.logo and self.logo.name:
+            try:
+                if self.logo.storage.exists(self.logo.name):
+                    return self.logo
+            except OSError:
+                pass
         if self.is_sg:
             return None
-        if self.club_id:
-            return self.club.logo or None
+        if self.club_id and self.club.logo:
+            try:
+                if self.club.logo.storage.exists(self.club.logo.name):
+                    return self.club.logo
+            except OSError:
+                return None
+            return self.club.logo
+        if self.logo and self.logo.name:
+            return self.logo
         return None
 
     def clean(self):
@@ -151,6 +171,10 @@ class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):
             models.CheckConstraint(
                 condition=models.Q(is_sg=False) | models.Q(club__isnull=True),
                 name="gamedays_team_sg_has_no_single_club",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_sg=True) | models.Q(club__isnull=False),
+                name="gamedays_team_nonsg_has_club",
             ),
         ]
 

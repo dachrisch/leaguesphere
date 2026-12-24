@@ -33,7 +33,7 @@ from gamedays.models import (
     Team,
 )
 from gamedays.service.draft_visibility import hide_drafts
-from gamedays.service.fan_display import resolve_fan_display, resolve_fan_displays
+from gamedays.service.fan_display import team_display_label
 from liveticker.constants import LIVETICKER_V2_GAME
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -249,7 +249,7 @@ def calendar_scope(kind: str, object_id: int) -> CalendarScope | None:
         )
         if team is None:
             return None
-        name = resolve_fan_display(team).full_name
+        name = team_display_label(team)
         games = Gameinfo.objects.filter(gameresult__team_id=object_id)
     elif kind == "league":
         league = League.objects.filter(pk=object_id).only("pk", "name").first()
@@ -354,7 +354,6 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
             # shows a placeholder name here, the calendar stays silent until
             # a real team exists.
             continue
-        displays = resolve_fan_displays([home, away])
         notice = getattr(game.gameday, "notice", None)
         events.append(
             CalendarGame(
@@ -362,8 +361,8 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
                 game_id=game.pk,
                 date=game.gameday.date,
                 start=game.scheduled,
-                home=displays[home.pk].full_name,
-                away=displays[away.pk].full_name,
+                home=team_display_label(home),
+                away=team_display_label(away),
                 location=game.gameday.address or "",
                 url=UrlService.build_absolute_url(
                     LIVETICKER_V2_GAME,

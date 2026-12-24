@@ -184,7 +184,7 @@ msgid "Spieltage"
 msgstr "Spieltage"
 
 msgid "gamedays.models.team_category_adults"
-msgstr "Herren"
+msgstr "Erwachsene"
 
 msgid "gamedays.models.team_category_women"
 msgstr "Damen"
@@ -868,6 +868,16 @@ msgstr "Das Team muss gespeichert sein."
 
 msgid "gamedays.team_leave_rename.no_change"
 msgstr "Es gibt keine Änderung."
+
+msgid "gamedays.team_leave_rename.league_required"
+msgstr "Bitte eine Liga auswählen."
+
+msgid "gamedays.team_leave_rename.league_without_season"
+msgstr ""
+"%(league)s hat keine aktuelle Saison; das Team kann nicht zugeordnet werden."
+
+msgid "gamedays.team_leave_rename.club_required"
+msgstr "Bitte wähle einen Verein aus oder lege einen neuen Verein an."
 
 msgid "gamedays.team_leave_rename.not_pending"
 msgstr "Der Antrag wurde bereits entschieden."

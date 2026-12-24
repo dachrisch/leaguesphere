@@ -89,7 +89,11 @@ for colouring markers by league or association: two colour-mode buttons
 (**Liga**/**Landesverband**, at most one active, default **Landesverband**)
 switch the marker colours and legend; selecting a league filter activates
 association colouring, selecting an association filter activates league
-colouring, and selecting both deactivates colouring.
+colouring, and selecting both deactivates colouring. Colours come from a fixed
+distinguishable palette assigned per visible category, so legend entries stay
+visibly different instead of colliding on similar hues. The `dummy` placeholder
+club, teams with location `dummy` and teams whose club is `dummy` are excluded
+from the map and its coverage list.
 
 Clubs without coordinates are listed in `coverage` with reason
 `missing_venue` (no venue address at all) or `missing_coordinates` (address

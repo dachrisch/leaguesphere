@@ -241,6 +241,8 @@ class LivetickerSerializer(Serializer):
     STAGE = "stage"
     LOGO_HOME = "logo_home"
     LOGO_AWAY = "logo_away"
+    CLUB_LOGO_HOME = "club_logo_home"
+    CLUB_LOGO_AWAY = "club_logo_away"
     FH_HOME = "fh_home"
     SH_HOME = "sh_home"
     FH_AWAY = "fh_away"
@@ -262,6 +264,8 @@ class LivetickerSerializer(Serializer):
         CLUB_DISPLAY_AWAY,
         CLUB_NAME_HOME,
         CLUB_NAME_AWAY,
+        CLUB_LOGO_HOME,
+        CLUB_LOGO_AWAY,
         CATEGORY_HOME,
         CATEGORY_AWAY,
     ]

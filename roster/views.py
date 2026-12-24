@@ -130,6 +130,7 @@ class RosterView(RosterReadGate, View):
                 "pk": team_id,
                 "allow_edit": allow_edit,
                 "request_access": request_access,
+                "team_logo": team.display_logo,
                 **roster_context,
             },
         )
@@ -851,9 +852,8 @@ class AllTeamListView(RosterReadGate, View):
     any_scope = True
 
     def get(self, request, **kwargs):
-        all_teams = TeamRepositoryService.get_all_teams()
         context = {
-            "object_list": all_teams,
+            "club_cards": TeamRepositoryService.get_club_directory(),
             "app": kwargs.get("app"),
         }
         return render(request, self.template_name, context)

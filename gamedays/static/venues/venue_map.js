@@ -106,16 +106,88 @@
   }
 
   var DEFAULT_MARKER_COLOR = "#3388ff";
+  var FALLBACK_MARKER_COLOR = "#777777";
+  // Curated distinguishable colours; adjacent entries stay far apart on the
+  // colour wheel so no two legend categories look alike.
+  var CATEGORY_PALETTE = [
+    "#1f77b4",
+    "#ff7f0e",
+    "#2ca02c",
+    "#d62728",
+    "#9467bd",
+    "#8c564b",
+    "#e377c2",
+    "#7f7f7f",
+    "#bcbd22",
+    "#17becf",
+    "#393b79",
+    "#637939",
+    "#8c6d31",
+    "#843c39",
+    "#7b4173",
+    "#3182bd",
+    "#e6550d",
+    "#31a354",
+    "#756bb1",
+    "#636363",
+    "#ad494a",
+    "#8ca252",
+    "#6b6ecf",
+    "#9c9ede"
+  ];
 
-  function entityColor(kind, entity) {
-    if (!entity || entity.id === undefined || entity.id === null) {
-      return "#777777";
+  function categoryColorByIndex(index) {
+    if (index < CATEGORY_PALETTE.length) {
+      return CATEGORY_PALETTE[index];
     }
-    var id = Number(entity.id);
-    if (!Number.isFinite(id)) return "#777777";
-    var offset = kind === "league" ? 40 : 0;
-    var hue = (id * 137.508 + offset) % 360;
-    return "hsl(" + hue.toFixed(1) + ", 65%, 45%)";
+    var extra = index - CATEGORY_PALETTE.length;
+    var hue = (extra * 137.508 + 15) % 360;
+    var lightness = extra % 2 === 0 ? 40 : 55;
+    return "hsl(" + hue.toFixed(1) + ", 70%, " + lightness + "%)";
+  }
+
+  function entityKey(entity) {
+    if (!entity) return null;
+    if (entity.id !== undefined && entity.id !== null) {
+      return String(entity.id);
+    }
+    return entity.name ? "name:" + entity.name : null;
+  }
+
+  function buildColorMap(markers, kind) {
+    var entities = {};
+    (markers || []).forEach(function (marker) {
+      var entity = kind === "league" ? markerLeague(marker) : marker.association;
+      var key = entityKey(entity);
+      if (!key || Object.prototype.hasOwnProperty.call(entities, key)) return;
+      entities[key] = {
+        id: entity.id,
+        name: entity.name || "",
+        key: key
+      };
+    });
+    var ordered = Object.keys(entities)
+      .map(function (key) {
+        return entities[key];
+      })
+      .sort(function (a, b) {
+        return (
+          a.name.localeCompare(b.name) ||
+          String(a.id).localeCompare(String(b.id))
+        );
+      });
+    var colors = {};
+    ordered.forEach(function (entity, index) {
+      colors[entity.key] = categoryColorByIndex(index);
+    });
+    return colors;
+  }
+
+  function entityColor(kind, entity, colorMap) {
+    var key = entityKey(entity);
+    if (!key) return FALLBACK_MARKER_COLOR;
+    if (colorMap && colorMap[key]) return colorMap[key];
+    return FALLBACK_MARKER_COLOR;
   }
 
   function markerLeague(marker) {
@@ -123,12 +195,16 @@
     return marker.leagues[0];
   }
 
-  function markerColor(marker, colorMode) {
+  function markerColor(marker, colorMode, colorMaps) {
     if (colorMode === "league") {
-      return entityColor("league", markerLeague(marker));
+      return entityColor("league", markerLeague(marker), colorMaps.league);
     }
     if (colorMode === "association") {
-      return entityColor("association", marker.association);
+      return entityColor(
+        "association",
+        marker.association,
+        colorMaps.association
+      );
     }
     return DEFAULT_MARKER_COLOR;
   }
@@ -211,10 +287,13 @@
     );
     var colorMode = "association";
     var renderedMarkers = [];
+    var colorMaps = { league: {}, association: {} };
 
     function updateMarkerColors() {
       renderedMarkers.forEach(function (entry) {
-        entry.layer.setIcon(markerIcon(markerColor(entry.data, colorMode)));
+        entry.layer.setIcon(
+          markerIcon(markerColor(entry.data, colorMode, colorMaps))
+        );
       });
     }
 
@@ -234,7 +313,7 @@
         if (!(key in entries)) {
           entries[key] = {
             name: entity.name,
-            color: entityColor(colorMode, entity)
+            color: entityColor(colorMode, entity, colorMaps[colorMode])
           };
           order.push(key);
         }
@@ -268,12 +347,15 @@
     function render(payload) {
       cluster.clearLayers();
       renderedMarkers = [];
+      var markers = payload.markers || [];
+      colorMaps.league = buildColorMap(markers, "league");
+      colorMaps.association = buildColorMap(markers, "association");
       var bounds = [];
-      (payload.markers || []).forEach(function (marker) {
+      markers.forEach(function (marker) {
         var latlng = [marker.venue.latitude, marker.venue.longitude];
         bounds.push(latlng);
         var pin = L.marker(latlng, {
-          icon: markerIcon(markerColor(marker, colorMode))
+          icon: markerIcon(markerColor(marker, colorMode, colorMaps))
         });
         pin.bindPopup(popupContent(marker, labels));
         cluster.addLayer(pin);

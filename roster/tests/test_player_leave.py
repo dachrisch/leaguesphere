@@ -405,7 +405,7 @@ class TestEditPageLeaveEntryPoint(TestCase):
 
         url = reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": playerlist.pk})
         # +1: the marker permission decision on the update form
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(14):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()

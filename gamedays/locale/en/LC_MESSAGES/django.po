@@ -170,7 +170,7 @@ msgid "Spieltage"
 msgstr "Gamedays"
 
 msgid "gamedays.models.team_category_adults"
-msgstr "Men"
+msgstr "Adults"
 
 msgid "gamedays.models.team_category_women"
 msgstr "Women"
@@ -843,6 +843,15 @@ msgstr "The team must be saved."
 
 msgid "gamedays.team_leave_rename.no_change"
 msgstr "There is no change."
+
+msgid "gamedays.team_leave_rename.league_required"
+msgstr "Please choose a league."
+
+msgid "gamedays.team_leave_rename.league_without_season"
+msgstr "%(league)s has no current season; the team cannot be assigned."
+
+msgid "gamedays.team_leave_rename.club_required"
+msgstr "Please choose a club or create a new club."
 
 msgid "gamedays.team_leave_rename.not_pending"
 msgstr "The request has already been decided."

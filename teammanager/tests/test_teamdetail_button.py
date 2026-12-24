@@ -70,7 +70,7 @@ class TeamdetailAllowButtonViewTest(TestCase):
         user = User.objects.create_superuser("root", password="pw")
         self.client.force_login(user)
         self.client.get(self.url)  # warm this user's own caches, not counted
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self.client.get(self.url)
         self.assertTrue(response.context["allow_button_view"])
 

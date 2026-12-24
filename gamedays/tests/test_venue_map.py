@@ -416,6 +416,51 @@ class VenueMapPayloadTests(VenueMapAPITestBase):
         assert "9876543" not in content
         assert "jersey" not in content
 
+    def test_dummy_club_and_dummy_teams_are_hidden(self):
+        dummy_club = Club.objects.create(
+            name="dummy",
+            slug="dummy",
+            venue_latitude=Decimal("51.000000"),
+            venue_longitude=Decimal("10.000000"),
+        )
+        TeamFactory(
+            name="Dummy Club Team",
+            description="Dummy Club Team",
+            location="dummy",
+            club=dummy_club,
+        )
+        real_club = Club.objects.create(
+            name="Real Club With Dummy Team",
+            slug="real-club-with-dummy-team",
+            venue_name="Real Park",
+            venue_latitude=Decimal("50.000000"),
+            venue_longitude=Decimal("9.000000"),
+        )
+        TeamFactory(
+            name="Dummy In Real Club",
+            description="Dummy In Real Club",
+            location="dummy",
+            club=real_club,
+        )
+        TeamFactory(
+            name="Real Team",
+            description="Real Team",
+            location="x",
+            club=real_club,
+        )
+
+        with self.assertNumQueries(EXPECTED_QUERIES):
+            payload = self.get().json()
+
+        markers = {row["club"]["slug"]: row for row in payload["markers"]}
+        coverage = {row["club"]["slug"]: row for row in payload["coverage"]}
+        assert "dummy" not in markers
+        assert "dummy" not in coverage
+        assert "real-club-with-dummy-team" in markers
+        assert {
+            team["name"] for team in markers["real-club-with-dummy-team"]["teams"]
+        } == {"Real Team"}
+
     def test_query_count_does_not_grow_with_more_clubs_and_teams(self):
         with self.assertNumQueries(EXPECTED_QUERIES):
             self.get()

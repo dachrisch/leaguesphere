@@ -124,6 +124,8 @@ class VenueMapPageTests(TestCase):
             "no-venue-map-club",
         }
         assert response.context["filter_options"]["leagues"][0]["name"] == "Liga Karte"
+        assert "venue_heading" not in response.context["ui_labels"]
+        assert "open_in_osm" not in response.context["ui_labels"]
 
     def test_anonymous_page_does_not_render_coverage_section(self):
         with self.assertNumQueries(PAGE_QUERIES):
@@ -255,6 +257,11 @@ class VenueMapStaticAssetTests(SimpleTestCase):
         assert tile_url.path == "/{z}/{x}/{y}.png"
         assert "openstreetmap.org/copyright" in source
         assert "markerClusterGroup" in source
+        assert "venue-osm-card" not in source
+        assert "openstreetmap.org/?mlat=" not in source
+        assert "CATEGORY_PALETTE" in source
+        assert "buildColorMap" in source
+        assert "id * 137.508" not in source
         assert "club_edit_url_template" in source
         assert "venue-map-legend" in source
         assert "data-color-mode" in source

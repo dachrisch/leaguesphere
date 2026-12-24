@@ -177,11 +177,14 @@ class TestCardFromGame(TestCase):
         assert projected.away_score is None
 
     # query-assertion-exempt: pure team-name resolution, no query budget
-    def test_team_name_uses_the_resolved_display_map(self):
-        result = SimpleNamespace(team=self.home, team_id=self.home.pk)
-        resolved = SimpleNamespace(full_name="Lichtenberg Lions U13")
+    def test_team_name_uses_display_name_then_description(self):
+        team = SimpleNamespace(
+            display_name="Lichtenberg Lions U13", description="Long description"
+        )
 
-        assert _team_name(result, {self.home.pk: resolved}) == "Lichtenberg Lions U13"
+        assert _team_name(SimpleNamespace(team=team)) == "Lichtenberg Lions U13"
+        team.display_name = " "
+        assert _team_name(SimpleNamespace(team=team)) == "Long description"
 
     def test_player_names_and_pass_numbers_never_reach_the_image(self):
         plain = self.make_game()

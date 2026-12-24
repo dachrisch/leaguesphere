@@ -6,7 +6,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from gamedays.api.tests.test_snapshot import LOC_MEM_CACHES, SNAPSHOT_URL
-from gamedays.models import Gameday, TeamCategory
+from gamedays.models import Gameday, Team, TeamCategory
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
     GamedayFactory,
@@ -37,6 +37,7 @@ class SnapshotClubDisplayTest(APITestCase):
         self.home.club = club
         self.home.category = TeamCategory.YOUTH_U13
         self.home.save()
+        Team.objects.filter(pk=self.away.pk).update(is_sg=True, club=None)
 
         response = self.client.get(SNAPSHOT_URL, {"include": "teams"})
 

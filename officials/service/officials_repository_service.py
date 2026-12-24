@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from django.db.models import (
     Sum,
@@ -21,6 +21,7 @@ from officials.models import (
 )
 from officials.service.boff_license_calculation import LicenseStrategy
 from officials.service.funcs import GroupConcat
+from officials.service.license_validity import is_valid_on
 
 
 class OfficialsRepositoryService:
@@ -347,31 +348,41 @@ class OfficialsRepositoryService:
             queryset = queryset.filter(created_at__year__lte=as_of_year)
         return queryset.order_by_rank("-created_at__year").values("license__name")[:1]
 
-    def get_team_license_breakdown(self) -> dict:
+    def get_team_license_breakdown(self, on_date=None) -> dict:
+        """Currently valid licenses per team, excluding the "no team" row.
+
+        Returns ``{team_id: {"total": n, "F1": n, ...}}``. Only an official
+        with a currently valid F1-F4 license counts toward ``total`` and its
+        level bucket; expired licenses and officials without any license are
+        omitted (no-license is not a valid official). Two fixed queries,
+        independent of the number of teams or officials.
         """
-        Returns `{team_id: {"total": n, <license name>: n, ...}}` for every
-        official excluding the "no team" placeholder (`Official.OHNE_TEAM_ID`).
-        An official's license is the one they currently hold (see
-        `_current_license_name_subquery`); officials with no license
-        history at all are counted only towards "total", not under any
-        license bucket. Exactly one query, regardless of how many teams or
-        officials exist.
-        """
-        rows = (
-            Official.objects.exclude(team_id=Official.OHNE_TEAM_ID)
-            .annotate(
-                license_name=Subquery(
-                    self._current_license_name_subquery(), output_field=CharField()
-                )
-            )
-            .values("team_id", "license_name")
-            .annotate(count=Count("id"))
+        from officials.service.official_service import (
+            LICENSE_LEVELS,
+            bulk_history_by_official,
         )
+
+        on_date = on_date or date.today()
+        rows = list(
+            Official.objects.exclude(team_id=Official.OHNE_TEAM_ID).values_list(
+                "pk", "team_id"
+            )
+        )
+        if not rows:
+            return {}
+        histories = bulk_history_by_official([official_id for official_id, _ in rows])
         breakdown = defaultdict(lambda: defaultdict(int))
-        for row in rows:
-            breakdown[row["team_id"]]["total"] += row["count"]
-            if row["license_name"]:
-                breakdown[row["team_id"]][row["license_name"]] += row["count"]
+        for official_id, team_id in rows:
+            valid_ranks = [
+                rank
+                for created_at, rank in histories.get(official_id, ())
+                if is_valid_on(created_at, on_date)
+            ]
+            if not valid_ranks:
+                continue
+            level = LICENSE_LEVELS[min(valid_ranks)]
+            breakdown[team_id][level] += 1
+            breakdown[team_id]["total"] += 1
         return {team_id: dict(counts) for team_id, counts in breakdown.items()}
 
     # noinspection PyMethodMayBeStatic

@@ -9,6 +9,7 @@ import { createClient, LsApiError, readToken } from 'ls-client';
 import type { RequestOptions } from 'ls-client';
 
 import type {
+  ClubManagementStatsResponse,
   GameCreationStatsResponse,
   GlobalAdoptionResponse,
   Journey,
@@ -137,6 +138,15 @@ export async function fetchRosterManagementStats(): Promise<RosterManagementStat
     'GET',
     'fetch roster management stats',
     '/roster-management-stats/',
+    { params: { days: '7,30,90' } }
+  );
+}
+
+export async function fetchClubManagementStats(): Promise<ClubManagementStatsResponse> {
+  return request<ClubManagementStatsResponse>(
+    'GET',
+    'fetch club management stats',
+    '/club-management-stats/',
     { params: { days: '7,30,90' } }
   );
 }

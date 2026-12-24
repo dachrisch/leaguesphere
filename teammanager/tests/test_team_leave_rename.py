@@ -210,6 +210,66 @@ class TeamLeaveRenameCreateViewTest(TeamLeaveRenameViewTestBase):
         assert response.status_code == 200
         assert TeamLeaveRenameRequest.objects.count() == 2
 
+    # query-assertion-exempt: form validation outcome
+    def test_create_form_requires_a_destination_or_a_new_club(self):
+        self.client.force_login(self.club_manager)
+        with override("de"):
+            response = self.client.post(
+                self.create_url(),
+                self.form_data(
+                    destination_club="",
+                    new_name="Team Only Rename",
+                    new_description="Team Only Rename",
+                ),
+            )
+            content = response.content.decode()
+        assert response.status_code == 200
+        assert not TeamLeaveRenameRequest.objects.exists()
+        assert (
+            "Bitte wähle einen Zielverein aus oder lege einen neuen Verein an."
+            in content
+        )
+
+    # query-assertion-exempt: template rendering outcome
+    def test_create_form_renders_translated_labels_date_input_and_toggle(self):
+        self.client.force_login(self.club_manager)
+        with override("de"):
+            response = self.client.get(self.create_url())
+        content = response.content.decode()
+        assert response.status_code == 200
+        assert "Neuer Teamname" in content
+        assert "Vereinswechsel" in content
+        assert "Neuen Verein anlegen" in content
+        assert "Wirksam ab" in content
+        assert 'type="date"' in content
+        assert 'id="new-club-section"' in content
+        assert 'id="id_destination_club"' in content
+        assert "syncNewClub" in content
+        assert 'classList.toggle("d-none", selected)' in content
+        assert "teammanager.team_leave_rename." not in content
+
+    # query-assertion-exempt: form branch outcome for SG teams
+    def test_sg_form_clean_does_not_require_a_destination_club(self):
+        from teammanager.team_leave_rename import TeamLeaveRenameForm
+
+        sg = TeamFactory(
+            name="SG Form",
+            description="SG Form",
+            location="x",
+            is_sg=True,
+        )
+        form = TeamLeaveRenameForm(
+            data={
+                "new_name": "SG Form Renamed",
+                "new_description": "SG Form Renamed",
+                "new_display_name": "",
+                "reason": "Umbenennung",
+                "effective_date": self.today.isoformat(),
+            },
+            team=sg,
+        )
+        assert form.is_valid(), form.errors
+
 
 @override_settings(AUTHZ_CONTEXT=True)
 class TeamLeaveRenameDetailViewTest(TeamLeaveRenameViewTestBase):
@@ -401,6 +461,33 @@ class TeamLeaveRenameDetailViewTest(TeamLeaveRenameViewTestBase):
                 reverse("teamdetail", kwargs={"team_id": self.team.pk})
             ).content.decode()
         assert "ehemals Team A" in content
+
+    # query-assertion-exempt: static template markup and status routing
+    def test_status_tabs_use_path_urls_and_accept_status_path(self):
+        leave_request = self.make_request()
+        self.client.force_login(self.la)
+        all_url = reverse("team-leave-rename-status", kwargs={"status": "all"})
+        response = self.client.get(all_url)
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert self.detail_url(leave_request) in content
+        assert all_url in content
+        assert "?status=" not in content
+
+        legacy = self.client.get(self.list_url() + "?status=all")
+        assert self.detail_url(leave_request) in legacy.content.decode()
+
+    # query-assertion-exempt: static template markup
+    def test_buttons_use_success_danger_solid_styling(self):
+        leave_request = self.make_request()
+        self.client.force_login(self.la)
+        for url in (self.create_url(), self.detail_url(leave_request)):
+            content = self.client.get(url).content.decode()
+            assert "btn btn-success" in content
+            assert "flex: 0 0 80%;" in content
+            assert "btn btn-danger" in content
+            assert "btn-outline-danger" not in content
+            assert "flex: 1 1 auto;" in content
 
 
 class TeamLeaveRenameAccessHelperTest(TestCase):

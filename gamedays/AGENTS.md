@@ -67,6 +67,10 @@ This is where the real logic lives — read it before changing behavior:
   alias lookups for Moodle and legacy account names, and the contiguous
   non-overlapping half-open window validation.
 - `venue.py` — pure venue address formatting/geocode query helpers (#3245).
+- `club_visibility.py` — the shared `dummy` placeholder visibility rule: hides
+  the `dummy` club, teams with `location="dummy"` and teams whose club is
+  `dummy` from public lists and aggregates (venue map, club directory, club
+  page, referee queries).
 - `venue_geocoding.py` — Nominatim geocoding on `Club.save()`: identifying
   User-Agent, cache-locked ≤1 req/s rate limit, one lookup per changed address,
   manual override, failures leave coordinates blank (coverage list surfaces

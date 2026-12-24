@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import JourneyLayout from './components/JourneyLayout';
 import GameProgressPage from './components/game-progress/GameProgressPage';
 import { AdoptionMetrics } from './components/AdoptionMetrics';
+import { ClubManagementMetrics } from './components/ClubManagementMetrics';
 import { OfficialsSelfServiceMetrics } from './components/OfficialsSelfServiceMetrics';
 import { RosterManagementMetrics } from './components/RosterManagementMetrics';
 import { UserJourneys } from './components/UserJourneys';
@@ -61,6 +62,7 @@ function App() {
         </p>
 
         <AdoptionMetrics adoptionData={adoptionData} />
+        <ClubManagementMetrics />
         <OfficialsSelfServiceMetrics />
         <RosterManagementMetrics />
         <UserJourneys />

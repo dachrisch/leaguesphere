@@ -2440,6 +2440,22 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/journey/club-management-stats/:
+    get:
+      operationId: journey_club_management_stats_retrieve
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/journey/club-metrics/:
     get:
       operationId: journey_club_metrics_retrieve
@@ -3757,6 +3773,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VenueMapResponse'
+          description: ''
+  /journeys/club-management-stats/:
+    get:
+      operationId: journeys_club_management_stats_retrieve
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /journeys/club-metrics/:
     get:
@@ -6356,14 +6388,14 @@ components:
           - ''
           type: string
           description: |-
-            * `adults` - Herren
+            * `adults` - Erwachsene
             * `women` - Damen
             * `u11` - U11
             * `u13` - U13
             * `u15` - U15
             * `u17` - U17
             * `u19` - U19
-          x-spec-enum-id: caecb33150f319fe
+          x-spec-enum-id: c2dffd689052fec7
         category_label:
           type: string
           readOnly: true

@@ -1,6 +1,7 @@
 """The demo seeds write grants and rollout rows too (R2-4, regression check §2)."""
 
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -74,3 +75,10 @@ class SeedDemoDataGrantsTest(TestCase):
             ("referee@demo.local", False),
             ("user@demo.local", False),
         ]
+
+    # query-assertion-exempt: whole demo seed with the live game command stubbed; the main seed test covers the rows
+    def test_seed_completes_when_the_live_game_teams_are_absent(self):
+        out = StringIO()
+        with patch("league_manager.management.commands.seed_demo_data.call_command"):
+            call_command("seed_demo_data", stdout=out)
+        assert "Demo data seeding completed successfully" in out.getvalue()

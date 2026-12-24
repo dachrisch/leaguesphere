@@ -10,7 +10,7 @@
             {% translate "officials.common.gameday_running" %}
         </p>
         {% else %}
-        {% include 'team/team_navigation.html' %}
+        {% load team_navigation %}{% team_navigation %}
         <h1>{{ season }} - {% if team %} {{ team }} {% translate "officials.game_list.title_suffix_team" %} {% else %} {% translate "officials.game_list.title_suffix_all" %} {% endif %}</h1>
         <div class="alert alert-info">
             <i class="bi bi-question-circle me-1" aria-hidden="true"></i>

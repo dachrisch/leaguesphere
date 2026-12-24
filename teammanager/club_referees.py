@@ -76,22 +76,43 @@ class ClubRefereeReassignView(LoginRequiredMixin, CanRequiredMixin, View):
         except RefereeReassignmentRefused as error:
             raise PermissionDenied(REFUSED_DETAIL) from error
         if outcome.changed:
+            name = f"{outcome.official.first_name} {outcome.official.last_name}".strip()
+            team_name = outcome.new_team.description
+            params = {"name": name, "team": team_name}
             status = outcome.moodle.status
             if status == DISABLED:
                 messages.success(
                     request,
-                    _("teammanager.club_referees.saved_writeback_disabled"),
+                    _(
+                        "teammanager.club_referees.saved_writeback_disabled %(name)s %(team)s"
+                    )
+                    % params,
                 )
             elif status == UNLINKED:
-                messages.warning(request, _("teammanager.club_referees.saved_unlinked"))
+                messages.warning(
+                    request,
+                    _("teammanager.club_referees.saved_unlinked %(name)s %(team)s")
+                    % params,
+                )
             elif status == FAILED:
                 messages.warning(
                     request,
-                    _("teammanager.club_referees.saved_moodle_failed %(error)s")
-                    % {"error": outcome.moodle.error},
+                    _(
+                        "teammanager.club_referees.saved_moodle_failed %(name)s %(team)s %(error)s"
+                    )
+                    % {**params, "error": outcome.moodle.error},
                 )
             else:
-                messages.success(request, _("teammanager.club_referees.saved_synced"))
+                messages.success(
+                    request,
+                    _("teammanager.club_referees.saved_synced %(name)s %(team)s")
+                    % params,
+                )
         else:
-            messages.info(request, _("teammanager.club_referees.unchanged"))
+            name = f"{outcome.official.first_name} {outcome.official.last_name}".strip()
+            messages.info(
+                request,
+                _("teammanager.club_referees.unchanged %(name)s %(team)s")
+                % {"name": name, "team": outcome.new_team.description},
+            )
         return redirect("club-detail", slug=club.slug)

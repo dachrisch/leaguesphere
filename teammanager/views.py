@@ -27,6 +27,7 @@ from gamedays.service.venue import VENUE_ADDRESS_FIELDS, venue_geocode_query
 from gamedays.service.venue_geocoding import geocode_address
 from gamedays.validators import validate_club_homepage
 from passcheck.api.authz import VISIBILITY_ACTION, visibility_mode
+from roster.service.club_roster_metrics import team_leagues, team_seasons
 from teammanager.team_leave_rename import can_request_team_leave_rename
 
 import gamedays.models
@@ -54,6 +55,10 @@ CLUB_FORM_FIELDS = (
     "name",
     "display_name",
     "homepage",
+    "email",
+    "facebook",
+    "instagram",
+    "youtube",
     "street",
     "postal_code",
     "city",
@@ -74,6 +79,10 @@ _CLUB_FIELD_LABELS = {
     "display_name": _lazy("teammanager.club_history.field_display_name"),
     "logo": _lazy("teammanager.club_history.field_logo"),
     "homepage": _lazy("teammanager.club_history.field_homepage"),
+    "email": _lazy("teammanager.club_history.field_email"),
+    "facebook": _lazy("teammanager.club_history.field_facebook"),
+    "instagram": _lazy("teammanager.club_history.field_instagram"),
+    "youtube": _lazy("teammanager.club_history.field_youtube"),
     "street": _lazy("teammanager.club_history.field_street"),
     "postal_code": _lazy("teammanager.club_history.field_postal_code"),
     "city": _lazy("teammanager.club_history.field_city"),
@@ -169,6 +178,9 @@ def _club_team_entries(teams, data=None):
     are editable by the club manager; foreign team ids in POST are ignored
     because they are never looked up.
     """
+    team_ids = [team.pk for team in teams]
+    season_by_team, _club_season_id = team_seasons(team_ids)
+    leagues_by_team = team_leagues(team_ids, season_by_team)
     entries = []
     for team in teams:
         input_name = _team_display_input_name(team)
@@ -191,6 +203,7 @@ def _club_team_entries(teams, data=None):
                 "value": raw,
                 "cleaned": cleaned if error is None else (team.display_name or ""),
                 "error": error,
+                "leagues": leagues_by_team.get(team.pk, ()),
             }
         )
     return entries
@@ -383,7 +396,11 @@ def _gate_visible_team(request, team):
 
 
 def showteams(request):
-    all_teams = gamedays.models.Team.objects.prefetch_related("name_history")
+    from gamedays.service.club_visibility import public_teams
+
+    all_teams = public_teams(
+        gamedays.models.Team.objects.prefetch_related("name_history")
+    )
     # R5-2: with the ``visibility`` area *on* for the request's league, the
     # team list is the actor's visible set; *off* is today's full list.
     actor, league = actor_for(request)

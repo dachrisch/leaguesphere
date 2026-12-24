@@ -1,4 +1,5 @@
 from access.service.seed import seed_demo
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -16,6 +17,13 @@ from gamedays.models import (
     ResourceUrl,
 )
 from league_manager.management.commands._finals_demo_data import FINALS_GAMEDAYS
+from league_manager.management.commands.seed_live_ticker_demo import (
+    DEMO_AWAY_NAME,
+    DEMO_GAMEDAY,
+    DEMO_HOME_NAME,
+    DEMO_LEAGUE,
+    DEMO_SEASON,
+)
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
 from passcheck.models import PasscheckVerification
 from roster.models import Player, Playerlist, PlayerlistGameday
@@ -95,6 +103,29 @@ class Command(BaseCommand):
         self.stdout.write(
             f"✓ Created {officials_count} officials and assigned them to games"
         )
+
+        # A namespaced live game so the v2 liveticker and club live cards can
+        # be checked on the demo environment right after a reset.
+        call_command(
+            "seed_live_ticker_demo",
+            stdout=self.stdout,
+            author_username="admin@demo.local",
+        )
+        live_teams = list(
+            Team.objects.filter(name__in=[DEMO_HOME_NAME, DEMO_AWAY_NAME]).order_by(
+                "name"
+            )
+        )
+        if live_teams:
+            self.create_team_players(live_teams)
+            live_gamedays = list(
+                Gameday.objects.filter(
+                    name=DEMO_GAMEDAY,
+                    league__name=DEMO_LEAGUE,
+                    season__name=DEMO_SEASON,
+                )
+            )
+            self.create_gameday_rosters(live_gamedays)
 
         self.stdout.write(
             self.style.SUCCESS("✅ Demo data seeding completed successfully!")

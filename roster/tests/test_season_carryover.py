@@ -86,6 +86,63 @@ class TestSourceSeason(CarryoverBase):
         )
         assert SeasonCarryoverService.source_season(self.team, first) is None
 
+    def test_a_tagged_row_without_a_gameday_names_the_source(self):
+        # the squad member on holiday: a season tag alone counts
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=4,
+            season=self.old,
+            joined_on=date(2025, 3, 1),
+        )
+        with self.assertNumQueries(1):
+            assert SeasonCarryoverService.source_season(self.team, self.new) == self.old
+
+    # query-assertion-exempt: asserts the resolved season
+    def test_a_participation_without_a_tagged_row_names_the_source(self):
+        # the row is tagged with the season they joined, but played the old one
+        earlier = _season("Saison 2024", slug="2024")
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=4,
+            season=earlier,
+            joined_on=date(2024, 3, 1),
+            gamedays=[self.gameday_old],
+        )
+        assert SeasonCarryoverService.source_season(self.team, self.new) == self.old
+
+    # query-assertion-exempt: asserts the ordering
+    def test_the_newest_prior_slug_wins(self):
+        older = _season("Saison 2024", slug="2024")
+        PlayerlistFactory(
+            team=self.team, jersey_number=3, season=older, joined_on=date(2024, 3, 1)
+        )
+        PlayerlistFactory(
+            team=self.team, jersey_number=7, season=self.old, joined_on=date(2025, 3, 1)
+        )
+        assert SeasonCarryoverService.source_season(self.team, self.new) == self.old
+
+    # query-assertion-exempt: asserts the exclusion
+    def test_the_target_and_later_seasons_are_never_the_source(self):
+        future = _season("Saison 2027", slug="2027")
+        gameday_new = GamedayFactory(season=self.new, league=self.league)
+        PlayerlistFactory(
+            team=self.team, jersey_number=7, season=self.new, joined_on=date(2026, 3, 1)
+        )
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=8,
+            season=future,
+            joined_on=date(2027, 3, 1),
+        )
+        # a row without a season that played a gameday of the target
+        PlayerlistFactory(
+            team=self.team,
+            jersey_number=9,
+            joined_on=date(2026, 3, 1),
+            gamedays=[gameday_new],
+        )
+        assert SeasonCarryoverService.source_season(self.team, self.new) is None
+
 
 class TestPreview(CarryoverBase):
     # query-assertion-exempt: asserts the candidate set
@@ -550,6 +607,25 @@ class TestSeasonCarryoverView(CarryoverBase):
 
 
 class TestRosterBanner(CarryoverBase):
+    # query-assertion-exempt: asserts a call count, not a query budget
+    def test_the_banner_resolves_the_source_season_once(self):
+        from unittest import mock
+
+        self._played("Anna", "Albers", 7)
+        self.client.force_login(self.actor)
+        with mock.patch.object(
+            SeasonCarryoverService,
+            "source_season",
+            wraps=SeasonCarryoverService.source_season,
+        ) as source_season:
+            self.client.get(
+                reverse(
+                    ROSTER_LIST_FOR_SEASON,
+                    kwargs={"pk": self.team.pk, "season_id": self.new.pk},
+                )
+            )
+        assert source_season.call_count == 1
+
     # query-assertion-exempt: the wizard/base page render depends on the nav league-list cache
     def test_an_empty_season_with_a_source_offers_the_carryover(self):
         self._played("Anna", "Albers", 7)

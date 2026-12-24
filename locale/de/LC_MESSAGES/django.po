@@ -356,23 +356,41 @@ msgstr "Bist du sicher, dass du dieses Element löschen möchtest?"
 msgid "league_manager.actions.cancel"
 msgstr "Abbrechen"
 
-msgid "league_manager.team.select"
-msgstr "Bitte Team auswählen"
+msgid "league_manager.team_directory.title"
+msgstr "Vereine"
+
+msgid "league_manager.team_directory.intro"
+msgstr "Bitte Verein und Team auswählen."
+
+msgid "league_manager.team_directory.search_placeholder"
+msgstr "Verein oder Team suchen …"
+
+msgid "league_manager.team_directory.no_teams"
+msgstr "Keine Teams"
+
+msgid "league_manager.team_directory.no_clubs"
+msgstr "Keine Vereine vorhanden."
 
 msgid "league_manager.team_navigation.brand"
-msgstr "Team Navigation"
+msgstr "Vereins Navigation"
 
 msgid "league_manager.team_navigation.toggle"
 msgstr "Toggle Team navigation"
+
+msgid "league_manager.team_navigation.teams"
+msgstr "Teams"
+
+msgid "league_manager.team_navigation.officials"
+msgstr "Offizielle"
+
+msgid "league_manager.team_navigation.gamedays"
+msgstr "Spieltage"
 
 msgid "league_manager.team_navigation.overview"
 msgstr "Übersicht"
 
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "Alle Einsätze"
-
-msgid "league_manager.team_navigation.gamedays"
-msgstr "Spieltage"
 
 msgid "league_manager.filter.league"
 msgstr "Liga"

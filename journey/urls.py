@@ -5,6 +5,7 @@ from .views import JourneyEventViewSet, JourneyViewSet, JourneyDashboardView
 from .api.creation_stats import GameCreationStatsViewSet
 from .api.officials_selfservice_stats import OfficialsSelfServiceStatsView
 from .api.roster_management_stats import RosterManagementStatsView
+from .api.club_management_stats import ClubManagementStatsView
 
 router = DefaultRouter()
 router.register(r"events", JourneyEventViewSet, basename="event")
@@ -26,6 +27,11 @@ urlpatterns = [
         "roster-management-stats/",
         RosterManagementStatsView.as_view(),
         name="journey-roster-management-stats",
+    ),
+    path(
+        "club-management-stats/",
+        ClubManagementStatsView.as_view(),
+        name="journey-club-management-stats",
     ),
     path(
         "club-metrics/",

@@ -77,7 +77,7 @@ class TestSGClubDetail(TestCase):
     def test_sg_appears_on_every_member_club_with_marker_members_and_roster_link(self):
         for club in (self.club_a, self.club_b):
             self.client.get(club_url(club))  # warm the process-wide caches
-            with self.assertNumQueries(9):
+            with self.assertNumQueries(12):
                 response = self.client.get(club_url(club))
             content = response.content.decode()
             assert response.status_code == 200
@@ -107,11 +107,11 @@ class TestSGClubDetail(TestCase):
             entry.team.pk for entry in response.context["team_entries"]
         ]
         response = self.client.get(club_url(self.club_a))
-        assert response.context["metrics"]["referees"] == 1
-        groups = {group.team.pk: group for group in response.context["referee_groups"]}
-        assert [ref.display_name for ref in groups[self.sg.pk].referees] == [
-            "A****A****"
-        ]
+        assert response.context["metrics"]["referees"] == 0
+        assert response.context["can_view_referees"] is False
+        assert response.context["referee_groups"] == []
+        assert "Alpha, Anna" not in response.content.decode()
+        assert "A****" not in response.content.decode()
 
     def test_more_sg_teams_and_members_keep_the_club_page_query_count_flat(self):
         extra = TeamFactory(
@@ -122,7 +122,7 @@ class TestSGClubDetail(TestCase):
         )
         extra.sg_clubs.add(self.club_a, self.club_b)
         self.client.get(club_url(self.club_a))  # warm process-wide caches
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(12):
             response = self.client.get(club_url(self.club_a))
         assert {entry.team.pk for entry in response.context["team_entries"]} >= {
             self.sg.pk,
@@ -136,18 +136,18 @@ class TestSGClubDetail(TestCase):
         self.client.force_login(self.manager_a)
         pin_request_path_caches()
         content = self.client.get(club_url(self.club_a)).content.decode()
-        assert "Anna Alpha" in content
+        assert "Alpha, Anna" in content
 
         self.client.force_login(self.manager_b)
         pin_request_path_caches()
         content = self.client.get(club_url(self.club_b)).content.decode()
-        assert "Anna Alpha" in content
+        assert "Alpha, Anna" in content
 
         self.client.force_login(self.other_manager)
         pin_request_path_caches()
         content = self.client.get(club_url(self.club_c)).content.decode()
         assert "SG Club Shared" not in content
-        assert "Anna Alpha" not in content
+        assert "Alpha, Anna" not in content
 
 
 class TestSGRefereeReassign(TestCase):

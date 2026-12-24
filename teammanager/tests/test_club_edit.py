@@ -432,3 +432,67 @@ class ClubDetailSlugAndVenueTest(TestCase):
         assert response.status_code == 200
         assert response.context["club_season"].pk == self.season_new.pk
         assert response.context["metrics"]["gamedays_hosted"] == 2
+
+
+class ClubEditFeedbackTest(ClubEditTestBase):
+    """Contact/social fields, bootstrap form, buttons and league badges."""
+
+    # query-assertion-exempt: form outcome/template shape; page budget pinned by club page tests
+    def test_contact_fields_are_saved_and_audited(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            self.url(),
+            self.form_data(
+                email="info@world.example",
+                facebook="https://facebook.com/world",
+                instagram="https://instagram.com/world",
+                youtube="https://youtube.com/world",
+            ),
+        )
+
+        assert response.status_code == 302
+        self.club.refresh_from_db()
+        assert self.club.email == "info@world.example"
+        assert self.club.facebook == "https://facebook.com/world"
+        assert self.club.instagram == "https://instagram.com/world"
+        assert self.club.youtube == "https://youtube.com/world"
+        entry = ClubHistoryEntry.objects.filter(
+            club=self.club, action="updated"
+        ).first()
+        assert {"email", "facebook", "instagram", "youtube"} <= set(entry.changes)
+        detail = self.client.get(self.detail_url()).content.decode()
+        assert "mailto:info@world.example" in detail
+        assert "https://facebook.com/world" in detail
+        assert "https://instagram.com/world" in detail
+        assert "https://youtube.com/world" in detail
+
+    # query-assertion-exempt: form outcome/template shape; page budget pinned by club page tests
+    def test_invalid_social_url_is_rejected(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            self.url(),
+            self.form_data(facebook="javascript:alert(1)"),
+        )
+
+        assert response.status_code == 200
+        self.club.refresh_from_db()
+        assert self.club.facebook == ""
+
+    # query-assertion-exempt: form outcome/template shape; page budget pinned by club page tests
+    def test_form_uses_bootstrap_inputs_buttons_and_league_badges(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(self.url())
+        content = response.content.decode()
+
+        assert response.status_code == 200
+        assert "form-control" in content
+        assert 'name="email"' in content
+        assert 'name="facebook"' in content
+        assert 'name="instagram"' in content
+        assert 'name="youtube"' in content
+        assert "btn btn-success" in content
+        assert "flex: 0 0 80%;" in content
+        assert "btn btn-danger" in content
+        assert "flex: 1 1 auto;" in content
+        assert "badge bg-secondary" in content
+        assert ">A</span>" in content

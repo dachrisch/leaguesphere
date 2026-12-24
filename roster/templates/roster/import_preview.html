@@ -3,7 +3,7 @@
 {% load custom_filters %}
 {% block content %}
 <article class="media content-section">
-    {% include 'team/team_navigation.html' %}
+    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <h1>Spieler importieren: {{ team.name }} ({{ season.name }})</h1>
         {% if unavailable %}

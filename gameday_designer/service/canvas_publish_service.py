@@ -1,4 +1,7 @@
-from gamedays.models import Gameday, Gameinfo, Gameresult, GamedayDesignerState, Team
+from gamedays.models import Gameday, Gameinfo, Gameresult, GamedayDesignerState
+from gameday_designer.service.placeholder_team import (
+    get_or_create_placeholder_team,
+)
 from gameday_designer.service.canvas_progression_validation_service import (
     CanvasProgressionValidator,
     ProgressionValidationError,
@@ -53,10 +56,7 @@ class CanvasPublishService:
         global_teams = {t["id"]: t for t in state_data.get("globalTeams", [])}
 
         # officials is NOT NULL — use a placeholder when unresolved
-        placeholder, _ = Team.objects.get_or_create(
-            name=OFFICIALS_PLACEHOLDER,
-            defaults={"description": OFFICIALS_PLACEHOLDER, "location": ""},
-        )
+        placeholder, _ = get_or_create_placeholder_team(OFFICIALS_PLACEHOLDER)
 
         Gameinfo.objects.filter(gameday=self.gameday).exclude(
             stage=SWISS_GAME_STAGE
@@ -117,10 +117,7 @@ class CanvasPublishService:
         label = entry.get("label", "")
         if not label:
             return None
-        team, _ = Team.objects.get_or_create(
-            name=label,
-            defaults={"description": label, "location": ""},
-        )
+        team, _ = get_or_create_placeholder_team(label)
         return team
 
     def _resolve_dynamic_team(self, dynamic_ref):
@@ -129,10 +126,7 @@ class CanvasPublishService:
         label = self._format_dynamic_ref(dynamic_ref)
         if not label:
             return None
-        team, _ = Team.objects.get_or_create(
-            name=label,
-            defaults={"description": label, "location": ""},
-        )
+        team, _ = get_or_create_placeholder_team(label)
         return team
 
     @staticmethod
@@ -171,10 +165,7 @@ class CanvasPublishService:
             if name in global_teams:
                 name = global_teams[name].get("label", name)
             if name:
-                team, _ = Team.objects.get_or_create(
-                    name=name,
-                    defaults={"description": name, "location": ""},
-                )
+                team, _ = get_or_create_placeholder_team(name)
                 return team
             return fallback
 
@@ -183,9 +174,6 @@ class CanvasPublishService:
         # -> "Gewinner VF 2", mirroring home/away dynamic resolution.
         name = self._format_dynamic_ref(official_ref)
         if name:
-            team, _ = Team.objects.get_or_create(
-                name=name,
-                defaults={"description": name, "location": ""},
-            )
+            team, _ = get_or_create_placeholder_team(name)
             return team
         return fallback

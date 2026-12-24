@@ -31,6 +31,7 @@ from gamedays.service.club_metrics import (
     category_bucket,
     safe_numeric_pk,
 )
+from gamedays.service.club_visibility import public_clubs, public_teams
 from gamedays.service.fan_display import club_brand, resolve_fan_displays
 from gamedays.service.venue import (
     venue_address_text,
@@ -104,8 +105,16 @@ def load_venue_map_state(today=None) -> VenueMapState:
         leagues=tuple(League.objects.order_by("name", "pk")),
         seasons=tuple(Season.objects.order_by("-name", "pk")),
         associations=tuple(Association.objects.order_by("name", "pk")),
-        clubs=tuple(Club.objects.select_related("association").order_by("name", "pk")),
-        teams=tuple(Team.objects.select_related("club").order_by("description", "pk")),
+        clubs=tuple(
+            public_clubs(Club.objects.select_related("association")).order_by(
+                "name", "pk"
+            )
+        ),
+        teams=tuple(
+            public_teams(Team.objects.select_related("club")).order_by(
+                "description", "pk"
+            )
+        ),
         sg_memberships=tuple(
             Team.sg_clubs.through.objects.values_list("team_id", "club_id")
         ),

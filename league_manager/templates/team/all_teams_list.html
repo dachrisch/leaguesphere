@@ -1,22 +1,41 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load static i18n %}
 {% block content %}
 <article class="media content-section">
     <div class="media-body">
-        <table class="table table-hover">
-            <thead>
-            <tr>
-                <th scope="col">{% translate "league_manager.team.select" %}</th>
-            </tr>
-            </thead>
-            <tbody>
-            {% for team in object_list %}
-            <tr>
-                <td><a href="/{{app}}/team/{{team.pk}}/list">{{team.description}}</a></td>
-            </tr>
+        <h1>{% translate "league_manager.team_directory.title" %}</h1>
+        <p class="text-muted">{% translate "league_manager.team_directory.intro" %}</p>
+        <div class="mb-4">
+            <input type="search" id="team-search" class="form-control" autocomplete="off"
+                   placeholder="{% translate 'league_manager.team_directory.search_placeholder' %}">
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            {% for card in club_cards %}
+                <div class="col club-card" data-club-name="{{ card.club.name|lower }}">
+                    <div class="card h-100">
+                        <div class="card-header fw-bold">{{ card.club.name }}</div>
+                        <ul class="list-group list-group-flush">
+                            {% for entry in card.teams %}
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2"
+                                    data-team-name="{{ entry.display_name|lower }}">
+                                    <a href="{% url 'roster-list' pk=entry.team.pk %}">{{ entry.display_name }}</a>
+                                    {% for league in entry.leagues %}
+                                        <span class="badge bg-secondary">{{ league }}</span>
+                                    {% endfor %}
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item small text-muted">
+                                    {% translate "league_manager.team_directory.no_teams" %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted">{% translate "league_manager.team_directory.no_clubs" %}</p>
             {% endfor %}
-            </tbody>
-        </table>
+        </div>
     </div>
 </article>
+<script src="{% static 'officials/js/all_teams_search.js' %}"></script>
 {% endblock content %}

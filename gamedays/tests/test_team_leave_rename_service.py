@@ -228,10 +228,11 @@ class TeamLeaveRenameApplyTest(TeamLeaveRenameServiceTestBase):
             reject_team_leave_rename_request(rejected, self.decider)
 
     # query-assertion-exempt: approval outcome and audit rows, not a query budget
-    def test_clubless_team_joins_club_with_rename(self):
-        clubless = TeamFactory(name="Clubless", description="Clubless", club=None)
+    def test_standalone_team_joins_club_with_rename(self):
+        standalone = TeamFactory(name="Clubless", description="Clubless")
+        old_club = standalone.club
         request = create_team_leave_rename_request(
-            clubless,
+            standalone,
             actor=self.actor,
             destination_club=self.club_b,
             new_name="Clubless B",
@@ -241,12 +242,14 @@ class TeamLeaveRenameApplyTest(TeamLeaveRenameServiceTestBase):
             effective_date=self.today,
         )
         approve_team_leave_rename_request(request, self.decider)
-        clubless.refresh_from_db()
-        assert clubless.club == self.club_b
+        standalone.refresh_from_db()
+        assert standalone.club == self.club_b
         assert ClubHistoryEntry.objects.filter(
             club=self.club_b, action="team_added"
         ).exists()
-        assert not ClubHistoryEntry.objects.filter(action="team_removed").exists()
+        assert ClubHistoryEntry.objects.filter(
+            club=old_club, action="team_removed"
+        ).exists()
 
     # query-assertion-exempt: helper truth table over rename changes
     def test_rename_changes_skips_unchanged_fields(self):

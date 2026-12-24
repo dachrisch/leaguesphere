@@ -4,7 +4,7 @@
 {% load static %}
 <link href='{% static "officials/css/main.css" %}' rel="stylesheet" type="text/css">
 <article class="media content-section">
-    {% include 'team/team_navigation.html' %}
+    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <div id="jsonOutput" class="json-container"></div>
         {% block license_status %}
