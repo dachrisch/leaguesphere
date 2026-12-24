@@ -1,10 +1,8 @@
 [
   {
     "away": {
-      "display_name": "Potsdam Royals",
       "fh": 13,
       "full_name": "Potsdam Royals",
-      "id": 62,
       "isInPossession": false,
       "logo": null,
       "name": "Royals",
@@ -16,14 +14,11 @@
     "gameday": {
       "address": "",
       "id": 30,
-      "name": "Grizzlie Bowl",
-      "notice": null
+      "name": "Grizzlie Bowl"
     },
     "home": {
-      "display_name": "Berlin Adler",
       "fh": 28,
       "full_name": "Berlin Adler",
-      "id": 50,
       "isInPossession": true,
       "logo": null,
       "name": "Adler",
@@ -72,10 +67,8 @@
   },
   {
     "away": {
-      "display_name": "Wild Grizzlies",
       "fh": 7,
       "full_name": "Wild Grizzlies",
-      "id": 67,
       "isInPossession": false,
       "logo": null,
       "name": "Grizzl",
@@ -87,14 +80,11 @@
     "gameday": {
       "address": "",
       "id": 30,
-      "name": "Grizzlie Bowl",
-      "notice": null
+      "name": "Grizzlie Bowl"
     },
     "home": {
-      "display_name": "Spandau Bulldogs",
       "fh": 19,
       "full_name": "Spandau Bulldogs",
-      "id": 64,
       "isInPossession": true,
       "logo": null,
       "name": "Spand",

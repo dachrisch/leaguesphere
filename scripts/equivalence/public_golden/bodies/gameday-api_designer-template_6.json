@@ -1,8 +1,5 @@
 {
   "address": "",
-  "allow_teams_to_apply_override": null,
-  "application_closes_at": null,
-  "application_opens_at": null,
   "author": 10,
   "date": "2021-07-03",
   "format": "4_1",
@@ -15,6 +12,5 @@
   "season": 1,
   "start": "10:00",
   "status": "PUBLISHED",
-  "updated_at": "<timestamp>",
-  "venue": null
+  "updated_at": "<timestamp>"
 }

@@ -1,10 +1,8 @@
 [
   {
     "away": {
-      "display_name": "Augsburg Lions",
       "fh": 25,
       "full_name": "Augsburg Lions",
-      "id": 22,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Augsburg_Lions.png",
       "name": "Lions",
@@ -16,14 +14,11 @@
     "gameday": {
       "address": "",
       "id": 4,
-      "name": "\"Fire Bowl\" Odelzhausen",
-      "notice": null
+      "name": "\"Fire Bowl\" Odelzhausen"
     },
     "home": {
-      "display_name": "Odelzhausen Red Dragons",
       "fh": 6,
       "full_name": "Odelzhausen Red Dragons",
-      "id": 21,
       "isInPossession": true,
       "logo": null,
       "name": "Odelz",
@@ -72,10 +67,8 @@
   },
   {
     "away": {
-      "display_name": "Munich Spatzen XX",
       "fh": 7,
       "full_name": "Munich Spatzen",
-      "id": 20,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Munich_Spatzen.png",
       "name": "Spatz",
@@ -87,14 +80,11 @@
     "gameday": {
       "address": "",
       "id": 4,
-      "name": "\"Fire Bowl\" Odelzhausen",
-      "notice": null
+      "name": "\"Fire Bowl\" Odelzhausen"
     },
     "home": {
-      "display_name": "Munich Spatzen XXV",
       "fh": 20,
       "full_name": "Munich Spatzen 2",
-      "id": 25,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Munich_Spatzen_2.png",
       "name": "Spatz2",
@@ -143,10 +133,8 @@
   },
   {
     "away": {
-      "display_name": "Augsburg Centurions",
       "fh": 6,
       "full_name": "Augsburg Centurions",
-      "id": 23,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Augsburg_Centurions.png",
       "name": "Centurions",
@@ -158,14 +146,11 @@
     "gameday": {
       "address": "",
       "id": 4,
-      "name": "\"Fire Bowl\" Odelzhausen",
-      "notice": null
+      "name": "\"Fire Bowl\" Odelzhausen"
     },
     "home": {
-      "display_name": "Augsburg Lions",
       "fh": 6,
       "full_name": "Augsburg Lions",
-      "id": 22,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Augsburg_Lions.png",
       "name": "Lions",
@@ -214,10 +199,8 @@
   },
   {
     "away": {
-      "display_name": "Odelzhausen Red Dragons",
       "fh": 6,
       "full_name": "Odelzhausen Red Dragons",
-      "id": 21,
       "isInPossession": true,
       "logo": null,
       "name": "Odelz",
@@ -229,14 +212,11 @@
     "gameday": {
       "address": "",
       "id": 4,
-      "name": "\"Fire Bowl\" Odelzhausen",
-      "notice": null
+      "name": "\"Fire Bowl\" Odelzhausen"
     },
     "home": {
-      "display_name": "Munich Spatzen XX",
       "fh": 27,
       "full_name": "Munich Spatzen",
-      "id": 20,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Munich_Spatzen.png",
       "name": "Spatz",
