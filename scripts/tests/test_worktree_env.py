@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "worktree_env.py"
@@ -17,14 +20,73 @@ def load_module():
     return module
 
 
+@pytest.fixture
+def git_worktree(tmp_path):
+    primary = tmp_path / "primary"
+    primary.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(primary)], check=True)
+    subprocess.run(
+        ["git", "-C", str(primary), "config", "user.email", "test@example.com"],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(primary), "config", "user.name", "Test User"],
+        check=True,
+    )
+
+    (primary / "app").mkdir()
+    (primary / "app" / "package.json").write_text("{}")
+    (primary / "app" / "package-lock.json").write_text("{}")
+
+    (primary / "app-no-lock").mkdir()
+    (primary / "app-no-lock" / "package.json").write_text("{}")
+
+    (primary / "packages" / "pkg").mkdir(parents=True)
+    (primary / "packages" / "pkg" / "package.json").write_text("{}")
+    (primary / "packages" / "pkg" / "package-lock.json").write_text("{}")
+
+    (primary / "package.json").write_text("{}")
+    (primary / "package-lock.json").write_text("{}")
+
+    subprocess.run(["git", "-C", str(primary), "add", "."], check=True)
+    subprocess.run(
+        ["git", "-C", str(primary), "commit", "-q", "-m", "init"], check=True
+    )
+
+    untracked = primary / "untracked"
+    untracked.mkdir()
+    (untracked / "package.json").write_text("{}")
+    (untracked / "package-lock.json").write_text("{}")
+
+    linked = tmp_path / "linked"
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(primary),
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "linked",
+            str(linked),
+        ],
+        check=True,
+    )
+    return primary, linked
+
+
 def test_shared_root_honours_env(monkeypatch, tmp_path):
     module = load_module()
-    monkeypatch.setenv("LEAGUESPHERE_SHARED_ENV", str(tmp_path / "shared"))
-    assert module.shared_root(tmp_path / "primary") == tmp_path / "shared"
+    monkeypatch.setenv(
+        "LEAGUESPHERE_SHARED_ENV", str(tmp_path / "shared" / ".." / "shared")
+    )
+    assert module.shared_root(tmp_path / "primary") == (tmp_path / "shared").resolve()
 
 
-def test_shared_root_defaults_beside_primary(tmp_path):
+def test_shared_root_defaults_beside_primary(monkeypatch, tmp_path):
     module = load_module()
+    monkeypatch.delenv("LEAGUESPHERE_SHARED_ENV", raising=False)
     primary = tmp_path / "dachrisch" / "leaguesphere"
     assert module.shared_root(primary) == primary.parent / ".leaguesphere-shared"
 
@@ -36,10 +98,19 @@ def test_content_hash_changes_with_lockfile(tmp_path):
     a.write_text("project")
     b.write_text("lock-v1")
     h1 = module.content_hash([a, b])
+    assert module.content_hash([a, b]) == h1
+
     b.write_text("lock-v2")
     h2 = module.content_hash([a, b])
     assert h1 != h2
     assert len(h1) == 16
+
+    a.write_text("project-v2")
+    h3 = module.content_hash([a, b])
+    assert h3 != h2
+
+    b.write_text("lock-v1")
+    assert module.content_hash([b, a]) != module.content_hash([a, b])
 
 
 def test_file_dependencies_resolve_from_worktree(tmp_path):
@@ -57,3 +128,18 @@ def test_file_dependencies_resolve_from_worktree(tmp_path):
     (tmp_path / "packages" / "ls-client").mkdir(parents=True)
     deps = module.file_dependencies(tmp_path, Path("liveticker"))
     assert deps == {"ls-client": (tmp_path / "packages" / "ls-client").resolve()}
+
+
+def test_worktree_paths_resolve_primary_and_linked_roots(git_worktree):
+    module = load_module()
+    primary, linked = git_worktree
+    assert module.worktree_paths(primary) == (primary.resolve(), primary.resolve())
+    assert module.worktree_paths(linked) == (linked.resolve(), primary.resolve())
+
+
+def test_node_apps_returns_nested_tracked_locked_projects(git_worktree):
+    module = load_module()
+    primary, linked = git_worktree
+    expected = [Path("app"), Path("packages/pkg")]
+    assert module.node_apps(primary) == expected
+    assert module.node_apps(linked) == expected

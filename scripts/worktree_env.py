@@ -13,9 +13,7 @@ LINK_MARKER = ".leaguesphere-shared"
 
 
 def run_git(root: Path, *args: str) -> str:
-    return subprocess.check_output(
-        ["git", "-C", str(root), *args], text=True
-    ).strip()
+    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
 def worktree_paths(root: Path) -> tuple[Path, Path]:
@@ -30,10 +28,13 @@ def worktree_paths(root: Path) -> tuple[Path, Path]:
 
 def shared_root(primary: Path) -> Path:
     override = os.environ.get("LEAGUESPHERE_SHARED_ENV")
-    return Path(override) if override else primary.parent / ".leaguesphere-shared"
+    if override:
+        return Path(override).expanduser().resolve()
+    return primary.parent / ".leaguesphere-shared"
 
 
 def content_hash(paths: list[Path]) -> str:
+    """Stable short hash of file names and bytes; order-sensitive."""
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.name.encode() + b"\0")
@@ -52,7 +53,10 @@ def file_dependencies(root: Path, app: Path) -> dict[str, Path]:
 
 
 def node_apps(root: Path) -> list[Path]:
-    """Tracked Node project dirs that carry a package-lock.json."""
+    """Nested tracked Node project dirs that carry a package-lock.json.
+
+    Root-level projects are intentionally excluded.
+    """
     raw = run_git(root, "ls-files", "-z", "--", "*/package.json").split("\0")
     apps = []
     for entry in raw:
