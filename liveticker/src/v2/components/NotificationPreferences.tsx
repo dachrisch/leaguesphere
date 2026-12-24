@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import {
   clearPreferences,
   currentSubscription,
+  emptyPreferences,
   fetchPushConfig,
   isIosNeedingInstall,
   isStandalone,
@@ -143,8 +144,8 @@ export function NotificationPreferences({
       await unsubscribeFromPush(current);
       await removeSubscription(current.endpoint);
       setSubscription(null);
-      setStored(loadPreferences());
       clearPreferences();
+      setStored(emptyPreferences());
       setMessage(t("notifications.removed"));
     } catch {
       setMessage(t("notifications.removeFailed"));

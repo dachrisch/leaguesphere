@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeagueSphere Omnisearch</title>
+    <style>
+      body {
+        margin: 0;
+        background: #16294b;
+        color: #f3eee2;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      .dev-frame {
+        padding: 16px;
+      }
+      [data-search-close] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dev-frame">
+      <div id="ls-omnisearch" data-endpoint="/api/nav/search/"></div>
+    </div>
+    <form hidden id="dev-csrf">
+      <input name="csrfmiddlewaretoken" type="hidden" value="dev" />
+    </form>
+    <button data-search-close type="button">Close</button>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

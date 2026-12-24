@@ -1,0 +1,450 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Fetcher } from 'ls-client';
+
+import { fetchNavSearch } from './api';
+import type { NavSearchGroup, NavSearchItem } from './api';
+import { submitPostForm } from './csrf';
+import { readRecent, rememberRecent } from './recent';
+import type { RecentItem } from './recent';
+
+export const DEFAULT_DEBOUNCE_MS = 150;
+
+export interface OmnisearchProps {
+  endpoint: string;
+  debounceMs?: number;
+  fetcher?: Fetcher;
+  navigate?: (url: string) => void;
+  submitPost?: (url: string) => void;
+  storage?: Storage | null;
+}
+
+type DisplayGroup = Pick<NavSearchGroup, 'items'> & {
+  key: string;
+  label: string;
+};
+
+type SearchStatus = 'idle' | 'loading' | 'done' | 'error';
+
+interface SearchState {
+  status: SearchStatus;
+  query: string;
+  groups: NavSearchGroup[];
+  total: number;
+}
+
+const IDLE_SEARCH: SearchState = {
+  status: 'idle',
+  query: '',
+  groups: [],
+  total: 0,
+};
+
+function defaultNavigate(url: string): void {
+  window.location.assign(url);
+}
+
+function isRecordable(item: NavSearchItem): boolean {
+  // POST already returned in selectItem; pages and search entities are pages
+  // the user visited, quick actions and account entries are not recents.
+  return (
+    item.kind === 'page' ||
+    item.kind === 'team' ||
+    item.kind === 'gameday'
+  );
+}
+
+export function Omnisearch({
+  endpoint,
+  debounceMs = DEFAULT_DEBOUNCE_MS,
+  fetcher,
+  navigate = defaultNavigate,
+  submitPost = submitPostForm,
+  storage,
+}: OmnisearchProps) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const requestSeq = useRef(0);
+  const uid = useId().replace(/[^A-Za-z0-9_-]/g, '');
+  const listboxId = `ls-omni-listbox-${uid}`;
+
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [search, setSearch] = useState<SearchState>(IDLE_SEARCH);
+  const [recents, setRecents] = useState<RecentItem[]>(() =>
+    readRecent(storage)
+  );
+
+  const trimmed = query.trim();
+
+  useEffect(() => {
+    if (trimmed === '') {
+      return undefined;
+    }
+    const sequence = requestSeq.current + 1;
+    requestSeq.current = sequence;
+    let controller: AbortController | null = null;
+    const timer = window.setTimeout(() => {
+      controller = new AbortController();
+      setSearch({ status: 'loading', query: trimmed, groups: [], total: 0 });
+      fetchNavSearch(endpoint, trimmed, {
+        signal: controller.signal,
+        fetcher,
+      })
+        .then((response) => {
+          if (sequence !== requestSeq.current) {
+            return;
+          }
+          if (!response || !Array.isArray(response.groups)) {
+            throw new Error('invalid_response');
+          }
+          setSearch({
+            status: 'done',
+            query: trimmed,
+            groups: response.groups.filter((group) => group.items.length > 0),
+            total: response.total,
+          });
+        })
+        .catch(() => {
+          if (sequence !== requestSeq.current) {
+            return;
+          }
+          setSearch({ status: 'error', query: trimmed, groups: [], total: 0 });
+        });
+    }, debounceMs);
+    return () => {
+      window.clearTimeout(timer);
+      if (controller) {
+        controller.abort();
+      }
+      requestSeq.current += 1;
+    };
+  }, [trimmed, endpoint, debounceMs, fetcher]);
+
+  useEffect(() => {
+    function handleDocumentClick(event: MouseEvent): void {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const anchor = target.closest('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement)) {
+        return;
+      }
+      const href = anchor.getAttribute('href') || '';
+      if (!href || !href.startsWith('/') || href.startsWith('//')) {
+        return;
+      }
+      const label = (anchor.textContent || '').trim();
+      if (!label) {
+        return;
+      }
+      setRecents(
+        rememberRecent({ id: `link-${href}`, label, url: href }, storage)
+      );
+    }
+    document.addEventListener('click', handleDocumentClick);
+    return () => document.removeEventListener('click', handleDocumentClick);
+  }, [storage]);
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent): void {
+      if (!rootRef.current!.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, []);
+
+  useEffect(() => {
+    function handleDocumentKeyDown(event: KeyboardEvent): void {
+      const target = event.target;
+      const editable =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (editable && target !== inputRef.current) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      const commandK =
+        (event.ctrlKey || event.metaKey) && !event.altKey && key === 'k';
+      const slash =
+        event.key === '/' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey;
+      if (!commandK && !slash) {
+        return;
+      }
+      event.preventDefault();
+      inputRef.current!.focus();
+      inputRef.current!.select();
+      setOpen(true);
+    }
+    document.addEventListener('keydown', handleDocumentKeyDown);
+    return () =>
+      document.removeEventListener('keydown', handleDocumentKeyDown);
+  }, []);
+
+  const status: SearchStatus =
+    trimmed === ''
+      ? 'idle'
+      : search.query === trimmed
+        ? search.status
+        : 'loading';
+  let groups: DisplayGroup[] = [];
+  if (trimmed === '') {
+    if (recents.length > 0) {
+      groups = [
+        {
+          key: 'recent',
+          label: t('ui:search.recent'),
+          items: recents.map<NavSearchItem>((recent) => ({
+            id: recent.id,
+            kind: 'page',
+            label: recent.label,
+            sublabel: '',
+            url: recent.url,
+            method: 'get',
+          })),
+        },
+      ];
+    }
+  } else if (status === 'done') {
+    groups = search.groups;
+  }
+
+  const flatItems = groups.flatMap((group) => group.items);
+  const sections = groups.map((group, groupIndex) => ({
+    group,
+    start: groups
+      .slice(0, groupIndex)
+      .reduce((sum, previous) => sum + previous.items.length, 0),
+  }));
+  const active =
+    flatItems.length > 0 ? Math.min(activeIndex, flatItems.length - 1) : -1;
+  const activeItem = active >= 0 ? flatItems[active] : null;
+  const showPanel =
+    open && (trimmed !== '' || recents.length > 0);
+  const optionId = (index: number): string =>
+    `${listboxId}-option-${index}`;
+
+  function selectItem(item: NavSearchItem): void {
+    setOpen(false);
+    if (item.method === 'post') {
+      submitPost(item.url);
+      return;
+    }
+    if (isRecordable(item)) {
+      setRecents(
+        rememberRecent(
+          { id: item.id, label: item.label, url: item.url },
+          storage
+        )
+      );
+    }
+    navigate(item.url);
+  }
+
+  function handleInputKeyDown(
+    event: ReactKeyboardEvent<HTMLInputElement>
+  ): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (flatItems.length === 0) {
+        return;
+      }
+      event.preventDefault();
+      setOpen(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActiveIndex(
+        (active + step + flatItems.length) % flatItems.length
+      );
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (!showPanel || !activeItem) {
+        return;
+      }
+      event.preventDefault();
+      selectItem(activeItem);
+      return;
+    }
+    if (event.key === 'Escape') {
+      // A type="search" input clears itself on Escape unless the default is
+      // prevented; closing the panel must keep the typed query.
+      event.preventDefault();
+      if (open) {
+        setOpen(false);
+      }
+    }
+  }
+
+  function handleCancel(): void {
+    setOpen(false);
+    const close = document.querySelector<HTMLElement>('[data-search-close]');
+    if (close) {
+      close.click();
+    }
+  }
+
+  return (
+    <div
+      className="ls-omni"
+      ref={rootRef}
+      data-omnisearch-open={showPanel ? 'true' : 'false'}
+    >
+      <div className="ls-omni__field">
+        <svg
+          aria-hidden="true"
+          className="ls-omni__icon"
+          fill="none"
+          focusable="false"
+          height="18"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+          width="18"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          aria-activedescendant={
+            showPanel && activeItem ? optionId(active) : undefined
+          }
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-expanded={showPanel}
+          aria-haspopup="listbox"
+          aria-label={t('ui:search.label')}
+          autoComplete="off"
+          className="ls-omni__input"
+          name="q"
+          onChange={(event) => {
+            const value = event.target.value;
+            setQuery(value);
+            setActiveIndex(0);
+            setOpen(true);
+            if (value.trim() === '') {
+              setSearch(IDLE_SEARCH);
+            }
+          }}
+          onClick={() => setOpen(true)}
+          onFocus={() => setOpen(true)}
+          onKeyDown={handleInputKeyDown}
+          placeholder={t('ui:search.placeholder')}
+          ref={inputRef}
+          role="combobox"
+          type="search"
+          value={query}
+        />
+        <kbd aria-hidden="true" className="ls-omni__hint">
+          {t('ui:search.hint')}
+        </kbd>
+        <button
+          className="ls-omni__cancel"
+          onClick={handleCancel}
+          type="button"
+        >
+          {t('ui:search.cancel')}
+        </button>
+      </div>
+
+      {showPanel ? (
+        <div className="ls-omni__panel">
+          {status === 'loading' ? (
+            <p
+              aria-live="polite"
+              className="ls-omni__status ls-omni__status--loading"
+              role="status"
+            >
+              {t('ui:search.loading')}
+            </p>
+          ) : null}
+          {status === 'error' ? (
+            <p className="ls-omni__status ls-omni__status--error" role="alert">
+              {t('ui:search.error')}
+            </p>
+          ) : null}
+          {status === 'done' && flatItems.length === 0 ? (
+            <div className="ls-omni__empty" role="status">
+              <p className="ls-omni__empty-title">
+                {t('ui:search.noResults', { query: trimmed })}
+              </p>
+              <p className="ls-omni__empty-hint">
+                {t('ui:search.noResultsHint')}
+              </p>
+            </div>
+          ) : null}
+          <div
+            aria-label={t('ui:search.results')}
+            className="ls-omni__list"
+            id={listboxId}
+            role="listbox"
+          >
+            {sections.map(({ group, start }) => {
+              const labelId = `${listboxId}-group-${group.key}`;
+              return (
+                <div
+                  aria-labelledby={labelId}
+                  className="ls-omni__group"
+                  key={group.key}
+                  role="group"
+                >
+                  <div className="ls-omni__group-head">
+                    <span className="ls-omni__chip" id={labelId}>
+                      {group.label}
+                    </span>
+                  </div>
+                  {group.items.map((item, itemIndex) => {
+                    const index = start + itemIndex;
+                    const selected = index === active;
+                    return (
+                      <div
+                        aria-selected={selected}
+                        className={
+                          selected
+                            ? 'ls-omni__option ls-omni__option--active'
+                            : 'ls-omni__option'
+                        }
+                        id={optionId(index)}
+                        key={item.id}
+                        onClick={() => selectItem(item)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        role="option"
+                      >
+                        <span className="ls-omni__option-label">
+                          {item.label}
+                        </span>
+                        {item.sublabel ? (
+                          <span className="ls-omni__option-sub">
+                            {item.sublabel}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+          {status === 'done' ? (
+            <div className="ls-omni__footer">
+              {t('ui:search.footer', { count: search.total })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default Omnisearch;

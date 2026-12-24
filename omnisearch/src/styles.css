@@ -1,0 +1,343 @@
+/* LeagueSphere omnisearch (option D header).
+ *
+ * Desktop: compact field matching the header bar, dropdown panel 560 px wide.
+ * Mobile (< 1200 px): full-screen layout inside the header's search sheet with
+ * an Abbrechen action, 48 px rows and 16 px input type (no iOS zoom).
+ */
+
+.ls-omni,
+.ls-omni * {
+  box-sizing: border-box;
+}
+
+.ls-omni {
+  position: relative;
+  width: 100%;
+  color: var(--ls-navy, #16294b);
+  font-family: var(--ls-font-body, Inter, system-ui, sans-serif);
+  line-height: 1.35;
+}
+
+.ls-omni__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--ls-navy, #16294b);
+}
+
+.ls-omni__field:focus-within {
+  border-color: var(--ls-orange, #ff8a00);
+  outline: 3px solid var(--ls-orange, #ff8a00);
+  outline-offset: 2px;
+}
+
+.ls-omni__icon {
+  flex-shrink: 0;
+  color: #4b5b70;
+}
+
+.ls-omni__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ls-navy, #16294b);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ls-omni__input::placeholder {
+  color: #4b5b70;
+  opacity: 1;
+}
+
+.ls-omni__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.ls-omni__hint {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+  background: #f7f8fa;
+  color: #42526a;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.ls-omni__cancel {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ls-orange, #ff8a00);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-omni__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 1055;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--ls-line, #e1e5eb);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--ls-navy, #16294b);
+  box-shadow: 0 18px 40px rgba(16, 31, 58, 0.24);
+}
+
+.ls-omni__status,
+.ls-omni__empty {
+  margin: 0;
+  padding: 12px 10px;
+}
+
+.ls-omni__status {
+  color: #4b5b70;
+  font-size: 13px;
+}
+
+.ls-omni__status--error {
+  color: #9b1c1c;
+}
+
+.ls-omni__empty-title {
+  margin: 0 0 4px;
+  color: var(--ls-navy, #16294b);
+  font-family: var(--ls-font-display, Archivo, Inter, sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ls-omni__empty-hint {
+  margin: 0;
+  color: #4b5b70;
+  font-size: 13px;
+}
+
+.ls-omni__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ls-omni__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.ls-omni__group-head {
+  padding: 6px 8px 4px;
+}
+
+.ls-omni__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ls-cream, #f3eee2);
+  color: var(--ls-navy, #16294b);
+  font-family: var(--ls-font-display, Archivo, Inter, sans-serif);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ls-omni__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ls-omni__option:hover {
+  background: #f5f1e8;
+}
+
+.ls-omni__option--active,
+.ls-omni__option--active:hover {
+  background: var(--ls-cream, #f3eee2);
+  outline: 2px solid var(--ls-orange, #ff8a00);
+  outline-offset: -2px;
+}
+
+.ls-omni__option-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-omni__option-sub {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  color: #4b5b70;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-omni__footer {
+  margin-top: 6px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--ls-line, #e1e5eb);
+  color: #4b5b70;
+  font-size: 11.5px;
+}
+
+.ls-omni :focus-visible {
+  outline: 3px solid var(--ls-orange, #ff8a00);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1199.98px) {
+  .ls-omni {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--ls-cream, #f3eee2);
+  }
+
+  .ls-omni__field {
+    flex: 0 0 auto;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 4px 0 12px;
+    border: 1px solid rgba(243, 238, 226, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ls-cream, #f3eee2);
+  }
+
+  .ls-omni__icon {
+    color: var(--ls-orange, #ff8a00);
+  }
+
+  .ls-omni__input {
+    color: var(--ls-cream, #f3eee2);
+    font-size: 16px;
+  }
+
+  .ls-omni__input::placeholder {
+    color: #d7dee9;
+  }
+
+  .ls-omni__hint {
+    display: none;
+  }
+
+  .ls-omni__cancel {
+    display: inline-flex;
+  }
+
+  .ls-omni__panel {
+    position: static;
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    overflow-y: visible;
+    margin-top: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ls-cream, #f3eee2);
+    box-shadow: none;
+  }
+
+  .ls-omni__group {
+    border-top: 1px solid rgba(243, 238, 226, 0.14);
+  }
+
+  .ls-omni__group:first-child {
+    border-top: 0;
+  }
+
+  .ls-omni__group-head {
+    padding: 10px 4px 4px;
+  }
+
+  .ls-omni__chip {
+    background: rgba(255, 138, 0, 0.18);
+    color: var(--ls-orange, #ff8a00);
+  }
+
+  .ls-omni__option {
+    min-height: 48px;
+    padding: 8px 6px;
+    color: var(--ls-cream, #f3eee2);
+  }
+
+  .ls-omni__option:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .ls-omni__option--active,
+  .ls-omni__option--active:hover {
+    background: rgba(255, 255, 255, 0.12);
+    outline-color: var(--ls-orange, #ff8a00);
+  }
+
+  .ls-omni__option-label {
+    font-size: 16px;
+  }
+
+  .ls-omni__option-sub {
+    color: #c9d3e0;
+    font-size: 13px;
+  }
+
+  .ls-omni__status,
+  .ls-omni__empty {
+    color: #d7dee9;
+    padding: 12px 4px;
+  }
+
+  .ls-omni__status--error {
+    color: #ffb4a2;
+  }
+
+  .ls-omni__empty-title {
+    color: var(--ls-cream, #f3eee2);
+    font-size: 16px;
+  }
+
+  .ls-omni__empty-hint {
+    color: #c9d3e0;
+  }
+
+  .ls-omni__footer {
+    display: none;
+  }
+}
