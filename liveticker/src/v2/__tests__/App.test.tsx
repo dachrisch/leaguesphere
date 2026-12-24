@@ -503,7 +503,7 @@ describe("Liveticker v2 App", () => {
     const meta = document.querySelector(".lt-topbar-meta");
     expect(meta?.textContent).toMatch(/15\.08\.2026/);
     expect(meta?.textContent).toContain("Testfeld");
-    expect(meta?.textContent).toContain("3 Spiele");
+    expect(meta?.textContent).toContain("3\u00A0Spiele");
     expect(document.querySelector(".lt-gameday-card")).toBeNull();
     expect(document.querySelectorAll(".lt-calendar")).toHaveLength(1);
   });
