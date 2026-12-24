@@ -12,7 +12,6 @@ from django.http import (
     Http404,
     HttpResponse,
     HttpResponsePermanentRedirect,
-    HttpResponseRedirect,
     JsonResponse,
 )
 from django.template import engines
@@ -20,7 +19,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.views.decorators.http import condition, require_safe
-from django.views.generic import TemplateView, View
+from django.views.generic import RedirectView, TemplateView, View
 
 from gameday_designer.service.swiss_tournament_service import (
     SwissTournamentError,
@@ -98,9 +97,9 @@ class LivetickerHomeView(View):
     def get(self, request):
         if not settings.LIVETICKER_V2_ENABLED:
             return LivetickerView.as_view()(request)
-        url = reverse(LIVETICKER_V2_HOME)
-        query = request.META.get("QUERY_STRING", "")
-        return HttpResponseRedirect(f"{url}?{query}" if query else url)
+        return RedirectView.as_view(
+            pattern_name=LIVETICKER_V2_HOME, permanent=False, query_string=True
+        )(request)
 
 
 class LivetickerV2View(TemplateView):
