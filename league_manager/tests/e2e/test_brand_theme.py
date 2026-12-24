@@ -137,7 +137,8 @@ SPECIMEN = """
   <li class="nav-item"><button id="card-pill" class="nav-link active">Punkte</button></li>
 </ul></div></div>
 <div class="list-group"><a id="row" class="list-group-item list-group-item-action" href="#">Zeile</a>
-<a id="active-row" class="list-group-item list-group-item-action active" href="#">Aktiv</a></div>
+<a id="active-row" class="list-group-item list-group-item-action active" href="#">Aktiv
+  <small class="text-muted">Vordefiniert</small></a></div>
 <table class="table"><tbody><tr><td>
   <a id="table-main" class="btn btn-primary">Zum Spiel</a>
   <button id="table-danger" type="submit" class="btn btn-danger">Abmelden</button>

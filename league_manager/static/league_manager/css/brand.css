@@ -352,6 +352,10 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   --bs-list-group-active-border-color: var(--ls-navy);
 }
 
+.list-group-item.active .text-muted {
+  color: inherit !important;
+}
+
 .dropdown-menu {
   --bs-dropdown-link-active-bg: var(--ls-navy);
   --bs-dropdown-link-hover-bg: var(--ls-soft);
