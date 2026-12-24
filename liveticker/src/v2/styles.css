@@ -753,7 +753,7 @@
 /* ---- statistik tab ------------------------------------------------------ */
 
 /* Five columns (team + 4 stat counts) need a full-width, fixed-layout table
-   sized for their own content -- including German headers like "Ballabgaben"
+   sized for their own content -- including German headers like "Ballverluste"
    and "Auszeiten", which need room to wrap onto two lines without ellipsis. */
 .lt-stats-table {
   width: 100%;

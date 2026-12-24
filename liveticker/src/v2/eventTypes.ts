@@ -52,7 +52,7 @@ export const EVENT_META: Record<BackendType, EventMeta> = {
   extra_point: { code: "XP", label: "Extrapunkt" },
   overtime_score: { code: "OT", label: labelOf("overtime") },
   safety: { code: "SF", label: "Safety" },
-  turnover: { code: "TO", label: "Ballabgabe" },
+  turnover: { code: "TO", label: "Ballverlust" },
   interception: { code: "IN", label: labelOf("interception") },
   first_down: { code: "FD", label: labelOf("first_down") },
   penalty: { code: "ST", label: labelOf("penalty") },

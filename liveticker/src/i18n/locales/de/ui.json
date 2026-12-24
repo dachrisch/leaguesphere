@@ -63,7 +63,7 @@
     "statsAria": "Statistik",
     "statFirstDowns": "First Downs",
     "statPenalties": "Strafen",
-    "statTurnovers": "Ballabgaben",
+    "statTurnovers": "Ballverluste",
     "statTimeouts": "Auszeiten"
   },
   "fieldBar": {
@@ -99,7 +99,7 @@
     "extraPoint": "Extrapunkt",
     "overtime": "Overtime",
     "safety": "Safety",
-    "turnover": "Ballabgabe",
+    "turnover": "Ballverlust",
     "interception": "Interception",
     "firstDown": "First Down",
     "penalty": "Strafe",

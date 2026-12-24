@@ -135,7 +135,7 @@ class TestTeamlogSerializer:
         serializer = TeamlogSerializer(
             instance=teamlog_entries, home_team=None, many=True
         )
-        assert serializer.data[0]["text"] == "Ballabgabe"
+        assert serializer.data[0]["text"] == "Ballverlust"
         with translation.override("en"):
             english = TeamlogSerializer(
                 instance=teamlog_entries, home_team=None, many=True

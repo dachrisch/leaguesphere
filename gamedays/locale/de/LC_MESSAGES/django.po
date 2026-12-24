@@ -902,7 +902,7 @@ msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "Das wirksame Datum muss nach der letzten Umbenennung liegen."
 
 msgid "gamedays.venue_map.category_adults"
-msgstr "Herren"
+msgstr "Erwachsene"
 
 msgid "gamedays.venue_map.category_women"
 msgstr "Damen"

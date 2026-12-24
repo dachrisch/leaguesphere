@@ -25,7 +25,7 @@ msgid "nicht verwandelt"
 msgstr "nicht verwandelt"
 
 msgid "Ballabgabe"
-msgstr "Ballabgabe"
+msgstr "Ballverlust"
 
 #, python-format
 msgid "%(field)s must be base64url encoded."

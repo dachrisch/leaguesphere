@@ -83,7 +83,7 @@ describe('teamDisplayName', () => {
       display_badge: 'adults',
       display_suffix: '',
     });
-    expect(teamDisplayName(adults, result)).toBe('Augsburg Centurions Men');
+    expect(teamDisplayName(adults, result)).toBe('Augsburg Centurions Adults');
     const unknown = snapshotWithTeam({
       name: 'U',
       description: 'Unknown Category',

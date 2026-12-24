@@ -44,7 +44,7 @@ Fans see the **team's display name** (otherwise its `Team.description`) in the l
 2. otherwise the **club's display name** without legal suffix (e.g. "Nürnberg Renegades" instead of "Nürnberg Renegades e.V."),
 3. otherwise the **legal club name**.
 
-Spielgemeinschaften and teams without a club always keep their own name and never fall back to a member club. A club team with a category (men, women, U13, …) shows it as a badge (e.g. "Augsburg Centurions" + **U13**). When two teams in the same view or game resolve to the same name, a category or a unique Roman suffix (II, III, …) is appended automatically. Brands are never guessed from free-text names; they are edited only through the optional display names.
+Spielgemeinschaften and teams without a club always keep their own name and never fall back to a member club. A club team with a category (adults, women, U13, …) shows it as a badge (e.g. "Augsburg Centurions" + **U13**). When two teams in the same view or game resolve to the same name, a category or a unique Roman suffix (II, III, …) is appended automatically. Brands are never guessed from free-text names; they are edited only through the optional display names.
 
 The **club page** keeps the legal club name as its heading and lists teams with their fan brands and the Spielgemeinschaft structure. Management surfaces (passcheck, roster, team management) continue to show the full, unique `Team.description`; it also remains the Moodle matching key.
 
