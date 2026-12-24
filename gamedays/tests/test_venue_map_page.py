@@ -88,6 +88,19 @@ class VenueMapPageTests(TestCase):
     def setUp(self):
         pin_request_path_caches()
 
+    def test_head_carries_meta_description_and_title_without_stray_text(self):
+        with self.assertNumQueries(PAGE_QUERIES):
+            html = self.client.get(URL, HTTP_ACCEPT_LANGUAGE="de").content.decode()
+
+        description = (
+            "Alle Vereins-Spielorte auf OpenStreetMap, filterbar nach Liga und Saison."
+        )
+        head, body = html.split("</head>", 1)
+        assert f'<meta name="description" content="{description}">' in head
+        assert "<title>LeagueSphere - Spielort-Karte</title>" in head
+        assert description not in body
+        assert html.count(description) == 1
+
     def test_anonymous_page_renders_leaflet_map_filters_and_intro_link(self):
         with self.assertNumQueries(PAGE_QUERIES):
             response = self.client.get(URL)

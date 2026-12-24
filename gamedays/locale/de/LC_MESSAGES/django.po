@@ -1264,6 +1264,12 @@ msgstr "Im Designer bearbeiten"
 msgid "gamedays.detail.migrate_to_designer"
 msgstr "Zu Designer migrieren"
 
+msgid "gamedays.format.create_schedule"
+msgstr "Spielplan erstellen"
+
+msgid "gamedays.detail.edit_schedule_label"
+msgstr "Spielplan bearbeiten"
+
 msgid "gamedays.detail.create_schedule"
 msgstr "erstellen"
 
@@ -1668,9 +1674,6 @@ msgstr "Spielplan"
 msgid "gamedays.format.intro_suffix %(name)s"
 msgstr "angegeben ist - siehe: %(name)s"
 
-msgid "gamedays.format.create_schedule"
-msgstr "Spielplan erstellen"
-
 msgid "gamedays.gameinfos.games_suffix"
 msgstr " - Spiele"
 
@@ -1760,9 +1763,6 @@ msgstr "Sie wurden abgemeldet"
 msgid "gamedays.logout.login_again"
 msgstr "Erneut anmelden"
 
-msgid "gamedays.venue_map.page_title"
-msgstr "Spielort-Karte"
-
 msgid "gamedays.venue_map.meta_description"
 msgstr ""
 "Alle Vereins-Spielorte auf OpenStreetMap, filterbar nach Liga und Saison."
@@ -1820,6 +1820,9 @@ msgstr "Koordinaten fehlen"
 
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Nur http- und https-URLs sind erlaubt."
+
+msgid "gamedays.venue_map.page_title"
+msgstr "Spielort-Karte"
 
 msgid "gamedays.venue_map.next_gameday"
 msgstr "Nächster Spieltag"
