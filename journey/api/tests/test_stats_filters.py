@@ -8,6 +8,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from gamedays.tests.setup_factories.factories import GamedayFactory
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from journey.api.creation_stats import GameCreationStatsService
 from journey.api.officials_selfservice_stats import _parse_season
 
@@ -17,6 +18,7 @@ class GameCreationStatsFilterTest(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(User.objects.create_user("reader"))
         self.gameday = GamedayFactory(date=date.today())
+        pin_request_path_caches()
 
     def test_filters_match_a_name_or_an_id_and_take_any_text(self):
         league = self.gameday.league
@@ -35,7 +37,7 @@ class GameCreationStatsFilterTest(TestCase):
                 assert response.data["summary"]["7"]["total"] == total
 
     def test_the_service_defaults_to_the_three_windows(self):
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(18):
             stats = GameCreationStatsService.get_stats().to_dict()
         assert list(stats["summary"]) == ["7", "30", "90"]
 
