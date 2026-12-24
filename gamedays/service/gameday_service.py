@@ -456,7 +456,7 @@ class GamedayService:
         )
 
         return format_html(
-            """<a href="{}" target="_top" class="btn btn-primary">{}<i class="bi bi-chevron-right"></i></a>""",
+            """<a href="{}" target="_top" class="btn btn-primary">{}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>""",
             absolute_url,
             gettext("Zum Spiel"),
         )

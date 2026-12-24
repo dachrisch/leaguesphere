@@ -19,7 +19,7 @@
     <div class="col-12 {% if show_admin_options %} col-lg-4 {% else %} col-lg-8 {% endif %}">
         <div class="card h-100">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-info-circle"></i> {% translate "gamedays.detail.info_title" %}</h5>
+                <h5 class="mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.info_title" %}</h5>
             </div>
             <div class="card-body">
                 <div class="row mb-2">
@@ -37,10 +37,12 @@
                 <div class="row mb-0">
                     <div class="col-auto"><strong>{% translate "gamedays.common.address" %}:</strong></div>
                     <div class="col">
+                        {% if object.address %}
                         <a href="https://www.google.com/maps/search/?api=1&query={{object.address}}" target="_blank">
                             {{ object.address }}
-                            <i class="bi bi-box-arrow-up-right"></i>
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                         </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -50,32 +52,32 @@
     <div class="col-12 col-lg-4">
         <div class="card h-100">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-info-circle"></i> {% translate "gamedays.detail.admin_options" %}</h5>
+                <h5 class="mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.admin_options" %}</h5>
             </div>
             <div class="card-body">
                 <div class="row mb-2">
                     <a href="{% url 'league-gameday-update' pk=object.id%}" class="btn btn-primary me-2">
-                        <i class="bi bi-pencil-square"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_gameday" %}</span>
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i> <span>{% translate "gamedays.detail.edit_gameday" %}</span>
                     </a>
                 </div>
                 <div class="row mb-2">
                     <a href="{% url 'matchreport-gameday-detail' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-file-earmark-ruled"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.match_report" %}</span>
+                        <i class="bi bi-file-earmark-ruled" aria-hidden="true"></i> <span>{% translate "gamedays.detail.match_report" %}</span>
                     </a>
                 </div>
                 <div class="row mb-2">
                     <a href="{% url 'matchreport-gameday-passcheck-download' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-download"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.download_passcheck" %}</span>
+                        <i class="bi bi-download" aria-hidden="true"></i> <span>{% translate "gamedays.detail.download_passcheck" %}</span>
                     </a>
                 </div>
                 <div class="row mb-2">
                     <a href="{% url 'league-gameday-applications' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-people"></i> <span class="d-none d-md-inline">{% translate "gamedays.applications.management_title" %}</span>
+                        <i class="bi bi-people" aria-hidden="true"></i> <span>{% translate "gamedays.applications.management_title" %}</span>
                     </a>
                 </div>
                 <div class="row mb-2">
                     <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-message="{% translate 'gamedays.detail.delete_gameday_prefix' %} <strong>{{ object.name }}</strong> {% translate 'gamedays.detail.delete_gameday_middle' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}" data-url="{% url 'league-gameday-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_gameday' %}">
-                        <i class="bi bi-trash"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.delete_gameday" %}</span>
+                        <i class="bi bi-trash" aria-hidden="true"></i> <span>{% translate "gamedays.detail.delete_gameday" %}</span>
                     </button>
                 </div>
             </div>
@@ -87,9 +89,9 @@
     <div class="col-12 col-lg-4">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-link-45deg"></i> {% translate "gamedays.common.links" %}</h5>
+                <h5 class="mb-0"><i class="bi bi-link-45deg" aria-hidden="true"></i> {% translate "gamedays.common.links" %}</h5>
                 <a href="{{info.url_pattern_liveticker}}" target="_blank" class="btn btn-success btn-sm">
-                    <i class="bi bi-broadcast"></i> <span class="d-none d-md-inline">{% translate "gamedays.common.live_ticker" %}</span>
+                    <i class="bi bi-broadcast" aria-hidden="true"></i> <span>{% translate "gamedays.common.live_ticker" %}</span>
                 </a>
             </div>
             <div class="card-body">
@@ -104,7 +106,7 @@
                                 </td>
                                 <td class="align-middle text-end">
                                     <a href="{{ url_item.url }}" target="_blank" class="btn btn-sm btn-outline-primary" title="{{ url_item.description }}">
-                                        <span class="d-none d-md-inline">{% translate "gamedays.common.open" %} </span><i class="bi bi-box-arrow-up-right"></i>
+                                        <span>{% translate "gamedays.common.open" %} </span><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                                     </a>
                                 </td>
                             </tr>
@@ -114,7 +116,7 @@
                 </div>
                 {% else %}
                 <p class="text-muted mb-0">
-                    <small><i class="bi bi-info-circle"></i> {% translate "gamedays.common.no_links" %}</small>
+                    <small><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.common.no_links" %}</small>
                 </p>
                 {% endif %}
             </div>
@@ -140,25 +142,30 @@
         {% if can_edit_schedule %}
         <span>
             {% if object.designer_state %}
-            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-primary">
-                <i class="bi bi-diagram-3"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_in_designer" %}</span>
+            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-primary"
+               aria-label="{% translate 'gamedays.detail.edit_in_designer' %}">
+                <i class="bi bi-diagram-3" aria-hidden="true"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_in_designer" %}</span>
             </a>
             {% else %}
             {% if can_migrate %}
-            <a href="/gamedays/gameday/design/migrate/{{ object.pk }}/" class="btn btn-outline-primary me-2">
-                <i class="bi bi-arrow-repeat"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.migrate_to_designer" %}</span>
+            <a href="/gamedays/gameday/design/migrate/{{ object.pk }}/" class="btn btn-outline-primary me-2"
+               aria-label="{% translate 'gamedays.detail.migrate_to_designer' %}">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.migrate_to_designer" %}</span>
             </a>
             {% endif %}
             {% if show_admin_options %}
-            <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-primary">
-                <i class="bi bi-table"></i> <span class="d-none d-md-inline">{% if info.schedule == None %}{% translate "gamedays.detail.create_schedule" %}{% else %}{% translate "gamedays.detail.edit_schedule" %}{% endif %}</span>
+            <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-primary"
+               aria-label="{% if info.schedule == None %}{% translate 'gamedays.detail.create_schedule' %}{% else %}{% translate 'gamedays.detail.edit_schedule' %}{% endif %}">
+                {# next to the migrate button the label would wrap the header on phones #}
+                <i class="bi bi-table" aria-hidden="true"></i> <span{% if can_migrate %} class="d-none d-md-inline"{% endif %}>{% if info.schedule == None %}{% translate "gamedays.detail.create_schedule" %}{% else %}{% translate "gamedays.detail.edit_schedule" %}{% endif %}</span>
             </a>
             {% if info.schedule == None %}
             {% else %}
             <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
                     data-message="{% translate 'gamedays.detail.delete_schedule_prefix' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}"
-                    data-url="{% url 'league-gameday-gameinfos-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_schedule' %}">
-                <i class="bi bi-trash"></i>
+                    data-url="{% url 'league-gameday-gameinfos-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_schedule' %}"
+                    aria-label="{% translate 'gamedays.detail.delete_schedule' %}">
+                <i class="bi bi-trash" aria-hidden="true"></i>
             </button>
             {% endif %}
             {% endif %}
@@ -252,7 +259,7 @@
             {% endif %}
         </div>
     {% if info.extended_info %}
-        <small><i class="bi bi-info"></i>{% translate "gamedays.detail.player_stats_prefix" %} <b>{% translate "gamedays.detail.player_stats_names" %}</b> {% translate "gamedays.detail.player_stats_suffix" %}</small>
+        <small><i class="bi bi-info" aria-hidden="true"></i>{% translate "gamedays.detail.player_stats_prefix" %} <b>{% translate "gamedays.detail.player_stats_names" %}</b> {% translate "gamedays.detail.player_stats_suffix" %}</small>
     {% endif %}
     </div>
 </div>
