@@ -396,8 +396,8 @@ class TestPassNumberViews(PassNumberFixture):
     def test_the_request_page_puts_save_and_cancel_on_one_row(self):
         self.login(self.team_user)
         body = self.client.get(self.url).content.decode()
-        assert "flex: 0 0 80%" in body
-        assert "btn btn-danger flex-grow-1" in body
+        assert '<button class="btn btn-success flex-grow-1"' in body
+        assert '<a class="btn btn-outline-danger"' in body
         assert "btn-outline-danger w-100 mt-2" not in body
 
     # query-assertion-exempt: asserts the marker form rendering, not a budget
