@@ -181,7 +181,7 @@ mobile sheet.
 
 ## React app headers
 
-The SPAs cannot embed the Django template; the option D lane gave each its own
+The standalone SPAs do not extend `base.html`; the option D lane gave each its own
 brand bar using the same tokens/assets and strings in its own `ui.json`
 catalog. They do not embed omnisearch — their search icon hands off to the
 site's search entry point (`/?search=1`); that URL opens the search on load
@@ -190,10 +190,15 @@ strips `search=1` from the address bar.
 
 | App | Header file | Notes |
 |---|---|---|
-| `gameday_designer` | `src/components/layout/AppHeader.tsx` + `AppHeader.css` | navy brand bar (on-dark mark + light wordmark to `/`, search, help, avatar or Anmelden). Designer controls (back, title, templates, FlowToolbar, language, tour replay) stay in the light `data-testid="app-toolbar"` below the bar. |
 | `passcheck` | `src/components/NavigationBar.tsx` + `static/passcheck/css/passcheck.css` | brand bar, search `/?search=1`, help `/help/`, live pill resolved from `/liveticker/status/`, account menu (Meine Zugänge, Anfragen, Sprache, Abmelden) or Anmelden; Scorecard link + guest language selector in the toolbar below. |
 | `scorecard` | `src/components/layout/Navbar.jsx` + `static/scorecard/css/scorecard.css` | brand bar, search `/?search=1`, help `/help/`, live pill derived from running games in `gamesReducer` (status `Gestartet`/`1. Halbzeit`/`2. Halbzeit`), avatar menu (Meine Zugänge, Anfragen, `LanguageSelector`, Abmelden) or Anmelden; optional `requestCount` badge. |
 | `scorecard_v2` | `src/components/AppHeader.tsx` + `AccountMenu.tsx` + `styles/app.css` | brand bar, search `/?search=1`, help `/help/`, live pill when `liveCount` is passed, avatar/AccountMenu (identity, theme, language, Abmelden) or Anmelden. Below 600 px the bar switches to focus mode: back button + two-line screen title replace the brand and help; wider layouts keep title/back in `.appbar-context` below the bar. |
+
+Apps mounted inside a `base.html` page (`gameday_designer`, `journey_dashboard`,
+liveticker v2, the share generator) already have the site header and must not
+render a brand bar of their own; `league_manager/tests/test_single_app_bar.py`
+guards this. The designer keeps only its toolbar below the header, and the
+header's language switcher returns to the URL shown when it is clicked.
 
 Brand tokens/paths per app live in `src/brand.ts` (JS) or `src/brand.js`
 (scorecard) and stay in step with `brand.css` and ADR 0034. The liveticker app

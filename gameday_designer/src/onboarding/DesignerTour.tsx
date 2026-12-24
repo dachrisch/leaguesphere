@@ -47,9 +47,9 @@ function DesignerTour({ tourId, steps, run, onFinish, requireRealAction = false 
       options={{
         buttons: requireRealAction ? ['back', 'close', 'skip'] : ['back', 'close', 'skip', 'primary'],
         showProgress: true,
-        // AppHeader's navbar is fixed-top at z-index 1035 (Bootstrap's fixed
-        // scale); a step targeting an element inside it, e.g. the Templates
-        // button, would otherwise render its beacon/tooltip underneath it.
+        // The Django site header is sticky at z-index 1035; a tooltip for the
+        // toolbar right below it, e.g. the Templates button, would otherwise
+        // render underneath it.
         zIndex: 1040,
       }}
       locale={{

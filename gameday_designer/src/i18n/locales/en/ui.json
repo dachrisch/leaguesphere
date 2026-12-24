@@ -1,11 +1,4 @@
 {
-  "header": {
-    "brandHome": "LeagueSphere home",
-    "search": "Search",
-    "help": "Help",
-    "signIn": "Sign in",
-    "accountNamed": "Signed in as {{username}}"
-  },
   "hint": {
     "unlockBlockedResults": "Cannot unlock: results have already been entered for this gameday. Re-publishing would regenerate the schedule and delete them."
   },
@@ -65,8 +58,6 @@
     "gameResults": "Game Results",
     "back": "Back",
     "language": "Language",
-    "german": "Deutsch",
-    "english": "English",
     "stage": "Phase",
     "standing": "Standing",
     "time": "Time",

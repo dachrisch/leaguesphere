@@ -55,14 +55,12 @@ actions are in `service/template_actions.py`; the actions are thin adapters.
   seam hooks in `src/hooks/api/` (`useDesignerActions`, `useDashboardActions`,
   `useTemplateLibraryActions`, ...). Each hook returns an injected api or a live object that
   forwards to `src/api/*` at call time; component tests mock the hook, not the api module.
-- **Header (option D)**: `src/components/layout/AppHeader.tsx` renders the navy LeagueSphere
-  brand bar (on-dark ball mark + light wordmark linking `/`, search link to `/?search=1`,
-  help link `/help/`, avatar with initials or "Anmelden") using brand constants from
-  `src/brand.ts` and styles in `AppHeader.css`. Designer-specific controls (back, title,
-  templates, FlowToolbar, language, onboarding replay) stay in the light
-  `data-testid="app-toolbar"` below the bar. There is no in-app omnisearch in this lane; the
-  search icon hands off to the Django header's omnisearch entry point. Keep new header strings
-  in the `header.*` keys of `src/i18n/locales/{de,en}/ui.json`.
+- **Header**: the page extends `base.html`, so the Django site header is the only app bar (brand,
+  search, help, account, DE/EN switcher). `src/components/layout/AppHeader.tsx` renders only the
+  designer toolbar below it (`data-testid="app-toolbar"`: back, title, onboarding replay,
+  templates, FlowToolbar). Do not add brand or language controls here;
+  `league_manager/tests/test_single_app_bar.py` guards it. `src/i18n/config.ts` takes the language
+  from the server-rendered `<html lang>`.
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector

@@ -10,10 +10,6 @@ import i18n from '../../i18n/testConfig';
 import { GamedayMetadata } from '../../types';
 
 
-vi.mock('../LanguageSelector', () => ({
-  default: () => <div data-testid="language-selector">LanguageSelector</div>,
-}));
-
 // Mock the API singleton
 vi.mock('../../api/gamedayApi', () => ({
   gamedayApi: {

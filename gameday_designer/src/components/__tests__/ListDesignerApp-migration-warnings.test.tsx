@@ -36,10 +36,6 @@ vi.mock('react-router-dom', async (importOriginal) => {
   };
 });
 
-vi.mock('../LanguageSelector', () => ({
-  default: () => <div data-testid="language-selector">LanguageSelector</div>,
-}));
-
 vi.mock('../../api/gamedayApi', () => ({
   gamedayApi: {
     getGameday: vi.fn(),

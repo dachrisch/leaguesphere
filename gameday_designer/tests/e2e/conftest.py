@@ -7,6 +7,7 @@
 #
 # Run E2E tests with:
 #   pytest gameday_designer/tests/e2e/ --ds=test_settings --headed
+import pytest
 from django.core.servers.basehttp import WSGIServer
 from django.test.testcases import LiveServerThread
 from django.conf import settings
@@ -14,8 +15,6 @@ from django.conf import settings
 
 def pytest_configure(config):
     """Enforce SQLite settings for E2E tests; exit early with a clear error."""
-    import pytest
-
     ds = config.getoption("--ds", default=None, skip=True) or config.getini(
         "DJANGO_SETTINGS_MODULE"
     )
@@ -37,3 +36,10 @@ class SingleThreadedWSGIServer(WSGIServer):
 
 
 LiveServerThread.server_class = SingleThreadedWSGIServer
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    # The designer follows the language of the Django page, and these tests
+    # assert English copy: request it through Accept-Language.
+    return {**browser_context_args, "locale": "en-US"}
