@@ -254,6 +254,9 @@ REST_FRAMEWORK = {
         # puts many fans in one bucket, so the limit is sized for a venue
         # (hundreds of devices subscribing in an hour), not for one person.
         "liveticker_push": "600/hour",
+        # Omnisearch (`/api/nav/search/`): the header searches on every page,
+        # so the endpoint has its own per-client scope and rate.
+        "nav_search": "60/min",
     },
 }
 

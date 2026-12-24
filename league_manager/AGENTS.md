@@ -25,8 +25,16 @@ here and applies globally.
   request, so the legacy `global_menu` and `nav_catalogue` share one menu build.
 - `navigation.py` — the shared navigation catalogue (`build_nav_catalogue`) for the
   "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
-  `get_menu_items` with stable ids from each item's explicit `MenuItem` key and
-  account entries.
+  `get_menu_items` with stable ids from each item's explicit `MenuItem` key,
+  quick action entries (season/league pickers, create gameday under the Orga
+  menu rule) and account entries.
+- `navigation_api.py` — `GET /api/nav/search/` (`NavSearchView`), the
+  permission-filtered omnisearch API over the catalogue plus team/gameday
+  entities. Session or Knox auth is optional (guests get public entries and
+  published gamedays); drafts use the gameday list's `visible_to` rule and
+  entities cost one query per type. Dedicated DRF throttle scope
+  `nav_search` (60/min in settings). OpenAPI schema and ls-client types are
+  generated from it.
 - `templates/includes/site_header.html`, `includes/live_nav.html`,
   `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
   `static/league_manager/js/site_header.js` — the option D site header: navy

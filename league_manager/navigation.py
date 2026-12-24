@@ -32,6 +32,7 @@ from django.utils import translation
 from django.utils.html import strip_tags
 from django.utils.text import slugify
 
+from core.authz.menu import menu_can
 from league_manager.utils.utils import get_menu_items
 
 _SECTION_ORDER = (
@@ -266,6 +267,7 @@ def build_nav_catalogue(request) -> NavCatalogue:
                 }
             )
 
+    entries.extend(_action_entries(request))
     entries.extend(_account_entries(request))
     return NavCatalogue(sections=sections, entries=entries)
 
@@ -292,6 +294,72 @@ def _account_entry(
         "url": url,
         "keywords": _keywords(label, section, entry_id, *extra_keywords),
     }
+
+
+def _action_entry(
+    key: str,
+    label: str,
+    url: str,
+    section: str,
+    *extra_keywords: str,
+) -> Dict[str, Any]:
+    # Same stable-id contract as page items: derive the id from an explicit
+    # catalog key, never from the translated label.
+    entry_id = f"action-{_slug(key)}"
+    return {
+        "id": entry_id,
+        "kind": "action",
+        "label": label,
+        "section": section,
+        "url": url,
+        "keywords": _keywords(label, section, entry_id, *extra_keywords),
+    }
+
+
+def _action_entries(request) -> List[Dict[str, Any]]:
+    """Quick actions offered by omnisearch (season/league pickers, create)."""
+    section = translation.gettext("league_manager.nav.actions_section")
+    entries = [
+        _action_entry(
+            "league_manager.nav.switch_season",
+            translation.gettext("league_manager.nav.switch_season"),
+            reverse("league-gameday-list"),
+            section,
+            "saison",
+            "spielzeit",
+            "jahr",
+            "season",
+            "year",
+        ),
+        _action_entry(
+            "league_manager.nav.choose_league",
+            translation.gettext("league_manager.nav.choose_league"),
+            reverse("league-gameday-list"),
+            section,
+            "liga",
+            "league",
+        ),
+    ]
+    user = getattr(request, "user", None)
+    if menu_can(
+        request,
+        "gameday.create",
+        legacy=lambda: bool(getattr(user, "is_staff", False)),
+    ):
+        entries.append(
+            _action_entry(
+                "league_manager.nav.create_gameday",
+                translation.gettext("league_manager.nav.create_gameday"),
+                reverse("league-gameday-create-chooser"),
+                section,
+                "spieltag",
+                "anlegen",
+                "erstellen",
+                "gameday",
+                "create",
+            )
+        )
+    return entries
 
 
 def _language_entry(request, section: str) -> List[Dict[str, Any]]:
