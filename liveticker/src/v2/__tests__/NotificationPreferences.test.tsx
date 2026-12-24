@@ -346,6 +346,37 @@ describe("NotificationPreferences", () => {
     expect(window.localStorage.getItem(PREFERENCES_KEY)).toBeNull();
   });
 
+  it("does not resurrect removed teams when re-enabling in the same sheet", async () => {
+    const fetchMock = stubFetch();
+    const existing = fakeSubscription();
+    const next = fakeSubscription();
+    stubServiceWorker({ current: existing, next });
+    stubNotification("granted");
+    window.localStorage.setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({
+        teamIds: [1],
+        preferences: { kickoff: true, touchdown: true, final: true },
+      }),
+    );
+
+    renderSheet();
+    await screen.findByText("Wann benachrichtigen?");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Alle Benachrichtigungen entfernen" }),
+    );
+    await screen.findByText("Benachrichtigungen entfernt.");
+
+    await userEvent.click(screen.getByRole("button", { name: "VAN" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Benachrichtigungen aktivieren" }),
+    );
+
+    await waitFor(() =>
+      expect(savedBodies(fetchMock).at(-1)?.team_ids).toEqual([2]),
+    );
+  });
+
   it("reports a failed removal", async () => {
     stubFetch();
     const subscription = fakeSubscription();
