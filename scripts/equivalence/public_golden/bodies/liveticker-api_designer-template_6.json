@@ -1,8 +1,10 @@
 [
   {
     "away": {
+      "display_name": "Walldorf Wanderers Ladies",
       "fh": 0,
       "full_name": "Walldorf Wanderers Ladies",
+      "id": 31,
       "isInPossession": true,
       "logo": null,
       "name": "Wallw",
@@ -14,11 +16,14 @@
     "gameday": {
       "address": "",
       "id": 6,
-      "name": "Devils Bowl"
+      "name": "Devils Bowl",
+      "notice": null
     },
     "home": {
+      "display_name": "Walldorf Wanderers",
       "fh": 48,
       "full_name": "Walldorf Wanderers",
+      "id": 30,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Walldorf_Wanderers.png",
       "name": "Wall",
@@ -67,8 +72,10 @@
   },
   {
     "away": {
+      "display_name": "Bamberg Phantoms",
       "fh": null,
       "full_name": "Bamberg Phantoms",
+      "id": 29,
       "isInPossession": false,
       "logo": null,
       "name": "Bamb",
@@ -80,11 +87,14 @@
     "gameday": {
       "address": "",
       "id": 6,
-      "name": "Devils Bowl"
+      "name": "Devils Bowl",
+      "notice": null
     },
     "home": {
+      "display_name": "Walldorf Wanderers Ladies",
       "fh": null,
       "full_name": "Walldorf Wanderers Ladies",
+      "id": 31,
       "isInPossession": false,
       "logo": null,
       "name": "Wallw",

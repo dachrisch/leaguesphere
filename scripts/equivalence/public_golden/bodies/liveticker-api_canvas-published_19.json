@@ -1,8 +1,10 @@
 [
   {
     "away": {
+      "display_name": "SG Kelkheim Lizzards",
       "fh": 13,
       "full_name": "SG Kelkheim Lizzards",
+      "id": 48,
       "isInPossession": true,
       "logo": "/media/teammanager/logos/Kelkheim_Lizzards.png",
       "name": "Kelk",
@@ -14,11 +16,14 @@
     "gameday": {
       "address": "",
       "id": 19,
-      "name": "Taunus Bowl"
+      "name": "Taunus Bowl",
+      "notice": null
     },
     "home": {
+      "display_name": "Walldorf Wanderers",
       "fh": 26,
       "full_name": "Walldorf Wanderers",
+      "id": 30,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Walldorf_Wanderers.png",
       "name": "Wall",
@@ -67,8 +72,10 @@
   },
   {
     "away": {
+      "display_name": "Cologne Pandas",
       "fh": 6,
       "full_name": "Cologne Pandas",
+      "id": 40,
       "isInPossession": true,
       "logo": null,
       "name": "Köln",
@@ -80,11 +87,14 @@
     "gameday": {
       "address": "",
       "id": 19,
-      "name": "Taunus Bowl"
+      "name": "Taunus Bowl",
+      "notice": null
     },
     "home": {
+      "display_name": "Dortmund Giants",
       "fh": 14,
       "full_name": "Dortmund Giants",
+      "id": 44,
       "isInPossession": false,
       "logo": "/media/teammanager/logos/Dortmund_Giants.png",
       "name": "Dort",
