@@ -4,10 +4,15 @@ This file provides guidance to all autonomous agents working in this repository.
 
 ## 📋 Quick Reference: Essential Commands
 
+> **Linked worktree?** Run Python commands with `.venv/bin/python ...` (for
+> example `.venv/bin/python -m pytest`) and do not run `uv sync`, `uv run`
+> (unless `--no-sync`), `uv add`, `npm ci`, or `npm install` — see
+> "Linked git worktrees: shared Python/Node env" below.
+
 ### Backend (Python/Django)
 ```bash
-# Install dependencies
-uv sync --extra test
+# Install dependencies (primary checkout only; linked worktrees: python3 scripts/worktree_env.py)
+uv sync --extra test  # primary checkout only
 
 # Run migrations
 python manage.py migrate
@@ -27,8 +32,8 @@ pytest -n auto
 
 ### Frontend (React/Vite — run from app directory like `gameday_designer/`, `passcheck/`, etc.)
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (primary checkout only; linked worktrees: python3 scripts/worktree_env.py)
+npm install  # primary checkout only
 
 # Build
 npm run build
@@ -83,8 +88,8 @@ See **[Infrastructure Performance Policy](docs/topics/deployment/performance-pol
 # From app directory (e.g., gameday_designer/, passcheck/, liveticker/, etc.)
 cd gameday_designer
 
-# Install dependencies
-npm install
+# Install dependencies (primary checkout only; linked worktrees: python3 scripts/worktree_env.py)
+npm install  # primary checkout only
 
 # Start dev server (runs on http://localhost:5173)
 npm run dev
@@ -107,14 +112,42 @@ npm --prefix gameday_designer/ run watch
 export SECRET_KEY="..." MYSQL_HOST="127.0.0.1" MYSQL_DATABASE="..." MYSQL_USER="..." MYSQL_PASSWORD="..."
 
 # Production-like local run / faster tests / e2e
-uv run gunicorn -b 0.0.0.0:8000 league_manager.wsgi
+uv run gunicorn -b 0.0.0.0:8000 league_manager.wsgi  # linked worktrees: add --no-sync or use .venv/bin/gunicorn
 pytest --nomigrations
-uv run playwright install chromium --with-deps
-uv run pytest gameday_designer/tests/e2e/ -v --ds=test_settings
+uv run playwright install chromium --with-deps  # linked worktrees: add --no-sync
+uv run pytest gameday_designer/tests/e2e/ -v --ds=test_settings  # linked worktrees: add --no-sync or use .venv/bin/python -m pytest
 ```
 Key config: `pyproject.toml` (deps, versions, packaging), `pytest.ini`, `test_settings.py`,
 `league_manager/settings/` (`base.py` + env-selected `dev.py`/`prod.py`/`test_sqlite.py`),
 `.circleci/scope-mapping.txt`/`scope-exclude.txt`, `renovate.json`.
+
+### Linked git worktrees: shared Python/Node env
+
+A linked worktree (`git rev-parse --git-dir` != `--git-common-dir`) must not
+run `uv sync`, `uv run` (unless `--no-sync`), `uv add`, `npm ci`, or `npm install`:
+those write dependencies into the shared venv/node_modules. Its dependencies
+are shared, lockfile-keyed and linked by the repo helper:
+
+```bash
+python3 scripts/worktree_env.py           # after `git worktree add` or lockfile changes
+python3 scripts/worktree_env.py --relink  # convert an existing worktree
+```
+
+After that use `.venv/bin/python -m pytest ...` / `.venv/bin/python manage.py
+...` and `npm --prefix <app> run ...`. For dependency changes use lockfile-only
+commands: if you change `pyproject.toml`, run `uv lock` and then the helper; if
+you change an app's `package.json` (including its `file:` dependency on
+`packages/ls-client`), run `npm --prefix <app> install --package-lock-only` and
+then the helper. After a branch switch that brings a different `uv.lock` or
+`package-lock.json`, just re-run the helper. `--relink` converts an existing
+`.venv` (must contain `pyvenv.cfg`) or `node_modules` (must contain
+`.package-lock.json`) and refuses anything else. Shared stores live in
+`<primary-checkout-parent>/.leaguesphere-shared`; set `LEAGUESPHERE_SHARED_ENV`
+to override that path, but keep it scoped to one primary clone (GC only scans
+that clone's worktrees). Run `python3 scripts/worktree_env.py --gc` to reclaim
+stores no live worktree references. The primary checkout keeps its own `.venv`
+and `node_modules` and may still use `uv sync` / `uv run` / `uv add` / `npm ci`
+/ `npm install`.
 
 ---
 
@@ -281,7 +314,7 @@ Before marking a task complete (reviewers: see [.claude/skills/reviewing-prs/SKI
 1. ✅ Write tests first (TDD: RED → GREEN → REFACTOR)
 2. ✅ All backend tests pass: `pytest`
 3. ✅ All frontend tests pass: `npm run test:run` (in each app)
-4. ✅ Format backend code: `black .` (CI enforces `uv run black --check .`)
+4. ✅ Format backend code: `black .` (CI enforces `uv run black --check .`; linked worktrees: `.venv/bin/python -m black --check .`)
 5. ✅ Lint frontend: `npm run eslint` (ZERO errors)
 6. ✅ Scoped CI coverage passes: `python3 scripts/check_scope_coverage.py` (update `.circleci/scope-mapping.txt`/`scope-exclude.txt` when adding files or CI rules — see [Scoped CI](docs/topics/deployment/scoped-ci.md))
 7. ✅ Dependency boundary passes: `python3 scripts/check_app_boundaries.py --root .` (`gamedays` must not import its consumer apps; the allowlist may only shrink — see [Phase 0 plan](docs/topics/planning/history/2026-11-25-phase0-plan.md))
@@ -295,7 +328,7 @@ Before marking a task complete (reviewers: see [.claude/skills/reviewing-prs/SKI
 8f. ✅ Frontend boundary rules are present: `python3 scripts/check_frontend_boundaries.py --base origin/master` (in the designer and scorecard_v2, `src/components/**` may not import `src/api/*` at runtime (type imports are fine); files that still do are listed in `<app>/eslint.api-imports.allowlist.txt`, which may only shrink)
 8g. ✅ Event names come from the vocabulary: `python3 scripts/check_event_literals.py` (tree-wide, untracked files included: no string literal in Python, JS/TS or Django templates equal to an event wire name or label from `gameevents/sport/*.json` outside the vocabulary modules, the sport JSON, tests and migrations; a new event in the sport JSON can flag files the change does not touch; read `gameevents.service.vocabulary` or ls-client's `WIRE`/`LABEL`/`wireOf`/`labelOf`; a literal that is not the event takes `event-literal: allow -- <reason>` — see [ADR 0030](docs/topics/architecture/adr/0030-shared-api-contract-and-event-vocabulary.md))
 8h. ✅ No hand-written API types: ESLint's `noHandWrittenApiTypes()` (from `packages/ls-client/eslint/apiTypes.mjs`, in every TypeScript app) rejects an `interface` or object `type` under a generated API type name; alias or `Pick<>` the ls-client type, and record a differing payload as a contract finding
-8i. ✅ The shared contract is fresh: `uv run python scripts/check_openapi_schema.py` (schema), `python3 scripts/check_generated_types.py` (ls-client API types) and `python3 scripts/check_generated_vocabulary.py` (ls-client event vocabulary); regenerate with `--update` and commit the result
+8i. ✅ The shared contract is fresh: `uv run python scripts/check_openapi_schema.py` (schema; linked worktrees: `.venv/bin/python scripts/check_openapi_schema.py`), `python3 scripts/check_generated_types.py` (ls-client API types) and `python3 scripts/check_generated_vocabulary.py` (ls-client event vocabulary); regenerate with `--update` and commit the result
 9. ✅ Verify on staging: `./container/deploy.sh stage`, then test at [stage.leaguesphere.app](https://stage.leaguesphere.app)
 
 ---

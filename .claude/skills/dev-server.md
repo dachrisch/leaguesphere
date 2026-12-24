@@ -21,12 +21,21 @@ Running the Django development server against the test database (servyy-test) en
 
 ### 1. Install Dependencies
 
+**Primary checkout:**
 ```bash
 cd leaguesphere
-uv sync --extra test
+uv sync --extra test  # primary checkout only
 ```
 
 Installs all dependencies including dev extras.
+
+**Linked worktree:** do not run `uv sync`, `uv run` (unless `--no-sync`),
+`uv add`, `npm ci`, or `npm install` — they write into the shared environment.
+From the repo root run `python3 scripts/worktree_env.py` after `git worktree add`
+or lockfile changes, then use `.venv/bin/python manage.py ...` (full rules:
+`AGENTS.md` → "Linked git worktrees: shared Python/Node env"). For dependency
+changes use only lockfile commands (`uv lock`, `npm --prefix <app> install
+--package-lock-only`) and re-run the helper.
 
 ### 2. Set Up Test Database
 
@@ -49,7 +58,7 @@ Extracts test database IP and sets MYSQL_HOST.
 ### 4. Apply Migrations
 
 ```bash
-python manage.py migrate
+.venv/bin/python manage.py migrate
 ```
 
 Applies all pending migrations to test database.
@@ -57,7 +66,7 @@ Applies all pending migrations to test database.
 ### 5. Load Demo Data (Optional)
 
 ```bash
-python manage.py seed_demo_data
+.venv/bin/python manage.py seed_demo_data
 ```
 
 Loads realistic demo users, teams, associations, and gamedays.
@@ -67,7 +76,7 @@ Loads realistic demo users, teams, associations, and gamedays.
 ### 6. Start Development Server
 
 ```bash
-python manage.py runserver
+.venv/bin/python manage.py runserver
 ```
 
 Starts Django dev server at `http://127.0.0.1:8000`.
@@ -76,13 +85,14 @@ Starts Django dev server at `http://127.0.0.1:8000`.
 
 | Task | Command |
 |------|---------|
-| Install deps | `uv sync --extra test` |
+| Install deps (primary) | `uv sync --extra test` |
+| Shared worktree deps | `python3 scripts/worktree_env.py` |
 | Fresh DB | `./container/spinup_test_db.sh --fresh` |
 | Get DB IP | `lxc list servyy-test --format json \| jq -r '.[0].state.network.eth0.addresses[] \| select(.family=="inet") \| .address'` |
 | Set MYSQL_HOST | `export MYSQL_HOST=<IP>` |
-| Migrations | `python manage.py migrate` |
-| Load demo data | `python manage.py seed_demo_data` |
-| Start server | `python manage.py runserver` |
+| Migrations | `.venv/bin/python manage.py migrate` |
+| Load demo data | `.venv/bin/python manage.py seed_demo_data` |
+| Start server | `.venv/bin/python manage.py runserver` |
 | Access server | `http://127.0.0.1:8000` |
 | Admin panel | `http://127.0.0.1:8000/admin` |
 | API root | `http://127.0.0.1:8000/api/` |
@@ -92,18 +102,20 @@ Starts Django dev server at `http://127.0.0.1:8000`.
 **One-time setup:**
 ```bash
 cd leaguesphere
-uv sync --extra test
+uv sync --extra test  # primary checkout only; in a linked worktree run python3 scripts/worktree_env.py
 ./container/spinup_test_db.sh --fresh
 export MYSQL_HOST=$(lxc list servyy-test --format json | jq -r '.[0].state.network.eth0.addresses[] | select(.family=="inet") | .address' | head -n 1)
-python manage.py migrate
-python manage.py seed_demo_data  # Optional, slow first time
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_demo_data  # Optional, slow first time
 ```
 
 **Start server (after setup):**
 ```bash
 export MYSQL_HOST=$(lxc list servyy-test --format json | jq -r '.[0].state.network.eth0.addresses[] | select(.family=="inet") | .address' | head -n 1)
-python manage.py runserver
+.venv/bin/python manage.py runserver
 ```
+
+(An activated venv (`source .venv/bin/activate`) makes plain `python manage.py ...` work too.)
 
 **Access in browser:**
 - App: http://127.0.0.1:8000
@@ -125,12 +137,18 @@ After `seed_demo_data`:
 
 If also developing React apps:
 
+**Primary checkout:**
 ```bash
 # In a separate terminal, from gameday_designer (or other app)
 cd gameday_designer
-npm install
+npm install  # primary checkout only
+
 npm run dev
 ```
+
+**Linked worktree:** do not run `npm install` (or `npm ci`). From the repo root
+(if you are in `gameday_designer/`, `cd .. && python3 scripts/worktree_env.py`)
+run `python3 scripts/worktree_env.py`, then `npm --prefix gameday_designer run dev`.
 
 Frontend dev server runs at `http://localhost:5173` and proxies API to Django.
 
@@ -144,7 +162,7 @@ Frontend dev server runs at `http://localhost:5173` and proxies API to Django.
 **❌ "Table doesn't exist" errors**
 - Error: `ProgrammingError: relation "gamedays_gameday" does not exist`
 - Cause: Migrations not applied
-- Fix: `python manage.py migrate` before starting server
+- Fix: `.venv/bin/python manage.py migrate` before starting server
 
 **❌ Demo data takes forever or fails**
 - Error: Hangs during `seed_demo_data` or UNIQUE constraint
@@ -172,7 +190,7 @@ lxc list servyy-test
 echo $MYSQL_HOST
 
 # 3. Check migrations applied
-python manage.py showmigrations
+.venv/bin/python manage.py showmigrations
 
 # 4. Check port is free
 lsof -i :8000
@@ -187,7 +205,7 @@ lsof -i :8000
 # - Wrong database (test vs dev)
 
 # Verify settings:
-python manage.py shell
+.venv/bin/python manage.py shell
 >>> from django.conf import settings
 >>> print(settings.DATABASES)
 ```
@@ -197,8 +215,8 @@ python manage.py shell
 # If seed_demo_data fails on rerun, reset database
 ./container/spinup_test_db.sh --fresh
 export MYSQL_HOST=$(lxc list servyy-test --format json | jq -r '.[0].state.network.eth0.addresses[] | select(.family=="inet") | .address' | head -n 1)
-python manage.py migrate
-python manage.py seed_demo_data
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_demo_data
 ```
 
 ## Cleanup
@@ -225,13 +243,13 @@ When developing and testing:
 
 1. **Start server** (this skill)
    ```bash
-   python manage.py runserver
+   .venv/bin/python manage.py runserver
    ```
 
 2. **In another terminal, run tests** (test-runner skill)
    ```bash
    export MYSQL_HOST=...
-   pytest gameday_designer/tests/ -v
+   .venv/bin/python -m pytest gameday_designer/tests/ -v
    ```
 
 3. **Database is shared** - both use same test DB (servyy-test)
