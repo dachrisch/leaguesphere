@@ -512,7 +512,7 @@ describe("Liveticker v2 App", () => {
     renderApp([liveGame, upcomingGame, finishedGame]);
 
     const meta = document.querySelector(".lt-topbar-meta");
-    expect(meta?.textContent).toContain("3 Spiele · Spielplan");
+    expect(meta?.textContent).toContain("3\u00A0Spiele · Spielplan");
     expect(screen.getByRole("link", { name: "Spielplan" })).toHaveAttribute(
       "href",
       `${window.location.origin}/gamedays/gameday/2/`,
