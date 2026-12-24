@@ -73,6 +73,14 @@ from officials.service.remember_me import RememberMeService
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
+def _form_with_fields(response, *fields):
+    """Pick the operation's form, not the site-header forms around it."""
+    for form in response.forms.values():
+        if all(field in form.fields for field in fields):
+            return form
+    raise AssertionError(f"no form with fields {fields!r}")
+
+
 class TestOfficialListView(WebTest):
     def test_unknown_team_returns_404(self):
         response = self.app.get(
@@ -627,7 +635,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "str, 2, position"
         response = form.submit()
         self.assertFormError(
@@ -640,7 +648,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "0, 0, Referee"
         response = form.submit()
         self.assertFormError(
@@ -656,7 +664,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = f"{first_game.pk}, 9999, Field Judge"
         response = form.submit()
         self.assertFormError(
@@ -669,7 +677,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "1, 2, Referee, extra"
         response = form.submit()
         self.assertFormError(
@@ -686,7 +694,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "1, 2, down judge"
         response = form.submit()
         self.assertFormError(
@@ -709,7 +717,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = f"{first_game.pk}, {first_official.pk + 1}, Side Judge"
         response = form.submit()
         assert (
@@ -731,7 +739,7 @@ class TestAddInternalGameOfficialUpdateView(WebTest):
         response: DjangoWebtestResponse = self.app.get(
             reverse(OFFICIALS_GAMEOFFICIAL_INTERNAL_CREATE)
         )
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = f"{first_game.pk}, {malicious_official.pk}, Side Judge"
         response = form.submit()
         content = response.content.decode()
@@ -770,9 +778,13 @@ class TestMoodleLogin(WebTest):
         moodle_login_mock.side_effect = MoodleApiException(error_text)
 
         response: DjangoWebtestResponse = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "invalid username"
-        response.form["password"] = "secret password"
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "invalid username"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        response = _form_with_fields(response, "username", "password").submit()
         self.assertFormError(response.context["form"], None, [error_text])
 
     @patch.object(MoodleService, "login")
@@ -780,9 +792,13 @@ class TestMoodleLogin(WebTest):
         moodle_login_mock.return_value = self.official.pk
 
         response: DjangoWebtestResponse = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "valid username"
-        response.form["password"] = "secret password"
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "valid username"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        response = _form_with_fields(response, "username", "password").submit()
         assert response.client.session.get(MOODLE_LOGGED_IN_USER) == self.official.pk
         assert response.url == reverse(OFFICIALS_SIGN_UP_LIST)
 
@@ -800,9 +816,13 @@ class TestMoodleLogin(WebTest):
         self.app.set_cookie(settings.SESSION_COOKIE_NAME, old_key)
 
         response: DjangoWebtestResponse = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "valid username"
-        response.form["password"] = "secret password"
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "valid username"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        response = _form_with_fields(response, "username", "password").submit()
 
         new_session = response.client.session
         assert new_session.session_key != old_key
@@ -817,10 +837,14 @@ class TestMoodleLogin(WebTest):
         moodle_login_mock.return_value = self.official.pk
         issue_mock.return_value = "selector:validator"
         response = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "valid username"
-        response.form["password"] = "secret password"
-        response.form["remember_me"] = True
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "valid username"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        _form_with_fields(response, "username", "password")["remember_me"] = True
+        response = _form_with_fields(response, "username", "password").submit()
         assert MOODLE_REMEMBER_COOKIE in response.client.cookies
 
     @patch.object(MoodleService, "login")
@@ -829,9 +853,13 @@ class TestMoodleLogin(WebTest):
     ):
         moodle_login_mock.return_value = self.official.pk
         response = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "valid username"
-        response.form["password"] = "secret password"
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "valid username"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        response = _form_with_fields(response, "username", "password").submit()
         assert MOODLE_REMEMBER_COOKIE not in response.client.cookies
 
     @patch.object(MoodleService, "login")
@@ -842,9 +870,13 @@ class TestMoodleLogin(WebTest):
         moodle_login_mock.side_effect = Official.DoesNotExist
 
         response: DjangoWebtestResponse = self.app.get(reverse(OFFICIALS_MOODLE_LOGIN))
-        response.form["username"] = "valid_moodle_user_without_official"
-        response.form["password"] = "secret password"
-        response = response.form.submit()
+        _form_with_fields(response, "username", "password")[
+            "username"
+        ] = "valid_moodle_user_without_official"
+        _form_with_fields(response, "username", "password")[
+            "password"
+        ] = "secret password"
+        response = _form_with_fields(response, "username", "password").submit()
 
         self.assertEqual(HTTPStatus.OK, response.status_code)
         self.assertFormError(
@@ -1194,7 +1226,7 @@ class TestGameOfficialImportUploadView(WebTest):
                 ",".join(f'"{v}"' for v in row),
             ]
         ).encode("utf-8")
-        form = response.forms[1]
+        form = _form_with_fields(response, "file")
         form["file"] = Upload("import.csv", content, "text/csv")
         response = form.submit(expect_errors=True)
 
@@ -1210,7 +1242,7 @@ class TestGameOfficialImportUploadView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD))
-        form = response.forms[1]
+        form = _form_with_fields(response, "file")
         content = _import_csv_bytes(
             [
                 _external_import_row(
@@ -1237,7 +1269,7 @@ class TestGameOfficialImportUploadView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD))
-        form = response.forms[1]
+        form = _form_with_fields(response, "file")
 
         import io
 
@@ -1279,7 +1311,7 @@ class TestGameOfficialImportUploadView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD))
-        form = response.forms[1]
+        form = _form_with_fields(response, "file")
         form["file"] = Upload(
             "import.csv",
             _import_csv_bytes(
@@ -1307,7 +1339,7 @@ class TestGameOfficialImportConfirmView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_IMPORT_UPLOAD))
-        form = response.forms[1]
+        form = _form_with_fields(response, "file")
         form["file"] = Upload("import.csv", _import_csv_bytes(rows), "text/csv")
         return form.submit().json
 
@@ -1651,7 +1683,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE))
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "9999, 2, 2024-05-01, Referee, Hamburg, 20"
         response = form.submit()
         self.assertFormError(
@@ -1664,7 +1696,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE))
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = f"{official.pk}, viel, 2024-05-01, Referee, Hamburg, 20"
         response = form.submit()
         self.assertFormError(
@@ -1675,7 +1707,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE))
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = "1, 2, 2024-05-01"
         response = form.submit()
         self.assertFormError(
@@ -1691,7 +1723,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE))
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = f"{official.pk}, 2, 2024-05-01, Referee, Hamburg, 20"
         response = form.submit()
         assert (
@@ -1709,7 +1741,7 @@ class TestAddExternalGameOfficialUpdateView(WebTest):
         user = DBSetup().create_new_user("staff", is_staff=True)
         self.app.set_user(user)
         response = self.app.get(reverse(OFFICIALS_GAMEOFFICIAL_EXTERNAL_CREATE))
-        form = response.forms[1]
+        form = _form_with_fields(response, "entries")
         form["entries"] = (
             f"{malicious_official.pk}, 2, 2024-05-01, Referee, Hamburg, 20"
         )

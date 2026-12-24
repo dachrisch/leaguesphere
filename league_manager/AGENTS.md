@@ -21,11 +21,23 @@ here and applies globally.
 - `urls.py` — root URL dispatcher; `include()`s each app. Add a new app's routes here.
 - `middleware/` — custom request/response middleware.
 - `context_processors.py` — variables injected into every template; `nav_catalogue`
-  exposes the shared navigation catalogue lazily.
+  exposes the shared navigation catalogue lazily. `get_menu_items` memoizes on the
+  request, so the legacy `global_menu` and `nav_catalogue` share one menu build.
 - `navigation.py` — the shared navigation catalogue (`build_nav_catalogue`) for the
   "Alle Bereiche" panel, mobile sheet and omnisearch, built from each app's
   `get_menu_items` with stable ids from each item's explicit `MenuItem` key and
   account entries.
+- `templates/includes/site_header.html`, `includes/live_nav.html`,
+  `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
+  `static/league_manager/js/site_header.js` — the option D site header: navy
+  desktop bar (60 px) with logo, "Alle Bereiche" panel, omnisearch mount/fallback
+  and account menu, and a compact mobile bar (56 px) with a full-screen
+  "Alle Bereiche" sheet and search sheet. Both panels render from
+  `nav_catalogue.sections` (never `menu_items`). The omnisearch mount is
+  `<div id="ls-omnisearch" data-endpoint="/api/nav/search/">`; the header include
+  loads its own stylesheet/scripts since `base.html` only loads `brand.css`.
+  Playwright coverage lives in `tests/e2e/` (`pytest league_manager/tests/e2e/
+  --ds=test_settings`); screenshots go to `test-reports/header-e2e/`.
 - `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
   assets (including the on-dark ball mark) and brand CSS variables/fonts
   (loaded by `templates/base.html`).

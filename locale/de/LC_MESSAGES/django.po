@@ -236,11 +236,17 @@ msgstr "Alle Themen"
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Bitte aktiviere JavaScript für den Hilfe-Chat."
 
+msgid "league_manager.nav.language"
+msgstr "Sprache"
+
 msgid "league_manager.nav.live_ticker_open"
 msgstr "Liveticker öffnen"
 
 msgid "league_manager.nav.live_ticker"
 msgstr "Liveticker"
+
+msgid "league_manager.nav.live_prefix"
+msgstr "Live · "
 
 msgid "league_manager.access.request_access"
 msgstr "Zugang beantragen"
@@ -254,29 +260,47 @@ msgstr "Datenschutz"
 msgid "league_manager.footer.made_with"
 msgstr "Made in 🥨 with ♥️"
 
-msgid "league_manager.nav.league"
-msgstr "Liga"
+msgid "league_manager.nav.brand_home"
+msgstr "LeagueSphere Startseite"
 
-msgid "league_manager.nav.choose_league"
-msgstr "Liga wählen"
+msgid "league_manager.nav.all_areas"
+msgstr "Alle Bereiche"
 
-msgid "league_manager.nav.home"
-msgstr "Start"
+msgid "league_manager.nav.my_area"
+msgstr "Mein Bereich"
 
-msgid "league_manager.nav.switch_league"
-msgstr "Liga wechseln"
+msgid "league_manager.nav.search"
+msgstr "Suche"
+
+msgid "league_manager.nav.search_placeholder"
+msgstr "Suchen: Seiten, Teams, Spieltage, Aktionen"
+
+msgid "league_manager.nav.search_hint"
+msgstr "Strg K"
+
+msgid "league_manager.nav.open_menu"
+msgstr "Menü öffnen"
+
+msgid "league_manager.nav.close_menu"
+msgstr "Menü schließen"
+
+msgid "league_manager.nav.open_search"
+msgstr "Suche öffnen"
+
+msgid "league_manager.nav.close_search"
+msgstr "Suche schließen"
 
 msgid "league_manager.nav.account"
 msgstr "Mein Konto"
 
-msgid "league_manager.nav.my_access"
-msgstr "Mein Zugang"
+msgid "league_manager.nav.choose_league"
+msgstr "Liga wählen"
+
+msgid "league_manager.nav.switch_league"
+msgstr "Liga wechseln"
 
 msgid "league_manager.nav.requests_open"
 msgstr "offen"
-
-msgid "league_manager.nav.login"
-msgstr "Login"
 
 msgid "league_manager.maintenance.title"
 msgstr "Auszeit - Wartung der Seite"

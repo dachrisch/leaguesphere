@@ -105,6 +105,8 @@ class TestActionColumnIsRoleGated(TestCase):
         content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn("Aktion", content)
+        # "Aktionen" is now part of the site-header search placeholder; the
+        # staff-only column header and the action links must still be absent.
+        self.assertNotIn("<th>Aktion</th>", content)
         self.assertNotIn(self.claim_url, content)
         self.assertNotIn(self.unassign_url, content)

@@ -208,7 +208,8 @@ def build_nav_catalogue(request) -> NavCatalogue:
     grouped: Dict[str, Dict[str, Any]] = {}
     seen_keys: List[str] = []
 
-    for raw_name, menu in (get_menu_items(request) or {}).items():
+    menu_items = get_menu_items(request)
+    for raw_name, menu in (menu_items or {}).items():
         menu_name = _clean_label(menu.get("name", raw_name))
         section_key = _section_key(menu_name)
         if section_key not in grouped:
