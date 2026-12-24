@@ -143,6 +143,10 @@ SPECIMEN = """
   <a id="table-main" class="btn btn-primary">Zum Spiel</a>
   <button id="table-danger" type="submit" class="btn btn-danger">Abmelden</button>
 </td></tr></tbody></table>
+<table class="table table-dark"><tbody><tr><td><a id="dark-link" href="#">Link</a></td></tr></tbody></table>
+<div id="countdown" class="toast show text-bg-success"><div class="toast-body">
+  <div class="progress bg-transparent opacity-50" style="height:3px">
+    <div class="progress-bar bg-light" style="width:50%"></div></div></div></div>
 """ + "".join(
     f'<span class="badge bg-{name}">{name}</span>'
     f'<span class="badge text-bg-{name}">{name}</span>'
@@ -216,6 +220,9 @@ def test_components_have_their_role_colours_and_stay_readable(page, live_server)
         "#destroy": [WHITE, DANGER, DANGER],
     }
     assert {name: _colours(page, name) for name in expected} == expected
+    assert _colours(page, "#main-off")[1] != _colours(page, "#main")[1]
+    assert _colours(page, "#countdown .progress-bar")[1] == NAVY
+    assert _colours(page, "#dark-link")[0] == WHITE
     assert _colours(page, "#card-tab")[:2] == [WHITE, NAVY]
     assert _colours(page, "#card-pill")[:2] == [WHITE, NAVY]
     assert _unreadable(page) == []
@@ -226,6 +233,7 @@ def test_hover_and_keyboard_focus_stay_visible(page, live_server):
     ids = [
         "link", "main", "success", "second", "outline", "chosen", "pressed", "filter",
         "picker", "opener", "cancel", "destroy", "plain", "card-tab", "row", "active-row",
+        "dark-link",
     ]  # fmt: skip
 
     for name in ids:

@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
+from django.template.loader import get_template
 
 BRAND_CSS = (
     Path(__file__).resolve().parents[1] / "static/league_manager/css/brand.css"
@@ -91,3 +92,24 @@ def test_text_is_readable_on_its_background(text, background):
 def test_bootstrap_rgb_channels_match_the_brand_token(rgb_token, brand_token):
     written = tuple(int(part) for part in declared(rgb_token).split(","))
     assert written == channels(brand_token)
+
+
+@pytest.mark.parametrize(
+    "template, submits",
+    [
+        ("officials/selfservice/unassign_confirm.html", 1),
+        ("officials/selfservice/delete_confirm.html", 2),
+        ("roster/pass_number_decide.html", 1),
+    ],
+)
+def test_destructive_submit_is_paired_with_a_neutral_cancel(template, submits):
+    source = get_template(template).template.source
+    red = re.findall(
+        r'<(?:a|button)[^>]*class="[^"]*btn-(?:outline-)?danger[^>]*>', source
+    )
+    links = re.findall(r'<a[^>]*class="btn [^"]*"', source)
+
+    assert len(red) == submits
+    assert all("btn btn-danger" in tag and 'type="submit"' in tag for tag in red)
+    assert len(links) == submits
+    assert all("btn-outline-secondary" in tag for tag in links)
