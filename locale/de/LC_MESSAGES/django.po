@@ -84,6 +84,27 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.nav.switch_language"
+msgstr "Sprache wechseln"
+
+msgid "league_manager.nav.account_section"
+msgstr "Konto"
+
+msgid "league_manager.nav.my_accesses"
+msgstr "Meine Zugänge"
+
+msgid "league_manager.nav.requests"
+msgstr "Anfragen"
+
+msgid "league_manager.nav.help"
+msgstr "Hilfe"
+
+msgid "league_manager.nav.logout"
+msgstr "Abmelden"
+
+msgid "league_manager.nav.sign_in"
+msgstr "Anmelden"
+
 msgid "league_manager.error.403.title"
 msgstr "403 - Kein Zugriff"
 
@@ -206,9 +227,6 @@ msgstr "Ansehen"
 msgid "Leaguesphere - %(topic_title)s"
 msgstr "Leaguesphere - %(topic_title)s"
 
-msgid "league_manager.nav.help"
-msgstr "Hilfe"
-
 msgid "league_manager.help.detailed_tutorial"
 msgstr "Ausführliches Tutorial"
 
@@ -254,14 +272,8 @@ msgstr "Mein Konto"
 msgid "league_manager.nav.my_access"
 msgstr "Mein Zugang"
 
-msgid "league_manager.nav.requests"
-msgstr "Anfragen"
-
 msgid "league_manager.nav.requests_open"
 msgstr "offen"
-
-msgid "league_manager.nav.logout"
-msgstr "Abmelden"
 
 msgid "league_manager.nav.login"
 msgstr "Login"

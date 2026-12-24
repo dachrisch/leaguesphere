@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="LeagueSphere mark">
+  <title>LeagueSphere — football and swoosh mark</title>
+  <defs>
+    <linearGradient id="swooshBall" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#2A4A7C"/>
+      <stop offset="1" stop-color="#101F3A"/>
+    </linearGradient>
+    <linearGradient id="swooshRibbon" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFA51F"/>
+      <stop offset=".55" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#F26800"/>
+    </linearGradient>
+    <linearGradient id="swooshTrail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#C6ECFB" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#7FD0EF" stop-opacity=".95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- light blue motion trail -->
+  <g fill="none" stroke="url(#swooshTrail)" stroke-linecap="round">
+    <path d="M52 148 C104 104 160 82 220 78" stroke-width="20"/>
+    <path d="M72 208 C120 170 164 148 214 138" stroke-width="9" opacity=".75"/>
+  </g>
+
+  <!-- football -->
+  <g transform="rotate(-24 244 228)">
+    <ellipse cx="244" cy="228" rx="120" ry="71" fill="url(#swooshBall)"/>
+    <g stroke="#FFFFFF" stroke-linecap="round">
+      <line x1="178" y1="228" x2="310" y2="228" stroke-width="10"/>
+      <line x1="203" y1="211" x2="203" y2="245" stroke-width="8"/>
+      <line x1="229" y1="211" x2="229" y2="245" stroke-width="8"/>
+      <line x1="255" y1="211" x2="255" y2="245" stroke-width="8"/>
+      <line x1="281" y1="211" x2="281" y2="245" stroke-width="8"/>
+    </g>
+  </g>
+
+  <!-- orange ribbon swoosh -->
+  <path d="M74 388 C164 380 264 344 342 290 C408 244 458 200 500 160 C494 210 470 248 432 280 C366 336 262 382 152 402 C120 407 92 401 74 388 Z"
+        fill="url(#swooshRibbon)"/>
+</svg>

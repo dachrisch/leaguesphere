@@ -1,0 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+  --ls-navy: #16294B;
+  --ls-navy-ink: #101F3A;
+  --ls-orange: #FF8A00;
+  --ls-cream: #F3EEE2;
+  --ls-coral: #E4572E;
+  --ls-muted: #5B6B80;
+  --ls-line: #E1E5EB;
+  --ls-font-display: Archivo, Inter, system-ui, sans-serif;
+  --ls-font-body: Inter, system-ui, sans-serif;
+}

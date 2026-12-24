@@ -81,6 +81,27 @@ msgstr ""
 "List of regex strings (only used when scope is \"Custom\"), e.g., [\"^/"
 "api/.*\", \"^/dashboard/.*\"]"
 
+msgid "league_manager.nav.switch_language"
+msgstr "Switch language"
+
+msgid "league_manager.nav.account_section"
+msgstr "Account"
+
+msgid "league_manager.nav.my_accesses"
+msgstr "My accesses"
+
+msgid "league_manager.nav.requests"
+msgstr "Requests"
+
+msgid "league_manager.nav.help"
+msgstr "Help"
+
+msgid "league_manager.nav.logout"
+msgstr "Log out"
+
+msgid "league_manager.nav.sign_in"
+msgstr "Sign in"
+
 msgid "league_manager.error.403.title"
 msgstr "403 - Access denied"
 
@@ -201,9 +222,6 @@ msgstr "View"
 msgid "Leaguesphere - %(topic_title)s"
 msgstr "Leaguesphere - %(topic_title)s"
 
-msgid "league_manager.nav.help"
-msgstr "Help"
-
 msgid "league_manager.help.detailed_tutorial"
 msgstr "Detailed tutorial"
 
@@ -249,14 +267,8 @@ msgstr "My account"
 msgid "league_manager.nav.my_access"
 msgstr "My access"
 
-msgid "league_manager.nav.requests"
-msgstr "Requests"
-
 msgid "league_manager.nav.requests_open"
 msgstr "open"
-
-msgid "league_manager.nav.logout"
-msgstr "Log out"
 
 msgid "league_manager.nav.login"
 msgstr "Log in"
