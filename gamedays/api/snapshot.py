@@ -31,8 +31,6 @@ from django.db.models import Count, Max, Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.http import condition
 from django.utils.decorators import method_decorator
-from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -44,6 +42,7 @@ from gameevents.service.log_payload import (
     event_seqs_for_rows_by_game,
 )
 from gamedays.api.serializers import GamedayListSerializer, GameLogSerializer
+from gamedays.api.snapshot_schema import snapshot_schema
 from gamedays.models import (
     Gameday,
     GamedayDesignerState,
@@ -669,7 +668,6 @@ def build_snapshot_payload(filters, include):
     return payload
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT)
 class SnapshotAPIView(APIView):
     """GET /api/snapshot/ — the public API: one configurable, cached dump."""
 
@@ -690,6 +688,7 @@ class SnapshotAPIView(APIView):
         if not throttle.allow_request(request, SimpleNamespace(throttle_scope=scope)):
             raise Throttled(wait=throttle.wait())
 
+    @snapshot_schema
     @method_decorator(condition(etag_func=generate_snapshot_etag))
     def get(self, request, *args, **kwargs):
         try:

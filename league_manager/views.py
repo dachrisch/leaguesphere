@@ -2,10 +2,17 @@ from urllib.parse import urlsplit
 
 from django.http import HttpResponse, JsonResponse
 from django.utils.translation import get_language, gettext
+from django.views.decorators.http import require_safe
 from django.views.generic import TemplateView
 from django.conf import settings
 
-from league_manager.constants import STATIC_INFO_PATHS
+from league_manager.constants import (
+    DATA_LICENSE_CREDIT,
+    DATA_LICENSE_ID,
+    DATA_LICENSE_URL,
+    STATIC_INFO_PATHS,
+)
+from league_manager.public_openapi import public_openapi_document
 
 DATABASE_ERROR_HTML = """<!DOCTYPE html>
 <html lang="%(lang)s">
@@ -98,11 +105,24 @@ def agent_card_json_view(request):
             "siteOverview": STATIC_INFO_PATHS["llms"],
             "dynamicData": STATIC_INFO_PATHS["llms-dynamic"],
             "facts": STATIC_INFO_PATHS["facts"],
+            "openapi": STATIC_INFO_PATHS["openapi"],
             "agents": STATIC_INFO_PATHS["agents"],
             "security": STATIC_INFO_PATHS["security"],
         },
     }
     return JsonResponse(card)
+
+
+@require_safe
+def public_openapi_view(request):
+    """The OpenAPI document of the public API (/api/snapshot/ only).
+
+    Public contract: docs/topics/features/public-api/snapshot-v1.md.
+    """
+    return JsonResponse(public_openapi_document())
+
+
+public_openapi_view.public_read = True
 
 
 def facts_json_view(request):
@@ -125,6 +145,13 @@ def facts_json_view(request):
                 "The official public API; anonymous, read-only, cross-origin. "
                 "Other /api/ paths are internal."
             ),
+            "openapi": STATIC_INFO_PATHS["openapi"],
+        },
+        "dataLicense": {
+            "id": DATA_LICENSE_ID,
+            "url": DATA_LICENSE_URL,
+            "credit": DATA_LICENSE_CREDIT,
+            "details": STATIC_INFO_PATHS["data-license"],
         },
         "dynamicEndpoints": [
             {
