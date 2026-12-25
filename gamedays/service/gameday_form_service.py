@@ -2,8 +2,10 @@ import datetime
 from dataclasses import dataclass
 from typing import Mapping, Any, cast
 
+from gameevents.service.result import record_result_correction
+from gamedays.service import schedule_strategies
 from gamedays.service.game_status import release_lock_if_planned
-from gamedays.models import Gameinfo, Gameday, Team
+from gamedays.models import Gameinfo, Gameday, Gameresult, Team
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
 from gamedays.service.wrapper.gameresult_wrapper import GameresultWrapper
 
@@ -55,6 +57,60 @@ class GameinfoFormData:
 class GamedayFormService:
     def __init__(self, gameday: Gameday):
         self.gameday = gameday
+
+    def update_schedule(self, forms, *, author) -> None:
+        """Save the changed games of an edited schedule.
+
+        A corrected score is also recorded in the game's event log, like the
+        result API does (``result_update_service``): the feed and the
+        liveticker serve the log's score, not ``Gameresult``. Must run in a
+        transaction.
+        """
+        changed = [form for form in forms if form.has_changed()]
+        before = self._lock_scores([form.instance.pk for form in changed])
+        rescored = []
+        for form in changed:
+            game = form.instance
+            stored = before.get(game.pk)
+            self.handle_gameinfo_and_gameresult(form.cleaned_data, game)
+            if form.cleaned_data["DELETE"]:
+                continue
+            if self._scores(form.cleaned_data) == stored:
+                continue
+            if stored is not None:  # a new game has no log to correct
+                record_result_correction(game, author=author)
+            if game.status == Gameinfo.STATUS_COMPLETED:
+                rescored.append(game)
+        # Saving a game moved the bracket on with the old score. Not before all
+        # rows are saved: a later game's row still holds the old teams.
+        for game in rescored:
+            schedule_strategies.resolve(game)
+
+    @staticmethod
+    def _lock_scores(game_ids) -> dict[int, dict[str, int]]:
+        """The games' stored scores, locked in the order every result writer
+        uses (Gameresult, then Gameinfo). Taken before the transaction's first
+        plain read, so a correction does not reuse the seq of a submission
+        that committed while we waited."""
+        results = list(
+            Gameresult.objects.select_for_update()
+            .filter(gameinfo__in=game_ids)
+            .order_by("pk")
+        )
+        games = Gameinfo.objects.select_for_update().filter(pk__in=game_ids)
+        scores = {game.pk: GamedayFormService._scores({}) for game in games}
+        for result in results:
+            side = "home" if result.isHome else "away"
+            scores[result.gameinfo_id][f"fh_{side}"] = result.fh or 0
+            scores[result.gameinfo_id][f"sh_{side}"] = result.sh or 0
+        return scores
+
+    @staticmethod
+    def _scores(data: Mapping[str, Any]) -> dict[str, int]:
+        return {
+            name: data.get(name) or 0
+            for name in ("fh_home", "sh_home", "fh_away", "sh_away")
+        }
 
     def handle_gameinfo_and_gameresult(
         self, gameinfo_form_dict: dict, gameinfo: Gameinfo
