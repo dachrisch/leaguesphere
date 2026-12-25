@@ -25,7 +25,7 @@ users get 403.
 | `POST /gamedays/seasons/<pk>/leagues/copy/` | "Aus Vorsaison übernehmen" |
 | `POST /gamedays/seasons/<pk>/leagues/<league_pk>/` | Manual assignment for one league |
 
-Entry point: the **Saisons** button on the gameday list (staff only).
+Entry point: the **Saisons verwalten** button on the gameday list (staff only).
 
 ## Behaviour
 

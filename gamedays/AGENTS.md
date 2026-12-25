@@ -41,6 +41,7 @@ This is where the real logic lives — read it before changing behavior:
 - Designer canvas: `gamedays` keeps the `GamedayDesignerState` model but reads no canvas schema; publish, progression, validation, auto-assign and result mirroring live in `gameday_designer/service/` and are called through `service/designer_hooks.py`.
 - `league_season.py`, `league_statistics.py`, `league_statistics_page.py` — season selection, player/team statistics and the statistics page tables.
 - `league_dashboard.py` — everything the league dashboard shows, as plain data so the templates never query (`templates/gamedays/dashboard/`, one partial per tile).
+- `gameday_list.py` — the all-leagues gameday list: upcoming (default, runs past the year's end unless the URL names a season) and past (`?view=past`, newest first, pages of about 30 gamedays with whole days), the ten latest past gamedays when nothing is upcoming, and the league links. `?showAllGames=true` (whole season) only serves old links.
 - `model_wrapper.py`, `model_helper.py`, `wrapper/` — read-model wrappers over the ORM.
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 - `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
@@ -145,7 +146,7 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 ## Tests
 ```bash
 cd leaguesphere && pytest gamedays          # requires the LXC MariaDB test DB
-pytest gamedays/tests/e2e/ --ds=test_settings  # browser tests (SQLite), dashboard at 1280/390 px
+pytest gamedays/tests/e2e/ --ds=test_settings  # browser tests (SQLite), dashboard and gameday list on phone and desktop
 ```
 
 
