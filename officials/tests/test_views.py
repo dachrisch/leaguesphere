@@ -63,10 +63,9 @@ from officials.urls import (
     OFFICIALS_SIGN_UP_CANCEL_FOR_GAMEDAY,
     OFFICIALS_SIGN_OUT,
 )
-from officials.constants import MOODLE_LOGGED_IN_USER
+from officials.constants import MOODLE_LOGGED_IN_USER, MOODLE_REMEMBER_COOKIE
 from officials.views import (
     IMPORT_ERROR_MESSAGE_LIMIT,
-    MOODLE_REMEMBER_COOKIE,
     GameOfficialImportConfirmView,
 )
 from officials.service.remember_me import RememberMeService

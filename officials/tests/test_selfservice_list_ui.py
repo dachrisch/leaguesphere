@@ -185,7 +185,7 @@ class TestEinsaetzeListUi(SelfServiceUiTestBase):
         )
 
         assert f'href="{expected}?mine=1"' in content
-        assert "Nur meine Einträge" in content
+        assert ">Meine</a>" in content
 
 
 class TestAddAssignmentUi(SelfServiceUiTestBase):

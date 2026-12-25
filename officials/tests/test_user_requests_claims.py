@@ -75,16 +75,6 @@ class UserRequestTestBase(TestCase):
         )
         return gameday, gameinfo, row
 
-    @staticmethod
-    def _cells(content, row_pk):
-        match = re.search(
-            r'<tr[^>]*>\s*<th scope="row"[^>]*>' + str(row_pk) + r"</th>(.*?)</tr>",
-            content,
-            re.S,
-        )
-        assert match, f"row {row_pk} not found"
-        return re.findall(r"<td[^>]*>(.*?)</td>", match.group(1), re.S)
-
 
 class TestClaimConfirmCancelButton(UserRequestTestBase):
     def test_claim_confirm_has_outline_danger_cancel_back_to_the_list(self):
@@ -306,17 +296,18 @@ class TestAddAssignmentRespectsSeason(UserRequestTestBase):
 
 
 class TestEinsaetzeListLinkCells(UserRequestTestBase):
-    def test_gameday_link_moved_from_spiel_to_spieltag_cell(self):
+    def test_the_gameday_is_linked_once_and_not_per_game(self):
         gameday, gameinfo, row = self._row(CURRENT_YEAR)
         self.login_moodle()
 
         with self.assertNumQueries(11):
             content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
-        cells = self._cells(content, row.pk)
+        head, game = content.split("<details open>", 1)
 
-        assert f'href="/gamedays/gameday/{gameday.pk}/"' in cells[1]
-        assert "href=" not in cells[5]
-        assert f"(#{gameinfo.pk})" in cells[5]
+        assert f'href="/gamedays/gameday/{gameday.pk}/"' in head
+        assert f'href="/gamedays/gameday/{gameday.pk}/"' not in game
+        assert f"#{gameinfo.pk}" in game
+        assert f'id="einsatz-{row.pk}"' in game
 
 
 class TestNeutralGermanCopy(UserRequestTestBase):

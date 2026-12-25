@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}
+The buttons of one line. ``next`` leads back to this page and line; every link
+names its position and person for screen readers.
+{% endcomment %}
+{% with next=request.get_full_path|urlencode %}
+<span class="duty__actions">
+    {% if official.is_own_row %}
+    <a class="btn btn-sm btn-outline-danger"
+       href="{% url 'view-officials-selfservice-dffl-delete' pk=official.id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>{% translate "officials.common.remove" %}<span class="visually-hidden">: {{ official.position }}, {{ official.name }}</span></a>
+    {% elif official.can_reclaim %}
+    <a class="btn btn-sm {% if is_staff and official.official_id %}btn-link{% else %}btn-outline-primary{% endif %}"
+       href="{% url claim_url_name pk=official.id %}?next={{ next }}%23einsatz-{{ official.id }}">{% if is_staff and official.official_id %}{% translate "officials.game_list.change" %}{% elif is_staff %}{% translate "officials.game_list.assign" %}{% elif official.official_id %}{% translate "officials.game_list.that_was_me" %}{% else %}{% translate "officials.game_list.assign_to_me" %}{% endif %}<span class="visually-hidden">: {{ official.position }}, {{ official.name }}</span></a>
+    {% endif %}
+    {% if is_staff and official.official_id %}
+    <a class="btn btn-sm btn-outline-danger" title="{% translate 'officials.selfservice.unassign_submit' %}"
+       href="{% url unassign_url_name pk=official.id %}?next={{ next }}%23einsatz-{{ official.id }}"><i class="bi bi-person-dash me-md-1" aria-hidden="true"></i><span class="duty__clear">{% translate "officials.selfservice.unassign_submit" %}</span><span class="visually-hidden">: {{ official.position }}, {{ official.name }}</span></a>
+    {% endif %}
+</span>
+{% endwith %}

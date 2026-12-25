@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from bs4 import BeautifulSoup
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.signed_cookies import SessionStore
-from django.core.paginator import Paginator
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
@@ -71,40 +70,6 @@ def _statistics(rows):
         "officials_list_without_external": rows,
         "officials_list_with_external": rows,
     }
-
-
-def _duty(pk, name, *, official_id=None, game=("Falken", "Adler"), **flags):
-    return {
-        "id": pk,
-        "gameday_date": DAY,
-        "gameday_id": 7,
-        "gameday_name": "Final 8, Tag 2",
-        "team_official_id": 3,
-        "team_name": "Walldorf Wanderers",
-        "official_id": official_id,
-        "name": name,
-        "position": "Down Judge",
-        "home": game[0],
-        "away": game[1],
-        "gameinfo_id": 4711,
-        "standing": "Gruppe 1",
-        "is_own_row": False,
-        "is_own_open_row": False,
-        "can_reclaim": False,
-    } | flags
-
-
-def _duties(rows, **extra):
-    return {
-        "season": 2026,
-        "object_list": rows,
-        "page_obj": Paginator(rows, 1000).page(1),
-        "is_staff": True,
-        "moodle_official_id": 1,
-        "claim_url_name": "view-officials-selfservice-claim",
-        "unassign_url_name": "view-officials-selfservice-unassign",
-        "add_assignment_url": "/",
-    } | extra
 
 
 def _licensed(pk, name, team, **extra):
@@ -237,24 +202,6 @@ _REPORT_FILTERS = {
 CASES = {
     "statistics": Case(
         "officials/statistics.html", _statistics(_STATISTICS), _statistics([])
-    ),
-    "duties": Case(
-        "officials/game_officials_list.html",
-        _duties(
-            [
-                _duty(1, "Alex Berger", official_id=5, is_own_row=True),
-                _duty(2, "?", can_reclaim=True, is_own_open_row=True),
-                _duty(
-                    3,
-                    LONG_NAME,
-                    official_id=6,
-                    can_reclaim=True,
-                    game=(LONG_TEAM, LONG_WORD),
-                ),
-                _duty(4, "Robin Vogel"),
-            ]
-        ),
-        _duties([]),
     ),
     "association": Case(
         "officials/association_list.html",

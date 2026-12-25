@@ -1,36 +1,22 @@
 {% load i18n %}
+{% if page_obj.has_other_pages %}
 <nav aria-label="{% translate 'officials.pagination.aria_label' %}">
-    <ul class="pagination justify-content-center">
-        {% if page_obj.number > 6 %}
-        <li class="page-item"><a class="page-link" href="?page=1">{% translate "officials.pagination.first" %}</a></li>
-        {% endif %}
+    <ul class="pagination">
         {% if page_obj.has_previous %}
-        {% if page_obj.number > 10 %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.number|add:'-10' }}">-10</a></li>
+        <li class="page-item"><a class="page-link" rel="prev" href="{{ list_url }}?{% if year_query %}{{ year_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "officials.pagination.previous" %}</a></li>
         {% endif %}
-        <li class="page-item"><a class="page-link"
-                                 href="?page={{ page_obj.previous_page_number }}">{% translate "officials.pagination.previous" %}</a></li>
-        {% endif %}
-
-        {% for i in page_obj.paginator.page_range %}
-        {% if i >= page_obj.number|add:'-5' and i <= page_obj.number|add:'5' %}
-        {% if i == page_obj.number %}
-        <li class="page-item active"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+        {% for number in page_numbers %}
+        {% if number == page_obj.number %}
+        <li class="page-item active"><span class="page-link" aria-current="page">{{ number }}</span></li>
+        {% elif number == page_obj.paginator.ELLIPSIS %}
+        <li class="page-item disabled"><span class="page-link">{{ number }}</span></li>
         {% else %}
-        <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
-        {% endif %}
+        <li class="page-item"><a class="page-link" href="{{ list_url }}?{% if year_query %}{{ year_query }}&amp;{% endif %}page={{ number }}">{{ number }}</a></li>
         {% endif %}
         {% endfor %}
         {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">{% translate "officials.pagination.next" %}</a></li>
-        {% if page_obj.number|add:10 <= page_obj.paginator.num_pages %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.number|add:'10' }}">+10</a></li>
-        {% endif %}
-        {% if page_obj.number|add:5 < page_obj.paginator.num_pages %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
-            {% blocktranslate with page=page_obj.paginator.num_pages %}officials.pagination.last {{ page }}{% endblocktranslate %}
-        </a></li>
-        {% endif %}
+        <li class="page-item"><a class="page-link" rel="next" href="{{ list_url }}?{% if year_query %}{{ year_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "officials.pagination.next" %}</a></li>
         {% endif %}
     </ul>
 </nav>
+{% endif %}

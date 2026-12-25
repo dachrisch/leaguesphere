@@ -1,0 +1,58 @@
+{% load i18n %}{% comment %}
+One gameday of "Alle Einsätze": its games, and per game one line per position.
+Context: gameday (see officials.service.duty_list.group_duties) and the page's.
+{% endcomment %}
+<article class="duty-gameday" aria-labelledby="spieltag-{{ gameday.id }}">
+    <header class="duty-gameday__head">
+        <h3 id="spieltag-{{ gameday.id }}"><a href="{% url 'league-gameday-detail' pk=gameday.id %}">{{ gameday.name }}</a></h3>
+        <p><time datetime="{{ gameday.date|date:'Y-m-d' }}">{{ gameday.date|date:"D" }}, {{ gameday.date|date:"DATE_FORMAT" }}</time> · {{ gameday.league }}</p>
+        {% if gameday.open %}
+        <span class="badge text-bg-danger">{% blocktranslate with count=gameday.open %}officials.game_list.open_chip {{ count }}{% endblocktranslate %}</span>
+        {% endif %}
+    </header>
+    <details{% if gameday.expanded %} open{% endif %}>
+        <summary>{% blocktranslate with games=gameday.games|length duties=gameday.duties %}officials.game_list.gameday_summary {{ games }} {{ duties }}{% endblocktranslate %}<span class="visually-hidden">: {{ gameday.name }}</span></summary>
+        {% for game in gameday.games %}
+        {% with about=game.about %}
+        <section class="duty-game">
+            <div class="duty-game__head">
+                <h4>{% blocktranslate with start=about.scheduled|time:"H:i" field=about.field %}officials.game_list.game_slot {{ start }} {{ field }}{% endblocktranslate %}</h4>
+                <p>{% blocktranslate with home=about.home|default:"–" away=about.away|default:"–" %}officials.game_list.pairing {{ home }} {{ away }}{% endblocktranslate %}</p>
+                <p class="duty-game__meta">{{ about.standing }} · #{{ about.gameinfo_id }} · {% translate "officials.game_list.crew" %}
+                    {% if team_id %}
+                    <a href="{% url 'view-officials-list-for-team' pk=about.team_official_id %}">{{ about.team_name }}</a>
+                    {% else %}
+                    <a href="{% url 'view-officials-game-officials-appearance-for-team-and-year' pk=about.team_official_id season=season %}">{{ about.team_name }}</a>
+                    {% endif %}
+                </p>
+            </div>
+            <ul class="duty-game__crew">
+                {% for official in game.duties %}
+                <li class="duty{% if official.is_own_row or official.is_own_open_row %} duty--own{% endif %}" id="einsatz-{{ official.id }}">
+                    <span class="duty__position">{{ official.position }}</span>
+                    <span class="duty__person">
+                        {% if official.official_id %}
+                        <a href="/officials/profile/{{ official.official_id }}/gamelist/{{ season }}/">{{ official.name }}</a>
+                        {% elif official.is_vacant %}
+                        <b>{% translate "officials.game_list.vacant" %}</b>
+                        {% else %}
+                        <b>{{ official.name }}</b>
+                        {% endif %}
+                        {% if official.official_team %}<span class="duty__team">{{ official.official_team }}</span>{% endif %}
+                    </span>
+                    {% if official.is_own_row %}
+                    <span class="badge text-bg-primary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{% translate "officials.game_list.own_duty" %}</span>
+                    {% elif official.is_own_open_row %}
+                    <span class="badge text-bg-warning"><i class="bi bi-person-exclamation me-1" aria-hidden="true"></i>{% translate "officials.game_list.maybe_own_duty" %}</span>
+                    {% endif %}
+                    {% if moodle_official_id or is_staff %}
+                    {% include 'officials/game_officials_list_row_actions.html' %}
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endwith %}
+        {% endfor %}
+    </details>
+</article>

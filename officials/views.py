@@ -1,13 +1,9 @@
 import json
 import logging
 from datetime import date, datetime, timedelta
-from types import SimpleNamespace
-from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.cache import cache
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from django.db.models import Subquery, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,22 +13,17 @@ from django.views import View
 from django.views.decorators.cache import cache_page
 from requests import RequestException
 
-from gamedays.models import Team, Gameinfo, GameOfficial, Gameresult
+from gamedays.models import Team, Gameinfo, GameOfficial
 from core.serializer_utils import Obfuscator
 from core.authz import decide
 from core.serializer_utils import reveals_official_names
 from django.utils.functional import SimpleLazyObject
 from gamedays.permissions import authz_actor
-from gamedays.service.draft_visibility import hide_drafts
 from officials.api.serializers import (
-    GameOfficialAllInfoSerializer,
     OfficialSerializer,
     OfficialGamelistSerializer,
 )
-from officials.constants import (
-    MOODLE_REMEMBER_COOKIE,
-    OFFICIALS_STATISTICS_FOR_SEASON,
-)
+from officials.constants import OFFICIALS_STATISTICS_FOR_SEASON
 from officials.forms import (
     AddExternalGameOfficialEntryForm,
     AddInternalGameOfficialEntryForm,
@@ -53,21 +44,15 @@ from officials.service.course_signups import (
 )
 from officials.service.boff_license_calculation import LicenseStrategy
 from officials.service.moodle.moodle_service import MoodleService
-from officials.service.name_masking import GameRef, reveal_rows
 from officials.service.official_service import OfficialService
 from officials.service.officials_repository_service import OfficialsRepositoryService
 from officials.identity import (
     moodle_official_id,
 )
 from officials.selfservice import (
-    ADD_ASSIGNMENT_URL_NAME,
-    CLAIM_URL_NAME,
-    UNASSIGN_URL_NAME,
     acting_official_id,
     can_edit_official,
-    can_take_over_typed_name,
     delete_remember_cookie,
-    name_matches_official,
     restore_moodle_session,
     selfservice_banner_context,
     set_remember_cookie,
@@ -239,286 +224,12 @@ class OfficialsTeamListView(View):
         )
 
 
-GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 60 * 24
-LEAGUE_ID_C = "gameinfo__gameday__league_id"
-
-
-def _revealed_rows(actor, raw_rows, team_name, is_staff) -> dict:
-    """Which list rows show the official's name (R3-7): per game, decided by
-    ``name_masking.reveal_rows``. Legacy: staff, or the shared account of the
-    officiating team or of the official's team."""
-    S = GameOfficialAllInfoSerializer
-    by_id = {raw[S.ID_C]: raw for raw in raw_rows}
-    games = {
-        key: GameRef(
-            game_id=raw[S.GAMEINFO_ID_C],
-            gameday_id=raw[S.GAMEDAY_ID_C],
-            gameday_date=raw[S.GAMEDAY_DATE_C],
-            league_id=raw[LEAGUE_ID_C],
-            officiating_team_id=raw[S.GAMEINFO_OFFICIALS_ID_C],
-        )
-        for key, raw in by_id.items()
-    }
-
-    def legacy(key) -> bool:
-        raw = by_id[key]
-        return (
-            is_staff
-            or team_name == raw[S.GAMEINFO_OFFICIALS_TEAM_NAME_C]
-            or team_name == raw[S.OFFICIAL_TEAM_NAME_C]
-        )
-
-    return reveal_rows(actor, games, legacy)
-
-
-class GameOfficialListView(View):
-    """Every game official of a season (or a team), with the self-service
-    actions.
-
-    Public read (D3): names are masked per game unless the visitor reads that
-    game's officials unmasked (``officials.service.name_masking``, R3-7). It
-    restores the visitor's own remember-me session, as every self-service
-    page does, and writes nothing else.
-    """
-
-    public_read = True
-    template_name = "officials/game_officials_list.html"
-
-    def get(self, request, **kwargs):
-        # Only the logged-out page may come from the shared cache. Everything
-        # with a session (staff, Moodle official, team account) or a
-        # remember-me cookie is rendered per visitor, so one visitor's
-        # banner/buttons can never be stored and served to another.
-        if (
-            request.user.is_authenticated
-            or acting_official_id(request)
-            or request.COOKIES.get(MOODLE_REMEMBER_COOKIE)
-        ):
-            return self._render(request, **kwargs)
-        return cache_page(
-            GAME_OFFICIALS_LIST_CACHE_SECONDS,
-            key_prefix=_game_officials_list_cache_prefix(),
-        )(self._render)(request, **kwargs)
-
-    def _render(self, request, **kwargs):
-        restored = restore_moodle_session(request)
-        # R2-2: only a Moodle sign-in slides the session; an account acting
-        # through its Official.user link keeps its Django session expiry.
-        if restored.official_id is not None and moodle_official_id(request):
-            # Sliding ~2h session on the self-service pages.
-            request.session.set_expiry(7200)
-            request.session.modified = True
-        year_str = kwargs.get("season", datetime.today().year)
-        year = int(year_str) if year_str else None
-        team_id = kwargs.get("pk")
-        try:
-            team_id = int(team_id) if team_id else None
-        except ValueError:
-            team_id = None
-        game_officials = GameOfficial.objects.filter(
-            gameinfo__gameday__date__year=year
-        ).exclude(position="Scorecard Judge")
-        # a draft gameday is a 404 for this reader: do not list or link it
-        game_officials = hide_drafts(
-            game_officials, authz_actor(request), "gameinfo__gameday__"
-        )
-        if team_id:
-            team = get_object_or_404(Team, pk=team_id).description
-            game_officials = game_officials.filter(
-                Q(gameinfo__officials__pk=team_id, official=None)
-                | Q(official__team__pk=team_id)
-            )
-            years = (
-                GameOfficial.objects.filter(
-                    Q(gameinfo__officials__pk=team_id, official=None)
-                    | Q(official__team__pk=team_id)
-                )
-                .values_list("gameinfo__gameday__date__year", flat=True)
-                .distinct()
-            )
-        else:
-            years = (
-                GameOfficial.objects.all()
-                .values_list("gameinfo__gameday__date__year", flat=True)
-                .distinct()
-            )
-            team = None
-        acting = acting_official_id(request)
-        acting_official = (
-            Official.objects.filter(pk=acting).first() if acting is not None else None
-        )
-        # The canonical /einsaetze/meine/ route passes mine=True as a URL
-        # kwarg; ?mine=1 stays supported for existing links/bookmarks. Both
-        # only apply to someone with an acting Moodle official.
-        mine = (
-            kwargs.get("mine", False) or request.GET.get("mine") == "1"
-        ) and acting_official is not None
-        if mine:
-            # Own mapped rows plus unassigned rows whose typed name looks like
-            # this official. The name match is a Python-side best effort (see
-            # name_matches_official), so the SQL side only narrows by pk.
-            matching_open_ids = [
-                row.pk
-                for row in game_officials.filter(official__isnull=True).only(
-                    "pk", "name"
-                )
-                if name_matches_official(row.name, acting_official)
-            ]
-            game_officials = game_officials.filter(
-                Q(official_id=acting_official.pk) | Q(pk__in=matching_open_ids)
-            )
-        # The canonical /einsaetze/offen/ route passes open=True as a URL
-        # kwarg; ?open=1 stays supported for existing links/bookmarks. Like
-        # the mine filter, it intersects with the other filter above, so the
-        # composable query-param form (?mine=1&open=1) keeps working.
-        open_filter = bool(kwargs.get("open")) or request.GET.get("open") == "1"
-        if open_filter:
-            game_officials = game_officials.filter(official__isnull=True)
-        game_officials = game_officials.order_by("gameinfo__gameday__date")
-        is_staff = request.user.is_staff
-        team_name = request.user.username
-        # claim/unassign actions: the self-service gate's answer (R3-6)
-        acts_for_others = is_officials_staff(request)
-
-        paginator = Paginator(game_officials, 1000)
-        page = request.GET.get("page")
-        try:
-            game_officials_page = paginator.page(page)
-        except PageNotAnInteger:
-            game_officials_page = paginator.page(1)
-        except EmptyPage:
-            game_officials_page = paginator.page(paginator.num_pages)
-        game_officials_object_list = game_officials_page.object_list.annotate(
-            home=self._get_subquery(is_home=True),
-            away=self._get_subquery(is_home=False),
-        )
-        from officials.urls import (
-            OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_TEAM_AND_YEAR,
-            OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_YEAR,
-        )
-
-        url_pattern = (
-            OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_TEAM_AND_YEAR
-            if team_id
-            else OFFICIALS_GAME_OFFICIALS_APPEARANCE_FOR_YEAR
-        )
-        base_kwargs = {"season": year}
-        if team_id:
-            base_kwargs["pk"] = team_id
-        base_url = reverse(url_pattern, kwargs=base_kwargs)
-
-        def filter_url(*, want_mine=False, want_open=False) -> str:
-            params = {}
-            if want_mine:
-                params["mine"] = "1"
-            if want_open:
-                params["open"] = "1"
-            return f"{base_url}?{urlencode(params)}" if params else base_url
-
-        context = {
-            "season": year,
-            "team": team,
-            "team_id": team_id,
-            "years": sorted(years, reverse=True),
-            "url_pattern": url_pattern,
-            # Toggles stay on the current season/team URL and compose with
-            # the other filter, instead of jumping to the season-less
-            # canonical routes (which dropped both).
-            "mine_on_url": filter_url(want_mine=True, want_open=open_filter),
-            "mine_off_url": filter_url(want_open=open_filter),
-            "open_on_url": filter_url(want_mine=mine, want_open=True),
-            "open_off_url": filter_url(want_mine=mine),
-            "year_query": filter_url(want_mine=mine, want_open=open_filter).partition(
-                "?"
-            )[2],
-            "pk": team_id,
-            "object_list": self._rows_with_flags(
-                game_officials_object_list,
-                team_name=team_name,
-                is_staff=is_staff,
-                acts_for_others=acts_for_others,
-                acting_official=acting_official,
-                actor=authz_actor(request),
-            ),
-            "mine_filter": mine,
-            "open_filter": open_filter,
-            "claim_url_name": CLAIM_URL_NAME,
-            "add_assignment_url": reverse(ADD_ASSIGNMENT_URL_NAME),
-            "unassign_url_name": UNASSIGN_URL_NAME,
-            "page_obj": game_officials_page,
-        }
-        context.update(selfservice_banner_context(request))
-        response = render(request, self.template_name, context)
-        if restored.cookie_value:
-            _set_remember_cookie(response, restored.cookie_value)
-        return response
-
-    @staticmethod
-    def _rows_with_flags(
-        game_officials_object_list,
-        *,
-        team_name,
-        is_staff,
-        acting_official,
-        acts_for_others,
-        actor,
-    ):
-        raw_rows = list(
-            game_officials_object_list.values(
-                *GameOfficialAllInfoSerializer.ALL_VALUE_FIELDS, LEAGUE_ID_C
-            )
-        )
-        rows = GameOfficialAllInfoSerializer(
-            instance=raw_rows,
-            revealed=_revealed_rows(actor, raw_rows, team_name, is_staff),
-            many=True,
-        ).data
-        for raw, row in zip(raw_rows, rows):
-            row_official_id = int(row["official_id"]) if row["official_id"] else None
-            row["is_own_row"] = (
-                acting_official is not None and row_official_id == acting_official.pk
-            )
-            # The typed name, not the obfuscated display name: matching the
-            # obfuscated one ("M****M****") could never equal a real name.
-            row["is_own_open_row"] = (
-                acting_official is not None
-                and row_official_id is None
-                and name_matches_official(raw["name"], acting_official)
-            )
-            # Claim/takeover links must match the write gate: a Moodle
-            # official needs the full typed name on the row, mapped or not,
-            # and a mapped row whose current owner already fits that name is
-            # not offered for takeover. Using the tolerant name_matches_
-            # official here would offer a button the write then refuses.
-            current_owner = (
-                SimpleNamespace(
-                    first_name=raw.get("official__first_name"),
-                    last_name=raw.get("official__last_name"),
-                )
-                if row_official_id is not None
-                else None
-            )
-            row["can_reclaim"] = acts_for_others or (
-                acting_official is not None
-                and can_take_over_typed_name(
-                    raw["name"], acting_official, current_owner
-                )
-            )
-            if row["is_own_row"]:
-                # The visitor's own row shows the name; every other row keeps
-                # the obfuscated form.
-                row["name"] = (
-                    f"{row['official_first_name']} {row['official_last_name']}"
-                )
-        return rows
-
-    # noinspection PyMethodMayBeStatic
-    def _get_subquery(self, is_home: bool):
-        return Subquery(
-            Gameresult.objects.filter(
-                gameinfo=OuterRef("gameinfo"), isHome=is_home
-            ).values("team__description")[:1]
-        )
+# The duty list lives in its own module; re-exported so ``officials/urls.py``
+# and callers stay unchanged.
+from .duty_views import (  # noqa: E402,F401
+    GAME_OFFICIALS_LIST_CACHE_SECONDS,
+    GameOfficialListView,
+)
 
 
 class AddInternalGameOfficialUpdateView(OfficialsManageMixin, View):

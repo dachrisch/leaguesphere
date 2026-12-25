@@ -2,7 +2,7 @@
 
 - A Django staff session wins over a Moodle login in the self-service banner;
   staff must never be offered the Moodle "Abmelden" link.
-- The "Nur ? Eintraege" toggle narrows the list to unmapped rows and composes
+- The "Offen" toggle narrows the list to unmapped rows and composes
   with the existing "mine" filter.
 - The officials list points the "nachmelden" hint at the internal
   "Meine Einsaetze" route instead of leaving the app for offd.de.
@@ -29,7 +29,7 @@ from officials.tests.setup_factories.factories_officials import OfficialFactory
 
 LIST_URL = reverse("view-officials-game-officials-appearance")
 SEASON = datetime.today().year
-OPEN_TOGGLE_LABEL = "Nur ? Einträge"
+OPEN_TOGGLE_LABEL = "Offen (1)"
 
 
 def _moodle_login(client, official):
@@ -175,13 +175,11 @@ class OpenFilterTest(TestCase):
         }
 
     # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
-    def test_active_toggle_uses_primary_button_style(self):
+    def test_active_toggle_is_marked(self):
         content = self._page({"open": "1"}).content.decode()
 
-        assert 'class="btn btn-sm btn-primary"' in content
         assert re.search(
-            r'class="btn btn-sm btn-primary"[^>]*>\s*' + re.escape(OPEN_TOGGLE_LABEL),
-            content,
+            r'aria-current="true">\s*' + re.escape(OPEN_TOGGLE_LABEL), content
         ), content
 
     # query-assertion-exempt: pre-existing test; this file changed only for the header's Abmelden assertion (#3146 UI-1)
@@ -190,7 +188,7 @@ class OpenFilterTest(TestCase):
 
         content = anonymous.get(LIST_URL).content.decode()
 
-        assert OPEN_TOGGLE_LABEL not in content
+        assert "Offen (" not in content
 
 
 class OfficialsListInternalLinkTest(TestCase):

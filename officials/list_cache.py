@@ -1,7 +1,7 @@
 """The cached public list of game officials (``GameOfficialListView``).
 
 Importing the module connects the signals that drop the cached copies;
-``officials.views`` imports it.
+``officials.duty_views`` imports it.
 """
 
 from django.core.cache import caches

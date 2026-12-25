@@ -1,0 +1,343 @@
+/* "Alle Einsätze": duties by gameday and game. Colours come from brand.css. */
+
+.duties__intro {
+  margin-bottom: 12px;
+  color: var(--ls-muted);
+  font-size: .9375rem;
+}
+
+.duties__intro p {
+  margin-bottom: 4px;
+}
+
+.duties summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ls-navy);
+  font-size: .9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Season, filters and search ---------------------------------------------- */
+.duties__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.duties__tools > .nav {
+  flex: 1 1 auto;
+}
+
+.duty-filters {
+  display: flex;
+  flex: 1 1 100%;
+  padding: 3px;
+  border-radius: var(--ls-radius);
+  background: var(--ls-soft);
+}
+
+.duty-filters a {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: .9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.duty-filters a[aria-current] {
+  background: var(--ls-navy);
+  color: var(--ls-surface);
+}
+
+.duty-search {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.duty-search .form-control {
+  min-width: 0;
+}
+
+.duty-search__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.duty-search__result a {
+  padding: 10px 0;
+}
+
+/* Gamedays ----------------------------------------------------------------- */
+.duties__section > h2 {
+  margin: 20px 0 10px;
+}
+
+.duty-gameday,
+.duty-empty {
+  margin-bottom: 14px;
+  overflow: clip;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-card);
+  background: var(--ls-surface);
+  overflow-wrap: anywhere;
+}
+
+.duty-empty {
+  padding: 24px 14px;
+  text-align: center;
+}
+
+.duty-empty p:last-child {
+  margin: 0;
+}
+
+.duty-gameday__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  align-items: start;
+  padding: 8px 14px 0;
+}
+
+.duty-gameday__head h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.duty-gameday__head h3 a {
+  display: inline-block;
+  padding: 11px 0;
+  text-decoration: none;
+}
+
+.duty-gameday__head h3 a:hover {
+  text-decoration: underline;
+}
+
+.duty-gameday__head p {
+  grid-column: 1 / -1;
+  margin: -6px 0 0;
+  color: var(--ls-muted);
+  font-size: .875rem;
+}
+
+.duty-gameday__head .badge {
+  grid-area: 1 / 2;
+  margin-top: 10px;
+}
+
+.duty-gameday summary {
+  padding-right: 14px;
+  padding-left: 14px;
+}
+
+.duty-gameday summary:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Games and their crew ----------------------------------------------------- */
+.duty-game__head {
+  padding: 10px 14px;
+  border-top: 1px solid var(--ls-line);
+  background: var(--ls-ground);
+}
+
+.duty-game__head h4 {
+  margin: 0;
+  font-family: var(--ls-font-body);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.duty-game__head p {
+  margin: 0;
+  font-size: .875rem;
+}
+
+.duty-game__meta {
+  color: var(--ls-muted);
+}
+
+.duty-game__crew {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duty {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  gap: 0 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 14px;
+  border-top: 1px solid var(--ls-line);
+  /* clears the sticky header when a claim leads back to the line */
+  scroll-margin-top: 140px;
+}
+
+.duty--own {
+  box-shadow: inset 4px 0 0 var(--ls-orange);
+}
+
+.duty__position {
+  color: var(--ls-muted);
+  font-size: .875rem;
+}
+
+.duty__person :is(a, b) {
+  font-weight: 600;
+}
+
+.duty__person a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.duty__team {
+  display: block;
+  color: var(--ls-muted);
+  font-size: .875rem;
+}
+
+.duty__person a + .duty__team {
+  margin-top: -10px;
+  padding-bottom: 6px;
+}
+
+.duty > .badge {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  justify-self: start;
+  margin-bottom: 6px;
+}
+
+.duty__actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.duty__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+
+.duties .pagination {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+@media (max-width: 767.98px) {
+  .duties__tools .nav-link,
+  .duties .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* No room for the words: the icon stays, screen readers keep the text. */
+  .duty__clear {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .duty__actions .btn {
+    position: relative;
+  }
+}
+
+/* Room for one line per person: denser, and the filters share a line. */
+@media (min-width: 768px) {
+  .duties__tools > .nav {
+    flex: 0 1 auto;
+  }
+
+  .duty-filters {
+    flex: 0 1 auto;
+  }
+
+  .duty-filters a {
+    min-height: 34px;
+  }
+
+  .duty-search {
+    flex: 1 1 18rem;
+  }
+
+  .duty-gameday__head p {
+    margin-top: -8px;
+  }
+
+  .duty-game__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    align-items: baseline;
+    padding: 6px 14px;
+  }
+
+  .duty {
+    grid-template-columns: 7rem 1fr auto auto;
+    min-height: 40px;
+    padding: 2px 14px;
+  }
+
+  .duty__person {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-items: baseline;
+  }
+
+  .duty__person a {
+    padding: 4px 0;
+  }
+
+  .duty__person a + .duty__team {
+    margin: 0;
+    padding: 0;
+  }
+
+  .duty > .badge {
+    grid-area: 1 / 3;
+    margin: 0;
+  }
+
+  .duty__actions {
+    grid-column: 4;
+  }
+}
+
+@media print {
+  .duties__tools,
+  .duty__actions {
+    display: none;
+  }
+}

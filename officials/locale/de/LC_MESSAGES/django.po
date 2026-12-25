@@ -677,18 +677,11 @@ msgstr "%(gameday)s - Das Limit von %(limit)s wurde erreicht."
 msgid "officials.pagination.aria_label"
 msgstr "Einträge der Offiziellen"
 
-msgid "officials.pagination.first"
-msgstr "Anfang"
-
 msgid "officials.pagination.previous"
 msgstr "Vorherige"
 
 msgid "officials.pagination.next"
 msgstr "Nächste"
-
-#, python-format
-msgid "officials.pagination.last %(page)s"
-msgstr "%(page)s (Ende)"
 
 msgid "officials.statistics_table.explanations"
 msgstr "Was bedeuten die Angaben?"
@@ -898,6 +891,9 @@ msgstr "Hilfe"
 msgid "officials.game_list.help_suffix"
 msgstr "ist alles erklärt."
 
+msgid "officials.game_list.question_mark_title"
+msgstr "Was bedeutet das Fragezeichen?"
+
 msgid "officials.game_list.question_mark_prefix"
 msgstr "Spiele von Personen, die ein"
 
@@ -911,55 +907,104 @@ msgstr ""
 "über die Scorecard ausgewählt / gesucht."
 
 msgid "officials.game_list.adjust_hint"
-msgstr "Zum Anpassen bitte über den folgenden Button anmelden:"
-
-msgid "officials.game_list.show_all_entries"
-msgstr "Alle Einträge zeigen"
-
-msgid "officials.game_list.show_my_entries"
-msgstr "Nur meine Einträge"
+msgstr "Zum Anpassen melde dich mit deinem offd.de-Konto an."
 
 msgid "officials.game_list.add_assignment"
 msgstr "Einsatz nachtragen"
 
-msgid "officials.game_list.only_open_entries"
-msgstr "Nur ? Einträge"
+msgid "officials.game_list.filters_label"
+msgstr "Einsätze filtern"
 
-msgid "officials.common.date"
-msgstr "Datum"
+msgid "officials.game_list.filter_all"
+msgstr "Alle"
 
-msgid "officials.common.gameday"
-msgstr "Spieltag"
+#, python-format
+msgid "officials.game_list.filter_open %(count)s"
+msgstr "Offen (%(count)s)"
 
-msgid "officials.common.team"
-msgstr "Team"
+msgid "officials.game_list.filter_mine"
+msgstr "Meine"
 
-msgid "officials.common.name"
-msgstr "Name"
+msgid "officials.game_list.search_label"
+msgstr "Einsätze durchsuchen"
 
-msgid "officials.common.position"
-msgstr "Position"
+msgid "officials.game_list.search_placeholder"
+msgstr "Name, Team oder Spieltag"
 
-msgid "officials.common.game"
-msgstr "Spiel"
+msgid "officials.game_list.search_placeholder_public"
+msgstr "Team oder Spieltag"
 
-msgid "officials.list.col_standing"
-msgstr "Platzierung"
+msgid "officials.game_list.search_submit"
+msgstr "Suchen"
 
-msgid "officials.common.action"
-msgstr "Aktion"
+#, python-format
+msgid "officials.game_list.search_hits %(term)s %(count)s"
+msgstr "Treffer für „%(term)s“: %(count)s"
 
-msgid "officials.game_list.assign"
-msgstr "Zuordnen"
+#, python-format
+msgid "officials.game_list.search_too_short %(count)s"
+msgstr "Gib mindestens %(count)s Zeichen ein."
 
-msgid "officials.game_list.assign_to_me"
-msgstr "Mir zuordnen"
+msgid "officials.game_list.search_clear"
+msgstr "Suche löschen"
+
+msgid "officials.game_list.upcoming"
+msgstr "Heute und demnächst"
+
+msgid "officials.game_list.past"
+msgstr "Vergangene Spieltage"
+
+msgid "officials.game_list.nothing_found"
+msgstr "Keine Einsätze gefunden."
+
+msgid "officials.game_list.no_duties"
+msgstr "Hier gibt es noch keine Einsätze."
+
+msgid "officials.game_list.masked_names_hint"
+msgstr "Gekürzte Namen (M****M****) findet die Suche nicht."
+
+#, python-format
+msgid "officials.game_list.open_chip %(count)s"
+msgstr "%(count)s offen"
+
+#, python-format
+msgid "officials.game_list.gameday_summary %(games)s %(duties)s"
+msgstr "Spiele: %(games)s, Einsätze: %(duties)s"
+
+#, python-format
+msgid "officials.game_list.game_slot %(start)s %(field)s"
+msgstr "%(start)s, Feld %(field)s"
+
+#, python-format
+msgid "officials.game_list.pairing %(home)s %(away)s"
+msgstr "%(home)s gegen %(away)s"
+
+msgid "officials.game_list.crew"
+msgstr "Offizielle:"
+
+msgid "officials.game_list.vacant"
+msgstr "Nicht besetzt"
+
+msgid "officials.game_list.own_duty"
+msgstr "Dein Einsatz"
+
+msgid "officials.game_list.maybe_own_duty"
+msgstr "Vielleicht dein Einsatz"
 
 msgid "officials.common.remove"
 msgstr "Entfernen"
 
+msgid "officials.game_list.change"
+msgstr "Ändern"
+
+msgid "officials.game_list.assign"
+msgstr "Zuordnen"
+
 msgid "officials.game_list.that_was_me"
 msgstr "Das war ich"
+
+msgid "officials.game_list.assign_to_me"
+msgstr "Mir zuordnen"
 
 msgid "officials.selfservice.unassign_submit"
 msgstr "Zuordnung aufheben"
@@ -1179,6 +1224,12 @@ msgstr "Externe Spiele als Side Judge"
 msgid "officials.list.officiated_games %(count)s"
 msgstr "Geleitete Spiele (%(count)s)"
 
+msgid "officials.common.date"
+msgstr "Datum"
+
+msgid "officials.common.gameday"
+msgstr "Spieltag"
+
 msgid "officials.list.col_home"
 msgstr "Heim"
 
@@ -1260,6 +1311,18 @@ msgstr "überprüfen."
 #, python-format
 msgid "officials.profile.dffl_heading %(season)s"
 msgstr "%(season)s DFFL Spiele (und Ligen mit Scorecard)"
+
+msgid "officials.common.position"
+msgstr "Position"
+
+msgid "officials.common.game"
+msgstr "Spiel"
+
+msgid "officials.list.col_standing"
+msgstr "Platzierung"
+
+msgid "officials.common.action"
+msgstr "Aktion"
 
 msgid "officials.profile.no_entries"
 msgstr "Keine Einträge vorhanden."
