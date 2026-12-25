@@ -20,6 +20,10 @@ lives in `league_manager/navigation_api.py` and the navigation catalogue in
 - Mobile (< 1200 px): the same component fills the header's full-screen search
   sheet: input on top with `Abbrechen`, results below, 48 px rows and 16 px
   input text. `Abbrechen` triggers the header's `[data-search-close]` control.
+- Focus: the field shows exactly one frame, its own 2 px border in orange; the
+  input has no ring. `Abbrechen` draws its own keyboard ring and then the field
+  border goes back to neutral. The header's no-JS fallback field
+  (`site_header.css`) follows the same rule.
 - Typing debounces 150 ms, aborts stale requests, and shows a quiet loading
   state; errors read `Suche gerade nicht verfügbar`; no hits read
   `Keine Treffer für „q“` with a pointer to `Alle Bereiche`.

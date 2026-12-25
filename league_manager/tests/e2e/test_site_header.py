@@ -190,3 +190,24 @@ def test_mobile_header_fits_at_320_px_even_with_the_live_pill(page, live_server)
     expect(page.locator(".ls-bar--mobile")).to_be_visible()
     _assert_no_horizontal_scroll(page)
     page.screenshot(path=f"{SCREENSHOT_DIR}/mobile-320.png")
+
+
+def test_no_js_search_field_shows_one_focus_frame(browser, live_server):
+    context = browser.new_context(
+        java_script_enabled=False,
+        viewport={"width": DESKTOP[0], "height": DESKTOP[1]},
+    )
+    page = context.new_page()
+    page.goto(f"{live_server.url}/help/")
+    form = page.locator("[data-search-desktop] .ls-omnisearch-fallback")
+    before = form.bounding_box()
+    form.locator("input").focus()
+
+    frame = """el => {
+      const style = getComputedStyle(el);
+      return [style.borderTopColor, style.borderTopWidth, style.outlineStyle];
+    }"""
+    assert form.evaluate(frame) == ["rgb(255, 138, 0)", "2px", "none"]
+    assert form.locator("input").evaluate(frame)[1:] == ["0px", "none"]
+    assert form.bounding_box() == before
+    context.close()

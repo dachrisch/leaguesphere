@@ -24,17 +24,17 @@
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  padding: 0 10px 0 12px;
-  border: 1px solid transparent;
+  padding: 0 9px 0 11px;
+  border: 2px solid transparent;
   border-radius: 10px;
   background: #ffffff;
   color: var(--ls-navy, #16294b);
 }
 
+/* The field shows the only focus frame: the border recolours, so nothing moves
+   and the input inside needs no ring of its own (see below). */
 .ls-omni__field:focus-within {
   border-color: var(--ls-orange, #ff8a00);
-  outline: 3px solid var(--ls-orange, #ff8a00);
-  outline-offset: 2px;
 }
 
 .ls-omni__icon {
@@ -216,9 +216,15 @@
   font-size: 11.5px;
 }
 
-.ls-omni :focus-visible {
-  outline: 3px solid var(--ls-orange, #ff8a00);
-  outline-offset: 2px;
+/* Three classes: these must beat `.site-header :focus-visible`. */
+.ls-omni .ls-omni__input:focus-visible {
+  outline: 0;
+}
+
+.ls-omni .ls-omni__cancel:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--ls-orange, #ff8a00);
+  outline-offset: -4px;
 }
 
 @media (max-width: 1199.98px) {
@@ -233,10 +239,19 @@
     flex: 0 0 auto;
     gap: 10px;
     min-height: 48px;
-    padding: 0 4px 0 12px;
-    border: 1px solid rgba(243, 238, 226, 0.24);
+    padding: 0 3px 0 11px;
+    border: 2px solid rgba(243, 238, 226, 0.24);
     background: rgba(255, 255, 255, 0.08);
     color: var(--ls-cream, #f3eee2);
+  }
+
+  .ls-omni__field:focus-within {
+    border-color: var(--ls-orange, #ff8a00);
+  }
+
+  /* Abbrechen sits inside the field and draws its own ring. */
+  .ls-omni__field:has(.ls-omni__cancel:focus) {
+    border-color: rgba(243, 238, 226, 0.24);
   }
 
   .ls-omni__icon {

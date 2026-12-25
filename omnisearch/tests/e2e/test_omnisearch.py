@@ -33,8 +33,12 @@ pytestmark = pytest.mark.skipif(
 )
 
 APP_DIR = Path(__file__).resolve().parents[2]
+SITE_HEADER_CSS = (
+    APP_DIR.parent / "league_manager/static/league_manager/css/site_header.css"
+)
 DESKTOP = (1280, 800)
 PHONE = (390, 844)
+WIDE_PHONE = (490, 900)
 
 
 def _free_port() -> int:
@@ -350,3 +354,53 @@ def test_mobile_omnisearch_layout_and_abbrechen(page, vite_url):
         "() => document.querySelector('[role=combobox]')"
         ".getAttribute('aria-expanded') === 'false'"
     )
+
+
+# Every element that shows the focus orange (#ff8a00) as a border or outline.
+ORANGE_FRAMES_JS = """() => [...document.querySelectorAll('*')].filter((el) => {
+  const style = getComputedStyle(el);
+  const orange = (side) =>
+    style[`${side}Color`] === 'rgb(255, 138, 0)' &&
+    style[`${side}Style`] !== 'none' &&
+    parseFloat(style[`${side}Width`]) > 0;
+  return ['outline', 'borderTop', 'borderRight', 'borderBottom', 'borderLeft']
+    .some(orange);
+}).map((el) => el.className)"""
+
+
+def _open_in_site_header(page, vite_url, size):
+    """Load the widget the way a page does: inside the styled site header."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _mock_api(page)
+    page.goto(vite_url)
+    page.get_by_role("combobox").wait_for(state="visible")
+    page.evaluate("() => document.body.classList.add('site-header')")
+    page.add_style_tag(path=str(SITE_HEADER_CSS))
+
+
+@pytest.mark.parametrize("size", [PHONE, WIDE_PHONE, DESKTOP])
+def test_open_search_shows_exactly_one_orange_frame(page, vite_url, size):
+    _open_in_site_header(page, vite_url, size)
+    field = page.locator(".ls-omni__field")
+    before = field.bounding_box()
+    input_before = page.get_by_role("combobox").bounding_box()
+
+    page.get_by_role("combobox").click()
+
+    assert page.evaluate(ORANGE_FRAMES_JS) == ["ls-omni__field"]
+    style = field.evaluate("""el => {
+          const style = getComputedStyle(el);
+          return [style.borderTopWidth, style.outlineStyle];
+        }""")
+    assert style == ["2px", "none"]
+    assert field.bounding_box() == before
+    assert page.get_by_role("combobox").bounding_box() == input_before
+
+
+def test_abbrechen_has_its_own_keyboard_focus_ring(page, vite_url):
+    _open_in_site_header(page, vite_url, PHONE)
+    page.get_by_role("combobox").click()
+    page.keyboard.press("Tab")
+    cancel = page.get_by_role("button", name="Abbrechen")
+    assert cancel.evaluate("el => el === document.activeElement")
+    assert page.evaluate(ORANGE_FRAMES_JS) == ["ls-omni__cancel"]
