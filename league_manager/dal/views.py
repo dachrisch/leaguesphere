@@ -1,4 +1,5 @@
 from dal import autocomplete
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 
@@ -12,7 +13,12 @@ class TeamAutocompleteView(autocomplete.Select2QuerySetView):
     def get_queryset(self):
         qs = Team.objects.exclude(location="dummy").order_by("description")
         if self.q:
-            qs = qs.filter(description__icontains=self.q)
+            # A team goes by its full, short or fan name, depending on the page.
+            qs = qs.filter(
+                Q(description__icontains=self.q)
+                | Q(name__icontains=self.q)
+                | Q(display_name__icontains=self.q)
+            )
         return qs
 
     def get_result_label(self, item):

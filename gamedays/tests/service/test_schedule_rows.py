@@ -6,6 +6,7 @@ import pandas as pd
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
+from gamedays.models import Team
 from gamedays.service.gameday_service import (
     EmptyGamedayService,
     EmptySchedule,
@@ -13,6 +14,7 @@ from gamedays.service.gameday_service import (
 )
 from gamedays.service.schedule_rows import schedule_rows
 from gamedays.tests.setup_factories.db_setup import DBSetup
+from gamedays.tests.setup_factories.factories import TeamFactory
 
 
 def _schedule(**overrides):
@@ -102,3 +104,26 @@ class TestScheduleRowsOfAGameday(TestCase):
         assert len(rows) == gameday.gameinfo_set.count()
         order = [(row["start"], row["field"]) for row in rows]
         assert order == sorted(order)
+
+    def test_officials_have_the_name_their_own_games_show(self):
+        gameday = DBSetup().g62_qualify_finished()
+        game, other = gameday.gameinfo_set.order_by("pk")[:2]
+        team = other.gameresult_set.get(isHome=True).team
+        Team.objects.filter(pk=team.pk).update(
+            name="Phoenix United", description="The rising bird team"
+        )
+        placeholder = TeamFactory(
+            name="P2 Gruppe 1", description="dummy XLVII", location="dummy"
+        )
+        gameday.gameinfo_set.update(officials=placeholder)
+        gameday.gameinfo_set.filter(pk=game.pk).update(officials=team)
+
+        gs = GamedayService.create(gameday.pk)
+        with self.assertNumQueries(0):
+            rows = {row["id"]: row for row in gs.get_schedule_rows()}
+
+        assert rows[game.pk]["officials"] == "The rising bird team"
+        assert rows[other.pk]["home"] == "The rising bird team"
+        assert rows[other.pk]["officials"] == "P2 Gruppe 1"
+        # the JSON payload keeps its short name
+        assert "Phoenix United" in set(gs.get_schedule_data()["officials__name"])

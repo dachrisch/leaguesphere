@@ -27,6 +27,7 @@ from gamedays.models import (
     TeamLog,
     GameSetup,
 )
+from gamedays.models.club import is_dummy_value
 from gamedays.service.fan_display import resolve_fan_displays
 from gamedays.service.team_name_history import (
     history_by_team_ids,
@@ -71,6 +72,22 @@ EMPTY_DATA = "[]"
 def _text_or_empty(value):
     """A DataFrame cell as text: NaN/None become "" (never the string "nan")."""
     return "" if value is None or pd.isna(value) else str(value)
+
+
+# What the gameday page needs to name an officiating team like a playing one.
+_OFFICIALS_DESCRIPTION = "officials__description"
+_OFFICIALS_DUMMY_MARKS = ["officials__location", "officials__club__name"]
+
+
+def _officials_label(game):
+    """The officiating team under the name its own games show (#3423).
+
+    Home and away are full descriptions, so the officials are too: the same
+    team must not have two names in one table. A placeholder keeps its name.
+    """
+    if any(is_dummy_value(game[mark]) for mark in _OFFICIALS_DUMMY_MARKS):
+        return game[OFFICIALS_NAME]
+    return game[_OFFICIALS_DESCRIPTION]
 
 
 def _category_label(value):
@@ -311,7 +328,9 @@ class GamedayService:
             return EmptyGamedayService()
 
     def __init__(self, pk):
-        self.gmw = GamedayModelWrapper(pk)
+        self.gmw = GamedayModelWrapper(
+            pk, additional_columns=[_OFFICIALS_DESCRIPTION, *_OFFICIALS_DUMMY_MARKS]
+        )
         self.gameday_pk = pk
 
     def get_schedule_data(self):
@@ -337,7 +356,10 @@ class GamedayService:
 
     def get_schedule_rows(self):
         """The schedule as the gameday page shows it, one dict per game."""
-        return schedule_rows(self.get_schedule_data())
+        labels = self.gmw.get_schedule().apply(_officials_label, axis=1)
+        return schedule_rows(
+            self.get_schedule_data().assign(**{OFFICIALS_NAME: labels})
+        )
 
     def get_qualify_table(self):
         qualify_table = self.gmw.get_qualify_table()
