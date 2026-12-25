@@ -6,6 +6,7 @@
  * with list-based UI.
  */
 
+import type { ProgressionMapping } from './progressionMapping';
 import type { TeamReference } from './designer';
 import { DEFAULT_GAME_DURATION } from '../utils/tournamentConstants';
 
@@ -273,10 +274,7 @@ export interface StageNodeData {
   /** Configuration for progression mode */
   progressionConfig?: ProgressionConfig;
   /** Optional mapping for progression from source games */
-  progressionMapping?: Record<string, {
-    home: { sourceIndex: number; type: 'winner' | 'loser' | 'rank'; sourceStageId?: string; sourceStageIndex?: number };
-    away: { sourceIndex: number; type: 'winner' | 'loser' | 'rank'; sourceStageId?: string; sourceStageIndex?: number };
-  }>;
+  progressionMapping?: ProgressionMapping;
   /**
    * Swiss round number (1-based) for stages materialized by
    * SwissTournamentService (`swiss-round-{n}-field-{f}`). Absent on

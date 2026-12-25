@@ -18,6 +18,7 @@ import {
   createGameToGameEdge,
   createStageToGameEdge,
 } from '../types/flowchart';
+import type { ProgressionMapping, ProgressionSource } from '../types/progressionMapping';
 import { createFieldNode, createStageNode } from '../types/flowchart';
 import { generateRoundRobinGames, generatePlacementGames } from './gameGenerators';
 import { calculateGameTimes } from './timeCalculation';
@@ -62,6 +63,7 @@ export function generateTournament(
   const finalBreakDuration = breakDuration ?? template.timing.defaultBreakBetweenGames;
   
   let stages = createStages(template, fields, startTime, finalGameDuration, finalBreakDuration, teams);
+  stages = stages.map(stage => resolveStageMapping(stage, stages));
 
   // 3. Generate games for each stage
   let games = generateGamesForStages(stages);
@@ -98,50 +100,29 @@ export function generateTournament(
     if (stageData.progressionMode === 'placement' || stageData.progressionMapping) {
       // Find source games (from all previously generated games)
       const targetGames = games.filter(g => g.parentId === stage.id);
-      
-      // Resolve sourceStageIndex to actual stage ID if present in mapping
-      let resolvedMapping = stageData.progressionMapping;
-      if (resolvedMapping) {
-        resolvedMapping = { ...resolvedMapping };
-        Object.keys(resolvedMapping).forEach(standing => {
-          const mapping = resolvedMapping![standing];
-          if (mapping.home.type === 'rank' && mapping.home.sourceStageId === undefined) {
-            // This is a template reference using sourceIndex as stage index
-            // For now, we assume stage order in template matches stage order in generated list
-            // but filtered by the template's own stage definition.
-            // Simplified: we look at stages created before this one.
-            const sourceStage = stages.find(s => s.data.order === mapping.home.sourceStageIndex);
-            if (sourceStage) mapping.home.sourceStageId = sourceStage.id;
-          }
-          if (mapping.away.type === 'rank' && mapping.away.sourceStageId === undefined) {
-            const sourceStage = stages.find(s => s.data.order === mapping.away.sourceStageIndex);
-            if (sourceStage) mapping.away.sourceStageId = sourceStage.id;
-          }
-        });
-      }
 
       const edgeSpecs = createPlacementEdges(
         targetGames,
         games, 
         stageData.progressionConfig,
-        resolvedMapping
+        stageData.progressionMapping
       );
 
       edgeSpecs.forEach(spec => {
         const edgeId = `edge-${uuidv4()}`;
-        if (spec.outputType === 'rank' && spec.sourceStageId) {
+        if (spec.outputType === 'rank') {
           edges.push(createStageToGameEdge(
             edgeId,
             spec.sourceStageId,
-            spec.sourceRank!,
+            spec.sourceRank,
             spec.targetGameId,
             spec.targetSlot
           ));
-        } else if (spec.sourceGameId) {
+        } else {
           edges.push(createGameToGameEdge(
             edgeId,
             spec.sourceGameId,
-            spec.outputType as 'winner' | 'loser',
+            spec.outputType,
             spec.targetGameId,
             spec.targetSlot
           ));
@@ -151,6 +132,27 @@ export function generateTournament(
   });
 
   return { fields, stages, games, edges };
+}
+
+/** Point a template's rank sources at the generated source stages. */
+function resolveRankSource<T extends ProgressionSource>(source: T, stages: StageNode[]): T {
+  if (source.type !== 'rank' || source.sourceStageId) return source;
+  const sourceStage = stages.filter(s => s.data.order === source.sourceStageIndex)[source.sourceGroupIndex ?? 0];
+  return { ...source, sourceStageId: sourceStage?.id };
+}
+
+/** Copy a stage with its progression mapping resolved; the shared template stays untouched. */
+function resolveStageMapping(stage: StageNode, stages: StageNode[]): StageNode {
+  if (!stage.data.progressionMapping) return stage;
+  const progressionMapping: ProgressionMapping = {};
+  Object.entries(stage.data.progressionMapping).forEach(([standing, { home, away, official }]) => {
+    progressionMapping[standing] = {
+      home: resolveRankSource(home, stages),
+      away: resolveRankSource(away, stages),
+      ...(official && { official: resolveRankSource(official, stages) }),
+    };
+  });
+  return { ...stage, data: { ...stage.data, progressionMapping } };
 }
 
 /**
