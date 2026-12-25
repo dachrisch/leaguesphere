@@ -178,6 +178,7 @@ def test_the_admin_panel_and_its_delete_dialog(open_page, size):
 @VIEWPORTS
 @pytest.mark.parametrize("opened_by", ["mouse", "keyboard"])
 @pytest.mark.parametrize("key", ["Escape", "Enter"])
+@pytest.mark.query_assertion_exempt("browser test: requests run in the server thread")
 def test_keys_right_after_opening_reach_the_delete_dialog(
     open_page, gameday, size, opened_by, key
 ):
@@ -244,8 +245,8 @@ def test_embeds_fold_the_tables(open_page, size):
     _assert_no_sideways_scroll(page)
 
 
-# query-assertion-exempt: browser test, the requests run in the live server thread
 @VIEWPORTS
+@pytest.mark.query_assertion_exempt("browser test: requests run in the server thread")
 def test_without_javascript_everything_is_reachable(
     browser, live_server, gameday, client, size
 ):
