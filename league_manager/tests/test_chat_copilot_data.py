@@ -444,9 +444,13 @@ class StandingsTests(DataAccessBase):
         assert data_access.standings(self.user) is None
 
     def test_empty_table_gets_an_explanatory_summary(self):
-        self.config.leagues_for_league_points.clear()
+        # an empty selection means the own league; one without teams ranks nobody
+        self.config.leagues_for_league_points.set(
+            [League.objects.create(name="Ohne Teams")]
+        )
 
-        data = data_access.standings(self.user)
+        with self.assertNumQueries(13):
+            data = data_access.standings(self.user)
 
         assert data["rows"] == []
         assert "noch keine Tabelle" in data["summary"]

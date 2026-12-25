@@ -96,11 +96,14 @@ class LeagueTableService:
                     team_id=F("teams__id"), team__description=F("teams__description")
                 )
             )
-            if not team_and_league_ids.exists():
+            # evaluated once here, the dataframe below reads the same rows
+            if not team_and_league_ids:
                 raise SeasonLeagueTeam.DoesNotExist
             games_with_results = self._get_games_with_results_as_dataframe(
                 results, team_and_league_ids
             )
+            if not league_config.ruleset.tie_break_order:
+                raise LeagueRuleset.DoesNotExist  # nothing to rank by
             engine = LeagueRankingEngine(league_config)
             league_table = engine.compute_league_table(games_with_results)
 

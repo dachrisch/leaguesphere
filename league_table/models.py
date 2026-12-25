@@ -320,6 +320,11 @@ class LeagueSeasonConfig(models.Model):
         ),
     )
 
+    def league_points_league_ids(self) -> list[int]:
+        """The leagues whose teams this table ranks; none chosen = its own."""
+        chosen = self.leagues_for_league_points.values_list("pk", flat=True)
+        return list(chosen) or [self.league_id]
+
     def effective_ruleset(self):
         """The configured ruleset, else the shared default one."""
         return self.ruleset or LeagueRuleset.shared_default()

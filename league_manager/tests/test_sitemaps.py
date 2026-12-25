@@ -92,7 +92,7 @@ class TestLeaguetableSitemap(TestCase):
             items = list(self.sitemap.items())
         assert items == [f"/leaguetable/{self.league.slug}/2025-2026/"]
         pin_request_path_caches()
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             response = self.client.get(items[0])
         assert response.status_code == 200
         assert response.context["current_season"] == "2025/2026"

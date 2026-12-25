@@ -266,8 +266,7 @@ def _standings(config) -> list[Group]:
         # Level teams share a rank, as on the league table page.
         [table] = league_table_hooks.build_standings([config], shared_ranks=True)
     except Exception:  # a tile may never take the whole page down
-        # E.g. a ruleset without tie-break steps or an unexpected ranking
-        # error: the page stays, the table goes.
+        # An unexpected ranking error: the page stays, the table goes.
         logger.exception("standings of league season config %s failed", config.pk)
         return []
     groups: dict[str, list[dict]] = {}

@@ -47,6 +47,9 @@ behavior here, not in views:**
   models rather than hard-coding comparison logic.
 - A `LeagueSeasonConfig` without a ruleset is ranked by the shared default
   (`LeagueRuleset.shared_default()`, seeded by migration 0011): read `effective_ruleset()`, not `ruleset`.
+- An empty `leagues_for_league_points` means the config's own league: read
+  `league_points_league_ids()`, not the relation. Without a config there is no table; the page then
+  tells whoever holds `league.configure` what is missing and links to the form.
 - `TeamPointAdjustments` applies manual point corrections — factor it in for any new aggregation.
 
 ## Tests
