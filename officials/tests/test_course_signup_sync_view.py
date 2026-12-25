@@ -2,7 +2,7 @@ from datetime import date
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
@@ -85,6 +85,7 @@ class CourseSignupSyncViewTest(TestCase):
         assert response.status_code == 200
         assert "invalidtoken" in response.content.decode()
 
+    @override_settings(MOODLE_URL="https://moodle.example")
     def test_menu_entry_follows_the_moodle_report_condition(self):
         request = self.client.get("/").wsgi_request
         for is_superuser, expected in ((True, True), (False, False)):

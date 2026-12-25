@@ -50,22 +50,22 @@ class OfficialsMenu(BaseMenu):
                     key="officials.menu.entries",
                 )
             )
-            items.append(
-                MenuItem.create(
-                    name=_("officials.menu.moodle_report"),
-                    url="/officials/moodle-report/?ids=",
-                    is_static=True,
-                    key="officials.menu.moodle_report",
-                )
-            )
-            items.append(
-                MenuItem.create(
-                    name="Moodle Kurse synchronisieren",
-                    url=OFFICIALS_COURSE_SIGNUP_SYNC,
-                    key="officials.menu.moodle_sync",
-                )
-            )
             if settings.MOODLE_URL:
+                items.append(
+                    MenuItem.create(
+                        name=_("officials.menu.moodle_report"),
+                        url="/officials/moodle-report/?ids=",
+                        is_static=True,
+                        key="officials.menu.moodle_report",
+                    )
+                )
+                items.append(
+                    MenuItem.create(
+                        name="Moodle Kurse synchronisieren",
+                        url=OFFICIALS_COURSE_SIGNUP_SYNC,
+                        key="officials.menu.moodle_sync",
+                    )
+                )
                 items.append(
                     MenuItem.create(
                         name=_("officials.menu.moodle_license_check"),
