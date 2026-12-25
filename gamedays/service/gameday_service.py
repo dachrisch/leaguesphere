@@ -524,9 +524,10 @@ class GamedayGameService:
 
         self._score_column_mapping = {
             # "created_time": "Zeit",
-            self.home_team_name: self.home_team_name,
+            # The game log renders with escape=False, so headers are escaped here.
+            self.home_team_name: escape(self.home_team_name),
             "input": gettext("Spielstand"),
-            self.away_team_name: self.away_team_name,
+            self.away_team_name: escape(self.away_team_name),
         }
 
         self._split_score_column_mapping = {
@@ -618,30 +619,33 @@ class GamedayGameService:
 
     @staticmethod
     def _format_event_with_player(row: pd.Series) -> str:
+        """Game log cell as HTML: all data is escaped, only our <s> is markup."""
         if row.event in [PAT1, PAT2] and row.value == 0:
             # A missed try keeps its strike-through and tells why it failed
             # (`nicht verwandelt · Tackle #2`), like the liveticker does.
-            parts = [f"<s>{event_label(row.event)}</s>"]
+            parts = [f"<s>{escape(event_label(row.event))}</s>"]
             for key in ("player", "input"):
                 value = row.get(key)
                 if value is not None and not pd.isna(value) and str(value).strip():
-                    parts.append(str(value).strip())
+                    parts.append(escape(str(value).strip()))
             return " ".join(parts)
 
         row_input = "" if pd.isna(row.input) else row.input
 
         if row.event == TIMEOUT:
-            return f"{event_label(row.event).strip()} @ {GamedayGameService._format_time_string(row.input)}"
+            time = GamedayGameService._format_time_string(row.input)
+            return escape(f"{event_label(row.event).strip()} @ {time}")
 
-        return f"{event_label(row.event)} {row.player} {row_input}"
+        return escape(f"{event_label(row.event)} {row.player} {row_input}")
 
     @staticmethod
     def _format_event(row: pd.Series) -> str:
         if row.event == CLOCK:
-            return f"{event_label(row.event)}: {GamedayGameService._format_time_string(row.input)}"
+            time = GamedayGameService._format_time_string(row.input)
+            return escape(f"{event_label(row.event)}: {time}")
 
         if row.event in [GAME_START, SECOND_HALF_START, OVERTIME, GAME_END]:
-            return f"<b>{event_label(row.event)}</b>"
+            return f"<b>{escape(event_label(row.event))}</b>"
 
         return row.event
 
