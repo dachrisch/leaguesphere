@@ -25,6 +25,15 @@ import {
   StageToGameEdgeData,
 } from '../types/flowchart';
 import type { TeamReference } from '../types/designer';
+import type { EdgeSpec } from '../utils/bracketEdgeGenerator';
+
+/** Create the stage-to-game or game-to-game edge a bracket edge spec describes. */
+function createEdgeFromSpec(id: string, spec: EdgeSpec): FlowEdge {
+  if (spec.outputType === 'rank') {
+    return createStageToGameEdge(id, spec.sourceStageId, spec.sourceRank, spec.targetGameId, spec.targetSlot);
+  }
+  return createGameToGameEdge(id, spec.sourceGameId, spec.outputType, spec.targetGameId, spec.targetSlot);
+}
 
 export function useEdgesState(
   _edges: FlowEdge[],
@@ -137,24 +146,16 @@ export function useEdgesState(
   );
 
   /**
-   * Add multiple GameToGameEdges at once (bulk operation).
+   * Add multiple game-to-game and stage-to-game (rank) edges at once (bulk operation).
    */
   const addBulkGameToGameEdges = useCallback(
-    (edgesToAdd: Array<{
-      sourceGameId: string;
-      outputType: GameOutputHandle;
-      targetGameId: string;
-      targetSlot: GameInputHandle;
-    }>, clearExisting: boolean = false): string[] => {
+    (edgesToAdd: EdgeSpec[], clearExisting: boolean = false): string[] => {
       if (edgesToAdd.length === 0) {
         if (clearExisting) setEdges([]);
         return [];
       }
 
-      const newEdges = edgesToAdd.map(({ sourceGameId, outputType, targetGameId, targetSlot }) => {
-        const edgeId = `edge-${uuidv4()}`;
-        return createGameToGameEdge(edgeId, sourceGameId, outputType, targetGameId, targetSlot);
-      });
+      const newEdges = edgesToAdd.map((spec) => createEdgeFromSpec(`edge-${uuidv4()}`, spec));
 
       setEdges(eds => {
         const base = clearExisting ? [] : eds;

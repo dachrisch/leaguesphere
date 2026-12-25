@@ -13,8 +13,6 @@ import type {
   GlobalTeam,
   GlobalTeamGroup,
   GamedayMetadata,
-  GameInputHandle,
-  GameOutputHandle,
   SwissTournamentState,
 } from '../types/flowchart';
 import {
@@ -27,6 +25,7 @@ import {
 import { useNodesState } from './useNodesState';
 import { useEdgesState } from './useEdgesState';
 import { useTeamPoolState } from './useTeamPoolState';
+import type { EdgeSpec } from '../utils/bracketEdgeGenerator';
 import { resolveBracketReferences } from '../utils/bracketResolution';
 import { DEFAULT_GAME_DURATION, DEFAULT_BREAK_BETWEEN_GAMES } from '../utils/tournamentConstants';
 
@@ -426,7 +425,7 @@ function useFlowStateInternal(initialState?: Partial<FlowState>, onStateChange?:
     onStateChange?.();
   }, [onStateChange]);
 
-  const addBulkGamesToGameEdgesCb = useCallback((newEdges: Array<{ sourceGameId: string; outputType: GameOutputHandle; targetGameId: string; targetSlot: GameInputHandle }>, clearExisting?: boolean) => {
+  const addBulkGamesToGameEdgesCb = useCallback((newEdges: EdgeSpec[], clearExisting?: boolean) => {
     addBulkGameToGameEdges(newEdges, clearExisting);
   }, [addBulkGameToGameEdges]);
 
