@@ -48,6 +48,7 @@ class SelfServiceUiTestBase(TestCase):
 
 
 class TestGameOfficialSerializerGamedayId(TestCase):
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_gameday_id_is_exposed(self):
         row = {
             "id": 77,
@@ -185,10 +186,11 @@ class TestEinsaetzeListUi(SelfServiceUiTestBase):
         )
 
         assert f'href="{expected}?mine=1"' in content
-        assert "Nur meine Einträge" in content
+        assert ">Meine</a>" in content
 
 
 class TestAddAssignmentUi(SelfServiceUiTestBase):
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_submit_and_cancel_share_one_full_width_row(self):
         gameday = GamedayFactory(date=date(SEASON, 5, 1))
         self.login()

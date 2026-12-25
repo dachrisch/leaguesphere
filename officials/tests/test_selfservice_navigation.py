@@ -122,8 +122,8 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'data-label="#">{own.pk}</th>' in content
-        assert f'data-label="#">{foreign.pk}</th>' not in content
+        assert f'id="einsatz-{own.pk}"' in content
+        assert f'id="einsatz-{foreign.pk}"' not in content
         assert response.context["mine_filter"] is True
 
     # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
@@ -136,8 +136,8 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'data-label="#">{own.pk}</th>' in content
-        assert f'data-label="#">{foreign.pk}</th>' not in content
+        assert f'id="einsatz-{own.pk}"' in content
+        assert f'id="einsatz-{foreign.pk}"' not in content
 
 
 class TestBannerOnForeignProfile(TestCase):

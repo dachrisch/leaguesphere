@@ -334,10 +334,10 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
         response = self.client.get(reverse(LIST_URL_NAME), {"mine": "1"})
 
         content = response.content.decode()
-        assert f'data-label="#">{own_row.pk}</th>' in content
-        assert f'data-label="#">{matching_open.pk}</th>' in content
-        assert f'data-label="#">{other_row.pk}</th>' not in content
-        assert f'data-label="#">{foreign_open.pk}</th>' not in content
+        assert f'id="einsatz-{own_row.pk}"' in content
+        assert f'id="einsatz-{matching_open.pk}"' in content
+        assert f'id="einsatz-{other_row.pk}"' not in content
+        assert f'id="einsatz-{foreign_open.pk}"' not in content
 
     # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_null_name_row_renders_for_anonymous(self):
@@ -359,7 +359,7 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
 
         content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
 
-        assert "table-info" in content
+        assert "Dein Einsatz" in content
         # Assert on the row's profile link, not the login banner, which
         # prints the acting official's name for unrelated reasons.
         assert (
@@ -1287,11 +1287,9 @@ class TestOwnOpenRowHighlight(SelfServiceTestBase):
 
         content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
 
-        assert content.count("table-info") == 1
-        own_marker = '<tr role="row" class="table-info">'
-        after_marker = content.split(own_marker, 1)[1]
-        assert f'data-label="#">{matching.pk}</th>' in after_marker[:120]
-        assert f'data-label="#">{foreign.pk}</th>' not in after_marker[:120]
+        assert content.count("duty--own") == 1
+        assert f'class="duty duty--own" id="einsatz-{matching.pk}"' in content
+        assert f'class="duty" id="einsatz-{foreign.pk}"' in content
 
 
 class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):

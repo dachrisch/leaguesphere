@@ -52,8 +52,8 @@ rest below with labels. It is pure CSS (`league_manager/static/league_manager/cs
 
 **Order:** the lines follow the markup; only `entry-title` and `entry-main` move to the front.
 Do not reorder the other lines with CSS: tab key and screen readers follow the markup, so they
-would jump. Links in columns before the title (gameday and team in "Alle Einsätze") still come
-before the name on the tab key; only another column order on the desktop would change that.
+would jump. Links in columns before the title still come before the name on the tab key; only
+another column order on the desktop would change that.
 Keep `entry-actions` last in the markup.
 
 **Tooltips** in the header are lost on phones. Repeat their texts in a

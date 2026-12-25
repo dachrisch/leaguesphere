@@ -68,7 +68,7 @@ def name_matches_official(name: str | None, official: Official) -> bool:
 
     Casefolded, punctuation-split token comparison in either direction, so
     "Mustermann, Max" as well as a bare "Mustermann" matches "Max Mustermann".
-    Used for highlighting, the "Nur meine Einträge" filter and the list's
+    Used for highlighting, the "Meine" filter and the list's
     reveal flag - never for authorization: a typed name proves nothing, so
     the write gate uses ``official_name_in_typed_name`` instead.
     """
