@@ -1,4 +1,4 @@
-"""Browser tests of the league dashboard and the statistics page.
+"""Browser tests of the gameday list, league dashboard and statistics page.
 
 Run them with::
 
