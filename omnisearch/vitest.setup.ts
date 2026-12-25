@@ -16,6 +16,9 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// jsdom has no layout, so it has no scrollIntoView either.
+Element.prototype.scrollIntoView = () => undefined;
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();

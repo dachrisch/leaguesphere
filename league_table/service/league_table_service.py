@@ -11,7 +11,7 @@ from gamedays.service.team_name_history import (
     season_reference_date,
     team_name_as_of_rows,
 )
-from league_table.models import LeagueSeasonConfig
+from league_table.models import LeagueRuleset, LeagueSeasonConfig
 from league_table.service.datatypes import LeagueConfig
 from league_table.service.leaguetable_repository import LeagueTableRepository
 from league_table.service.ranking.engine import LeagueRankingEngine, TieBreakerEngine
@@ -110,7 +110,11 @@ class LeagueTableService:
                 final_league_table, current_season
             )
 
-        except (SeasonLeagueTeam.DoesNotExist, LeagueSeasonConfig.DoesNotExist):
+        except (
+            SeasonLeagueTeam.DoesNotExist,
+            LeagueSeasonConfig.DoesNotExist,
+            LeagueRuleset.DoesNotExist,
+        ):
             final_league_table = pd.DataFrame()
             final_league_table["standing"] = None
         return final_league_table
@@ -244,10 +248,6 @@ class LeagueTableService:
             # Should never happen unless config is broken
             return pd.DataFrame(columns=LEAGUE_TABLE_TEAM_AND_LEAGUE_COLUMNS)
         return df
-
-    def get_all_schedules(self):
-        # TODO
-        return []
 
     def get_seasons_for_league_slug(self, league_slug) -> list[str]:
         return LeagueTableRepository.get_seasons_for_league_slug(league_slug)

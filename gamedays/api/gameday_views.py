@@ -20,7 +20,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.pagination import PageNumberPagination
@@ -55,6 +55,7 @@ from gamedays.service.draft_visibility import (
     raise_if_gameday_hidden,
     visible_scope,
 )
+from gamedays.api.write_guards import require_json_object
 from gamedays.service import designer_hooks
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_publish_service import (
@@ -64,6 +65,7 @@ from gamedays.service.gameday_publish_service import (
     PublishRejected,
     build_migration_plan,
     designer_state_payload,
+    is_canvas,
     publish_gameday,
     save_designer_state,
 )
@@ -341,6 +343,11 @@ class GamedayViewSet(ActorDependentMixin, viewsets.ModelViewSet):
 
         # The action allows only GET (returns above) and PUT.
         if request.method == "PUT":  # pragma: no branch -- only GET/PUT are routed here
+            require_json_object(request.data)
+            if not is_canvas(request.data.get("state_data", {})):
+                raise ValidationError(
+                    {"state_data": _("gamedays.api.designer_state_invalid")}
+                )
             try:
                 with audited_write(request, "gameday.edit", gameday):
                     state_data = save_designer_state(
@@ -529,8 +536,11 @@ class LeagueViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class TeamViewSet(viewsets.ReadOnlyModelViewSet):
-    """Public team directory: lets the embeddable widget resolve team ids to
-    names/logos and lets the generator search without scraping HTML."""
+    """Team directory for LeagueSphere's own pages (share generator, search).
+
+    Anonymous but internal. The public, cross-origin readable contract is
+    /api/snapshot/?include=teams.
+    """
 
     queryset = (
         Team.objects.select_related("club")

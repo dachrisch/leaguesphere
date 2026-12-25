@@ -13,6 +13,10 @@ from django.test import TestCase, Client
 from django.utils import timezone
 
 from gamedays.models import Gameday, Season, League, Team
+from league_table.tests.setup_factories.factories_leaguetable import (
+    LeagueSeasonConfigFactory,
+)
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from league_manager.sitemaps import (
     StaticViewSitemap,
     LeaguetableSitemap,
@@ -38,13 +42,13 @@ class TestStaticViewSitemap(TestCase):
     def test_static_sitemap_returns_liveticker_page(self):
         """Test liveticker page is in static sitemap."""
         items = list(self.sitemap.items())
-        assert "/liveticker/" in items
+        assert "/liveticker/v2/" in items
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_static_sitemap_returns_scorecard_page(self):
-        """Test scorecard page is in static sitemap."""
+    def test_static_sitemap_lists_no_scorecard(self):
+        """The scorecard is behind the login, so crawlers get no link to it."""
         items = list(self.sitemap.items())
-        assert "/scorecard/" in items
+        assert not [item for item in items if item.startswith("/scorecard/")]
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_returns_venue_map_page(self):
@@ -61,7 +65,7 @@ class TestStaticViewSitemap(TestCase):
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_other_pages_have_lower_priority(self):
         """Test other static pages have priority 0.8."""
-        priority = self.sitemap.priority("/liveticker/")
+        priority = self.sitemap.priority("/liveticker/v2/")
         assert priority == 0.8
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
@@ -80,12 +84,18 @@ class TestLeaguetableSitemap(TestCase):
         self.season = Season.objects.create(name="2025")
         self.league = League.objects.create(name="Liga A")
 
-    # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_leaguetable_sitemap_returns_league_pages(self):
-        """Test league table pages are in sitemap."""
-        items = list(self.sitemap.items())
-        # At least the overall page should exist
-        assert len(items) >= 0
+    def test_leaguetable_sitemap_lists_only_configured_tables(self):
+        """The slugs of the leagues and seasons that have a table."""
+        season = Season.objects.create(name="2025/2026", slug="2025-2026")
+        LeagueSeasonConfigFactory(league=self.league, season=season)
+        with self.assertNumQueries(1):
+            items = list(self.sitemap.items())
+        assert items == [f"/leaguetable/{self.league.slug}/2025-2026/"]
+        pin_request_path_caches()
+        with self.assertNumQueries(9):
+            response = self.client.get(items[0])
+        assert response.status_code == 200
+        assert response.context["current_season"] == "2025/2026"
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_leaguetable_sitemap_has_correct_priority(self):
@@ -352,6 +362,6 @@ class TestRobotsTxtEndpoint(TestCase):
         self.assertContains(response, "Allow: /liveticker/")
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
-    def test_robots_txt_allows_scorecard(self):
+    def test_robots_txt_does_not_advertise_the_scorecard(self):
         response = self.client.get("/robots.txt")
-        self.assertContains(response, "Allow: /scorecard/")
+        self.assertNotContains(response, "/scorecard/")

@@ -2,14 +2,15 @@
 {% load crispy_forms_tags %}
 {% block content %}
 <div class="content-section">
-    <h2>Änderungsantrag entscheiden</h2>
+    <h1>Änderungsantrag entscheiden</h1>
     <p>
         {{ object.player.person.first_name }} {{ object.player.person.last_name }}
         <br>Beantragt am {{ object.created_at|date:"d.m.Y H:i" }}
         {% if object.requested_by %}von {{ object.requested_by.username }}{% endif %}
         {% if object.note %}<br>Begründung: {{ object.note }}{% endif %}
     </p>
-    <table class="table table-sm table-bordered">
+    <div class="table-responsive mb-3">
+    <table class="table table-sm table-bordered mb-0">
         <thead>
         <tr>
             <th scope="col">Änderung</th>
@@ -48,6 +49,7 @@
         {% endif %}
         </tbody>
     </table>
+    </div>
     {% if object.status == "pending" %}
     <form method="POST">
         {% csrf_token %}
@@ -69,6 +71,6 @@
         {% if object.decision_note %}<br>Notiz: {{ object.decision_note }}{% endif %}
     </div>
     {% endif %}
-    <a class="btn btn-outline-danger w-100 mt-2" href="{{ cancel_url }}">Zurück</a>
+    <a class="btn btn-outline-secondary w-100 mt-2" href="{{ cancel_url }}">Zurück</a>
 </div>
 {% endblock content %}

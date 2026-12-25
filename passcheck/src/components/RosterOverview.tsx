@@ -216,6 +216,7 @@ function RosterOverview() {
   return (
     <>
       <Button
+        variant="outline-danger"
         onClick={handleClickEvent}
         className="full-width-button mt-1 mb-2"
       >

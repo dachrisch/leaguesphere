@@ -49,7 +49,8 @@ primary human-facing entry point for team data that scheduling and scoring then 
 - `urls.py` — routes below.
 
 ## Routes (`urls.py`)
-Team CRUD: `addteam/`, `team/<id>`, `editteam/<id>`, `deleteteam/<id>`.
+Team CRUD: `addteam/`, `team/<id>`, `editteam/<id>`, `deleteteam/<id>`
+(POST only; a team with games is kept and the page says why).
 User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
 Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
 Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in

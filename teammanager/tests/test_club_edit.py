@@ -490,9 +490,7 @@ class ClubEditFeedbackTest(ClubEditTestBase):
         assert 'name="facebook"' in content
         assert 'name="instagram"' in content
         assert 'name="youtube"' in content
-        assert "btn btn-success" in content
-        assert "flex: 0 0 80%;" in content
-        assert "btn btn-danger" in content
-        assert "flex: 1 1 auto;" in content
+        assert '<button class="btn btn-success flex-grow-1"' in content
+        assert '<a class="btn btn-outline-danger"' in content
         assert "badge bg-secondary" in content
         assert ">A</span>" in content

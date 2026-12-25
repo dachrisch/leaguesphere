@@ -63,7 +63,7 @@
     "statsAria": "Statistik",
     "statFirstDowns": "First Downs",
     "statPenalties": "Strafen",
-    "statTurnovers": "Ballabgaben",
+    "statTurnovers": "Ballverluste",
     "statTimeouts": "Auszeiten"
   },
   "fieldBar": {
@@ -99,7 +99,7 @@
     "extraPoint": "Extrapunkt",
     "overtime": "Overtime",
     "safety": "Safety",
-    "turnover": "Ballabgabe",
+    "turnover": "Ballverlust",
     "interception": "Interception",
     "firstDown": "First Down",
     "penalty": "Strafe",
@@ -143,7 +143,7 @@
     "teams": "Teams",
     "blocked": "Benachrichtigungen sind im Browser blockiert. In den Website-Einstellungen erlauben und die Seite neu laden.",
     "enable": "Benachrichtigungen aktivieren",
-    "following": "Gefolgt: {{teams}}",
+    "following": "Du folgst: {{teams}}",
     "when": "Wann benachrichtigen?",
     "removeAll": "Alle Benachrichtigungen entfernen",
     "close": "Schließen",

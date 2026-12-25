@@ -45,6 +45,9 @@ msgstr "Sideline-Rolle (Trainer, Physio, ...)"
 msgid "Dieses Feld darf nicht leer sein."
 msgstr "Dieses Feld darf nicht leer sein."
 
+msgid "Diese Trikotnummer ist in diesem Team bereits vergeben."
+msgstr "Diese Trikotnummer ist in diesem Team bereits vergeben."
+
 msgid "Begründung für die Liga"
 msgstr "Begründung für die Liga"
 
@@ -116,7 +119,7 @@ msgid "Notiz"
 msgstr "Notiz"
 
 msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
-msgstr "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
+msgstr "Bitte eine neue Passnummer eingeben oder eine Kennzeichnung ändern."
 
 msgid "Genehmigen"
 msgstr "Genehmigen"

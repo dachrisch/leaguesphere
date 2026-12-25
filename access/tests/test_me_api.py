@@ -71,7 +71,7 @@ class TestMyLeagues(MeBase):
 
     def test_team_counts_in_its_current_league_only(self):
         # X moves to B in the next season: its old league A no longer counts (D32)
-        with self.assertNumQueries(3):  # season, SLT row, its team
+        with self.assertNumQueries(4):  # season, SLT row, its team
             season = Season.objects.create(name="2031")
             row = SeasonLeagueTeam.objects.create(season=season, league=self.w.b)
             row.teams.add(self.w.x)
@@ -92,8 +92,9 @@ class TestMyLeagues(MeBase):
         ]
 
     def test_queries_do_not_grow_with_the_grants(self):
-        # each league, the seed's lookup of its rows, its 8 rollout rows
-        with self.assertNumQueries(5 * 10):
+        # is the slug free, each league, the seed's lookup of its rows, its 8
+        # rollout rows
+        with self.assertNumQueries(5 * 11):
             extra = [League.objects.create(name=f"L{i}") for i in range(5)]
         self.login(
             "many",

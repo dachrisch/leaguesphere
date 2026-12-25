@@ -25,10 +25,10 @@ msgid "passcheck.team_relationship.lower_outside_partners"
 msgstr "Unterteams müssen auch als Partnermannschaft eingetragen sein."
 
 msgid "passcheck.serializer.missing_validator"
-msgstr "Could not validate player due missing validator."
+msgstr "Person konnte wegen eines fehlenden Validators nicht geprüft werden."
 
 msgid "passcheck.api.permission_denied_team"
-msgstr "Permission denied for %(team)s"
+msgstr "Kein Zugriff auf %(team)s"
 
 msgid "passcheck.api.equipment_approval_not_found"
 msgstr "Keine Equipment-Genehmigung gefunden für das Team: %(team_id)s"
@@ -38,13 +38,25 @@ msgstr ""
 "Kein Zugriff auf die Equipment-Genehmigung. Bitte an Admin wenden (403)."
 
 msgid "passcheck.api.team_and_gameday_required"
-msgstr "Team-ID and Gameday-ID is required!"
+msgstr "Team-ID und Spieltag-ID sind erforderlich!"
 
 msgid "passcheck.api.permission_denied_gameday"
-msgstr "Permission denied for Gameday: %(gameday_id)s"
+msgstr "Kein Zugriff auf den Spieltag: %(gameday_id)s"
+
+msgid "passcheck.api.eligibility_not_configured"
+msgstr ""
+"Für die Liga „%(league)s“ sind keine eindeutigen Spielberechtigungen "
+"hinterlegt. Die Ligaleitung muss sie eintragen, bevor die Passkontrolle "
+"möglich ist."
 
 msgid "passcheck.api.roster_not_found"
-msgstr "Not found for Team: %(team_id)s on Gameday: %(gameday_id)s"
+msgstr "Nicht gefunden für Team %(team_id)s am Spieltag %(gameday_id)s"
+
+msgid "passcheck.api.roster_payload_invalid"
+msgstr "„roster“ muss eine Liste mit „id“ und „jersey_number“ sein."
+
+msgid "passcheck.api.official_name_too_long"
+msgstr "Der Name darf höchstens %(max)s Zeichen haben."
 
 msgid "Passkontrolle"
 msgstr "Passkontrolle"
@@ -59,16 +71,16 @@ msgid "passcheck.menu.open_transfers"
 msgstr "offene Transfers"
 
 msgid "passcheck.menu.create_player"
-msgstr "Player erstellen"
+msgstr "Spieler erstellen"
 
 msgid "passcheck.menu.scorecard_passcheck"
-msgstr "Scorecard / Passcheck"
+msgstr "Passcheck"
 
 msgid "passcheck.menu.scorecard_v2"
-msgstr "📱 Scorecard v2 (Beta)"
+msgstr "📱 Scorecard"
 
 msgid "passcheck.menu.liveticker_v2"
-msgstr "📡 Liveticker v2"
+msgstr "📡 Liveticker"
 
 msgid "passcheck.menu.pass_number_requests"
 msgstr "Passnummern-Anträge"
@@ -86,7 +98,8 @@ msgid "Spielberechtigungen"
 msgstr "Spielberechtigungen"
 
 msgid "passcheck.eligibility.max_gamedays_reached"
-msgstr "Person hat Maximum an erlaubte Spieltage (%(max_gamedays)s) erreicht."
+msgstr ""
+"Person hat das Maximum an erlaubten Spieltagen (%(max_gamedays)s) erreicht."
 
 msgid "passcheck.eligibility.relegation_not_allowed"
 msgstr ""
@@ -95,8 +108,8 @@ msgstr ""
 
 msgid "passcheck.eligibility.final_min_gamedays"
 msgstr ""
-"Person darf nicht an Finaltag teilnehmen, weil sie nicht Mindestanzahl an "
-"Spiele erreicht hat."
+"Person darf nicht am Finaltag teilnehmen, weil sie die Mindestanzahl an "
+"Spielen nicht erreicht hat."
 
 msgid "passcheck.games.team_not_playing"
 msgstr "Passcheck nicht erlaubt, da ihr als Team nicht am Spieltag spielt!"
@@ -111,7 +124,7 @@ msgstr ""
 "sind erlaubt."
 
 msgid "passcheck.relationship.missing_relationship_team"
-msgstr "%(team)s -> fehlt als Relationship Team"
+msgstr "%(team)s -> fehlt als Partnerteam"
 
 msgid "passcheck.relationship.not_eligible_for_league"
 msgstr "%(team)s -> darf nicht in der Liga spielen"
@@ -120,7 +133,7 @@ msgid "passcheck.index.title"
 msgstr "LeagueSphere - Passcheck"
 
 msgid "passcheck.index.noscript"
-msgstr "You need to enable JavaScript to run this app."
+msgstr "Bitte aktiviere JavaScript, um diese App zu nutzen."
 
 msgid "passcheck.team_not_existent.message"
 msgstr ""
@@ -132,4 +145,5 @@ msgstr "dass dein Team noch erstellt werden muss."
 
 msgid "passcheck.index.leave_confirmation"
 msgstr ""
-"Are you sure you want to leave this page? Your changes may not be saved."
+"Möchtest du diese Seite wirklich verlassen? Deine Änderungen werden "
+"möglicherweise nicht gespeichert."

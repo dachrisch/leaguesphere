@@ -1,5 +1,7 @@
 from django.urls import path
 
+import core.years  # noqa: F401 - registers <year:...>
+
 from .constants import (
     MATCHREPORT_GAMEDAY_LIST,
     MATCHREPORT_GAMEDAY_LIST_AND_YEAR,
@@ -25,22 +27,22 @@ from matchreport.views import (
 urlpatterns = [
     path("", MatchreportGamedayListView.as_view(), name=MATCHREPORT_GAMEDAY_LIST),
     path(
-        "<int:season>/",
+        "<year:season>/",
         MatchreportGamedayListView.as_view(),
         name=MATCHREPORT_GAMEDAY_LIST_AND_YEAR,
     ),
     path(
-        "<int:season>/<str:league>/",
+        "<year:season>/<str:league>/",
         MatchreportGamedayListView.as_view(),
         name=MATCHREPORT_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
     ),
     path(
-        "download/<int:season>/",
+        "download/<year:season>/",
         MatchreportGamedayListCsvDownloadView.as_view(),
         name=MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD,
     ),
     path(
-        "download/<int:season>/<str:league>/",
+        "download/<year:season>/<str:league>/",
         MatchreportGamedayListCsvDownloadView.as_view(),
         name=MATCHREPORT_GAMEDAY_LIST_CSV_DOWNLOAD_AND_LEAGUE,
     ),

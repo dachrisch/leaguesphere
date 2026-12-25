@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "league_table.api.unknown_league_or_season"
-msgstr "Unknown league or season."
+msgstr "Unbekannte Liga oder Saison."
 
 msgid "Liga-Tabelle"
 msgstr "Liga-Tabelle"
@@ -111,7 +111,8 @@ msgid "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
 msgstr "= Liga-ID, wenn diese Zeile die aktuelle Saison der Liga festlegt."
 
 msgid "league_table.config.allow_officials_register_help"
-msgstr "Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"
+msgstr ""
+"Die nachfolgenden Felder funktionieren nur, wenn dieses Feld aktiviert ist"
 
 msgid "league_table.config.allow_teams_to_apply_help"
 msgstr ""
@@ -127,7 +128,8 @@ msgstr "Dieses Feld verliert gegenüber dem vorherigen Feld"
 msgid "league_table.config.check_officials_help"
 msgstr ""
 "Schaltet die automatische Prüfung der Offiziellen-Besetzung pro Spiel ein/"
-"aus. Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"
+"aus. Die nachfolgenden Felder funktionieren nur, wenn dieses Feld aktiviert "
+"ist"
 
 msgid "league_table.config.min_officials_help"
 msgstr ""
@@ -148,16 +150,16 @@ msgstr "Mindestanzahl an Offiziellen pro Spiel mit F1-Lizenz"
 
 msgid "league_table.config.show_names_season_help"
 msgstr ""
-"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Saison "
-"Statistik angezeigt"
+"Wenn WAHR, dann werden die Klartextnamen der Spieler in der Saisonstatistik "
+"angezeigt"
 
 msgid "league_table.config.top_n_season_help"
-msgstr "Anzahl der Top N Spieler in der Saison Statistik"
+msgstr "Anzahl der Top-N-Spieler in der Saisonstatistik"
 
 msgid "league_table.config.show_names_gameday_help"
 msgstr ""
-"Wenn WAHR, dann werden die Klartext Namen der Spieler in der Spieltags "
-"Statistik angezeigt"
+"Wenn WAHR, dann werden die Klartextnamen der Spieler in der "
+"Spieltagsstatistik angezeigt"
 
 msgid "league_table.config.show_names_liveticker_help"
 msgstr ""
@@ -165,7 +167,7 @@ msgstr ""
 "Spieler an. Standard: AUS (DSGVO)."
 
 msgid "league_table.config.top_n_gameday_help"
-msgstr "Anzahl der Top N Spieler in der Spieltags Statistik"
+msgstr "Anzahl der Top-N-Spieler in der Spieltagsstatistik"
 
 msgid ""
 "Adresse der Liga-Organisation für Benachrichtigungen (z. B. Transfers). Leer "
@@ -208,7 +210,8 @@ msgid "Liga-Saison-Konfigurationen"
 msgstr "Liga-Saison-Konfigurationen"
 
 msgid "league_table.override.allow_officials_register_help"
-msgstr "Die nachfolgenden Felder funktionieren nur, wenn dieses gecheckt ist"
+msgstr ""
+"Die nachfolgenden Felder funktionieren nur, wenn dieses Feld aktiviert ist"
 
 msgid "league_table.override.officials_per_field_help"
 msgstr "Dieses Feld gewinnt gegenüber dem nachfolgenden Feld"
@@ -228,19 +231,6 @@ msgstr "Team-Punktkorrektur"
 msgid "Team-Punktkorrekturen"
 msgstr "Team-Punktkorrekturen"
 
-#, python-format
-msgid "league_table.schedules.date %(date)s"
-msgstr "Datum: %(date)s"
-
-msgid "league_table.schedules.title"
-msgstr "Spielplan"
-
-msgid "league_table.schedules.not_created"
-msgstr "Spielplan wurde noch nicht erstellt."
-
-msgid "league_table.schedules.search_placeholder"
-msgstr "Suche nach Teamname"
-
 msgid "league_table.table.short_names"
 msgstr "Kurze Tabellennamen anzeigen"
 
@@ -248,10 +238,10 @@ msgid "league_table.table.long_names"
 msgstr "Tabellennamen ausschreiben"
 
 msgid "league_table.table.hide_tiebreak"
-msgstr "TieBreak Spalten ausblenden"
+msgstr "Tiebreak-Spalten ausblenden"
 
 msgid "league_table.table.show_tiebreak"
-msgstr "TieBreak Spalten anzeigen"
+msgstr "Tiebreak-Spalten anzeigen"
 
 msgid "league_table.table.search_placeholder"
 msgstr "Team suchen…"
@@ -305,13 +295,13 @@ msgid "league_table.table.direct_point_diff"
 msgstr "Direkte Punktedifferenz"
 
 msgid "league_table.table.direct_points_scored"
-msgstr "Direkt Erzielte Punkte"
+msgstr "Direkt erzielte Punkte"
 
 msgid "league_table.table.overall_point_diff"
 msgstr "Summe Punktedifferenz"
 
 msgid "league_table.table.overall_points_scored"
-msgstr "Summe Erzielte Punkte"
+msgstr "Summe erzielte Punkte"
 
 msgid "league_table.table.formerly"
 msgstr "ehemals"

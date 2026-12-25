@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
+from core.years import parse_year
 from officials.identity import acting_official_id
 from officials.models import Official
 
@@ -133,12 +134,7 @@ def season_from_request(request) -> int:
     same season. An absent or malformed value falls back to the current year.
     """
     raw = request.GET.get("season") or request.POST.get("season")
-    if raw:
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            pass
-    return datetime.today().year
+    return parse_year(raw) or datetime.today().year
 
 
 def _form_error_message(form) -> str:

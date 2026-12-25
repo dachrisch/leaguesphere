@@ -303,8 +303,8 @@ HELP_TOPICS = [
         group="spielbetrieb",
         title={"de": "Scorecard v2", "en": "Scorecard v2"},
         summary={
-            "de": "Beta: die neue Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.",
-            "en": "Beta: the new field app – from the gameday through preparation to the result, offline included.",
+            "de": "Die Erfassung am Feld – vom Spieltag über die Vorbereitung bis zum Ergebnis, auch offline.",
+            "en": "The field app – from the gameday through preparation to the result, offline included.",
         },
         icon="bi-clipboard2-check",
         order=36,

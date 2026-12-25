@@ -21,6 +21,12 @@ msgstr ""
 msgid "scorecard.shell.title"
 msgstr "LeagueSphere - Scorecard"
 
+msgid "scorecard.shell.sunset_notice"
+msgstr "This old version will be switched off soon."
+
+msgid "scorecard.shell.sunset_link"
+msgstr "Go to the new version"
+
 msgid "scorecard.shell.beforeunload"
 msgstr ""
 "Are you sure you want to leave this page? Your changes may not be saved."

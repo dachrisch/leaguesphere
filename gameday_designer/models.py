@@ -192,35 +192,34 @@ class TemplateSlot(models.Model):
             errors["official_team"] = "Away team cannot referee their own game"
 
         # Validate field number doesn't exceed template's num_fields
-        if self.template and self.field > self.template.num_fields:
+        # A form with empty fields gets here too: the fields' own errors say so.
+        template = (
+            self.template
+            if self.template_id or TemplateSlot.template.is_cached(self)
+            else None
+        )
+        num_fields = template.num_fields if template else None
+        num_groups = template.num_groups if template else None
+        if None not in (self.field, num_fields) and self.field > num_fields:
             errors["field"] = (
-                f"Field {self.field} exceeds template's {self.template.num_fields} fields"
+                f"Field {self.field} exceeds template's {num_fields} fields"
             )
 
         # Validate group indices don't exceed template's num_groups
-        if self.template:
-            if (
-                self.home_group is not None
-                and self.home_group >= self.template.num_groups
-            ):
+        if num_groups is not None:
+            if self.home_group is not None and self.home_group >= num_groups:
                 errors["home_group"] = (
-                    f"Home group {self.home_group} exceeds template's {self.template.num_groups} groups"
+                    f"Home group {self.home_group} exceeds template's {num_groups} groups"
                 )
 
-            if (
-                self.away_group is not None
-                and self.away_group >= self.template.num_groups
-            ):
+            if self.away_group is not None and self.away_group >= num_groups:
                 errors["away_group"] = (
-                    f"Away group {self.away_group} exceeds template's {self.template.num_groups} groups"
+                    f"Away group {self.away_group} exceeds template's {num_groups} groups"
                 )
 
-            if (
-                self.official_group is not None
-                and self.official_group >= self.template.num_groups
-            ):
+            if self.official_group is not None and self.official_group >= num_groups:
                 errors["official_group"] = (
-                    f"Official group {self.official_group} exceeds template's {self.template.num_groups} groups"
+                    f"Official group {self.official_group} exceeds template's {num_groups} groups"
                 )
 
         if errors:

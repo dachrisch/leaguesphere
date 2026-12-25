@@ -1,5 +1,109 @@
 # Changelog
 
+## [6.45.1](https://github.com/dachrisch/leaguesphere/compare/v6.45.0...v6.45.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **header:** calm the search highlights and enlarge the phone header ([4aa93c3](https://github.com/dachrisch/leaguesphere/commit/4aa93c362aa17787a9335eeb1947293dcd9216ea))
+* **header:** fit large text and open the account menu below the bar ([93b7315](https://github.com/dachrisch/leaguesphere/commit/93b73157513c887665a0c816928c7ddd374e9e09))
+* **omnisearch:** forget people, show forced-colors focus, reopen on the first hit ([5a91984](https://github.com/dachrisch/leaguesphere/commit/5a91984a90047d870099a04befb04f97f0be661e))
+
+## [6.45.0](https://github.com/dachrisch/leaguesphere/compare/v6.44.1...v6.45.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** make wide tables readable on phones ([78a4a34](https://github.com/dachrisch/leaguesphere/commit/78a4a34612c1e4963ecb3e64fac79b5656146f44))
+
+
+### Performance Improvements
+
+* **gamedays:** speed up the match report and the schedule form ([3197ed9](https://github.com/dachrisch/leaguesphere/commit/3197ed98e9aad74d752726153151ab4738691535))
+* **gamedays:** speed up the match report and the schedule form ([2485ed5](https://github.com/dachrisch/leaguesphere/commit/2485ed5e0ae298f1a98d501e3728ad89a45106ab))
+
+## [6.44.1](https://github.com/dachrisch/leaguesphere/compare/v6.44.0...v6.44.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update dependency markdown to v3.11.5 ([#3392](https://github.com/dachrisch/leaguesphere/issues/3392)) ([1315e8d](https://github.com/dachrisch/leaguesphere/commit/1315e8da6003a9efb5d177f85ee1c20232d54f33))
+* **deps:** update js deps ([#3403](https://github.com/dachrisch/leaguesphere/issues/3403)) ([ce8a86c](https://github.com/dachrisch/leaguesphere/commit/ce8a86cd8f4d2a3b2971226b6d3a9d583fb55bfb))
+* **deps:** update js deps ([#3406](https://github.com/dachrisch/leaguesphere/issues/3406)) ([2f0cae6](https://github.com/dachrisch/leaguesphere/commit/2f0cae69e070e96b77371346dddcc687c5e6000c))
+* **deps:** update js dev deps ([#3404](https://github.com/dachrisch/leaguesphere/issues/3404)) ([f66169a](https://github.com/dachrisch/leaguesphere/commit/f66169a3903d0fc30bb91f9630d2ebab2d55ccca))
+* **league_table:** rank a season without a ruleset by the shared default ([cd199a9](https://github.com/dachrisch/leaguesphere/commit/cd199a9d18ff2201c1a63e52c3adeab828c0fe31))
+* **test:** make seeded officials statistics test deterministic ([6c66a25](https://github.com/dachrisch/leaguesphere/commit/6c66a255151f08dc11416f2cd6682deab14cc3b0))
+* **test:** make seeded officials statistics test deterministic ([ed2b366](https://github.com/dachrisch/leaguesphere/commit/ed2b366bc19f8db27be5ae79f5f4eff4eff2c980))
+
+## [6.44.0](https://github.com/dachrisch/leaguesphere/compare/v6.43.0...v6.44.0) (2026-12-24)
+
+
+### Features
+
+* **api:** license the public snapshot data under CC BY-NC 4.0 ([0cde0b2](https://github.com/dachrisch/leaguesphere/commit/0cde0b28ec655fd7bcd24989047fa9016f143c5b))
+* **api:** publish an OpenAPI schema and data licence for the public snapshot API ([97709e4](https://github.com/dachrisch/leaguesphere/commit/97709e4d664afd2aff70d4cbed299be6f7466a1d))
+* **api:** publish an OpenAPI schema for the public snapshot API ([6b94b73](https://github.com/dachrisch/leaguesphere/commit/6b94b7356d4aff16d74095adcce1743b2de26915))
+* **ui:** bring all pages in line with the navy and orange header ([3acf0e8](https://github.com/dachrisch/leaguesphere/commit/3acf0e828b22f4015f9ec195a7a37e590148df02))
+
+
+### Bug Fixes
+
+* answer bad requests with 404/400 instead of a 500 ([64ed5a5](https://github.com/dachrisch/leaguesphere/commit/64ed5a5bcddcc8c8d51bd78924a8e62de7181d00))
+* answer bad requests with 404/400 instead of a 500 ([776103a](https://github.com/dachrisch/leaguesphere/commit/776103a816e129ae42d384e99b37dcbaa2310d72))
+* **i18n:** address people with du everywhere ([1a4c78d](https://github.com/dachrisch/leaguesphere/commit/1a4c78d393cb7f41cbe69306a4d45da6d3b7c6b8))
+* **i18n:** address people with du everywhere ([885f15a](https://github.com/dachrisch/leaguesphere/commit/885f15ade8cce7ae99faa09fba6159928fe2a920))
+* **i18n:** correct wrong wording in the German and English catalogs ([d99c1fa](https://github.com/dachrisch/leaguesphere/commit/d99c1fa252e7111b9b899090945ec872bef64eaf))
+* **i18n:** correct wrong wording in the German and English catalogs ([dd08b71](https://github.com/dachrisch/leaguesphere/commit/dd08b71029aaf8e23224bea59b563e7a659c36f0))
+* **i18n:** put the new catalog entries where makemessages does ([ecc5fdf](https://github.com/dachrisch/leaguesphere/commit/ecc5fdfd6e81bd2e06485637dbfea6e448c07a88))
+* **i18n:** restore catalog entries dropped by an old gettext ([e26111e](https://github.com/dachrisch/leaguesphere/commit/e26111e246e1ffa887897fa39fd9ed4f3001974c))
+* **i18n:** translate the German texts that were still English ([bd34ed4](https://github.com/dachrisch/leaguesphere/commit/bd34ed48fc145da2ce9112d8b23ddfde07be50cd))
+* **i18n:** translate the German texts that were still English ([3d5577e](https://github.com/dachrisch/leaguesphere/commit/3d5577e1a20211c9cc642bdfb9c5e8dd8933220e))
+* **i18n:** use Erwachsene/Adults and Ballverlust consistently ([3fc97eb](https://github.com/dachrisch/leaguesphere/commit/3fc97ebc07e126bfb9e71559300314b4181b400a))
+* **i18n:** use Erwachsene/Adults and Ballverlust consistently ([7273c76](https://github.com/dachrisch/leaguesphere/commit/7273c764e8aafc4b2c9c402f234b8246956f7efe))
+* **i18n:** use one English spelling in the catalogs and help pages ([ae80a9e](https://github.com/dachrisch/leaguesphere/commit/ae80a9e1db54bf4486b0ffd585118c19c3d1a9c8))
+* **i18n:** use one English spelling in the catalogs and help pages ([f169b33](https://github.com/dachrisch/leaguesphere/commit/f169b3354db770499075514010188320e426adcc))
+* **i18n:** wrap the catalogs the way CI's gettext does ([06081dc](https://github.com/dachrisch/leaguesphere/commit/06081dc3febf4ac33ccafe7141107ccf7f96b5d5))
+* **ui:** keep the second button of a form row on the phone screen ([ba8f766](https://github.com/dachrisch/leaguesphere/commit/ba8f766e1c1e1a3d0a67e75a20aa707c3f08bcb2))
+
+
+### Documentation
+
+* **ui:** one main button per form, and name btn-outline-light ([7c2cec5](https://github.com/dachrisch/leaguesphere/commit/7c2cec5959d784575b5ee182af1d0d2958358cd8))
+
+## [6.43.0](https://github.com/dachrisch/leaguesphere/compare/v6.42.1...v6.43.0) (2026-12-24)
+
+
+### Features
+
+* make scorecard v2 and liveticker v2 the default, sunset the old apps ([866c710](https://github.com/dachrisch/leaguesphere/commit/866c7104f214a32afe9d4c6a0eb911c39e24a510))
+* **passcheck:** label the passcheck menu entry "Passcheck" ([74184a9](https://github.com/dachrisch/leaguesphere/commit/74184a9ccf3b26f36f10f74cf4ccf450a12c62fd))
+
+## [6.42.1](https://github.com/dachrisch/leaguesphere/compare/v6.42.0...v6.42.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([6b627dc](https://github.com/dachrisch/leaguesphere/commit/6b627dcf5cbb68fa3c5c1556fbbdec84c1f7ce11))
+* **dbaccess:** keep sidecar snapshots out of the allow-list ([bd52d8f](https://github.com/dachrisch/leaguesphere/commit/bd52d8f3386320c1ce72a054bd7ef1bacd860fc0)), refs [#3208](https://github.com/dachrisch/leaguesphere/issues/3208)
+* four UI bugs from the design review ([59c9f6f](https://github.com/dachrisch/leaguesphere/commit/59c9f6f0b6be44b46faab014c3894e74d019084d))
+
+## [6.42.0](https://github.com/dachrisch/leaguesphere/compare/v6.41.1...v6.42.0) (2026-12-24)
+
+
+### Features
+
+* **gamedays:** add public counts-only deploy gate endpoint ([8877314](https://github.com/dachrisch/leaguesphere/commit/8877314c8349f794cdc53e87a571d71a6dcfb069))
+
+
+### Bug Fixes
+
+* **ci:** avoid here-string in auto_approve_hold_production ([6530072](https://github.com/dachrisch/leaguesphere/commit/6530072f15dad1834f94860b8f9e2570ca41b056))
+* **ci:** read the deploy gate in auto_approve_hold_production ([c2d8fea](https://github.com/dachrisch/leaguesphere/commit/c2d8fea902928ce3c88f2890300bbe76ccfdaf85))
+* **ci:** restore prod auto-approve via public deploy-gate endpoint ([5becb93](https://github.com/dachrisch/leaguesphere/commit/5becb9307de2cb0bb29aa41e7eb6b8ab515f9708))
+* **deps:** update dependency react-redux to v9.3.3 ([#3372](https://github.com/dachrisch/leaguesphere/issues/3372)) ([0cd25bf](https://github.com/dachrisch/leaguesphere/commit/0cd25bf546de98e0b87386691361d76fd05fa46c))
+* **journey:** honour weak and listed ETags on the stats endpoints ([e38720d](https://github.com/dachrisch/leaguesphere/commit/e38720dc2fea924489f858ae170d5ecd7cfeaa07))
+* **journey:** honour weak and listed ETags on the stats endpoints ([791164d](https://github.com/dachrisch/leaguesphere/commit/791164d64e68137f2d88f7e59dd23b6baea0deec)), refs [#3285](https://github.com/dachrisch/leaguesphere/issues/3285)
+
 ## [6.41.1](https://github.com/dachrisch/leaguesphere/compare/v6.41.0...v6.41.1) (2026-12-24)
 
 

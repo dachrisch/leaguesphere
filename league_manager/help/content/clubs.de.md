@@ -44,7 +44,7 @@ Fans sehen in Liveticker, Ergebnis-Karte, Kalender und Benachrichtigungen den **
 2. sonst der **Anzeigename des Vereins** ohne Rechtssuffix (z. B. „Nürnberg Renegades“ statt „Nürnberg Renegades e.V.“),
 3. sonst der **rechtliche Vereinsname**.
 
-Spielgemeinschaften und Teams ohne Verein behalten immer ihren eigenen Namen und fallen nie auf einen Mitgliedsverein zurück. Hat ein Vereinsteam eine Kategorie (Herren, Damen, U13, …), wird sie als Badge angezeigt (z. B. „Augsburg Centurions“ + **U13**). Tragen zwei Teams in derselben Ansicht oder demselben Spiel denselben Namen, wird automatisch eine Kategorie oder ein eindeutiger römischer Zusatz (II, III, …) ergänzt. Marken werden nie aus Freitextnamen geraten, sondern nur über die optionalen Anzeigenamen gepflegt.
+Spielgemeinschaften und Teams ohne Verein behalten immer ihren eigenen Namen und fallen nie auf einen Mitgliedsverein zurück. Hat ein Vereinsteam eine Kategorie (Erwachsene, Damen, U13, …), wird sie als Badge angezeigt (z. B. „Augsburg Centurions“ + **U13**). Tragen zwei Teams in derselben Ansicht oder demselben Spiel denselben Namen, wird automatisch eine Kategorie oder ein eindeutiger römischer Zusatz (II, III, …) ergänzt. Marken werden nie aus Freitextnamen geraten, sondern nur über die optionalen Anzeigenamen gepflegt.
 
 Die **Vereinsseite** behält den rechtlichen Vereinsnamen als Überschrift und listet die Teams mit ihrer Fan-Marke sowie die Spielgemeinschafts-Struktur. Die Verwaltungsoberflächen (Passcheck, Roster, Teamverwaltung) zeigen weiterhin die vollständige, eindeutige `Team.description`; sie bleibt auch der Schlüssel für den Moodle-Abgleich.
 

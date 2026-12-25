@@ -1,7 +1,7 @@
 {
   "clearAll": {
     "title": "Alles löschen",
-    "message": "Sind Sie sicher, dass Sie alle Felder, Phasen, Spiele, Teams und Gruppen löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
+    "message": "Möchtest du wirklich alle Felder, Phasen, Spiele, Teams und Gruppen löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "editGame": {
     "title": "Spiel bearbeiten"
@@ -10,10 +10,10 @@
     "title": "Turnier generieren",
     "noTemplates": "Keine Turniervorlagen verfügbar.",
     "warningTitle": "Achtung: Automatisches Löschen",
-    "warningMessage": "Das Generieren eines neuen Turniers löscht UNWIDERRUFLICH Ihren aktuellen Spielplan und die Felder. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "warningMessage": "Das Generieren eines neuen Turniers löscht UNWIDERRUFLICH deinen aktuellen Spielplan und die Felder. Diese Aktion kann nicht rückgängig gemacht werden.",
     "generateTeams": "{{count}} Teams automatisch generieren",
     "autoAssignTeams": "Teams automatisch Spielen zuweisen",
-    "insufficientTeams": "Nicht genügend Teams im Pool. Dieses Format benötigt mindestens {{min}} Teams, oder wählen Sie 'Teams automatisch generieren'.",
+    "insufficientTeams": "Nicht genügend Teams im Pool. Dieses Format benötigt mindestens {{min}} Teams, oder wähle 'Teams automatisch generieren'.",
     "previewTitle": "Vorschau:",
     "previewFields_one": "{{count}} Feld",
     "previewFields_other": "{{count}} Felder",
@@ -31,15 +31,15 @@
     "errorsTitle": "Blockierende Fehler gefunden",
     "errorsDescription": "Die folgenden Probleme müssen behoben werden, bevor der Spielplan veröffentlicht werden kann:",
     "warningsTitle": "Warnungen gefunden",
-    "warningsDescription": "Der Spielplan weist einige potenzielle Probleme auf. Sie können trotzdem veröffentlichen, aber bitte überprüfen Sie diese Punkte:",
+    "warningsDescription": "Der Spielplan weist einige potenzielle Probleme auf. Du kannst trotzdem veröffentlichen, aber bitte überprüfe diese Punkte:",
     "ready": "Der Spielplan ist gültig und bereit zur Veröffentlichung.",
     "confirmWithWarnings": "Trotzdem veröffentlichen",
     "confirm": "Jetzt veröffentlichen"
   },
   "teamSelection": {
-    "title": "Existierendes Team verbinden",
+    "title": "Vorhandenes Team verbinden",
     "placeholder": "Nach Teamname suchen...",
     "noResults": "Keine passenden Teams gefunden.",
-    "hint": "Geben Sie mindestens 2 Zeichen ein, um zu suchen."
+    "hint": "Gib mindestens 2 Zeichen ein, um zu suchen."
   }
 }

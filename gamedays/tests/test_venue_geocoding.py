@@ -259,7 +259,7 @@ class ClubVenueSyncTests(TestCase):
         with patch(
             "gamedays.service.venue_geocoding.requests.get", return_value=response
         ) as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Geocoded Club",
                     venue_street="Stadionallee 5",
@@ -312,7 +312,7 @@ class ClubVenueSyncTests(TestCase):
     @override_settings(VENUE_GEOCODING_ENABLED=True)
     def test_manual_override_skips_geocoding(self):
         with patch("gamedays.service.venue_geocoding.requests.get") as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Manual Club",
                     venue_street="Manual Street 1",
@@ -327,7 +327,7 @@ class ClubVenueSyncTests(TestCase):
     @override_settings(VENUE_GEOCODING_ENABLED=True)
     def test_manual_coordinates_without_flag_are_preserved(self):
         with patch("gamedays.service.venue_geocoding.requests.get") as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Manual No Flag",
                     venue_street="Street 1",
@@ -384,7 +384,7 @@ class ClubVenueSyncTests(TestCase):
         with patch(
             "gamedays.service.venue_geocoding.requests.get", return_value=response
         ) as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Failed Club",
                     venue_street="Unknown 9",
@@ -405,7 +405,7 @@ class ClubVenueSyncTests(TestCase):
         with patch(
             "gamedays.service.venue_geocoding.requests.get", return_value=response
         ) as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Partial Club", venue_street="Street 1", venue_city="Augsburg"
                 )
@@ -422,7 +422,7 @@ class ClubVenueSyncTests(TestCase):
         with patch(
             "gamedays.service.venue_geocoding.requests.get", return_value=response
         ) as get:
-            with self.assertNumQueries(1):
+            with self.assertNumQueries(2):
                 club = Club.objects.create(
                     name="Partial Venue Club",
                     venue_street="Street 1",

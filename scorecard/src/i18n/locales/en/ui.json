@@ -58,8 +58,8 @@
   },
   "halftime": {
     "direction": "2nd half direction",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "to the left",
+    "directionRight": "to the right",
     "done": "Done",
     "end": "End",
     "halftime": "Halftime",
@@ -72,7 +72,7 @@
     "optional": "{{label}} - number optional"
   },
   "login": {
-    "hint": "No login details? Oh no ... please contact your team management or league organisation.",
+    "hint": "No login details? Oh no ... please contact your team management or league organization.",
     "password": "Password",
     "submit": "Log in",
     "title": "Log in",
@@ -97,9 +97,9 @@
     "search": "Search"
   },
   "officials": {
-    "coinTossHas": "Coin toss won by:",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "coinTossHas": "Coin toss called by:",
+    "directionLeft": "to the left",
+    "directionRight": "to the right",
     "firstHalfDirection": "1st half direction (from the scorecard judge's view)",
     "firstHalfPossession": "Team with possession in the 1st half",
     "gameContext": "Field {{field}} - {{time}} - {{standing}}",
@@ -108,14 +108,14 @@
     "loadError": "The officials could not be loaded.",
     "loading": "Loading officials...",
     "lost": "Lost",
-    "noLicense": "No licence",
+    "noLicense": "No license",
     "placeholderDownJudge": "Down judge (first last name)",
     "placeholderFieldJudge": "Field judge (first last name)",
     "placeholderReferee": "Referee (first last name)",
     "placeholderScorecardJudge": "Scorecard judge (first last name)",
     "placeholderSideJudge": "Side judge (first last name)",
     "startGame": "Start game",
-    "validLicenses": "Of which with a valid licence: {{valid}}/{{count}}",
+    "validLicenses": "Of which with a valid license: {{valid}}/{{count}}",
     "won": "Won"
   },
   "penalty": {
@@ -144,7 +144,7 @@
     "title": "Timeout {{team}}"
   },
   "timer": {
-    "remaining": "remaining game time interruption:",
+    "remaining": "time remaining in the break:",
     "seconds": "Seconds"
   },
   "toast": {

@@ -141,7 +141,7 @@ class OfficialService:
         )
 
         all_team_officials = (
-            Official.objects.select_related("team")
+            Official.objects.select_related("team__association")
             .prefetch_related(
                 game_official_prefetch,
                 external_games_prefetch,

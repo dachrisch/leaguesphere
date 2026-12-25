@@ -1,7 +1,7 @@
 {
   "poweredBy": "powered by LeagueSphere",
   "live": "LIVE",
-  "noLiveGame": "Kein Live-Spiel gerade.",
+  "noLiveGame": "Gerade kein Live-Spiel.",
   "noTeamConfigured": "Kein Team konfiguriert.",
   "loading": "Lädt…",
   "noGamesForTeam": "Für dieses Team liegen noch keine Spiele vor.",

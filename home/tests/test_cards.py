@@ -411,7 +411,7 @@ class TestStaffReviewCard:
     def test_a_running_season_is_not_called_finished(self):
         card = self._card(is_finished=False)
 
-        assert "läuft noch" in card["summary"]
+        assert "laufen noch" in card["summary"]
 
     def test_does_not_print_the_date_twice(self):
         card = self._card(

@@ -262,6 +262,9 @@ msgstr "+add .csv"
 msgid "teammanager.team_detail.add_member"
 msgstr "+add"
 
+msgid "teammanager.team_detail.delete_team_confirm"
+msgstr "Really delete this team? This cannot be undone."
+
 msgid "teammanager.team_detail.delete_team"
 msgstr "Delete"
 
@@ -287,10 +290,10 @@ msgid "teammanager.club_detail.venue_map_open"
 msgstr "Open in OpenStreetMap"
 
 msgid "teammanager.club_detail.live_ticker"
-msgstr "Liveticker"
+msgstr "Live ticker"
 
 msgid "teammanager.club_detail.live_ticker_open"
-msgstr "Open liveticker"
+msgstr "Open live ticker"
 
 msgid "teammanager.club_detail.metrics"
 msgstr "Key figures"
@@ -385,7 +388,7 @@ msgstr "Fan-facing team display names"
 
 msgid "teammanager.club_edit.teams_help"
 msgstr ""
-"These names appear to fans in the liveticker, schedule and widget. The full "
+"These names appear to fans in the live ticker, schedule and widget. The full "
 "team description stays unchanged for management and passcheck."
 
 msgid "teammanager.club_edit.team_column"
@@ -731,11 +734,20 @@ msgstr "Team display name edited"
 msgid "teammanager.club_edit.saved"
 msgstr "Club profile saved."
 
+msgid "teammanager.team_detail.delete_team_in_use"
+msgstr "The team still has games or other linked data and cannot be deleted."
+
 msgid "teammanager.csv.not_a_csv_file"
 msgstr "This is not a CSV file."
 
 msgid "teammanager.csv.team_not_found"
 msgstr "Team not found."
+
+msgid "teammanager.csv.unreadable"
+msgstr "The CSV file is empty or cannot be read."
+
+msgid "teammanager.csv.invalid_row"
+msgstr "Line %(line)s is invalid. Nothing was imported."
 
 msgid "teammanager.team_dashboard.actions"
 msgstr "Actions"

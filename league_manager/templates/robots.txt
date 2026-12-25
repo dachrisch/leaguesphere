@@ -10,6 +10,8 @@
 # Information for AI agents:
 #   /llms.txt        - curated site overview (llmstxt.org spec)
 #   /llms-full.txt   - extended page and API descriptions
+#   /openapi.json    - OpenAPI schema of the public API
+#   /data-license.txt - licence of the data (CC BY-NC 4.0)
 
 # --- AI training crawlers: blocked ---
 User-agent: GPTBot
@@ -45,7 +47,6 @@ Disallow: /*/transfer/
 Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
-Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
 Allow: /roster/team/
@@ -68,7 +69,6 @@ Disallow: /*/transfer/
 Allow: /api/snapshot/
 Allow: /leaguetable/
 Allow: /liveticker/
-Allow: /scorecard/
 Allow: /gamedays/gameday/*/$
 Allow: /passcheck/team/
 Allow: /roster/team/

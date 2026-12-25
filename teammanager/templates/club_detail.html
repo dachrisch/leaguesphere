@@ -51,7 +51,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                 {% if club.homepage %}
                     {# homepage is a validated URLField; a future edit UI must keep server-side validation #}
-                    <a class="btn btn-sm btn-primary rounded-pill text-break"
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill text-break"
                        href="{{ club.homepage }}" rel="noopener" target="_blank">
                         <i class="bi bi-globe2" aria-hidden="true"></i> {{ club.homepage }}
                     </a>
@@ -187,7 +187,8 @@
     </div>
 </div>
 
-<table class="table">
+<div class="table-responsive mb-3">
+<table class="table mb-0">
     <caption>{% translate "teammanager.club_detail.category_table_caption" %}</caption>
     <thead>
         <tr>
@@ -208,6 +209,7 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% if club_season %}
     <p class="text-muted small">
         {% blocktranslate with season=club_season.name %}teammanager.club_detail.season_note {{ season }}{% endblocktranslate %}

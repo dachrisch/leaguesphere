@@ -191,7 +191,7 @@ const TeamGroupCard: React.FC<TeamGroupCardProps> = ({
     <Card className={`team-group-card ${isGroupHighlighted ? 'is-highlighted' : ''}`} id={`group-${group.id}`}>
       <Card.Header
         className="d-flex align-items-center"
-        style={{ cursor: 'pointer', backgroundColor: '#e9ecef' }}
+        style={{ cursor: 'pointer', backgroundColor: 'var(--bs-secondary-bg)' }}
         onClick={() => !editingGroupName && handleToggle()}
       >
         {/* Expand/collapse icon */}

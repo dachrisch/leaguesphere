@@ -83,7 +83,7 @@ class CsvUploadViewTest(TestCase):
         with translation.override("de"):
             with self.assertNumQueries(1):
                 self.call(request)
-        assert request._messages.recorded == ["THIS IS NOT A CSV FILE"]
+        assert request._messages.recorded == ["Das ist keine CSV-Datei."]
 
         request = self.request(self.admin, filename="p.txt")
         with translation.override("en"):
@@ -96,7 +96,7 @@ class CsvUploadViewTest(TestCase):
         with translation.override("de"):
             with self.assertNumQueries(1):
                 self.call(request, team_id=999999)
-        assert request._messages.recorded == ["TEAM not Found"]
+        assert request._messages.recorded == ["Team nicht gefunden."]
 
         request = self.request(self.admin, filename="p.csv")
         with translation.override("en"):
@@ -109,25 +109,11 @@ class CsvUploadViewTest(TestCase):
             "Firstname;Lastname;Playernumber;Position;Birthdate\n"
             "Max;Mustermann;7;Trainer;01.02.1990\n"
         )
-        request = self.request(self.admin, filename="players.csv")
+        request = self.request(
+            self.admin, filename="players.csv", content=content.encode("cp1252")
+        )
 
-        # Pre-existing bug outside this lane: the view decodes with "ANSI",
-        # which is not a Python codec, so no real upload reaches the import
-        # loop. The decoded text is supplied directly to still exercise it.
-        class _DecodedCsv:
-            def decode(self, encoding):
-                assert encoding == "ANSI"
-                return content
-
-        class _CsvUpload:
-            name = "players.csv"
-
-            def read(self):
-                return _DecodedCsv()
-
-        request.FILES["file"] = _CsvUpload()
-
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response, _render = self.call(request)
 
         assert response.status_code == 302

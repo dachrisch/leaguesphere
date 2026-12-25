@@ -217,7 +217,7 @@ class TestGameWritePath(ChokeBase):
         with self.assertNumQueries(3):
             refused = game_write_refused(drf_request(self.plain), self.w.g1.pk)
         assert refused.status_code == HTTPStatus.FORBIDDEN
-        assert refused.detail == "You are not allowed to do this."
+        assert refused.detail == "Du hast keine Berechtigung für diese Aktion."
         with self.assertNumQueries(2):  # a loaded game is used as it is
             assert game_write_refused(drf_request(self.sa), self.w.g1) is None
 

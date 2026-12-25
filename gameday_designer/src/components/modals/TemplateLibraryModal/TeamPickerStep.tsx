@@ -117,6 +117,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
             <Button
               size="sm"
               variant={associationFilter === 'all' ? 'primary' : 'outline-primary'}
+              aria-pressed={associationFilter === 'all'}
               onClick={() => setAssociationFilter('all')}
             >
               {t('ui:teamPicker.allTeams')}
@@ -124,6 +125,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
             <Button
               size="sm"
               variant={associationFilter === 'local' ? 'primary' : 'outline-primary'}
+              aria-pressed={associationFilter === 'local'}
               onClick={() => setAssociationFilter('local')}
             >
               {t('ui:teamPicker.localTeams')}
@@ -131,6 +133,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
             <Button
               size="sm"
               variant={associationFilter === 'other' ? 'primary' : 'outline-primary'}
+              aria-pressed={associationFilter === 'other'}
               onClick={() => setAssociationFilter('other')}
             >
               {t('ui:teamPicker.otherTeams')}
@@ -140,6 +143,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
                 key={abbr}
                 size="sm"
                 variant={associationFilter === abbr ? 'primary' : 'outline-primary'}
+                aria-pressed={associationFilter === abbr}
                 onClick={() => setAssociationFilter(abbr)}
               >
                 {abbr}
@@ -166,6 +170,7 @@ const TeamPickerStep: React.FC<TeamPickerStepProps> = ({
                   key={team.id}
                   size="sm"
                   variant={isSelected ? 'primary' : 'outline-primary'}
+                  aria-pressed={isSelected}
                   className="d-flex align-items-center gap-2"
                   style={{
                     fontSize: 13,

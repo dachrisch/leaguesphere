@@ -184,7 +184,7 @@ const FieldSection: React.FC<FieldSectionProps> = memo(({
         onClick={handleToggleExpand}
         style={{
           cursor: 'pointer',
-          borderLeft: `4px solid ${field.data.color || '#0dcaf0'}`,
+          borderLeft: `4px solid ${field.data.color || 'var(--bs-primary)'}`,
         }}
       >
         <i className={`bi ${isExpanded ? ICONS.EXPANDED : ICONS.COLLAPSED} me-2`}></i>

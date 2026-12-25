@@ -59,7 +59,7 @@ export const AdoptionMetrics: React.FC<AdoptionMetricsProps> = ({ adoptionData }
     {
       id: 'gameday',
       title: 'Gameday Designer',
-      color: '#0d6efd',
+      color: 'var(--bs-primary)',
       metrics: [
         {
           key: 'gd-opens',
@@ -96,7 +96,7 @@ export const AdoptionMetrics: React.FC<AdoptionMetricsProps> = ({ adoptionData }
     {
       id: 'passcheck',
       title: 'Passcheck',
-      color: '#198754',
+      color: 'var(--bs-success)',
       metrics: [
         {
           key: 'pc-opens',
@@ -121,7 +121,7 @@ export const AdoptionMetrics: React.FC<AdoptionMetricsProps> = ({ adoptionData }
     {
       id: 'scorecard',
       title: 'Scorecard',
-      color: '#fd7e14',
+      color: 'var(--bs-warning-text-emphasis)',
       metrics: [
         {
           key: 'sc-opens',

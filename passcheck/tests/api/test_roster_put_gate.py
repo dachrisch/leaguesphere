@@ -14,8 +14,10 @@ from gamedays.tests.setup_factories.factories import (
     GameresultFactory,
     TeamFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from passcheck.api.urls import API_PASSCHECK_SERVICE_PLAYERS
 from passcheck.models import PasscheckVerification
+from passcheck.tests.setup_factories.factories_passcheck import EligibilityRuleFactory
 from roster.models import PlayerBan, PlayerlistGameday
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 
@@ -118,6 +120,43 @@ class TestRosterPutGate(TestCase):
         assert "§147" in str(response.data)
         assert PasscheckVerification.objects.count() == 0
         assert not PlayerlistGameday.objects.filter(gameday=self.gameday).exists()
+
+    def test_a_malformed_payload_is_400_and_writes_nothing(self):
+        client = APIClient()
+        client.force_authenticate(user=self.staff)
+        url = reverse(
+            API_PASSCHECK_SERVICE_PLAYERS,
+            kwargs={"pk": self.home.pk, "gameday": self.gameday.pk},
+        )
+        pin_request_path_caches()
+        for payload in ({}, [], {"roster": "x"}, {"roster": ["x"]}, {"roster": [{}]}):
+            with self.subTest(payload), self.assertNumQueries(2):
+                response = client.put(url, payload, format="json")
+            assert response.status_code == 400
+        assert PasscheckVerification.objects.count() == 0
+
+    def test_an_unknown_team_is_404(self):
+        class Missing:
+            pk = 999999
+
+        with self.assertNumQueries(5):
+            response = self.put(self.staff, team=Missing)
+        assert response.status_code == 404
+        client = APIClient()
+        client.force_authenticate(user=self.staff)
+        EligibilityRuleFactory(
+            league=self.gameday.league,
+            eligible_in=[self.gameday.league],
+            max_gamedays=0,
+            minimum_player_strength=0,
+            is_relegation_allowed=True,
+        )
+        url = reverse(
+            API_PASSCHECK_SERVICE_PLAYERS,
+            kwargs={"pk": Missing.pk, "gameday": self.gameday.pk},
+        )
+        with self.assertNumQueries(9):
+            assert client.get(url).status_code == 404
 
     def test_an_unknown_gameday_is_404(self):
         class Missing:

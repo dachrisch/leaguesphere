@@ -47,4 +47,4 @@ class TestGamedayPublish(WebTest):
         )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert "already published" in response.json["detail"].lower()
+        assert "bereits veröffentlicht" in response.json["detail"].lower()

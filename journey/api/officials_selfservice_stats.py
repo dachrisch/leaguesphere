@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 
 from core.authz.drf import CanPermission
 from gamedays.models import GameOfficial
+from core.years import parse_year
 from journey.views import PERMISSION_DENIED_DETAIL
 from officials.models import (
     Official,
@@ -99,10 +100,10 @@ def _parse_days(raw):
 def _parse_season(raw):
     if raw is None or raw == "":
         return date.today().year
-    try:
-        return int(raw)
-    except (TypeError, ValueError):
-        raise ValueError("season") from None
+    year = parse_year(raw)
+    if year is None:
+        raise ValueError("season")
+    return year
 
 
 def _eligible_officials(season):

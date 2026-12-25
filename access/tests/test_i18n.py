@@ -79,10 +79,10 @@ class AccessCatalogRenderTest(SimpleTestCase):
 
         with translation.override("de"):
             assert ngettext(one, other, 1) % {"count": 1, "league": "L"} == (
-                "1 Vorgabe(n) für L kopiert."
+                "1 Vorgabe für L kopiert."
             )
             assert ngettext(one, other, 2) % {"count": 2, "league": "L"} == (
-                "2 Vorgabe(n) für L kopiert."
+                "2 Vorgaben für L kopiert."
             )
 
         with translation.override("en"):
@@ -112,7 +112,7 @@ class AccessCatalogRenderTest(SimpleTestCase):
         action = _set_mode("on")
 
         with translation.override("de"):
-            assert str(action.short_description) == "Set selected rows to on"
+            assert str(action.short_description) == "Ausgewählte Zeilen auf on setzen"
 
         with translation.override("en"):
             assert str(action.short_description) == "Set selected rows to on"

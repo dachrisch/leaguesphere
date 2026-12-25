@@ -40,7 +40,7 @@ class EligibilityMessageCatalogTest(SimpleTestCase):
 
         with translation.override("de"):
             assert _eligibility_message(validator, {"1": 3}) == (
-                "Person hat Maximum an erlaubte Spieltage (3) erreicht."
+                "Person hat das Maximum an erlaubten Spieltagen (3) erreicht."
             )
         with translation.override("en"):
             assert _eligibility_message(validator, {"1": 3}) == (
@@ -66,8 +66,8 @@ class EligibilityMessageCatalogTest(SimpleTestCase):
 
         with translation.override("de"):
             assert _eligibility_message(validator, {"1": 1}) == (
-                "Person darf nicht an Finaltag teilnehmen, weil sie nicht "
-                "Mindestanzahl an Spiele erreicht hat."
+                "Person darf nicht am Finaltag teilnehmen, weil sie die "
+                "Mindestanzahl an Spielen nicht erreicht hat."
             )
         with translation.override("en"):
             assert _eligibility_message(validator, {"1": 1}) == (
@@ -106,7 +106,7 @@ class PasscheckServiceMessageCatalogTest(TestCase):
                         "Idle", gameday_id=self.w.gd.pk
                     )
         assert str(exception.value) == (
-            "Pass check not allowed because your team is not playing on this gameday!"
+            "Passcheck not allowed because your team is not playing on this gameday!"
         )
 
     def test_no_games_today_message(self):
@@ -123,7 +123,7 @@ class PasscheckServiceMessageCatalogTest(TestCase):
                 with pytest.raises(PasscheckException) as exception:
                     PasscheckService().get_passcheck_games("Idle")
         assert str(exception.value) == (
-            "You are not playing today, so there are no games for the pass check."
+            "You are not playing today, so there are no games for the passcheck."
         )
 
 
@@ -140,7 +140,7 @@ def test_roster_missing_ids_validation_error_is_translated(django_assert_num_que
             response = PasscheckRosterAPIView.as_view()(_roster_request(), pk=1)
         assert response.status_code == 400
         assert [str(item) for item in response.data] == [
-            "Team-ID and Gameday-ID is required!"
+            "Team-ID und Spieltag-ID sind erforderlich!"
         ]
 
     with translation.override("en"):

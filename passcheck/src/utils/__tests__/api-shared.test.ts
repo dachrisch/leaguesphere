@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiGet, apiPut } from '../api';
-import { SCORECARD_URL } from '../../common/routes';
 
 let fetchMock: ReturnType<typeof vi.fn>;
 let store: Record<string, string>;
@@ -85,12 +84,13 @@ describe('passcheck shared-back request signatures', () => {
 });
 
 describe('passcheck shared-back error parity', () => {
-  it('redirects to SCORECARD_URL on a production 401', async () => {
+  it('drops the stale token and opens the login page on a production 401', async () => {
     vi.stubEnv('MODE', 'production');
     store.token = 'abc';
     fetchMock.mockResolvedValueOnce(response({}, 401, 'Unauthorized'));
     await expect(apiGet('/api/check/')).resolves.toBeUndefined();
-    expect(window.location.href).toBe(SCORECARD_URL);
+    expect(window.location.href).toBe('/login/?next=%2Fpasscheck%2F');
+    expect(store.token).toBeUndefined();
     expect(window.alert).not.toHaveBeenCalled();
   });
 
@@ -115,11 +115,11 @@ describe('passcheck shared-back error parity', () => {
   it('falls back to the axios-style error message when there is no detail', async () => {
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
     await expect(apiGet('/api/check/')).rejects.toEqual({
-      message: 'Request failed with status code 500',
+      message: 'Anfrage fehlgeschlagen (Statuscode 500)',
     });
     fetchMock.mockResolvedValueOnce(response({}, 500, 'Server Error'));
     await expect(apiPut('/api/check/', {})).rejects.toEqual({
-      message: 'Request failed with status code 500',
+      message: 'Anfrage fehlgeschlagen (Statuscode 500)',
     });
   });
 

@@ -10,9 +10,9 @@ At `/venues/map/` you can see all club venues on an OpenStreetMap map. No login 
 
 ## Filtering
 
-Pick **League**, **Season**, **Association** or **Category** (men, women, youth) above the map. Markers and the list update immediately. League and season come from the season's team assignments; category comes from the team category.
+Pick **League**, **Season**, **Association** or **Category** (adults, women, youth) above the map. Markers and the list update immediately. League and season come from the season's team assignments; category comes from the team category.
 
-The two buttons **League** and **Association** colour the markers by league or by association (only one can be active, or neither). **Association** is active by default. Selecting a league filter automatically activates **Association** colouring; selecting an association filter automatically activates **League** colouring; selecting both filters leaves neither colour button active. A legend below the buttons shows the colours currently in use.
+The two buttons **League** and **Association** color the markers by league or by association (only one can be active, or neither). **Association** is active by default. Selecting a league filter automatically activates **Association** coloring; selecting an association filter automatically activates **League** coloring; selecting both filters leaves neither color button active. A legend below the buttons shows the colors currently in use.
 
 ## Maintaining the data
 

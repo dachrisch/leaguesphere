@@ -49,9 +49,22 @@ class UpdateEntry:
         raise StopIteration
 
 
+GROUP_PREFIX = "Gruppe "
+
+
+def _rename_groups(data, names):
+    """``data`` with every standing that is a key of ``names`` replaced."""
+    if isinstance(data, dict):
+        return {key: _rename_groups(value, names) for key, value in data.items()}
+    if isinstance(data, list):
+        return [_rename_groups(value, names) for value in data]
+    return names.get(data, data) if isinstance(data, str) else data
+
+
 class ScheduleUpdate:
     def __init__(self, gameday_id, format):
         self.gameday_id = gameday_id
+        self.format = format
         try:
             with open(
                 pathlib.Path(__file__).parent
@@ -70,12 +83,61 @@ class ScheduleUpdate:
         gameresult.gameinfo = gi
         gameresult.save()
 
+    def _group_names(self) -> dict:
+        """``{"Gruppe 1": "Süd"}`` for a schedule made with league groups.
+
+        The update file knows the groups by number. The games carry the names
+        of the league groups, created in the order of the schedule file.
+        """
+        path = pathlib.Path(__file__).parent / f"schedules/schedule_{self.format}.json"
+        planned = [
+            game["standing"]
+            for field in json.loads(path.read_text(encoding="utf-8"))
+            for game in field["games"]
+            if game
+        ]
+        numbered = [
+            name for name in dict.fromkeys(planned) if name.startswith(GROUP_PREFIX)
+        ]
+        actual = Gameinfo.objects.filter(gameday_id=self.gameday_id).order_by("pk")
+        named = [
+            name
+            for name in dict.fromkeys(actual.values_list("standing", flat=True))
+            if name not in planned
+        ]
+        return dict(zip(numbered, named)) if len(numbered) == len(named) else {}
+
+    @staticmethod
+    def _entry_team(gmw, entry):
+        """The team in a place of one standing, or of several taken together."""
+        if entry.aggregate_standings:
+            return gmw.get_team_aggregate_by(
+                entry.aggregate_standings, entry.aggregate_place, entry.place
+            )
+        return gmw.get_team_by(entry.place, entry.standing, entry.points)
+
+    @classmethod
+    def _team_for(cls, gmw, side):
+        """The team (its description) one side of a waiting game refers to."""
+        if side.stage:
+            return gmw.get_team_by_qualify_for(side.place, side.index)
+        if not side.first_match:
+            return cls._entry_team(gmw, side)
+        candidates = gmw.get_teams_by(side.standing, side.points)
+        for entry in side.first_match:
+            team = cls._entry_team(gmw, entry)
+            if team in candidates:
+                return team
+        raise LookupError(f"no entry of {side.standing!r} matches {candidates}")
+
     def update(self):
         gmw = GamedayModelWrapper(self.gameday_id)
         for update_entry in self.data:
             if gmw.is_finished(update_entry["pre_finished"]) and not gmw.is_finished(
                 update_entry["name"]
             ):
+                if f"{GROUP_PREFIX}1" not in gmw.standings():
+                    update_entry = _rename_groups(update_entry, self._group_names())
                 entry = UpdateEntry(update_entry)
                 qs = Gameinfo.objects.filter(
                     gameday_id=self.gameday_id, standing=entry.get_name()
@@ -83,70 +145,8 @@ class ScheduleUpdate:
                 game: UpdateGameEntry
                 gi: Gameinfo
                 for gi, game in zip(qs, entry):
-                    if game.home.stage:
-                        home = gmw.get_team_by_qualify_for(
-                            game.home.place, game.home.index
-                        )
-                    elif game.home.aggregate_standings:
-                        home = gmw.get_team_aggregate_by(
-                            game.home.aggregate_standings,
-                            game.home.aggregate_place,
-                            game.home.place,
-                        )
-                    elif game.home.first_match:
-                        teams = gmw.get_teams_by(game.home.standing, game.home.points)
-                        for entry_to_match in game.home.first_match:
-                            if entry_to_match.aggregate_standings:
-                                potential_team = gmw.get_team_aggregate_by(
-                                    entry_to_match.aggregate_standings,
-                                    entry_to_match.aggregate_place,
-                                    entry_to_match.place,
-                                )
-                            else:
-                                potential_team = gmw.get_team_by(
-                                    entry_to_match.place,
-                                    entry_to_match.standing,
-                                    entry_to_match.points,
-                                )
-                            if potential_team in teams:
-                                home = potential_team
-                                break
-                    else:
-                        home = gmw.get_team_by(
-                            game.home.place, game.home.standing, game.home.points
-                        )
-                    if game.away.stage:
-                        away = gmw.get_team_by_qualify_for(
-                            game.away.place, game.away.index
-                        )
-                    elif game.away.aggregate_standings:
-                        away = gmw.get_team_aggregate_by(
-                            game.away.aggregate_standings,
-                            game.away.aggregate_place,
-                            game.away.place,
-                        )
-                    elif game.away.first_match:
-                        teams = gmw.get_teams_by(game.away.standing, game.away.points)
-                        for entry_to_match in game.away.first_match:
-                            if entry_to_match.aggregate_standings:
-                                potential_team = gmw.get_team_aggregate_by(
-                                    entry_to_match.aggregate_standings,
-                                    entry_to_match.aggregate_place,
-                                    entry_to_match.place,
-                                )
-                            else:
-                                potential_team = gmw.get_team_by(
-                                    entry_to_match.place,
-                                    entry_to_match.standing,
-                                    entry_to_match.points,
-                                )
-                            if potential_team in teams:
-                                away = potential_team
-                                break
-                    else:
-                        away = gmw.get_team_by(
-                            game.away.place, game.away.standing, game.away.points
-                        )
+                    home = self._team_for(gmw, game.home)
+                    away = self._team_for(gmw, game.away)
                     self._update_gameresult(gi, home, True)
                     self._update_gameresult(gi, away, False)
                     if gmw.is_finished(game.officials.pre_finished):

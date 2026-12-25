@@ -63,7 +63,7 @@ class TestJourneys(Base):
         with self.assertNumQueries(2):
             response = self.api(self.staff).get("/api/journey/events/adoption/")
         assert response.status_code == HTTPStatus.FORBIDDEN
-        assert response.data == {"detail": "Permission denied."}
+        assert response.data == {"detail": "Zugriff verweigert."}
         assert self.api(self.sa).get("/api/journey/events/adoption/").status_code == 200
         sessions = self.api(self.sa).get("/api/journey/journeys/sessions/")
         assert sessions.status_code == HTTPStatus.OK

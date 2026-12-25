@@ -28,7 +28,8 @@ from django.utils.translation import gettext
 
 from core.serializer_utils import Obfuscator
 from gameevents.models import GameEvent
-from gamedays.models import Gameresult, Gameinfo, Season, TeamLog
+from gamedays.models import Gameday, Gameresult, Gameinfo, Season, TeamLog
+from gamedays.service.draft_visibility import hide_drafts
 from gamedays.service.team_permission import UserRequestPermission
 from gamedays.service.team_urls import team_dashboard_url
 from roster.models import Playerlist, PlayerlistGameday
@@ -211,8 +212,9 @@ def _outcome(own, other):
 class PlayerDetailService:
     """Builds the player detail page for one ``Player`` and one season."""
 
-    def __init__(self, player, user_permission=None):
+    def __init__(self, player, user_permission=None, actor=None):
         self.player = player
+        self.actor = actor  # decides which draft gamedays the page may show
         self.user_permission = user_permission or UserRequestPermission()
         self._rows = None
         self._participations = None
@@ -307,11 +309,13 @@ class PlayerDetailService:
 
     def page(self, season):
         rows = self.rows_for_season(season)
-        participations = [
-            participation
-            for participation in self.participations
-            if participation.gameday.season_id == season.pk
-        ]
+        participations = self._without_hidden_drafts(
+            [
+                participation
+                for participation in self.participations
+                if participation.gameday.season_id == season.pk
+            ]
+        )
         teams = {row.team_id: row.team for row in rows}
         gamedays = {}
         for participation in participations:
@@ -356,6 +360,30 @@ class PlayerDetailService:
             "summary_lines": per_game_lines(summary),
             "quality_notes": self._quality_notes(attribution, games),
         }
+
+    def _without_hidden_drafts(self, participations):
+        """The participations whose gameday the reader may see.
+
+        A draft gameday is not public, and its games answer 404 to anyone else.
+        Only a page that has a draft pays for the visibility rule.
+        """
+        drafts = {
+            participation.gameday_id
+            for participation in participations
+            if participation.gameday.status == Gameday.STATUS_DRAFT
+        }
+        if not drafts:
+            return participations
+        hidden = drafts - set(
+            hide_drafts(Gameday.objects.filter(pk__in=drafts), self.actor).values_list(
+                "pk", flat=True
+            )
+        )
+        return [
+            participation
+            for participation in participations
+            if participation.gameday_id not in hidden
+        ]
 
     def _season_pills(self, season):
         """The seasons to offer, always including the one being shown."""

@@ -287,7 +287,7 @@ describe('widget App live view', () => {
     stubSnapshot({ generated_at: 'x', etag: 'e', scope: { team: [159] }, gamedays: [] });
     window.history.pushState({}, '', '/share/widget/?t=159&view=live');
     render(<App />);
-    expect(await screen.findByText('Kein Live-Spiel gerade.')).toBeInTheDocument();
+    expect(await screen.findByText('Gerade kein Live-Spiel.')).toBeInTheDocument();
   });
 
   it('re-polls the snapshot while a watched game is live', async () => {
@@ -315,7 +315,7 @@ describe('widget App live view', () => {
     });
     window.history.pushState({}, '', '/share/widget/?t=159&view=live');
     render(<App />);
-    expect(await screen.findByText('Kein Live-Spiel gerade.')).toBeInTheDocument();
+    expect(await screen.findByText('Gerade kein Live-Spiel.')).toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(120_000);

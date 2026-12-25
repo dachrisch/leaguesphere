@@ -1,13 +1,797 @@
 @import url("https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;500;600&display=swap");
 
+/* LeagueSphere brand theme: tokens plus a central restyle of Bootstrap 5.3.
+ *
+ * base.html loads this file after Bootstrap on every page except ?isExtern
+ * embeds. Templates keep the Bootstrap class names; what a button class means
+ * is described in docs/topics/guides/ui-button-patterns.md. Colour pairs live
+ * in the tokens below: league_manager/tests/test_brand_theme.py checks their
+ * contrast.
+ *
+ * Not themed: the site header, omnisearch, liveticker v2 and the chat widget.
+ * They sit on the same pages, so rules that would reach them carry a
+ * `:not(:where(...))` guard (it adds no specificity), and "Isolation" at the
+ * end pins what they would otherwise inherit.
+ */
+
 :root {
   --ls-navy: #16294B;
   --ls-navy-ink: #101F3A;
   --ls-orange: #FF8A00;
+  --ls-orange-hover: #FF9C2B;
   --ls-cream: #F3EEE2;
   --ls-coral: #E4572E;
-  --ls-muted: #5B6B80;
+  --ls-muted: #526075;
   --ls-line: #E1E5EB;
+  --ls-field-line: #76849A;
+  --ls-ground: #F4F6F9;
+  --ls-surface: #FFFFFF;
+  --ls-soft: #E7ECF4;
+  --ls-danger: #A83210;
+  --ls-danger-hover: #FDF1ED;
+
+  /* Status pairs (background / text) for badges, alerts and text-bg-*. */
+  --ls-success-bg: #DDF0E4;
+  --ls-success-ink: #175C35;
+  --ls-warning-bg: #FFE9C7;
+  --ls-warning-ink: #6B3F00;
+  --ls-danger-bg: #FBE3DB;
+  --ls-danger-ink: #8F2A0D;
+  --ls-neutral-bg: #ECEEF1;
+  --ls-neutral-ink: #4A5566;
+
+  --ls-radius: 10px;
+  --ls-radius-card: 12px;
   --ls-font-display: Archivo, Inter, system-ui, sans-serif;
   --ls-font-body: Inter, system-ui, sans-serif;
+}
+
+/* Bootstrap tokens ------------------------------------------------------ */
+:root {
+  --bs-body-font-family: var(--ls-font-body);
+  --bs-body-color: var(--ls-navy);
+  --bs-body-color-rgb: 22, 41, 75;
+  --bs-emphasis-color: var(--ls-navy);
+  --bs-emphasis-color-rgb: 22, 41, 75;
+  --bs-secondary-color: var(--ls-muted);
+  --bs-secondary-color-rgb: 82, 96, 117;
+  --bs-tertiary-color: var(--ls-muted);
+  --bs-tertiary-color-rgb: 82, 96, 117;
+  --bs-secondary-bg: var(--ls-soft);
+  --bs-secondary-bg-rgb: 231, 236, 244;
+  --bs-tertiary-bg: var(--ls-ground);
+  --bs-tertiary-bg-rgb: 244, 246, 249;
+  --bs-code-color: var(--ls-danger);
+
+  --bs-link-color: var(--ls-navy);
+  --bs-link-color-rgb: 22, 41, 75;
+  --bs-link-hover-color: var(--ls-danger);
+  --bs-link-hover-color-rgb: 168, 50, 16;
+
+  --bs-border-color: var(--ls-line);
+  --bs-border-color-translucent: var(--ls-line);
+  --bs-border-radius: var(--ls-radius);
+  --bs-border-radius-sm: 8px;
+  --bs-border-radius-lg: var(--ls-radius-card);
+
+  /* The -rgb values feed the text-*, border-* and bg-* utilities. */
+  --bs-primary: var(--ls-navy);
+  --bs-primary-rgb: 22, 41, 75;
+  --bs-secondary: var(--ls-neutral-ink);
+  --bs-secondary-rgb: 74, 85, 102;
+  --bs-success: var(--ls-success-ink);
+  --bs-success-rgb: 23, 92, 53;
+  --bs-info: var(--ls-navy);
+  --bs-info-rgb: 22, 41, 75;
+  --bs-warning: var(--ls-warning-ink);
+  --bs-warning-rgb: 107, 63, 0;
+  --bs-danger: var(--ls-danger);
+  --bs-danger-rgb: 168, 50, 16;
+  --bs-light: var(--ls-ground);
+  --bs-light-rgb: 244, 246, 249;
+  --bs-dark: var(--ls-navy);
+  --bs-dark-rgb: 22, 41, 75;
+
+  /* Alerts and list-group-item-* read these. */
+  --bs-primary-text-emphasis: var(--ls-navy);
+  --bs-primary-bg-subtle: var(--ls-soft);
+  --bs-primary-border-subtle: #C9D3E3;
+  --bs-info-text-emphasis: var(--ls-navy);
+  --bs-info-bg-subtle: var(--ls-soft);
+  --bs-info-border-subtle: #C9D3E3;
+  --bs-success-text-emphasis: var(--ls-success-ink);
+  --bs-success-bg-subtle: var(--ls-success-bg);
+  --bs-success-border-subtle: #B5DCC4;
+  --bs-warning-text-emphasis: var(--ls-warning-ink);
+  --bs-warning-bg-subtle: var(--ls-warning-bg);
+  --bs-warning-border-subtle: #F2CF97;
+  --bs-danger-text-emphasis: var(--ls-danger-ink);
+  --bs-danger-bg-subtle: var(--ls-danger-bg);
+  --bs-danger-border-subtle: #F0BBA9;
+  --bs-secondary-text-emphasis: var(--ls-neutral-ink);
+  --bs-secondary-bg-subtle: var(--ls-neutral-bg);
+  --bs-secondary-border-subtle: #D3D8DF;
+  --bs-light-text-emphasis: var(--ls-neutral-ink);
+  --bs-light-bg-subtle: var(--ls-ground);
+  --bs-light-border-subtle: var(--ls-line);
+
+  --bs-form-valid-color: var(--ls-success-ink);
+  --bs-form-valid-border-color: var(--ls-success-ink);
+  --bs-form-invalid-color: var(--ls-danger);
+  --bs-form-invalid-border-color: var(--ls-danger);
+}
+
+/* Page and type --------------------------------------------------------- */
+/* Only the page is grey: --bs-body-bg stays white for cards, fields, tables. */
+body {
+  background: var(--ls-ground);
+  color: var(--ls-navy);
+}
+
+/* One gap under the header, whatever margin the first block brings along.
+   Full-bleed app pages own their layout. */
+main:is(.container, .container-fluid):not(:where(:has(#liveticker-v2-app, #gameday-designer, #journey-dashboard))) {
+  padding-top: 20px;
+}
+
+main > div > :first-child:not(.row),
+main > div > style:first-child + *,
+main > div > .row:first-child > :first-child > :first-child:not(.row) {
+  margin-top: 0 !important;
+}
+
+:is(h1, h2, h3, h4, h5, h6):not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)) {
+  color: var(--ls-navy);
+  font-family: var(--ls-font-display);
+  font-weight: 800;
+}
+
+.h1, .h2, .h3, .h4, .h5, .h6, .card-title {
+  font-family: var(--ls-font-display);
+  font-weight: 800;
+}
+
+/* Crispy forms title their form with a legend. */
+legend {
+  font-family: var(--ls-font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.article-title {
+  color: var(--ls-navy);
+}
+
+/* Titles on a coloured surface take that surface's text colour. */
+:is(.text-white, .bg-primary, .bg-dark, .alert, [class*="text-bg-"]) :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+
+/* Text, badges and controls inside a title stay in the body face. */
+:is(h1, h2, h3, h4, h5, h6) :is(.badge, .btn, .accordion-button, small, .small) {
+  font-family: var(--ls-font-body);
+}
+
+h1:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h1 { font-size: 1.75rem; }
+h2:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h2 { font-size: 1.375rem; }
+h3:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h3 { font-size: 1.25rem; }
+:is(h4, h5):not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h4, .h5 { font-size: 1.125rem; }
+h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-size: 1rem; }
+
+@media (min-width: 768px) {
+  main:is(.container, .container-fluid):not(:where(:has(#liveticker-v2-app, #gameday-designer, #journey-dashboard))) {
+    padding-top: 32px;
+  }
+
+  h1:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h1 { font-size: 2.25rem; }
+}
+
+/* Buttons --------------------------------------------------------------- */
+.btn:not(:where(#help-chat *)) {
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-padding-y: .5rem;
+  --bs-btn-font-weight: 600;
+  --bs-btn-border-width: 1.5px;
+  --bs-btn-border-radius: var(--ls-radius);
+  --bs-btn-focus-box-shadow: none;
+  --bs-btn-disabled-opacity: 1;
+}
+
+.btn-sm:not(:where(#help-chat *)),
+.btn-group-sm > .btn {
+  --bs-btn-padding-x: .75rem;
+  --bs-btn-padding-y: .25rem;
+}
+
+/* MAIN: the one thing to do on this page. */
+:is(.btn-primary, .btn-success):not(:where(#help-chat *)) {
+  --bs-btn-color: var(--ls-navy);
+  --bs-btn-bg: var(--ls-orange);
+  --bs-btn-border-color: var(--ls-orange);
+  --bs-btn-hover-color: var(--ls-navy);
+  --bs-btn-hover-bg: var(--ls-orange-hover);
+  --bs-btn-hover-border-color: var(--ls-orange-hover);
+  --bs-btn-active-color: var(--ls-navy);
+  --bs-btn-active-bg: var(--ls-orange-hover);
+  --bs-btn-active-border-color: var(--ls-navy);
+  --bs-btn-disabled-color: var(--ls-muted);
+  --bs-btn-disabled-bg: var(--ls-soft);
+  --bs-btn-disabled-border-color: var(--ls-soft);
+}
+
+/* SECOND: everything else. A dropdown toggle opens a choice, it is never the
+   main action, and a button inside a table repeats per row: both belong here
+   whatever their colour class says. */
+:is(.btn-secondary, .btn-info, .btn-warning, .btn-light, .btn-dark,
+    .btn-outline-primary, .btn-outline-secondary, .btn-outline-success,
+    .btn-outline-info, .btn-outline-warning, .btn-outline-dark):not(:where(#help-chat *)),
+.btn.dropdown-toggle:is(.btn-primary, .btn-success),
+.table .btn:is(.btn-primary, .btn-success) {
+  --bs-btn-color: var(--ls-navy);
+  --bs-btn-bg: var(--ls-surface);
+  --bs-btn-border-color: var(--ls-navy);
+  --bs-btn-hover-color: var(--ls-navy);
+  --bs-btn-hover-bg: var(--ls-soft);
+  --bs-btn-hover-border-color: var(--ls-navy);
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--ls-navy);
+  --bs-btn-active-border-color: var(--ls-navy);
+  --bs-btn-disabled-color: var(--ls-muted);
+  --bs-btn-disabled-bg: var(--ls-surface);
+  --bs-btn-disabled-border-color: var(--ls-field-line);
+}
+
+/* A coloured button that marks the chosen option is a toggle, not an action. */
+.btn:is(.btn-primary, .btn-success):is([aria-pressed="true"], [data-filter-active]) {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: var(--ls-navy);
+  --bs-btn-border-color: var(--ls-navy);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: var(--ls-navy-ink);
+  --bs-btn-hover-border-color: var(--ls-navy-ink);
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--ls-navy-ink);
+  --bs-btn-active-border-color: var(--ls-navy-ink);
+}
+
+/* DELETE, and "Abbrechen" by convention. */
+:is(.btn-danger, .btn-outline-danger):not(:where(#help-chat *)) {
+  --bs-btn-color: var(--ls-danger);
+  --bs-btn-bg: var(--ls-surface);
+  --bs-btn-border-color: var(--ls-danger);
+  --bs-btn-hover-color: var(--ls-danger);
+  --bs-btn-hover-bg: var(--ls-danger-hover);
+  --bs-btn-hover-border-color: var(--ls-danger);
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--ls-danger);
+  --bs-btn-active-border-color: var(--ls-danger);
+  --bs-btn-disabled-color: var(--ls-muted);
+  --bs-btn-disabled-bg: var(--ls-surface);
+  --bs-btn-disabled-border-color: var(--ls-field-line);
+}
+
+/* The step that really deletes is filled, so it cannot be mistaken for the
+   outlined buttons around it. Buttons that only open a confirm dialog, and
+   buttons that repeat per table row, stay outlined. */
+.modal-footer .btn-danger,
+.btn-danger[type="submit"]:not(:where(#help-chat *, .table *)) {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: var(--ls-danger);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: var(--ls-danger-ink);
+  --bs-btn-hover-border-color: var(--ls-danger-ink);
+  --bs-btn-active-bg: var(--ls-danger-ink);
+  --bs-btn-active-border-color: var(--ls-danger-ink);
+}
+
+.btn-link:not(:where(#help-chat *)) {
+  --bs-btn-disabled-color: var(--ls-muted);
+}
+
+/* Cards and surfaces ---------------------------------------------------- */
+.card {
+  --bs-card-border-color: var(--ls-line);
+  --bs-card-border-radius: var(--ls-radius-card);
+  --bs-card-inner-border-radius: calc(var(--ls-radius-card) - 1px);
+  --bs-card-cap-bg: var(--ls-surface);
+}
+
+.content-section {
+  padding: 16px;
+  border-color: var(--ls-line);
+  border-radius: var(--ls-radius-card);
+}
+
+.modal {
+  --bs-modal-border-radius: var(--ls-radius-card);
+  --bs-modal-inner-border-radius: calc(var(--ls-radius-card) - 1px);
+}
+
+.accordion {
+  --bs-accordion-btn-focus-border-color: var(--ls-navy);
+  --bs-accordion-btn-focus-box-shadow: none;
+}
+
+.accordion-button {
+  font-weight: 600;
+}
+
+/* Links and navigation -------------------------------------------------- */
+.nav {
+  --bs-nav-link-hover-color: var(--ls-navy);
+}
+
+.nav-tabs {
+  --bs-nav-tabs-link-active-color: #FFFFFF;
+  --bs-nav-tabs-link-active-bg: var(--ls-navy);
+  --bs-nav-tabs-link-active-border-color: var(--ls-navy);
+}
+
+/* Bootstrap paints this tab in the card's white (it leaves pills alone). */
+.card-header-tabs .nav-link.active {
+  border-bottom-color: var(--ls-navy);
+  background-color: var(--ls-navy);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-color: #FFFFFF;
+  --bs-nav-pills-link-active-bg: var(--ls-navy);
+}
+
+.pagination {
+  --bs-pagination-hover-color: var(--ls-navy);
+  --bs-pagination-hover-bg: var(--ls-soft);
+  --bs-pagination-focus-color: var(--ls-navy);
+  --bs-pagination-focus-box-shadow: none;
+  --bs-pagination-active-bg: var(--ls-navy);
+  --bs-pagination-active-border-color: var(--ls-navy);
+}
+
+.list-group {
+  --bs-list-group-active-bg: var(--ls-navy);
+  --bs-list-group-active-border-color: var(--ls-navy);
+}
+
+.list-group-item.active .text-muted {
+  color: inherit !important;
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-bg: var(--ls-navy);
+  --bs-dropdown-link-hover-bg: var(--ls-soft);
+}
+
+.progress,
+.progress-stacked {
+  --bs-progress-bar-bg: var(--ls-navy);
+}
+
+/* Fields ---------------------------------------------------------------- */
+.form-control:not(:where(#help-chat *)),
+.form-select,
+.input-group-text {
+  padding-top: .5rem;
+  padding-bottom: .5rem;
+  border-color: var(--ls-field-line);
+  border-radius: var(--ls-radius);
+}
+
+.form-control-sm,
+.form-select-sm {
+  padding-top: .25rem;
+  padding-bottom: .25rem;
+}
+
+/* Bootstrap pulls the file button out by the field's own padding. */
+.form-control::file-selector-button {
+  margin-top: -.5rem;
+  margin-bottom: -.5rem;
+  padding-top: .5rem;
+  padding-bottom: .5rem;
+}
+
+.form-control-sm::file-selector-button {
+  margin-top: -.25rem;
+  margin-bottom: -.25rem;
+  padding-top: .25rem;
+  padding-bottom: .25rem;
+}
+
+.form-control:focus:not(:where(#help-chat *)),
+.form-select:focus {
+  border-color: var(--ls-navy);
+  box-shadow: none;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--ls-danger);
+}
+
+.form-check-input {
+  border-color: var(--ls-field-line);
+}
+
+.form-check-input:focus {
+  border-color: var(--ls-navy);
+  box-shadow: none;
+}
+
+.form-check-input:checked,
+.form-check-input[type="checkbox"]:indeterminate {
+  border-color: var(--ls-navy);
+  background-color: var(--ls-navy);
+}
+
+/* Status colours -------------------------------------------------------- */
+.badge {
+  --bs-badge-font-size: .8125rem;
+  --bs-badge-font-weight: 600;
+  --bs-badge-border-radius: 6px;
+}
+
+/* !important: these override Bootstrap utilities, which carry it as well. */
+:is(.text-bg-primary, .text-bg-info, .bg-info, .badge.bg-primary) {
+  background-color: var(--ls-soft) !important;
+  color: var(--ls-navy) !important;
+}
+
+:is(.text-bg-success, .bg-success) {
+  background-color: var(--ls-success-bg) !important;
+  color: var(--ls-success-ink) !important;
+}
+
+:is(.text-bg-warning, .bg-warning) {
+  background-color: var(--ls-warning-bg) !important;
+  color: var(--ls-warning-ink) !important;
+}
+
+:is(.text-bg-danger, .bg-danger) {
+  background-color: var(--ls-danger-bg) !important;
+  color: var(--ls-danger-ink) !important;
+}
+
+:is(.text-bg-secondary, .bg-secondary) {
+  background-color: var(--ls-neutral-bg) !important;
+  color: var(--ls-neutral-ink) !important;
+}
+
+.text-bg-light {
+  color: var(--ls-navy) !important;
+}
+
+/* The surfaces above are pale now: white text on them would vanish. */
+:is(.bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary, .text-bg-primary, .text-bg-info,
+    .text-bg-success, .text-bg-warning, .text-bg-danger, .text-bg-secondary) .text-white {
+  color: inherit !important;
+}
+
+/* A bar is a shape first: it needs the strong tone of the pair. */
+.progress-bar:is(.bg-info, .bg-secondary) { background-color: var(--ls-navy) !important; color: #FFFFFF !important; }
+.progress-bar.bg-success { background-color: var(--ls-success-ink) !important; color: #FFFFFF !important; }
+.progress-bar.bg-danger { background-color: var(--ls-danger) !important; color: #FFFFFF !important; }
+.progress-bar.bg-warning { background-color: var(--ls-orange) !important; color: var(--ls-navy) !important; }
+
+/* The designer's countdown bar was made for dark toasts; toasts are pale now. */
+.toast .progress-bar { background-color: var(--ls-navy) !important; }
+
+/* Row colours. The league table cycles through all of them to mark tie groups
+   (TableContextBuilder.GROUP_CLASSES), so they differ in lightness and not
+   only in hue: neighbours there are at least 5 L* apart. */
+.table-light { --bs-table-bg: #E4E9F0; }
+.table-secondary { --bs-table-bg: #BCC5D2; }
+.table-info { --bs-table-bg: #C9DDF7; }
+.table-warning { --bs-table-bg: #FFC04D; }
+.table-primary { --bs-table-bg: #9BB4DE; }
+.table-dark { --bs-table-bg: var(--ls-navy); }
+.table-success { --bs-table-bg: #C3EBD0; }
+.table-danger { --bs-table-bg: #EFA994; }
+
+:is(.table-light, .table-secondary, .table-info, .table-warning, .table-primary, .table-success, .table-danger) {
+  --bs-table-color: var(--ls-navy);
+  --bs-table-border-color: var(--ls-line);
+  --bs-table-hover-color: var(--ls-navy);
+  --bs-table-hover-bg: rgba(22, 41, 75, .08);
+  --bs-table-active-color: var(--ls-navy);
+  --bs-table-active-bg: rgba(22, 41, 75, .1);
+  --bs-table-striped-color: var(--ls-navy);
+  --bs-table-striped-bg: rgba(22, 41, 75, .05);
+}
+
+.table-dark {
+  --bs-table-border-color: var(--ls-muted);
+  --bs-table-hover-bg: rgba(255, 255, 255, .1);
+  --bs-table-active-bg: rgba(255, 255, 255, .15);
+  --bs-table-striped-bg: rgba(255, 255, 255, .05);
+}
+
+/* Muted grey and the red link hover are made for white, not for these rows. */
+:is(.table-light, .table-secondary, .table-info, .table-warning, .table-primary, .table-dark, .table-success, .table-danger) :is(.text-muted, a:not(.btn, .badge)) {
+  color: inherit !important;
+}
+
+/* Focus ----------------------------------------------------------------- */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(:where(#help-chat *, .site-header *, #ls-omnisearch *, #liveticker-v2-app *)),
+.btn-check:focus-visible + .btn {
+  outline: 3px solid var(--ls-navy);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Rows fill a clipped box: draw their ring inside it. */
+:is(.list-group-item-action, .dropdown-item, .accordion-button):focus-visible {
+  outline-offset: -3px;
+}
+
+/* Navy on navy would vanish. */
+:is(.list-group-item-action, .dropdown-item).active:focus-visible,
+:is(.table-dark, .bg-primary:not(.badge), .bg-dark, .text-bg-dark) :focus-visible {
+  outline-color: var(--ls-orange);
+}
+
+/* Phones: touch targets -------------------------------------------------- */
+@media screen and (max-width: 767.98px) {
+  /* Makes up for the larger buttons, so wide tables do not grow wider. */
+  .table > :not(caption) > * > * {
+    padding-right: .35rem;
+    padding-left: .35rem;
+  }
+
+  .btn:not(:where(#help-chat *)) {
+    --bs-btn-padding-y: 10.5px;
+    min-height: 48px;
+  }
+
+  .form-control:not(:where(#help-chat *)),
+  .form-select {
+    min-height: 48px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  .form-control::file-selector-button {
+    margin-top: -11px;
+    margin-bottom: -11px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  .btn-sm:not(:where(#help-chat *)),
+  .btn-group-sm > .btn,
+  .input-group-sm > .btn {
+    --bs-btn-padding-y: 10px;
+    min-height: 44px;
+  }
+
+  .form-control-sm,
+  .form-select-sm,
+  .input-group-sm > :is(.form-control, .form-select) {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .form-control-sm::file-selector-button {
+    margin-top: -10px;
+    margin-bottom: -10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  /* A link button inside running text is text. */
+  .btn-link.p-0 {
+    min-height: 0;
+  }
+
+  /* Exempt: the designer's accordion headers and game tables are too dense,
+     a tall button there covers the title beside it. */
+  #gameday-designer :is(.accordion-header, .table) .btn {
+    --bs-btn-padding-y: .25rem;
+    min-height: 0;
+  }
+
+  #gameday-designer .table :is(.form-control, .form-select) {
+    min-height: 0;
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+  }
+}
+
+/* Phones: tables as entries ---------------------------------------------- */
+/* Opt in with `table-entries`: a row turns into one entry, `data-label` on a
+   cell repeats its column header. The markup contract is in
+   docs/topics/guides/phone-tables.md. */
+@media screen and (max-width: 767.98px) {
+  .table-entries,
+  .table-entries > tbody {
+    display: block;
+  }
+
+  .table-entries {
+    position: relative;
+  }
+
+  /* Out of sight, but still there for screen readers. */
+  .table-entries > thead,
+  .table-entries > tbody > tr > .entry-blank {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-entries > tbody:has(> tr) {
+    overflow: clip;
+    border: 1px solid var(--ls-line);
+    border-radius: var(--ls-radius-card);
+  }
+
+  .table-entries > tbody > tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 12px 14px;
+    background-color: var(--bs-table-bg);
+  }
+
+  .table-entries > tbody > tr + tr {
+    border-top: 1px solid var(--ls-line);
+  }
+
+  .table-entries.table-hover > tbody > tr:hover {
+    box-shadow: inset 0 0 0 9999px var(--bs-table-hover-bg);
+  }
+
+  /* A cell: its label, then the value in a column of its own. */
+  .table-entries > tbody > tr > * {
+    display: flow-root;
+    flex: 0 0 100%;
+    min-width: 0;
+    padding: 0 0 0 7rem;
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+  }
+
+  /* The empty alternative text keeps screen readers from reading the column
+     header twice. */
+  .table-entries > tbody > tr > ::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    float: left;
+    width: 6.5rem;
+    margin-left: -7rem;
+    color: var(--ls-muted);
+    font-size: .875rem;
+    font-weight: 400;
+    line-height: 1.5rem;
+  }
+
+  /* Muted grey is made for white, not for a coloured row or cell. */
+  .table-entries > tbody > tr:is([class*="table-"], [class*="bg-"]) > ::before,
+  .table-entries > tbody > tr > [class*="bg-"]::before {
+    color: inherit;
+  }
+
+  .table-entries > tbody > tr > [class*="bg-"] {
+    border-radius: 6px;
+  }
+
+  .table-entries > tbody > tr > :is(.entry-title, .entry-actions, .entry-empty) {
+    padding: 0;
+  }
+
+  .table-entries > tbody > tr > :is(.entry-title, .entry-actions, .entry-empty)::before {
+    content: none;
+  }
+
+  .table-entries > tbody > tr > .entry-title {
+    order: -1;
+    flex: 1 1 0;
+    align-self: center;
+    font-weight: 600;
+  }
+
+  .table-entries .entry-title > a {
+    display: inline-block;
+    margin: -10px 0;
+    padding: 10px 0;
+  }
+
+  .table-entries > tbody > tr > .entry-main {
+    order: -1;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    max-width: 6rem;
+    padding: 0 4px;
+    margin-right: -4px;
+    font-family: var(--ls-font-display);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.75rem;
+    text-align: end;
+  }
+
+  .table-entries > tbody > tr > .entry-main::before {
+    float: none;
+    width: auto;
+    margin: 0;
+    font-family: var(--ls-font-body);
+    font-size: .8125rem;
+    line-height: 1.125rem;
+  }
+
+  .table-entries .entry-main .badge {
+    font-size: 1.125rem;
+  }
+
+  .table-entries .badge {
+    line-height: 1.25;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .table-entries ul {
+    padding-left: 1.125rem;
+  }
+
+  /* Several short values share a line. */
+  .table-entries > tbody > tr > .entry-inline {
+    flex: 0 0 auto;
+    padding: 0;
+    font-weight: 600;
+  }
+
+  .table-entries > tbody > tr > .entry-inline::before {
+    width: auto;
+    margin: 0 .375rem 0 0;
+  }
+
+  .table-entries > tbody > tr > .entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .table-entries > tbody > tr > .entry-actions > * {
+    flex: 1 1 auto;
+    margin-top: 8px;
+  }
+
+  .table-entries .entry-hide {
+    display: none;
+  }
+
+  /* What the header tooltips say on wider screens. */
+  details:has(+ .table-entries) > summary {
+    padding: 10px 0;
+  }
+}
+
+/* Isolation ------------------------------------------------------------- */
+/* Widgets with their own look that share the page with the theme. */
+.site-header {
+  --ls-muted: #5B6B80;
+}
+
+#help-chat {
+  --bs-body-color: #212529;
+  --bs-secondary-color: rgba(33, 37, 41, .75);
+  --bs-tertiary-bg: #f8f9fa;
+  --bs-border-color: #dee2e6;
+  --bs-border-radius: .375rem;
+  --bs-border-radius-sm: .25rem;
+  --bs-link-color: #0d6efd;
+  --bs-link-color-rgb: 13, 110, 253;
+  --bs-link-hover-color: #0a58ca;
+  --bs-link-hover-color-rgb: 10, 88, 202;
+  color: #333333;
+  font-family: var(--bs-font-sans-serif);
 }

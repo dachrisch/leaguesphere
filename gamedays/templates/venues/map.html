@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}{% translate "gamedays.venue_map.page_title" %}{% endblock %}
-{% block meta_description %}{% translate "gamedays.venue_map.meta_description" %}{% endblock %}
+{% block meta_description %}
+    <meta name="description" content="{% translate "gamedays.venue_map.meta_description" %}">
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">

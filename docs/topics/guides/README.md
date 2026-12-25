@@ -12,7 +12,8 @@ Step-by-step how-to guides, setup instructions, and workflows.
 - [Scorecard Event Store](./scorecard-events-operations.md) — Feed endpoint and the projection check/rebuild commands
 - [Code Scanning Alert Triage](./security-alert-triage.md) — Which CodeQL/ESLint alerts to fix, which to dismiss, and how
 - [Code Style Guides](./code-style/) — Language-specific coding standards
-- [UI Button Patterns](./ui-button-patterns.md) — Full-width primary action, `btn-outline-danger` cancel, one shared button row
+- [UI Button Patterns](./ui-button-patterns.md) — Full-width primary action, button roles, `btn-outline-danger` cancel (`btn-outline-secondary` next to a destructive submit), one shared button row
+- [Tables on Phones](./phone-tables.md) — Tabellen auf dem Handy: rows as entries (`table-entries`) or a scrolling wrapper
 - [Product Guidelines](./product.md) — Product philosophy and principles
 - [i18n String Inventory](./i18n-inventory.md) — Generated candidate-string counts per app, the baseline for the i18n extraction plan
 

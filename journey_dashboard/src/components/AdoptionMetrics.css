@@ -7,7 +7,7 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 1.5rem;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .features-container {
@@ -25,7 +25,7 @@
   font-weight: 600;
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .metrics-grid {
@@ -38,8 +38,8 @@
 .metric-card {
   padding: 1rem;
   background-color: #fff;
-  border: 1px solid #dee2e6;
-  border-left: 4px solid #0d6efd;
+  border: 1px solid var(--bs-border-color);
+  border-left: 4px solid var(--bs-primary);
   border-radius: 0.5rem;
   transition: all 0.2s ease;
 }
@@ -53,19 +53,19 @@
   font-size: 1.75rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
-  color: #0d6efd;
+  color: var(--bs-primary);
 }
 
 .metric-label {
   font-size: 0.875rem;
   font-weight: 600;
   margin-bottom: 0.25rem;
-  color: #495057;
+  color: var(--bs-secondary-color);
 }
 
 .metric-description {
   font-size: 0.75rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   line-height: 1.4;
 }
 
@@ -75,16 +75,16 @@
   align-items: center;
   justify-content: center;
   padding: 3rem;
-  background: #f8f9fa;
+  background: var(--bs-tertiary-bg);
   border-radius: 0.5rem;
-  border: 1px dashed #dee2e6;
+  border: 1px dashed var(--bs-border-color);
 }
 
 .loading-spinner {
   width: 2rem;
   height: 2rem;
-  border: 3px solid rgba(13, 110, 253, 0.2);
-  border-top-color: #0d6efd;
+  border: 3px solid rgba(var(--bs-primary-rgb), 0.2);
+  border-top-color: var(--bs-primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;

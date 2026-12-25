@@ -45,9 +45,9 @@
     "gameResults": "Game Results",
     "back": "Back",
     "language": "Language",
-    "german": "Deutsch",
+    "german": "German",
     "english": "English",
-    "stage": "Phase",
+    "stage": "Stage",
     "standing": "Standing",
     "time": "Time",
     "home": "Home",
@@ -72,7 +72,7 @@
     "teamPool": "Team Pool",
     "globalTeamPool": "Global Team Pool",
     "start": "Start",
-    "type": "Phase Type",
+    "type": "Stage Type",
     "readOnly": "Read-only",
     "halftimeScore": "Halftime Score",
     "finalScore": "Final Score",
@@ -103,7 +103,7 @@
     "description": "Description",
     "sharingLevel": "Sharing Level",
     "useExistingTeams": "Use existing teams",
-    "generatePlaceholders": "Generate teams automatically",
+    "generatePlaceholders": "Generate placeholders",
     "autoAssignTeams": "Auto-assign teams",
     "builtInTemplates": "Built-in Templates",
     "customTemplates": "Custom Templates"
@@ -145,7 +145,7 @@
     "noStagesYet": "No stages yet",
     "noGamesYet": "No games yet",
     "noGamesInStage": "No games in this stage",
-    "noFieldsYet": "No fields defined. Add a field above.",
+    "noFieldsYet": "No fields yet",
     "noGroupsYet": "No groups yet",
     "createFirstField": "Click \"Add Field\" in the toolbar to create your first playing field.",
     "createFirstGroup": "Create your first team group to organize teams",
@@ -158,7 +158,7 @@
     "getStartedMessage": "Get started by creating your first tournament gameday.",
     "winnerOf": "Winner of {{match}}",
     "loserOf": "Loser of {{match}}",
-    "placeFrom": "{{place}}. Place from {{stage}}",
+    "placeFrom": "Place {{place}} from {{stage}}",
     "ungrouped": "Ungrouped",
     "assignedGamesCount": "Number of games this team is assigned to",
     "confirmDeleteGameday": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
@@ -189,11 +189,11 @@
     "deleteTeam": "Permanently remove this team from the pool",
     "teamColor": "Change the color badge for this team",
     "editFieldName": "Click to edit the name of this playing field",
-    "deleteField": "Permanently remove this field and all its contained phases and games",
+    "deleteField": "Permanently remove this field and all its contained stages and games",
     "fieldColor": "Change the accent color for this field",
-    "editStageName": "Click to edit the name of this tournament phase",
-    "deleteStage": "Permanently remove this phase and all its contained games",
-    "stageColor": "Change the accent color for this phase",
+    "editStageName": "Click to edit the name of this tournament stage",
+    "deleteStage": "Permanently remove this stage and all its contained games",
+    "stageColor": "Change the accent color for this stage",
     "importFromJson": "Import a tournament schedule from a JSON file",
     "exportToJson": "Export the current tournament schedule to a JSON file",
     "exportTemplateToJson": "Export the logical tournament structure as a portable template",
@@ -205,8 +205,8 @@
     "replaceTeam": "Replace this team with another from the database (updates all games)",
     "addField": "Add a new playing field to the tournament",
     "addGroup": "Create a new team group to organize your teams",
-    "addStage": "Add a new tournament phase (e.g., Round Robin, Playoffs) to this field",
-    "addGame": "Add a new game to this tournament phase",
+    "addStage": "Add a new tournament stage (e.g., Round Robin, Playoffs) to this field",
+    "addGame": "Add a new game to this tournament stage",
     "generateTournament": "Automatically generate a tournament structure based on a template",
     "clickToEdit": "Click to edit",
     "enterResult": "Enter result",
@@ -223,20 +223,29 @@
       "empty": "No games found"
     },
     "section": {
-      "live": "Live ({{count}} games)",
-      "today": "Today ({{count}} gamedays)",
-      "today_top": "Today ({{count}} gamedays)",
-      "today_results": "Results ({{count}} gamedays)",
-      "outlook": "Outlook (next {{days}} days, {{count}} gamedays)",
-      "recent": "Lookback ({{count}} gamedays)"
+      "live_one": "Live ({{count}} game)",
+      "live_other": "Live ({{count}} games)",
+      "today_one": "Today ({{count}} gameday)",
+      "today_other": "Today ({{count}} gamedays)",
+      "today_top_one": "Today ({{count}} gameday)",
+      "today_top_other": "Today ({{count}} gamedays)",
+      "today_results_one": "Results ({{count}} gameday)",
+      "today_results_other": "Results ({{count}} gamedays)",
+      "outlook_one": "Outlook (next {{days}} days, {{count}} gameday)",
+      "outlook_other": "Outlook (next {{days}} days, {{count}} gamedays)",
+      "recent_one": "Recent ({{count}} gameday)",
+      "recent_other": "Recent ({{count}} gamedays)"
     },
     "card": {
-      "gamesScheduled": "{{count}} games planned",
-      "live": "{{count}} games live",
+      "gamesScheduled_one": "{{count}} game scheduled",
+      "gamesScheduled_other": "{{count}} games scheduled",
+      "live_one": "{{count}} game live",
+      "live_other": "{{count}} games live",
       "upcomingBadge": "UPCOMING",
       "finishedBadge": "FINISHED",
       "played": "Played {{played}}/{{total}}",
-      "pending": "{{count}} games pending",
+      "pending_one": "{{count}} game pending",
+      "pending_other": "{{count}} games pending",
       "stale": "Stale",
       "minutesUntil": "{{minutes}} min until start"
     },
@@ -286,10 +295,10 @@
         "pointsConceded": "Points conceded"
       },
       "categories": {
-        "adults": "Men",
+        "adults": "Adults",
         "women": "Women",
         "youth": "Youth",
-        "unknown": "Uncategorised"
+        "unknown": "Uncategorized"
       }
     }
   },
@@ -302,7 +311,7 @@
     "loadGamedaysFailed": "Failed to load gamedays",
     "createGamedayFailed": "Failed to create gameday",
     "deleteGamedayPermanentlyFailed": "Failed to delete gameday permanently",
-    "publishedGamedayDeleteBlocked": "Published gamedays cannot be deleted. Please unlock the gameday first.",
+    "publishedGamedayDeleteBlocked": "Published gamedays cannot be deleted. Please unlock the schedule first.",
     "gamedayDeleted": "Gameday \"{{name}}\" deleted",
     "publishSuccess": "Schedule published and locked",
     "publishFailed": "Failed to publish schedule",
@@ -316,7 +325,7 @@
       "importError": "Import Error",
       "deletion": "Deletion",
       "timeFormat": "Time Format",
-      "templateExport": "Template Export",
+      "templateExport": "Template exported",
       "prerequisites": "Prerequisites missing"
     },
     "templateExported": {
@@ -325,7 +334,7 @@
     "resultsSaved": "Results saved successfully",
     "resultsSaveFailed": "Failed to save results"
   },
-  "rosterManagement":   {
+  "rosterManagement": {
     "title": "Roster Management",
     "subtitle": "Roster activity, workflows and season readiness for season {{season}}.",
     "subtitleNoSeason": "No matching season found — empty metrics are shown.",

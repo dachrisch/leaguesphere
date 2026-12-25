@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import TeamPickerStep from '../TeamPickerStep';
 import type { DesignerPermissions } from '../../../../api/designerApiTypes';
@@ -74,6 +74,27 @@ describe('TeamPickerStep', () => {
     expect(applyButton).toBeDisabled(); // Back to 1 < 2
   });
 
+  it('marks the chosen filter and the chosen teams as pressed', () => {
+    const teams = mockTeams.map((team, index) => ({
+      ...team,
+      associationAbbr: index === 0 ? 'BE' : undefined,
+    }));
+    render(<TeamPickerStep requiredTeams={2} availableTeams={teams} onConfirm={vi.fn()} onBack={vi.fn()} />);
+    const filterGroup = screen.getByPlaceholderText(/search/i).nextElementSibling as HTMLElement;
+    const filters = within(filterGroup).getAllByRole('button');
+
+    filters.forEach((filter) => {
+      fireEvent.click(filter);
+      expect(filters.filter((one) => one.getAttribute('aria-pressed') === 'true')).toEqual([filter]);
+    });
+
+    fireEvent.click(filters[0]);
+    const team = screen.getByRole('button', { name: 'Team A' });
+    expect(team).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(team);
+    expect(team).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('calls onConfirm with selected team objects', () => {
     const onConfirm = vi.fn();
     render(<TeamPickerStep requiredTeams={2} availableTeams={mockTeams} onConfirm={onConfirm} onBack={vi.fn()} />);
@@ -103,8 +124,8 @@ describe('TeamPickerStep', () => {
     fireEvent.click(screen.getByText('Team B'));
     fireEvent.click(screen.getByText('Team C'));
 
-    // Now the button should show "auto-generate 1 missing teams"
-    const genButton = await screen.findByText(/auto-generate 1 missing teams/i);
+    // Now the button should show "auto-generate 1 missing team"
+    const genButton = await screen.findByText(/auto-generate 1 missing team/i);
     fireEvent.click(genButton);
 
     await waitFor(() => {

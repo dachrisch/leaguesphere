@@ -12,7 +12,7 @@ const HELP_URL = '/help/';
 const SEARCH_URL = '/?search=1';
 const MY_ACCESS_URL = '/access/my/';
 const REQUESTS_URL = '/access/inbox/';
-const LIVE_URL = '/liveticker/';
+const LIVE_URL = '/liveticker/v2/';
 const LOGOUT_API_URL = '/accounts/auth/logout/';
 const LOGIN_URL = '/login/';
 const LIVE_REFRESH_MS = 60000;

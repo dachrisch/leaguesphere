@@ -19,9 +19,9 @@ const DAYS_LABELS: Record<string, string> = {
  * Helper to get adoption color based on percentage
  */
 function getAdoptionColor(percentage: number): string {
-  if (percentage >= 25) return '#28a745'; // Green for high adoption
-  if (percentage >= 10) return '#fd7e14'; // Orange for medium
-  return '#6c757d'; // Gray for low/none
+  if (percentage >= 25) return 'var(--bs-success)'; // Green for high adoption
+  if (percentage >= 10) return 'var(--bs-warning-text-emphasis)'; // Amber for medium
+  return 'var(--ls-muted, #526075)'; // Gray for low/none
 }
 
 /**
@@ -83,7 +83,7 @@ export const GameCreationStats: React.FC<GameCreationStatsProps> = ({
 
         <div className="stat-row">
           <div className="stat-label">Legacy:</div>
-          <div className="stat-value" style={{ color: '#6c757d' }}>
+          <div className="stat-value" style={{ color: 'var(--ls-muted, #526075)' }}>
             {stats.legacy} games
           </div>
           <div className="stat-percentage">
@@ -93,7 +93,7 @@ export const GameCreationStats: React.FC<GameCreationStatsProps> = ({
 
         <div className="stat-row">
           <div className="stat-label">Migrated:</div>
-          <div className="stat-value" style={{ color: '#0dcaf0' }}>
+          <div className="stat-value" style={{ color: 'var(--bs-primary)' }}>
             {stats.migrations} games
           </div>
           <div className="stat-percentage">

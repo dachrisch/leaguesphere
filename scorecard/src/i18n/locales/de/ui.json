@@ -5,7 +5,7 @@
     "series": "Serie"
   },
   "app": {
-    "nothingHere": "There is nothing here!"
+    "nothingHere": "Hier gibt es nichts!"
   },
   "common": {
     "cancel": "Abbrechen",
@@ -58,8 +58,8 @@
   },
   "halftime": {
     "direction": "Spielrichtung 2. HZ",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "nach links",
+    "directionRight": "nach rechts",
     "done": "Fertig",
     "end": "Ende",
     "halftime": "Halbzeit",
@@ -68,15 +68,15 @@
   },
   "inputWithNumber": {
     "jersey": "{{label}} - Trikotnummer",
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "optional": "{{label}} - Nummer optional"
   },
   "login": {
     "hint": "Du hast keine Login-Daten? Oh, oh ... bitte an dein Teammanagement oder die Ligaorganisation wenden.",
-    "password": "Password",
-    "submit": "Login",
-    "title": "Login",
-    "username": "Username"
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "title": "Anmelden",
+    "username": "Benutzername"
   },
   "modalDeleteEntry": {
     "delete": "Löschen",
@@ -98,8 +98,8 @@
   },
   "officials": {
     "coinTossHas": "Münzwahl hat:",
-    "directionLeft": "directionLeft",
-    "directionRight": "directionRight",
+    "directionLeft": "nach links",
+    "directionRight": "nach rechts",
     "firstHalfDirection": "Spielrichtung 1. Halbzeit (aus Blick Scorecard Judge)",
     "firstHalfPossession": "Team mit Ballbesitz in der 1. Halbzeit",
     "gameContext": "Feld {{field}} - {{time}} Uhr - {{standing}}",
@@ -119,16 +119,16 @@
     "won": "Gewonnen"
   },
   "penalty": {
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "pickPenalty": "Bitte auf eine Strafe tippen!",
     "search": "Strafe eingeben und auswählen...",
     "selected": "Ausgewählte Strafe"
   },
   "safety": {
-    "numberAria": "number",
+    "numberAria": "Nummer",
     "opponentGetsPoints": "(Punkte bekommt gegnerisches Team)",
-    "pointsGroupAria": "points group",
-    "pointsbarAria": "pointsbar"
+    "pointsGroupAria": "Punktegruppe",
+    "pointsbarAria": "Punkteleiste"
   },
   "scorecardTable": {
     "points": "Pkt:"
@@ -148,18 +148,18 @@
     "seconds": "Sekunden"
   },
   "toast": {
-    "close": "Close",
+    "close": "Schließen",
     "entrySaved": "Eintrag gespeichert",
     "error": "Fehler",
-    "information": "nformation"
+    "information": "Information"
   },
   "touchdown": {
     "jerseyPAT": "Trikotnummer PAT",
     "jerseyTD": "Trikotnummer TD",
-    "numberAria": "touchdown number",
-    "patGroupAria": "PAT group",
-    "patNumberAria": "PAT number",
-    "patbarAria": "PATbar"
+    "numberAria": "Touchdown-Nummer",
+    "patGroupAria": "PAT-Gruppe",
+    "patNumberAria": "PAT-Nummer",
+    "patbarAria": "PAT-Leiste"
   },
   "turnover": {
     "hint": "Angriffswechsel? Bitte speichern klicken."

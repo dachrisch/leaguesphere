@@ -155,7 +155,7 @@ const StageSectionHeader: React.FC<StageSectionHeaderProps> = ({
     onClick={onToggleExpand}
     style={{
       cursor: 'pointer',
-      borderLeft: `3px solid ${stage.data.color || '#0d6efd'}`,
+      borderLeft: `3px solid ${stage.data.color || 'var(--bs-primary)'}`,
     }}
   >
     <i className={`bi ${isExpanded ? ICONS.EXPANDED : ICONS.COLLAPSED} me-2`}></i>

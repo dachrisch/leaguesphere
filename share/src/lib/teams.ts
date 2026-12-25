@@ -10,7 +10,7 @@ function teamEntry(snapshot: Snapshot, teamId: number | null): SnapshotTeam | nu
 }
 
 const CATEGORY_FALLBACK: Record<string, string> = {
-  adults: 'Herren',
+  adults: 'Erwachsene',
   women: 'Damen',
   u11: 'U11',
   u13: 'U13',

@@ -12,29 +12,29 @@
                 {% translate "teammanager.club_history.back_to_club" %}
             </a>
         </p>
-        <table class="table table-hover align-middle">
-            <thead>
-            <tr>
-                <th scope="col">{% translate "teammanager.club_history.column_date" %}</th>
-                <th scope="col">{% translate "teammanager.club_history.column_actor" %}</th>
-                <th scope="col">{% translate "teammanager.club_history.column_action" %}</th>
-                <th scope="col">{% translate "teammanager.club_history.column_changes" %}</th>
-                <th scope="col">{% translate "teammanager.club_history.column_note" %}</th>
+        <table class="table table-hover align-middle table-entries" role="table">
+            <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">{% translate "teammanager.club_history.column_date" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.club_history.column_actor" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.club_history.column_action" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.club_history.column_changes" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.club_history.column_note" %}</th>
             </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
             {% for entry in entries %}
-                <tr>
-                    <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
-                    <td>
+                <tr role="row">
+                    <td role="cell" data-label="{% translate "teammanager.club_history.column_date" %}">{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                    <td role="cell" data-label="{% translate "teammanager.club_history.column_actor" %}">
                         {% if entry.actor %}
                             {{ entry.actor.username }}
                         {% else %}
                             {% translate "teammanager.club_history.unknown_actor" %}
                         {% endif %}
                     </td>
-                    <td>{{ entry.get_action_display }}</td>
-                    <td>
+                    <td role="rowheader" class="entry-title" data-label="{% translate "teammanager.club_history.column_action" %}">{{ entry.get_action_display }}</td>
+                    <td role="cell"{% if not entry.changes_display %} class="entry-blank"{% endif %} data-label="{% translate "teammanager.club_history.column_changes" %}">
                         {% if entry.changes_display %}
                             <ul class="mb-0">
                                 {% for label, old, new in entry.changes_display %}
@@ -43,7 +43,7 @@
                             </ul>
                         {% endif %}
                     </td>
-                    <td>
+                    <td role="cell"{% if not entry.note %} class="entry-blank"{% endif %} data-label="{% translate "teammanager.club_history.column_note" %}">
                         {% if entry.note == "teammanager.club_referees.audit_note" %}
                             {% translate "teammanager.club_referees.audit_note" %}
                         {% else %}
@@ -52,8 +52,8 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr>
-                    <td colspan="5">{% translate "teammanager.club_history.empty" %}</td>
+                <tr role="row">
+                    <td role="cell" class="entry-empty" colspan="5">{% translate "teammanager.club_history.empty" %}</td>
                 </tr>
             {% endfor %}
             </tbody>

@@ -146,8 +146,8 @@ class TestGameResultUpdateCharacterization:
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert response.data["detail"] == (
-            "The result cannot be recorded: each team's score must be "
-            "a non-negative number."
+            "Ergebnis kann nicht gespeichert werden: Der Punktestand jedes Teams "
+            "muss eine nicht-negative Zahl sein."
         )
 
     def test_final_below_first_half_is_a_400(
@@ -165,7 +165,7 @@ class TestGameResultUpdateCharacterization:
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert response.data["detail"] == (
-            "The final score cannot be below the first-half score."
+            "Der Endstand darf nicht unter dem Halbzeitstand liegen."
         )
 
     def test_negative_result_rolls_back(
@@ -189,8 +189,8 @@ class TestGameResultUpdateCharacterization:
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert response.data["detail"] == (
-            "The result cannot be recorded: each team's score must be "
-            "a non-negative number."
+            "Ergebnis kann nicht gespeichert werden: Der Punktestand jedes Teams "
+            "muss eine nicht-negative Zahl sein."
         )
         game.refresh_from_db()
         assert game.status != Gameinfo.STATUS_COMPLETED
@@ -216,8 +216,8 @@ class TestGameResultUpdateCharacterization:
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
         assert response.data["detail"] == (
-            "The result cannot be recorded in this game's event log. "
-            "Please contact an administrator."
+            "Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. "
+            "Bitte an eine Administration wenden."
         )
 
 
@@ -252,7 +252,9 @@ class TestPublishCharacterization:
             )
 
         assert response.status_code == HTTPStatus.BAD_REQUEST
-        assert response.data["detail"] == "Gameday is already published or completed."
+        assert response.data["detail"] == (
+            "Der Spieltag ist bereits veröffentlicht oder abgeschlossen."
+        )
 
     def test_viewset_publish_with_results_is_a_409(
         self, client, gameday, django_assert_num_queries
@@ -265,7 +267,7 @@ class TestPublishCharacterization:
             )
 
         assert response.status_code == HTTPStatus.CONFLICT
-        assert "already has entered game results" in response.data["detail"]
+        assert "bereits Spielergebnisse eingetragen" in response.data["detail"]
 
     def test_viewset_publish_with_invalid_progression_lists_issues(
         self, client, gameday, django_assert_num_queries
@@ -328,7 +330,9 @@ class TestDesignerStateCharacterization:
 
         gameday.status = Gameday.STATUS_PUBLISHED
         gameday.save()
-        GamedayDesignerState.objects.get_or_create(gameday=gameday)
+        GamedayDesignerState.objects.create(
+            gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
+        )
 
         with django_assert_num_queries(Q_DESIGNER_PUT):
             response = client.put(
@@ -359,7 +363,9 @@ class TestMigrationPlanCharacterization:
     ):
         from gamedays.models import GamedayDesignerState
 
-        GamedayDesignerState.objects.get_or_create(gameday=gameday)
+        GamedayDesignerState.objects.create(
+            gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
+        )
 
         # the gameday, and the rollout rows ``gameday.edit`` reads (R3-2)
         with django_assert_num_queries(2):
@@ -424,7 +430,7 @@ class TestGameResultListUpdateBranches:
         with django_assert_num_queries(6):
             response = client.put(
                 reverse("api-game-officials", kwargs={"pk": game.pk}),
-                [{"position": ""}],
+                [{"position": "Referee", "name": "x" * 101}],
                 format="json",
             )
 

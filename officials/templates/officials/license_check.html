@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block content %}
 <article class="media content-section">
+    <h1>{% translate "officials.menu.moodle_license_check" %}</h1>
     {% translate "officials.license_check.requirements" %}: <pre id="req"></pre>
     <pre>{{ license_requirements|json_script:"requirements-json" }}</pre>
     <div class="row">
@@ -9,40 +10,40 @@
         <div class="col-12">{% with start=year_before_course_date|date:"d.m.Y" end=course_date|date:"d.m.Y" %}{% blocktranslate %}officials.license_check.season_range {{ start }} {{ end }}{% endblocktranslate %}{% endwith %}</div>
     </div>
     <div class="media-body">
-        <table class="table table-hover">
-            <thead>
-            <tr>
-                <th scope="col">External-ID</th>
-                <th scope="col">{% translate "officials.license_check.col_license_number" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_team" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_last_name" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_first_name" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_current_license" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_season_games" %}</th>
-                <th scope="col">{% translate "officials.license_check.col_total_games" %}</th>
+        <table class="table table-hover table-entries" role="table">
+            <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">External-ID</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_license_number" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_team" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_last_name" %}</th>
+                <th scope="col" role="columnheader" class="entry-hide">{% translate "officials.license_check.col_first_name" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_current_license" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_season_games" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_total_games" %}</th>
                 {% if license_id == 1 %}
-                <th scope="col">{% translate "officials.license_check.col_years_f2_f1" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.license_check.col_years_f2_f1" %}</th>
                 {% endif %}
             </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
             {% for official in officials_list %}
-            <tr class="{% if official.license_year < course_date.year %}bg-danger text-white{% endif %}">
-                <th scope="row"><a href="https://offd.de/user/profile.php?id={{official.external_id}}"
+            <tr role="row">
+                <th scope="row" role="rowheader" data-label="External-ID"><a href="https://offd.de/user/profile.php?id={{official.external_id}}"
                                    target=”_blank”>{{official.external_id}}</a></th>
                 {% if official.id %}
-                <td><a href=" {% url profile_url pk=official.id season=course_date.year %}" target=”_blank”>{{official.id}}</a></td>
-                <td>{{official.team}}</td>
-                <td>{{official.last_name}}</td>
-                <td>{{official.first_name}}</td>
-                <td class="{% if official.validation_errors.no_license %}bg-warning{% endif %}">{{official.license_name}}</td>
-                <td class="{% if official.validation_errors.total_season_games %}bg-warning{% endif %}">{{official.total_season_games}}</td>
-                <td class="{% if official.validation_errors.total_games %}bg-warning{% endif %}">{{official.total_games}}</td>
+                <td role="cell" data-label="{% translate "officials.license_check.col_license_number" %}"><a href=" {% url profile_url pk=official.id season=course_date.year %}" target=”_blank”>{{official.id}}</a></td>
+                <td role="cell" data-label="{% translate "officials.license_check.col_team" %}">{{official.team}}</td>
+                <td role="rowheader" class="entry-title" data-label="{% translate "officials.license_check.col_last_name" %}">{{official.last_name}}<span class="d-md-none d-print-none">, {{official.first_name}}</span></td>
+                <td role="cell" class="entry-hide" data-label="{% translate "officials.license_check.col_first_name" %}">{{official.first_name}}</td>
+                <td role="cell" class="{% if official.validation_errors.no_license %}bg-warning{% endif %}" data-label="{% translate "officials.license_check.col_current_license" %}">{{official.license_name}}</td>
+                <td role="cell" class="entry-main {% if official.validation_errors.total_season_games %}bg-warning{% endif %}" data-label="{% translate "officials.license_check.col_season_games" %}">{{official.total_season_games}}</td>
+                <td role="cell" class="{% if official.validation_errors.total_games %}bg-warning{% endif %}" data-label="{% translate "officials.license_check.col_total_games" %}">{{official.total_games}}</td>
                 {% if license_id == 1 %}
-                <td class="{% if official.validation_errors.minimum_consecutive_license_years %}bg-warning{% endif %}">{{official.license_years}}</td>
+                <td role="cell" class="{% if official.validation_errors.minimum_consecutive_license_years %}bg-warning{% endif %}" data-label="{% translate "officials.license_check.col_years_f2_f1" %}">{{official.license_years}}</td>
                 {% endif %}
                 {% else %}
-                <td colspan="8">{{official.team}}</td>
+                <td role="rowheader" class="entry-title" colspan="8">{{official.team}}</td>
                 {% endif %}
             </tr>
             {% endfor %}

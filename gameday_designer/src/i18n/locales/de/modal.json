@@ -1,7 +1,7 @@
 {
   "clearAll": {
     "title": "Alles löschen",
-    "message": "Sind Sie sicher, dass Sie alle Felder, Phasen, Spiele, Teams und Gruppen löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
+    "message": "Möchtest du wirklich alle Felder, Phasen, Spiele, Teams und Gruppen löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "editGame": {
     "title": "Spiel bearbeiten"
@@ -10,10 +10,10 @@
     "title": "Turnier generieren",
     "noTemplates": "Keine Turniervorlagen verfügbar.",
     "warningTitle": "Achtung: Automatisches Löschen",
-    "warningMessage": "Das Generieren eines neuen Turniers löscht UNWIDERRUFLICH Ihren aktuellen Spielplan und die Felder. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "warningMessage": "Das Generieren eines neuen Turniers löscht UNWIDERRUFLICH deinen aktuellen Spielplan und die Felder. Diese Aktion kann nicht rückgängig gemacht werden.",
     "generateTeams": "{{count}} Teams automatisch generieren",
     "autoAssignTeams": "Teams automatisch Spielen zuweisen",
-    "insufficientTeams": "Nicht genügend Teams im Pool. Dieses Format benötigt mindestens {{min}} Teams, oder wählen Sie 'Teams automatisch generieren'.",
+    "insufficientTeams": "Nicht genügend Teams im Pool. Dieses Format benötigt mindestens {{min}} Teams, oder wähle 'Teams automatisch generieren'.",
     "previewTitle": "Vorschau:",
     "previewFields_one": "{{count}} Feld",
     "previewFields_other": "{{count}} Felder",
@@ -31,20 +31,20 @@
     "errorsTitle": "Blockierende Fehler gefunden",
     "errorsDescription": "Die folgenden Probleme müssen behoben werden, bevor der Spielplan veröffentlicht werden kann:",
     "warningsTitle": "Warnungen gefunden",
-    "warningsDescription": "Der Spielplan weist einige potenzielle Probleme auf. Sie können trotzdem veröffentlichen, aber bitte überprüfen Sie diese Punkte:",
+    "warningsDescription": "Der Spielplan weist einige potenzielle Probleme auf. Du kannst trotzdem veröffentlichen, aber bitte überprüfe diese Punkte:",
     "ready": "Der Spielplan ist gültig und bereit zur Veröffentlichung.",
     "confirmWithWarnings": "Trotzdem veröffentlichen",
     "confirm": "Jetzt veröffentlichen"
   },
   "teamSelection": {
-    "title": "Existierendes Team verbinden",
+    "title": "Vorhandenes Team verbinden",
     "placeholder": "Nach Teamname suchen...",
     "noResults": "Keine passenden Teams gefunden.",
-    "hint": "Geben Sie mindestens 2 Zeichen ein, um zu suchen."
+    "hint": "Gib mindestens 2 Zeichen ein, um zu suchen."
   },
   "swissSetup": {
     "title": "Turnier konfigurieren — Schweizer System",
-    "subtitle": "Reihen Sie die Teams einmalig nach Setzposition und legen Sie Runden, Felder und Spieldauer fest. Runde 1 wird von hier aus automatisch generiert.",
+    "subtitle": "Reihe die Teams einmalig nach Setzposition und lege Runden, Felder und Spieldauer fest. Runde 1 wird von hier aus automatisch generiert.",
     "seedTitle": "Teams setzen",
     "seedHint": "Die Setzreihenfolge gilt für das gesamte Turnier — nur die Paarungen ändern sich pro Runde.",
     "shuffle": "Setzliste losen",
@@ -65,7 +65,7 @@
   },
   "swissAdjust": {
     "title": "Runde {{n}} anpassen",
-    "description": "Prüfen Sie die vorgeschlagenen Paarungen und passen Sie sie vor dem Generieren an. Sie können Teams tauschen sowie spielfreies Team, Feld oder Startzeit ändern.",
+    "description": "Prüfe die vorgeschlagenen Paarungen und passe sie vor dem Generieren an. Du kannst Teams tauschen sowie spielfreies Team, Feld oder Startzeit ändern.",
     "pairingsTitle": "Vorgeschlagene Paarungen",
     "homeLabel": "Heim",
     "awayLabel": "Gast",

@@ -25,7 +25,7 @@ msgid "passcheck.team_relationship.lower_outside_partners"
 msgstr "Lower teams must also be listed as partner teams."
 
 msgid "passcheck.serializer.missing_validator"
-msgstr "Could not validate player due missing validator."
+msgstr "Could not validate player due to a missing validator."
 
 msgid "passcheck.api.permission_denied_team"
 msgstr "Permission denied for %(team)s"
@@ -42,11 +42,23 @@ msgstr "Team ID and gameday ID are required."
 msgid "passcheck.api.permission_denied_gameday"
 msgstr "Permission denied for Gameday: %(gameday_id)s"
 
+msgid "passcheck.api.eligibility_not_configured"
+msgstr ""
+"The league “%(league)s” has no unambiguous eligibility rule. The league "
+"administration has to add it before the passcheck is possible."
+
 msgid "passcheck.api.roster_not_found"
 msgstr "Not found for Team: %(team_id)s on Gameday: %(gameday_id)s"
 
+msgid "passcheck.api.roster_payload_invalid"
+msgstr ""
+"\"roster\" must be a list of entries with \"id\" and \"jersey_number\"."
+
+msgid "passcheck.api.official_name_too_long"
+msgstr "The name must have at most %(max)s characters."
+
 msgid "Passkontrolle"
-msgstr "Pass check"
+msgstr "Passcheck"
 
 msgid "passcheck.menu.title"
 msgstr "Team"
@@ -61,13 +73,13 @@ msgid "passcheck.menu.create_player"
 msgstr "Create player"
 
 msgid "passcheck.menu.scorecard_passcheck"
-msgstr "Scorecard / Pass check"
+msgstr "Passcheck"
 
 msgid "passcheck.menu.scorecard_v2"
-msgstr "📱 Scorecard v2 (Beta)"
+msgstr "📱 Scorecard"
 
 msgid "passcheck.menu.liveticker_v2"
-msgstr "📡 Liveticker v2"
+msgstr "📡 Live ticker"
 
 msgid "passcheck.menu.pass_number_requests"
 msgstr "Pass number requests"
@@ -101,15 +113,15 @@ msgstr ""
 
 msgid "passcheck.games.team_not_playing"
 msgstr ""
-"Pass check not allowed because your team is not playing on this gameday!"
+"Passcheck not allowed because your team is not playing on this gameday!"
 
 msgid "passcheck.games.no_games_today"
-msgstr "You are not playing today, so there are no games for the pass check."
+msgstr "You are not playing today, so there are no games for the passcheck."
 
 msgid "passcheck.roster.not_today"
 msgstr ""
-"Pass check not allowed for gameday: %(gameday_id)s. Only today's gamedays "
-"are allowed."
+"Passcheck not allowed for gameday: %(gameday_id)s. Only today's gamedays are "
+"allowed."
 
 msgid "passcheck.relationship.missing_relationship_team"
 msgstr "%(team)s -> missing as relationship team"
@@ -118,7 +130,7 @@ msgid "passcheck.relationship.not_eligible_for_league"
 msgstr "%(team)s -> may not play in the league"
 
 msgid "passcheck.index.title"
-msgstr "LeagueSphere - Pass check"
+msgstr "LeagueSphere - Passcheck"
 
 msgid "passcheck.index.noscript"
 msgstr "You need to enable JavaScript to run this app."

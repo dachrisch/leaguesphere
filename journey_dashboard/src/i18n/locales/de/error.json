@@ -1,5 +1,5 @@
 {
-  "invalidScheduleFormat": "Ungültiges Zeitplanformat: {{errors}}",
-  "invalidJson": "Ungültige JSON-Datei. Bitte wählen Sie eine gültige Zeitplan-JSON-Datei.",
-  "fileReadError": "Fehler beim Lesen der Datei. Bitte versuchen Sie es erneut."
+  "invalidScheduleFormat": "Ungültiges Spielplanformat: {{errors}}",
+  "invalidJson": "Ungültige JSON-Datei. Bitte wähle eine gültige Spielplan-JSON-Datei.",
+  "fileReadError": "Fehler beim Lesen der Datei. Bitte versuche es erneut."
 }

@@ -147,7 +147,10 @@ describe('AppHeader', () => {
       renderWithControls();
 
       const toolbar = screen.getByTestId('app-toolbar');
-      expect(toolbar).toContainElement(screen.getByTestId('open-template-library-button'));
+      const templates = screen.getByTestId('open-template-library-button');
+      expect(toolbar).toContainElement(templates);
+      // "Publish" is the editor's main action.
+      expect(templates).toHaveClass('btn-outline-secondary');
       expect(toolbar).toContainElement(screen.getByTestId('flow-toolbar'));
     });
 

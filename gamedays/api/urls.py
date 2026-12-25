@@ -15,6 +15,7 @@ from gamedays.api.game_views import (
     GamePossessionAPIView,
     GameScoreAPIView,
 )
+from gamedays.api.deploy_gate import DeployGateAPIView
 from gamedays.api.snapshot import SnapshotAPIView
 from gamedays.api.venue_map import VenueMapAPIView
 from gamedays.api.views import (
@@ -49,6 +50,8 @@ from gamedays.constants import (
 )
 
 router = DefaultRouter()
+# ``/x.json`` would hand every action an unexpected ``format`` argument (500)
+router.include_format_suffixes = False
 router.register(r"gamedays", GamedayViewSet, basename="gameday")
 router.register(r"seasons", SeasonViewSet, basename="season")
 router.register(r"leagues", LeagueViewSet, basename="league")
@@ -96,6 +99,7 @@ urlpatterns = [
     path("gameday/list/", GamedayListAPIView.as_view(), name=API_GAMEDAY_LIST),
     path("snapshot/", SnapshotAPIView.as_view(), name="api-snapshot"),
     path("venues/map/", VenueMapAPIView.as_view(), name="api-venue-map"),
+    path("deploy-gate/", DeployGateAPIView.as_view(), name="api-deploy-gate"),
     path(
         "gameinfo/<int:pk>/",
         GameinfoUpdateAPIView.as_view(),

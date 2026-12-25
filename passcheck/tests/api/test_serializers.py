@@ -114,7 +114,7 @@ class TestRosterValidationSerializer(TestCase):
             "pass_number": 9898989,
             "foreigner_marker": False,
             "has_youth_pass": False,
-            "validationError": "Person hat Maximum an erlaubte Spieltage (3) erreicht.",
+            "validationError": "Person hat das Maximum an erlaubten Spieltagen (3) erreicht.",
             "isSelected": True,
         }
 
@@ -154,6 +154,6 @@ class TestRosterValidationSerializer(TestCase):
             "pass_number": 0000000,
             "foreigner_marker": False,
             "has_youth_pass": False,
-            "validationError": "Could not validate player due missing validator.",
+            "validationError": "Person konnte wegen eines fehlenden Validators nicht geprüft werden.",
             "isSelected": False,
         }

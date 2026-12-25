@@ -172,7 +172,8 @@ def card_from_game(game: Gameinfo) -> ResultCard:
         gameday=game.gameday.name,
         date=game.gameday.date,
         league=game.gameday.league.name,
-        location=game.gameday.address or "",
+        # an address may have several lines, the footer has one
+        location=" ".join((game.gameday.address or "").split()),
     )
 
 

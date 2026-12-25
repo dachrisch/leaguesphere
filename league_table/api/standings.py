@@ -7,7 +7,7 @@ pages.
 
 import json
 
-from league_table.models import LeagueRulesetTieBreak
+from league_table.models import LeagueRuleset, LeagueRulesetTieBreak
 from league_table.service.league_table_service import LeagueTableService
 
 # Columns of the computed standing worth exposing publicly. Game-level
@@ -66,9 +66,12 @@ def build_standings(configs, shared_ranks: bool = False) -> list[dict]:
     engine's rank, which level teams share, as the league table page shows it.
     """
     configs = list(configs)
-    ranking = ranking_keys_by_ruleset(
-        config.ruleset_id for config in configs if config.ruleset_id is not None
-    )
+    ruleset_ids = {config.ruleset_id for config in configs}
+    default_id = None
+    if None in ruleset_ids:
+        default = LeagueRuleset.shared_default()
+        default_id = default.pk if default else None
+    ranking = ranking_keys_by_ruleset((ruleset_ids | {default_id}) - {None})
     standings = []
     for config in configs:
         rows = standing_rows(
@@ -94,7 +97,7 @@ def build_standings(configs, shared_ranks: bool = False) -> list[dict]:
                     "slug": config.season.slug,
                     "name": config.season.name,
                 },
-                "ranking": ranking.get(config.ruleset_id, []),
+                "ranking": ranking.get(config.ruleset_id or default_id, []),
                 "rows": rows,
             }
         )

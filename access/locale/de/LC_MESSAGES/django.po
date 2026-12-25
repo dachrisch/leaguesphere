@@ -20,11 +20,11 @@ msgstr ""
 
 msgid "access.admin.rows_set_one"
 msgid_plural "access.admin.rows_set_other"
-msgstr[0] "%(count)s row(s) set to %(mode)s"
-msgstr[1] "%(count)s row(s) set to %(mode)s"
+msgstr[0] "%(count)s Zeile auf %(mode)s gesetzt"
+msgstr[1] "%(count)s Zeilen auf %(mode)s gesetzt"
 
 msgid "access.admin.set_mode"
-msgstr "Set selected rows to %(mode)s"
+msgstr "Ausgewählte Zeilen auf %(mode)s setzen"
 
 msgid "access.admin.delete_blocked"
 msgstr ""
@@ -45,8 +45,8 @@ msgstr "Die Kopie braucht genau eine konfigurierbare Liga."
 
 msgid "access.admin.copied_one"
 msgid_plural "access.admin.copied_other"
-msgstr[0] "%(count)s Vorgabe(n) für %(league)s kopiert."
-msgstr[1] "%(count)s Vorgabe(n) für %(league)s kopiert."
+msgstr[0] "%(count)s Vorgabe für %(league)s kopiert."
+msgstr[1] "%(count)s Vorgaben für %(league)s kopiert."
 
 msgid "Liga"
 msgstr "Liga"
@@ -199,8 +199,8 @@ msgstr "Diese Rolle gibt es hier nicht (mehr)."
 
 msgid "access.roles.revoke_not_allowed"
 msgstr ""
-"Nicht erlaubt: eigene Rollen, Rollen über den eigenen hinaus und die letzte "
-"Person mit Rollenverwaltung einer Liga bleiben."
+"Nicht erlaubt: Eigene Rollen, Rollen über den eigenen hinaus und die letzte "
+"Person mit Rollenverwaltung einer Liga können nicht entfernt werden."
 
 msgid "access.display.platform"
 msgstr "Plattform"
@@ -227,7 +227,7 @@ msgid "access.signup.last_name"
 msgstr "Nachname"
 
 msgid "access.join.rate_limited"
-msgstr "Zu viele Versuche. Bitte später erneut."
+msgstr "Zu viele Versuche. Bitte später erneut versuchen."
 
 msgid "access.join.link_invalid"
 msgstr "Dieser Beitrittslink gilt nicht mehr."

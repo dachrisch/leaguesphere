@@ -49,6 +49,9 @@ from gamedays.api.write_guards import (
     record_game_write,
     recorder,
     requested_device,
+    require_json_object,
+    require_playing_team,
+    require_sequence,
     validate_gamelog_payload,
 )
 from gamedays.permissions import authz_actor
@@ -312,6 +315,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
 
     def delete(self, request: Request, *args, **kwargs):
         game_id = kwargs.get("id")
+        require_json_object(request.data)
         sequence = request.data.get("sequence")
         team_log_id = request.data.get("team_log_id")
         has_sequence = sequence is not None
@@ -365,6 +369,7 @@ class GameLogAPIView(ActorDependentMixin, APIView):
                 record_legacy_undo(game, team_log_id=row.pk, author=who)
                 record_game_write(request)
             else:
+                sequence = require_sequence(sequence)
                 if not self._can_delete_log_entry(who, game, sequence):
                     raise PermissionDenied(
                         detail=_("gamedays.api.delete_game_log_entry_denied")
@@ -885,14 +890,7 @@ class GamePossessionAPIView(APIView):
         away = Gameresult.objects.get(
             gameinfo=game_service.gameinfo.gameinfo, isHome=False
         ).team
-        valid_teams = {str(home.pk), home.name, str(away.pk), away.name}
-        if team not in valid_teams:
-            raise ValidationError(
-                {
-                    "team": _("gamedays.api.team_must_be_one_of")
-                    % {"home": home.name, "away": away.name}
-                }
-            )
+        require_playing_team(team, home, away)
         with audited_game_write(request):
             game_service.update_team_in_possesion(team)
             record_game_write(request)

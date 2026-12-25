@@ -23,6 +23,9 @@ class LeagueGroup(models.Model):
 
 
 class LeagueRuleset(models.Model):
+    # Created by migration 0011 on every installation.
+    SHARED_DEFAULT_NAME = "Standard Flag Tie Break Regeln"
+
     LEAGUE_POINT_FIELDS = [
         "points_win_same_league",
         "points_win_other_league",
@@ -77,6 +80,22 @@ class LeagueRuleset(models.Model):
         through="LeagueRulesetTieBreak",
         related_name="rulesets",
     )
+
+    @classmethod
+    def shared_default(cls):
+        """The ruleset of a league season that configures none.
+
+        ``None`` when it was removed or has no ranking steps to rank by.
+        """
+        return (
+            cls.objects.filter(
+                name=cls.SHARED_DEFAULT_NAME,
+                league__isnull=True,
+                leaguerulesettiebreak__isnull=False,
+            )
+            .distinct()
+            .first()
+        )
 
     def league_points_map(self):
         return {
@@ -300,6 +319,10 @@ class LeagueSeasonConfig(models.Model):
             "Spielberichtsbogen. Standard 3."
         ),
     )
+
+    def effective_ruleset(self):
+        """The configured ruleset, else the shared default one."""
+        return self.ruleset or LeagueRuleset.shared_default()
 
     def get_gameday_statistic_settings(self):
         return {

@@ -1,4 +1,5 @@
 import datetime
+from collections import Counter, defaultdict
 
 from django.db.models import Prefetch, QuerySet, Max
 from django.utils.translation import gettext_lazy as _
@@ -12,6 +13,7 @@ from rest_framework.fields import (
 from rest_framework.serializers import ModelSerializer, Serializer
 
 from gamedays.models import GameOfficial
+from gamedays.service.draft_visibility import hide_drafts
 from core.serializer_utils import Obfuscator
 from officials.models import (
     Official,
@@ -22,6 +24,7 @@ from officials.models import (
 from officials.service.boff_license_calculation import LicenseStrategy
 from officials.service.moodle.moodle_service import MoodleService
 
+SCORECARD_JUDGE = "Scorecard Judge"
 PREFETCHED_LICENSE_HISTORY = "prefetched_license_history"
 # The gamelist queryset computes the adjusted game count in SQL once per row;
 # the alias keeps it distinct from OfficialExternalGames.calculated_number_games
@@ -206,56 +209,42 @@ class OfficialGameCountSerializer(OfficialSerializer):
         self.is_staff = is_staff
         self.season = season
 
-    @staticmethod
-    def _calculated_games(entry) -> float:
-        return getattr(entry, ANNOTATED_CALCULATED_GAMES, 0) or 0
-
     def get_position_count(self, obj: Official):
-        prefetched = getattr(obj, "_prefetched_objects_cache", {})
-        external_entries = prefetched.get("officialexternalgames_set")
-        if external_entries is None:
-            external_entries = list(
-                obj.officialexternalgames_set.filter(date__year=self.season).annotate(
-                    **{
-                        ANNOTATED_CALCULATED_GAMES: (
-                            OfficialExternalGames.calculated_games_expression()
-                        )
-                    }
+        """The official's games of the season per position.
+
+        Counted from the prefetched relations (see ``OfficialService``): a
+        query per position and row made the public page grow with the team.
+        """
+        external = defaultdict(int)
+        for entry in obj.officialexternalgames_set.all():
+            if entry.date.year == self.season:
+                annotated = getattr(entry, ANNOTATED_CALCULATED_GAMES, None)
+                external[entry.position] += (
+                    entry.calculated_number_games if annotated is None else annotated
                 )
-            )
-        game_entries = prefetched.get("gameofficial_set")
-        if game_entries is None:
-            game_entries = list(
-                obj.gameofficial_set.filter(gameinfo__gameday__date__year=self.season)
-            )
-        else:
-            game_entries = list(game_entries)
-
-        def external_sum(position: str) -> float:
-            return sum(
-                self._calculated_games(entry)
-                for entry in external_entries
-                if entry.position == position
-            )
-
-        def internal_count(position: str) -> int:
-            return sum(1 for entry in game_entries if entry.position == position)
-
-        referee_ext = external_sum("Referee")
-        down_judge_ext = external_sum("Down Judge")
-        field_judge_ext = external_sum("Field Judge")
-        side_judge_ext = external_sum("Side Judge")
-        mix = external_sum("Mix")
+        internal = Counter(
+            game.position
+            for game in obj.gameofficial_set.all()
+            if game.gameinfo.gameday.date.year == self.season
+        )
+        referee_ext = external["Referee"]
+        down_judge_ext = external["Down Judge"]
+        field_judge_ext = external["Field Judge"]
+        side_judge_ext = external["Side Judge"]
         overall_ext = (
-            referee_ext + down_judge_ext + field_judge_ext + side_judge_ext + mix
+            referee_ext
+            + down_judge_ext
+            + field_judge_ext
+            + side_judge_ext
+            + external["Mix"]
         )
         overall = sum(
-            1 for entry in game_entries if entry.position != "Scorecard Judge"
+            count for position, count in internal.items() if position != SCORECARD_JUDGE
         )
-        referee = internal_count("Referee")
-        down_judge = internal_count("Down Judge")
-        field_judge = internal_count("Field Judge")
-        side_judge = internal_count("Side Judge")
+        referee = internal["Referee"]
+        down_judge = internal["Down Judge"]
+        field_judge = internal["Field Judge"]
+        side_judge = internal["Side Judge"]
         return {
             "scorecard": {
                 "referee": referee,
@@ -265,10 +254,10 @@ class OfficialGameCountSerializer(OfficialSerializer):
                 "overall": overall,
             },
             "external": {
-                "referee": 0 if referee_ext is None else referee_ext,
-                "down_judge": 0 if down_judge_ext is None else down_judge_ext,
-                "field_judge": 0 if field_judge_ext is None else field_judge_ext,
-                "side_judge": 0 if side_judge_ext is None else side_judge_ext,
+                "referee": referee_ext,
+                "down_judge": down_judge_ext,
+                "field_judge": field_judge_ext,
+                "side_judge": side_judge_ext,
                 "overall": overall_ext,
             },
             "sum": {
@@ -286,11 +275,15 @@ class OfficialGamelistSerializer(OfficialSerializer):
     dffl_games = SerializerMethodField("get_dffl_games")
     external_games = SerializerMethodField("get_external_games")
 
-    def __init__(self, season, is_staff=False, is_self=False, *args, **kwargs):
+    def __init__(
+        self, season, is_staff=False, is_self=False, viewer=None, *args, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.is_staff = is_staff
         self.is_self = is_self
         self.season = season
+        # who reads the page: decides which draft gamedays are listed
+        self.viewer = viewer
 
     def _obfuscate_text_if_needed(self, text: str) -> str:
         # The Moodle-logged-in official sees their own unobfuscated data,
@@ -333,9 +326,16 @@ class OfficialGamelistSerializer(OfficialSerializer):
         }
 
     def get_dffl_games(self, obj: Official):
-        all_official_entries: QuerySet[GameOfficial] = obj.gameofficial_set.filter(
-            gameinfo__gameday__date__year=self.season
-        ).exclude(position="Scorecard Judge")
+        all_official_entries: QuerySet[GameOfficial] = (
+            hide_drafts(
+                obj.gameofficial_set.filter(gameinfo__gameday__date__year=self.season),
+                self.viewer,
+                "gameinfo__gameday__",
+            )
+            .exclude(position=SCORECARD_JUDGE)
+            .select_related("gameinfo__gameday")
+            .prefetch_related("gameinfo__gameresult_set__team")
+        )
         all_games = []
         for current_official_entry in all_official_entries:
             all_games += [self._get_dffl_game_infos(current_official_entry)]
@@ -343,8 +343,12 @@ class OfficialGamelistSerializer(OfficialSerializer):
 
     # noinspection PyMethodMayBeStatic
     def _get_dffl_game_infos(self, obj: GameOfficial):
-        home = obj.gameinfo.gameresult_set.get(isHome=True).team.description
-        away = obj.gameinfo.gameresult_set.get(isHome=False).team.description
+        # a bracket game may not have its teams yet
+        teams = {
+            result.isHome: result.team.description
+            for result in obj.gameinfo.gameresult_set.all()
+            if result.team is not None
+        }
         return {
             "position": obj.position,
             "game_official_id": obj.pk,
@@ -352,7 +356,7 @@ class OfficialGamelistSerializer(OfficialSerializer):
             "gameday_id": obj.gameinfo.gameday_id,
             "gameday": obj.gameinfo.gameday.name,
             "date": obj.gameinfo.gameday.date.strftime("%d.%m.%Y"),
-            "vs": home + " vs " + away,
+            "vs": f"{teams.get(True, '-')} vs {teams.get(False, '-')}",
             "standing": obj.gameinfo.standing,
         }
 

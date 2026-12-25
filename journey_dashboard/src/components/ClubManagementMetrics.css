@@ -7,11 +7,11 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .cm-subtitle {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   margin-bottom: 1rem;
 }
 
@@ -23,7 +23,7 @@
 }
 
 .cm-tab {
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color);
   background: #fff;
   border-radius: 0.375rem;
   padding: 0.4rem 0.8rem;
@@ -31,14 +31,14 @@
 }
 
 .cm-tab.active {
-  background: #0d6efd;
-  border-color: #0d6efd;
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
   color: #fff;
 }
 
 .cm-panel {
   background: #fff;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bs-border-color);
   border-radius: 0.5rem;
   padding: 1rem;
   margin-bottom: 1rem;
@@ -48,7 +48,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #343a40;
+  color: var(--bs-body-color);
 }
 
 .cm-stats {
@@ -63,16 +63,16 @@
   gap: 0.5rem;
   font-size: 0.82rem;
   padding: 0.2rem 0;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .cm-stat-label {
-  color: #495057;
+  color: var(--bs-secondary-color);
 }
 
 .cm-stat-value {
   font-weight: 600;
-  color: #212529;
+  color: var(--bs-body-color);
 }
 
 .cm-panels {
@@ -86,10 +86,10 @@
 }
 
 .cm-empty {
-  background: #fff8e1;
-  border: 1px solid #ffe69c;
+  background: var(--bs-warning-bg-subtle);
+  border: 1px solid var(--bs-warning-border-subtle);
   border-radius: 0.5rem;
   padding: 1rem;
-  color: #664d03;
+  color: var(--bs-warning-text-emphasis);
   margin: 1rem 0;
 }

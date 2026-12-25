@@ -92,6 +92,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deploy-gate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Public deploy gate: active and upcoming game counts (no names).
+         *
+         *     Anonymous GET only. ``active_games`` counts games on today's
+         *     (Europe/Berlin) gamedays that are neither finished nor planned;
+         *     ``upcoming_games`` counts games starting within the next ``window_hours``.
+         *     Draft gamedays are included. Never cached.
+         */
+        get: operations["deploy_gate_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/designer/config/": {
         parameters: {
             query?: never;
@@ -2074,7 +2098,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET /api/snapshot/ — the public API: one configurable, cached dump. */
+        /**
+         * Gamedays, games, results, teams and standings of a scope
+         * @description LeagueSphere's public API: anonymous, read-only and readable cross-origin. A repeated filter is OR, different filters are AND. Unknown parameters are ignored; invalid values answer 400. Within `schema_version` 1 changes are additive only, so clients must tolerate new fields. Poll at most once a minute, only while games are live.
+         */
         get: operations["snapshot_retrieve"];
         put?: never;
         post?: never;
@@ -2092,8 +2119,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Public team directory: lets the embeddable widget resolve team ids to
-         *     names/logos and lets the generator search without scraping HTML.
+         * @description Team directory for LeagueSphere's own pages (share generator, search).
+         *
+         *     Anonymous but internal. The public, cross-origin readable contract is
+         *     /api/snapshot/?include=teams.
          */
         get: operations["teams_list"];
         put?: never;
@@ -2112,8 +2141,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Public team directory: lets the embeddable widget resolve team ids to
-         *     names/logos and lets the generator search without scraping HTML.
+         * @description Team directory for LeagueSphere's own pages (share generator, search).
+         *
+         *     Anonymous but internal. The public, cross-origin readable contract is
+         *     /api/snapshot/?include=teams.
          */
         get: operations["teams_retrieve"];
         put?: never;
@@ -2529,6 +2560,13 @@ export interface components {
             order: number;
             required: boolean;
         };
+        DeployGateResponse: {
+            active_games: number;
+            upcoming_games: number;
+            window_hours: number;
+            /** Format: date-time */
+            checked_at: string;
+        };
         GameFinalizer: {
             homeCaptain?: string;
             awayCaptain?: string;
@@ -2592,7 +2630,7 @@ export interface components {
             sh?: number | null;
             /** Format: int64 */
             pa?: number | null;
-            isHome?: boolean;
+            isHome: boolean;
         };
         GameResultsUpdateRequest: {
             results: components["schemas"]["GameResultRequest"][];
@@ -2633,10 +2671,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2664,10 +2702,10 @@ export interface components {
             readonly author: number;
             address?: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2686,10 +2724,10 @@ export interface components {
             /** Format: time */
             readonly start: string;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             readonly status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2716,10 +2754,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -2995,10 +3033,10 @@ export interface components {
             application_closes_at?: string | null;
             allow_teams_to_apply_override?: boolean | null;
             /**
-             * @description * `DRAFT` - Draft
-             *     * `PUBLISHED` - Published
-             *     * `IN_PROGRESS` - In Progress
-             *     * `COMPLETED` - Completed
+             * @description * `DRAFT` - Entwurf
+             *     * `PUBLISHED` - Veröffentlicht
+             *     * `IN_PROGRESS` - Läuft
+             *     * `COMPLETED` - Abgeschlossen
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED";
@@ -3058,6 +3096,244 @@ export interface components {
         PlayerGamedayLeague: {
             league_name: string;
             gamedays: components["schemas"]["PlayerGameday"][];
+        };
+        PublicSnapshot: {
+            schema_version: number;
+            /** Format: date-time */
+            generated_at: string;
+            etag: string;
+            scope: components["schemas"]["PublicSnapshotScope"];
+            gamedays: components["schemas"]["PublicSnapshotGameday"][];
+            /** @description Only with `include=teams`; keyed by team id. */
+            teams?: {
+                [key: string]: components["schemas"]["PublicSnapshotTeam"];
+            };
+            /** @description Only with `include=standings`. */
+            standings?: components["schemas"]["PublicSnapshotStanding"][];
+        };
+        PublicSnapshotEvent: {
+            id: number;
+            sequence: number;
+            /** @description Event-store sequence, or null for rows it did not write. */
+            seq: number | null;
+            team: string | null;
+            event: string;
+            /** @description Jersey number. */
+            player: number | null;
+            input: string | null;
+            half: number;
+            /** @description Change of possession. */
+            cop: boolean;
+            isDeleted: boolean;
+            /** @description Reserved; currently always null here. */
+            payload: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Format: date-time
+             * @description UTC, on the gameday's date.
+             */
+            time: string;
+        };
+        PublicSnapshotFormerName: {
+            description: string;
+            name: string;
+            display_name: string;
+            /** Format: date */
+            valid_from: string | null;
+            /**
+             * Format: date
+             * @description Exclusive.
+             */
+            valid_until: string;
+        };
+        PublicSnapshotGame: {
+            id: number;
+            gameday: number;
+            /**
+             * Format: time
+             * @description Local kick-off time.
+             */
+            scheduled: string;
+            field: number;
+            /** @description Id of the officiating team. */
+            officials: number;
+            stage: string;
+            standing: string;
+            /** @description German label; `beendet` means the result is final. */
+            status: string;
+            results: components["schemas"]["PublicSnapshotResult"][];
+            halftime_score: components["schemas"]["PublicSnapshotScore"];
+            final_score: components["schemas"]["PublicSnapshotScore"];
+            /** @description Only with `include=logs`. */
+            log?: components["schemas"]["PublicSnapshotLog"];
+            /** @description Only with `include=live`, for today's unfinished games. */
+            live?: components["schemas"]["PublicSnapshotLive"];
+        };
+        PublicSnapshotGameday: {
+            id: number;
+            name: string;
+            season: number;
+            season_display: string;
+            league: number;
+            league_display: string;
+            /** Format: date */
+            date: string;
+            /** @description Local time, HH:MM. */
+            start: string;
+            format: string;
+            /** @description Internal; not part of the contract and may be dropped. */
+            author: number;
+            address: string;
+            status: string;
+            /** @description Internal; not part of the contract and may be dropped. */
+            has_designer_state: boolean;
+            /** @description Only with `include=games`, `logs` or `live`. */
+            games?: components["schemas"]["PublicSnapshotGame"][];
+        };
+        PublicSnapshotHalf: {
+            score: number;
+            /** @description Plays, newest first. Each has `sequence` and `time`, plus either scoring keys (e.g. `td`, `pat1`, `pat2`) holding the jersey number or null, or `cop`, `name` and `player`; `isDeleted` when corrected. */
+            entries: {
+                [key: string]: unknown;
+            }[];
+        };
+        PublicSnapshotLive: {
+            status: string;
+            /** @description UTC start time, or the local HH:MM kick-off before the start. */
+            time: string;
+            home: components["schemas"]["PublicSnapshotLiveTeam"];
+            away: components["schemas"]["PublicSnapshotLiveTeam"];
+            /** @description Latest 5 events. */
+            ticks: components["schemas"]["PublicSnapshotTick"][];
+        };
+        PublicSnapshotLiveTeam: {
+            id: number | null;
+            /** @description Full team name. */
+            name: string | null;
+            full_name: string | null;
+            display_name: string | null;
+            formerly?: string;
+            score: number | null;
+            isInPossession: boolean;
+            /** @description Site-relative URL. */
+            logo: string | null;
+            fh: number | null;
+            sh: number | null;
+        };
+        PublicSnapshotLog: {
+            gameId: number;
+            isFirstHalf: boolean;
+            inPossession: string | null;
+            events: components["schemas"]["PublicSnapshotEvent"][];
+            home: components["schemas"]["PublicSnapshotLogTeam"];
+            away: components["schemas"]["PublicSnapshotLogTeam"];
+        };
+        PublicSnapshotLogTeam: {
+            id: number | null;
+            name: string;
+            score: number;
+            firsthalf: components["schemas"]["PublicSnapshotHalf"];
+            secondhalf: components["schemas"]["PublicSnapshotHalf"];
+        };
+        PublicSnapshotReference: {
+            id: number;
+            slug: string;
+            name: string;
+        };
+        PublicSnapshotResult: {
+            id: number;
+            /** @description Key into the `teams` map. */
+            team_id: number | null;
+            /** @description Short name valid on the gameday date, or a placeholder label. */
+            team_name: string;
+            /** @description Points scored in the first half. */
+            fh: number | null;
+            /** @description Points scored in the second half. */
+            sh: number | null;
+            /** @description Points against. */
+            pa: number | null;
+            isHome: boolean;
+        };
+        /** @description Echo of the parsed filters; ``null`` means unfiltered. */
+        PublicSnapshotScope: {
+            league: number[] | null;
+            season: number[] | null;
+            team: number[] | null;
+            /** Format: date */
+            date_from: string | null;
+            /** Format: date */
+            date_to: string | null;
+            status: string[] | null;
+            include: string[];
+            /** @description Number of gamedays in scope. */
+            count: number;
+        };
+        PublicSnapshotScore: {
+            home: number;
+            away: number;
+        };
+        PublicSnapshotStanding: {
+            league: components["schemas"]["PublicSnapshotReference"];
+            season: components["schemas"]["PublicSnapshotReference"];
+            /** @description Tie-break step keys in order. */
+            ranking: string[];
+            rows: components["schemas"]["PublicSnapshotStandingRow"][];
+        };
+        PublicSnapshotStandingRow: {
+            /** @description 1-based within the group. */
+            rank: number;
+            group: string | null;
+            /** @description Group label, not a position. */
+            standing: string | null;
+            team_id: number;
+            team__description: string;
+            team__formerly: string;
+            wins: number;
+            draws: number;
+            losses: number;
+            games_played: number;
+            /**
+             * Format: double
+             * @description Points for; whole, may arrive as `12.0`.
+             */
+            pf: number;
+            /**
+             * Format: double
+             * @description Points against.
+             */
+            pa: number;
+            /** Format: double */
+            diff: number;
+            /** Format: double */
+            win_points: number;
+            /** Format: double */
+            win_quotient: number;
+        };
+        PublicSnapshotTeam: {
+            /** @description Short name. */
+            name: string;
+            /** @description Full name. */
+            description: string;
+            /** @description Absolute URL. */
+            logo: string | null;
+            club: number | null;
+            club_name: string;
+            category: string;
+            display_name: string;
+            display_badge: string;
+            display_suffix: string;
+            former_names: components["schemas"]["PublicSnapshotFormerName"][];
+        };
+        PublicSnapshotTick: {
+            /** @description Ticker text. Contains a player's last name next to the jersey number only where the league season enabled player names. */
+            text: string;
+            /** @description Event category. */
+            type: string;
+            value: number | null;
+            /** @description `home`, `away` or null. */
+            team: string | null;
+            time: string;
         };
         /** @description GET payload of the push config endpoint. */
         PushConfig: {
@@ -3133,7 +3409,7 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description URL, die auf der Spieltagsseite sichtbar sein soll
              */
             url: string;
             /** @description Beschreibung der URL */
@@ -3143,7 +3419,7 @@ export interface components {
             id?: number;
             /**
              * Format: uri
-             * @description URL welche auf der Gameday Seite sichtbar sein soll
+             * @description URL, die auf der Spieltagsseite sichtbar sein soll
              */
             url: string;
             /** @description Beschreibung der URL */
@@ -3643,6 +3919,25 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    deploy_gate_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployGateResponse"];
                 };
             };
         };
@@ -6527,8 +6822,28 @@ export interface operations {
     };
     snapshot_retrieve: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                /** @description Earliest gameday date, inclusive. */
+                date_from?: string;
+                /** @description Latest gameday date, inclusive. */
+                date_to?: string;
+                /** @description Comma-separated opt-in parts of the payload. `live` implies `games`. */
+                include?: ("games" | "live" | "logs" | "standings" | "teams")[];
+                /** @description Gamedays of the league. */
+                league?: number[];
+                /** @description Gamedays of the season (id). */
+                season?: number[];
+                /** @description Gameday status. Drafts are never served. */
+                status?: ("COMPLETED" | "DRAFT" | "IN_PROGRESS" | "PUBLISHED")[];
+                /** @description Gamedays in which the team plays, including unplayed fixtures. */
+                team?: number[];
+                /** @description YYYY; seasons whose name starts with the year. No match gives an empty scope. */
+                year?: string[];
+            };
+            header?: {
+                /** @description ETag of the last response; answers 304 when unchanged. */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6536,6 +6851,39 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    /** @description Changes whenever anything in the response changes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSnapshot"];
+                };
+            };
+            /** @description Not modified since `If-None-Match`. */
+            304: {
+                headers: {
+                    /** @description Changes whenever anything in the response changes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid filter: an object of parameter name to message. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Rate limited; see `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the next request. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

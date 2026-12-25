@@ -41,7 +41,7 @@ class TestTeamNavigation(TestCase):
         with self.assertNumQueries(1):
             html = self.render_nav(self.team.pk)
 
-        assert "Vereins Navigation" in html
+        assert "Vereinsnavigation" in html
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
         assert "Teams" in html
@@ -76,7 +76,7 @@ class TestTeamNavigation(TestCase):
         with self.assertNumQueries(1):
             html = self.render_nav(team.pk)
 
-        assert "Vereins Navigation" in html
+        assert "Vereinsnavigation" in html
         assert "Teams" not in html
 
     def test_club_page_navigation_renders_without_a_team_query(self):
@@ -94,7 +94,7 @@ class TestTeamNavigation(TestCase):
                 )
             )
 
-        assert "Vereins Navigation" in html
+        assert "Vereinsnavigation" in html
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
         assert f"/club/{self.club.slug}/team/{self.team.pk}/list/" in html

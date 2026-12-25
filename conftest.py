@@ -13,6 +13,7 @@ import tempfile
 
 import pytest
 from contextlib import contextmanager
+from django.conf import settings
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.db import connection
@@ -96,9 +97,20 @@ def disable_venue_geocoding(monkeypatch):
     monkeypatch.setattr(settings, "VENUE_GEOCODING_ENABLED", False)
 
 
+def _pin_liveticker_flag():
+    """Keep the site header off the live-status query in every test.
+
+    With LIVETICKER_V2_ENABLED (the default) each rendered page resolves the
+    header's ticker state through a 30 s cache, so exact query counts would
+    depend on when a test runs. Tests about the ticker switch the flag on.
+    """
+    settings.LIVETICKER_V2_ENABLED = False
+
+
 def pytest_configure(config):
     """Isolate shared caches and register custom markers."""
     _isolate_snapshot_cache()
+    _pin_liveticker_flag()
     config.addinivalue_line(
         "markers", "skip_query_check: skip query count validation for this test"
     )

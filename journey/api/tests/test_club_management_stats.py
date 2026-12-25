@@ -283,6 +283,28 @@ class ClubManagementStatsTest(TestCase):
         second = self.client.get(URL, HTTP_IF_NONE_MATCH=etag)
         assert second.status_code == 304
 
+    def test_weak_and_listed_validators_return_304(self):
+        etag = self.client.get(URL)["ETag"]
+
+        for validator in (f"W/{etag}", f'"x", {etag}'):
+            with self.subTest(validator=validator):
+                with self.assertNumQueries(EXPECTED_QUERIES):
+                    cached = self.client.get(URL, HTTP_IF_NONE_MATCH=validator)
+                assert cached.status_code == 304
+                assert cached["ETag"] == etag
+                assert cached.content == b""
+
+    def test_weak_and_listed_validators_go_stale_on_new_club(self):
+        etag = self.client.get(URL)["ETag"]
+        Club.objects.create(name="Fresh Club")
+
+        for validator in (f"W/{etag}", f'"x", {etag}'):
+            with self.subTest(validator=validator):
+                with self.assertNumQueries(EXPECTED_QUERIES):
+                    fresh = self.client.get(URL, HTTP_IF_NONE_MATCH=validator)
+                assert fresh.status_code == 200
+                assert fresh["ETag"] != etag
+
     # query-assertion-exempt: query budget pinned in test_query_count_is_flat
     def test_query_count_is_flat_with_more_rows(self):
         club = Club.objects.create(name="Query Club")

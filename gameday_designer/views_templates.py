@@ -504,6 +504,11 @@ class ScheduleTemplateViewSet(viewsets.ModelViewSet):
         )
 
 
+def _body(request) -> dict:
+    """The JSON object of the request; a list or scalar has no fields."""
+    return request.data if isinstance(request.data, dict) else {}
+
+
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 class TeamCreationView(APIView):
     """
@@ -526,10 +531,17 @@ class TeamCreationView(APIView):
     ]
 
     def post(self, request):
-        name = request.data.get("name", "").strip()
+        name = _body(request).get("name", "")
+        name = name.strip() if isinstance(name, str) else ""
         if not name:
             return Response(
                 {"error": "name is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        max_length = Team._meta.get_field("name").max_length
+        if len(name) > max_length:
+            return Response(
+                {"error": f"name must have at most {max_length} characters"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -568,7 +580,7 @@ class TeamBulkCreationView(APIView):
     ]
 
     def post(self, request):
-        count = request.data.get("count")
+        count = _body(request).get("count")
         if count is None:
             return Response(
                 {"error": "count is required"},

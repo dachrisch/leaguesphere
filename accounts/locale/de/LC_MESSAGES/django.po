@@ -19,4 +19,4 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "accounts.login.invalid_credentials"
-msgstr "Incorrect Credentials"
+msgstr "Benutzername oder Passwort ist falsch."

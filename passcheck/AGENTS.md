@@ -60,7 +60,7 @@ team, to one of its member clubs — checked by the league-admin guard and by
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
   keeps the original body).
 - `src/components/NavigationBar.tsx` renders the Option D navy header (60 px
-  desktop / 56 px mobile): the on-dark ball mark + light wordmark link home,
+  desktop / 64 px mobile, same sizes as the site header): the on-dark ball mark + light wordmark link home,
   the search button links to `/?search=1`, the help button to `/help/`, the
   live pill resolves `/liveticker/status/`, and the avatar menu (or "Anmelden"
   for guests) resolves `/accounts/auth/user/`. App controls (the Scorecard
@@ -68,6 +68,12 @@ team, to one of its member clubs — checked by the league-admin guard and by
   brand tokens and assets live in `src/brand.ts` and the header styles in
   `static/passcheck/css/passcheck.css`. The component accepts `user` / `live`
   props for tests and otherwise loads them itself.
+- Look: `templates/passcheck/index.html` does not extend `base.html`, so it links the
+  shared theme (`league_manager/css/brand.css`) itself, after Bootstrap and before
+  `passcheck.css`. Keep `passcheck.css` to the header and layout; button and status colours
+  come from the theme ([button roles](../docs/topics/guides/ui-button-patterns.md)). The game
+  list (`GameCard.tsx`) says "Geprüft"/"Offen" in a badge, because button colour no longer
+  tells the two apart.
 - Built with Vite (`vite.config.mts`) into `static/` for Django `collectstatic`.
 
 ---
@@ -79,6 +85,8 @@ team, to one of its member clubs — checked by the league-admin guard and by
   `core.roster_port`, write participation through `roster_port.set_gameday_selection`.
   `lint-imports` blocks the import; `roster/tests/test_contract.py` fails if a former roster model
   is named outside `roster/`.
+- A league needs exactly one `EligibilityRule` that is eligible in itself. Without one, or with two,
+  the roster GET answers 409 and names the league (`EligibilityNotConfigured`).
 - Eligibility is rules-driven via `EligibilityRule` + `eligibility_validation.py`; don't inline
   rule checks in views or components.
 - `Empty*` classes are null-objects — return them instead of `None`.

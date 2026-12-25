@@ -114,7 +114,7 @@ class SeasonRolloverCharacterization(TestCase):
         )
 
     def test_season_create_post(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             response = self.client.post(
                 reverse(LEAGUE_SEASON_CREATE), {"name": "2028/2029"}
             )

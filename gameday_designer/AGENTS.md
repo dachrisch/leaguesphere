@@ -61,6 +61,11 @@ actions are in `service/template_actions.py`; the actions are thin adapters.
   templates, FlowToolbar). Do not add brand or language controls here;
   `league_manager/tests/test_single_app_bar.py` guards it. `src/i18n/config.ts` takes the language
   from the server-rendered `<html lang>`.
+- **Colours** come from the shared theme (`league_manager/css/brand.css`): use Bootstrap
+  tokens (`var(--bs-primary)`, `var(--bs-border-color)`, ...), or `var(--ls-*, <fallback>)`
+  where Bootstrap has none, because the Vite dev page loads no `brand.css`. Hex values stay only
+  where the colour is data (team, group, field and stage colours, colour inputs). Filter and
+  choice buttons carry `aria-pressed`; the theme paints the chosen one navy.
 - Built with Vite (`vite.config.mts`) into `static/`.
 
 ### Expert Mode / Progression Inspector
@@ -104,7 +109,7 @@ Deliberately kept separate from the always-on `useFlowValidation`/`FlowValidatio
 - Progression (winner/loser paths) resolves against **placeholder teams** — templates reference
   placeholders that must exist in the DB (see root AGENTS.md § placeholder teams).
 - Placeholder/mock teams are created only through
-  `service/placeholder_team.get_or_create_placeholder_team`, which links new rows to the shared
+  `gamedays.service.placeholder_team.get_or_create_placeholder_team` (re-exported here), which links new rows to the shared
   `dummy` club (never a standalone club).
 - Always run `template_validation_service` logic before application; don't bypass validation.
 - The dashboard can be opened with `?season=<id>&league=<id>` (e.g. from the home page's

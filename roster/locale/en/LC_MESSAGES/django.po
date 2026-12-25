@@ -45,6 +45,9 @@ msgstr "Sideline role (coach, physio, ...)"
 msgid "Dieses Feld darf nicht leer sein."
 msgstr "This field must not be empty."
 
+msgid "Diese Trikotnummer ist in diesem Team bereits vergeben."
+msgstr "This jersey number is already taken in this team."
+
 msgid "Begründung für die Liga"
 msgstr "Reason for the league"
 
@@ -112,7 +115,7 @@ msgid "Notiz"
 msgstr "Note"
 
 msgid "Bitte eine neue Passnummer oder eine Kennzeichnung ändern."
-msgstr "Please change a pass number or a marker."
+msgstr "Please enter a new pass number or change a marker."
 
 msgid "Genehmigen"
 msgstr "Approve"
@@ -270,7 +273,7 @@ msgid "roster.player_detail.stat_pat2"
 msgstr "2-point"
 
 msgid "roster.player_detail.stat_pat_missed"
-msgstr "Tries missed"
+msgstr "Missed conversions"
 
 msgid "roster.player_detail.stat_safeties"
 msgstr "Safeties"

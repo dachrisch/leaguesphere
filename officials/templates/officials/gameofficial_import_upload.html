@@ -18,7 +18,7 @@
                 {{ form|crispy }}
             </label>
             <div class="form-group">
-                <button class="btn btn-outline-info" type="submit" id="import-upload-btn">{% translate "officials.import_upload.upload" %}</button>
+                <button class="btn btn-primary" type="submit" id="import-upload-btn">{% translate "officials.import_upload.upload" %}</button>
                 <a class="btn btn-outline-secondary" href="{% url 'view-officials-gameofficial-external-create' %}">
                     {% translate "officials.import_upload.manual_external" %}
                 </a>
@@ -83,12 +83,11 @@
 </div>
 {{ i18n_strings|json_script:"import-upload-i18n" }}
 <style>
-#import-stepper .btn.step-new.active { background-color: #198754; border-color: #198754; color: #fff; }
-#import-stepper .btn.step-new:not(.active) { color: #198754; border-color: #198754; }
-#import-stepper .btn.step-duplicate.active { background-color: #6c757d; border-color: #6c757d; color: #fff; }
-#import-stepper .btn.step-duplicate:not(.active) { color: #6c757d; border-color: #6c757d; }
-#import-stepper .btn.step-conflict.active { background-color: #dc3545; border-color: #dc3545; color: #fff; }
-#import-stepper .btn.step-conflict:not(.active) { color: #dc3545; border-color: #dc3545; }
+#import-stepper .btn.step-new { --step: var(--ls-success-ink); }
+#import-stepper .btn.step-duplicate { --step: var(--ls-neutral-ink); }
+#import-stepper .btn.step-conflict { --step: var(--ls-danger); }
+#import-stepper .btn { border-color: var(--step); color: var(--step); }
+#import-stepper .btn.active { background-color: var(--step); color: var(--ls-surface); }
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {

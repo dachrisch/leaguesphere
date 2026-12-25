@@ -33,7 +33,7 @@ frischer Aufruf von `/share/` genügt als sauberer Start. Aufnahme beginnt auf
   liefert für jede Liga/Saison/Team-Kombination `standings: []`, und
   `/leaguetable/premier-division/` zeigt "Tabelle wurde noch nicht erstellt."
   Deshalb rendert `view=table` nur "Tabelle nicht verfügbar." und `view=live`
-  "Kein Live-Spiel gerade.". Die Storyboard-Tour zeigt darum bewusst die
+  "Gerade kein Live-Spiel.". Die Storyboard-Tour zeigt darum bewusst die
   funktionierende Spielplan-Ansicht (echtes Ergebnis vorhanden) statt einer
   leeren Tabelle. Der "Ansicht"-Picker bleibt in jeder Aufnahme sichtbar.
 - Demo-Team mit Spielplan-Daten: **Thunder Titans, id 4** (spielt in allen vier

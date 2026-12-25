@@ -22,8 +22,16 @@ User = get_user_model()
 class JourneyMessageCatalogTest(SimpleTestCase):
     def test_event_name_validation_message_renders_in_both_languages(self):
         serializer = JourneyEventSerializer()
-        expected = "event_name must contain only letters, digits and underscores."
-        for language in ("de", "en"):
+        for language, expected in (
+            (
+                "de",
+                "event_name darf nur Buchstaben, Ziffern und Unterstriche enthalten.",
+            ),
+            (
+                "en",
+                "event_name must contain only letters, digits and underscores.",
+            ),
+        ):
             with translation.override(language):
                 with self.assertRaises(serializers.ValidationError) as raised:
                     serializer.validate_event_name("not a name")
@@ -51,9 +59,9 @@ class JourneyMessageCatalogTest(SimpleTestCase):
         menu = JourneyMenu()
         request = RequestFactory().get("/")
         request.user = type("User", (), {"is_staff": True})()
-        for language in ("de", "en"):
+        for language, expected in (("de", "Auswertungen"), ("en", "Analytics")):
             with translation.override(language):
-                assert menu.get_name() == "Analytics"
+                assert menu.get_name() == expected
                 items = menu.get_menu_items(request)
             assert [item["name"] for item in items] == ["Journey Dashboard"]
 
@@ -64,10 +72,15 @@ class JourneyResponseCatalogTest(TestCase):
         user = User.objects.create_user("stats-user")
         client = APIClient()
         client.force_authenticate(user)
-        expected = 'Must be comma-separated integers (e.g., "7,30,90")'
-        for language in ("de", "en"):
+        for language, expected in (
+            ("de", 'Muss aus kommagetrennten Ganzzahlen bestehen (z. B. "7,30,90")'),
+            ("en", 'Must be comma-separated integers (e.g., "7,30,90")'),
+        ):
             with translation.override(language):
-                response = client.get("/api/journey/gameday-creation-stats/?days=seven")
+                response = client.get(
+                    "/api/journey/gameday-creation-stats/?days=seven",
+                    HTTP_ACCEPT_LANGUAGE=language,
+                )
             assert response.status_code == 400
             assert str(response.data["days"]) == expected
 
@@ -84,11 +97,16 @@ class JourneyResponseCatalogTest(TestCase):
         pin_request_path_caches()
         client = APIClient()
         client.force_authenticate(user)
-        for language in ("de", "en"):
+        for language, expected in (
+            ("de", "Zugriff verweigert."),
+            ("en", "Permission denied."),
+        ):
             with translation.override(language):
-                response = client.get("/api/journey/events/stats/")
+                response = client.get(
+                    "/api/journey/events/stats/", HTTP_ACCEPT_LANGUAGE=language
+                )
             assert response.status_code == 403
-            assert str(response.data["detail"]) == "Permission denied."
+            assert str(response.data["detail"]) == expected
 
     # query-assertion-exempt: i18n rendering only; query counts are pinned by the existing view tests
     def test_dashboard_refusal_renders_in_both_languages(self):

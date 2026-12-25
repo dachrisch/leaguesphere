@@ -86,9 +86,6 @@ msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
 
-msgid "gamedays.api.team_must_be_one_of"
-msgstr "must be one of the game's teams (%(home)s, %(away)s)"
-
 msgid "gamedays.api.gameday_published_cannot_delete"
 msgstr "Published gamedays cannot be deleted. Please unlock the gameday first."
 
@@ -97,6 +94,9 @@ msgstr ""
 "Cannot unlock: this gameday already has entered game results. Unlocking "
 "would allow the schedule to be regenerated and delete them. Clear the "
 "results first if you really need to unlock."
+
+msgid "gamedays.api.designer_state_invalid"
+msgstr "state_data must be an object with the lists nodes and edges."
 
 msgid "gamedays.api.designer_state_locked"
 msgstr ""
@@ -113,7 +113,7 @@ msgid "gamedays.api.migration_plan_failed"
 msgstr "The migration plan could not be built from this gameday's schedule."
 
 msgid "gamedays.api.schedule_get_parameter_required"
-msgstr "Please use parameter - get "
+msgstr "Please use the 'get' parameter"
 
 msgid "gamedays.api.gameday_not_found"
 msgstr "Gameday not found"
@@ -127,6 +127,9 @@ msgstr "Unable to auto-assign officials for this gameday."
 msgid "gamedays.api.no_officials_found"
 msgstr "No officials found for gameId %(id)s"
 
+msgid "gamedays.api.crew_must_be_list"
+msgstr "The crew must be a list of entries with a position."
+
 msgid "gamedays.api.game_not_found_error"
 msgstr "Game not found"
 
@@ -138,6 +141,15 @@ msgstr "This game is running on another device."
 
 msgid "gamedays.api.game_finished"
 msgstr "This game is finished."
+
+msgid "gamedays.api.body_must_be_object"
+msgstr "The request must be a JSON object."
+
+msgid "gamedays.api.team_must_be_one_of"
+msgstr "must be one of the game's teams (%(home)s, %(away)s)"
+
+msgid "gamedays.api.sequence_integer"
+msgstr "sequence must be an integer."
 
 msgid "gamedays.api.events_non_empty_list"
 msgstr "must be a non-empty list of event objects"
@@ -158,7 +170,7 @@ msgid "gamedays.applications.withdrawn_message"
 msgstr "Application withdrawn."
 
 msgid "gamedays.applications.applied_message"
-msgstr "Team applied."
+msgstr "Team application submitted."
 
 msgid "gamedays.applications.link_revoked_message"
 msgstr "Application link revoked."
@@ -284,7 +296,7 @@ msgid "gamedays.forms.schedule_name_7_2"
 msgstr "7 Teams 2 Groups 2 Fields"
 
 msgid "gamedays.forms.schedule_name_9_groupfinals_2"
-msgstr "9 Teams 3 Groups 2 Fields with group final"
+msgstr "9 Teams 3 Groups 2 Fields with group finals"
 
 msgid "gamedays.forms.schedule_name_8_final8_3"
 msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
@@ -315,6 +327,12 @@ msgstr "Number of fields"
 
 msgid "gamedays.forms.schedule_format_label"
 msgstr "Gameday format"
+
+msgid "gamedays.forms.exact_group_count"
+msgstr "Please select exactly %(count)s groups, or none."
+
+msgid "gamedays.forms.team_in_two_groups"
+msgstr "%(team)s is selected in two groups."
 
 msgid "gamedays.forms.group_label"
 msgstr "Group"
@@ -379,7 +397,7 @@ msgid "gamedays.menu.team_map"
 msgstr "Team Map"
 
 msgid "gamedays.menu.admin_title"
-msgstr "Organisation"
+msgstr "Organization"
 
 msgid "gamedays.menu.create_gameday"
 msgstr "Create gameday"
@@ -505,11 +523,11 @@ msgid "gamedays.season.source_not_found"
 msgstr "The selected previous season was not found."
 
 msgid "gamedays.season.no_previous_season"
-msgstr "No previous season found - nothing was adopted."
+msgstr "No previous season found - nothing was copied."
 
 msgid "gamedays.season.copy_summary"
 msgstr ""
-"%(created)s assignment(s) adopted, %(skipped)s skipped. (from %(source)s)"
+"%(created)s assignment(s) copied, %(skipped)s skipped. (from %(source)s)"
 
 msgid "gamedays.season.team_selection_not_saved"
 msgstr "The team selection for %(league)s could not be saved."
@@ -875,7 +893,7 @@ msgid "gamedays.team_name_history.effective_date_not_after_history"
 msgstr "The effective date must be after the last rename."
 
 msgid "gamedays.venue_map.category_adults"
-msgstr "Men"
+msgstr "Adults"
 
 msgid "gamedays.venue_map.category_women"
 msgstr "Women"
@@ -1042,7 +1060,7 @@ msgstr "Gameday today"
 
 #, python-format
 msgid "gamedays.list.ticker_aria %(league)s %(name)s %(label)s"
-msgstr "Liveticker %(league)s %(name)s: %(label)s"
+msgstr "Live ticker %(league)s %(name)s: %(label)s"
 
 msgid "gamedays.dashboard.today_badge"
 msgstr "Today"
@@ -1202,13 +1220,13 @@ msgid "gamedays.detail.delete_gameday_prefix"
 msgstr "Are you really sure that the gameday"
 
 msgid "gamedays.detail.delete_gameday_middle"
-msgstr "and all its games and entries"
+msgstr "and all its games and entries should"
 
 msgid "gamedays.detail.irreversible"
-msgstr "permanently deleted"
+msgstr "permanently"
 
 msgid "gamedays.detail.delete_gameday_suffix"
-msgstr "should be deleted?"
+msgstr "be deleted?"
 
 msgid "gamedays.detail.delete_gameday"
 msgstr "Delete gameday"
@@ -1234,6 +1252,12 @@ msgstr "Edit in the designer"
 msgid "gamedays.detail.migrate_to_designer"
 msgstr "Migrate to the designer"
 
+msgid "gamedays.format.create_schedule"
+msgstr "Create schedule"
+
+msgid "gamedays.detail.edit_schedule_label"
+msgstr "Edit schedule"
+
 msgid "gamedays.detail.create_schedule"
 msgstr "create"
 
@@ -1241,7 +1265,7 @@ msgid "gamedays.detail.edit_schedule"
 msgstr "edit"
 
 msgid "gamedays.detail.delete_schedule_prefix"
-msgstr "Are you really sure that the schedule and all its entries"
+msgstr "Are you really sure that the schedule and all its entries should"
 
 msgid "gamedays.detail.delete_schedule"
 msgstr "Delete schedule"
@@ -1323,7 +1347,7 @@ msgstr "Next"
 
 #, python-format
 msgid "gamedays.list.og_title %(season)s"
-msgstr "Leaguesphere %(season)s gamedays"
+msgstr "LeagueSphere %(season)s gamedays"
 
 msgid "gamedays.list.heading"
 msgstr "Gamedays"
@@ -1567,7 +1591,7 @@ msgid "gamedays.applications.link_title"
 msgstr "Team application via link"
 
 msgid "gamedays.applications.apply_for_team"
-msgstr "Apply a team"
+msgstr "Apply with a team"
 
 msgid "gamedays.applications.current_applications"
 msgstr "Current applications"
@@ -1600,7 +1624,7 @@ msgid "gamedays.wizard.current_step"
 msgstr "Current step:"
 
 msgid "gamedays.wizard.last_step"
-msgstr "Current step:"
+msgstr "Last step:"
 
 msgid "gamedays.wizard.step_index"
 msgstr "Step index (0-based):"
@@ -1629,9 +1653,6 @@ msgstr "schedule"
 #, python-format
 msgid "gamedays.format.intro_suffix %(name)s"
 msgstr "given - see: %(name)s"
-
-msgid "gamedays.format.create_schedule"
-msgstr "Create schedule"
 
 msgid "gamedays.gameinfos.games_suffix"
 msgstr " - games"
@@ -1722,9 +1743,6 @@ msgstr "You have been logged out"
 msgid "gamedays.logout.login_again"
 msgstr "Log in again"
 
-msgid "gamedays.venue_map.page_title"
-msgstr "Venue map"
-
 msgid "gamedays.venue_map.meta_description"
 msgstr "All club venues on OpenStreetMap, filterable by league and season."
 
@@ -1750,7 +1768,7 @@ msgid "gamedays.venue_map.filter_category"
 msgstr "Category"
 
 msgid "gamedays.venue_map.color_filter_label"
-msgstr "Colour results by"
+msgstr "Color results by"
 
 msgid "gamedays.venue_map.color_by_league"
 msgstr "League"
@@ -1781,6 +1799,9 @@ msgstr "Missing coordinates"
 
 msgid "gamedays.models.club_homepage_http_only"
 msgstr "Only http and https URLs are allowed."
+
+msgid "gamedays.venue_map.page_title"
+msgstr "Venue map"
 
 msgid "gamedays.venue_map.next_gameday"
 msgstr "Next gameday"

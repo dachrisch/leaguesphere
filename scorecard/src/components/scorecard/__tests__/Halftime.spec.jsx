@@ -57,7 +57,7 @@ describe('Halftime component', () => {
     await user.click(screen.getByRole('button', {name: 'Halbzeit'}));
     expect(apiGet.mock.calls[0][0]).toBe(`/api/game/${GAME_LOG_ONLY_FIRSTHALF.gameId}/setup`);
     expect(screen.getByText(GAME_LOG_ONLY_FIRSTHALF.home.name)).toBeInTheDocument();
-    expect(screen.getByTitle('directionLeft')).toBeInTheDocument();
+    expect(screen.getByTitle('nach links')).toBeInTheDocument();
     await user.click(screen.getByTestId('halftime-done'));
     expect(submitMock.mock.calls[0][0]).toBe(true);
   });

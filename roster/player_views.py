@@ -13,6 +13,7 @@ from django.utils.functional import SimpleLazyObject
 from django.views import View
 
 from gamedays.models import Season
+from gamedays.permissions import authz_actor
 from gamedays.service.team_permission import PermissionHelper
 from gamedays.service.team_urls import team_dashboard_url
 from roster.constants import (
@@ -38,7 +39,9 @@ class PlayerReadMixin:
     def service(self):
         """The page's service; the gate and the view share its lookups."""
         if not hasattr(self, "_service"):
-            self._service = PlayerDetailService(self.player())
+            self._service = PlayerDetailService(
+                self.player(), actor=authz_actor(self.request)
+            )
         return self._service
 
     def season(self):

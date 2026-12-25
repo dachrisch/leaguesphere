@@ -26,9 +26,12 @@ class SwissStandingsTemplateTest(SimpleTestCase):
 
         assert 'lang="de"' in german
         assert 'lang="en"' in english
-        assert "Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle." in german
+        assert (
+            "Für diesen Spieltag existiert (noch) keine Tabelle im Schweizer System."
+            in german
+        )
         assert "No Swiss standings exist (yet) for this gameday." in english
         assert (
-            "Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle."
+            "Für diesen Spieltag existiert (noch) keine Tabelle im Schweizer System."
             not in english
         )

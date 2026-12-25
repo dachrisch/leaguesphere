@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Fetcher } from 'ls-client';
@@ -6,10 +13,21 @@ import type { Fetcher } from 'ls-client';
 import { fetchNavSearch } from './api';
 import type { NavSearchGroup, NavSearchItem } from './api';
 import { submitPostForm } from './csrf';
-import { readRecent, rememberRecent } from './recent';
+import { normalizeLanguage } from './i18n/config';
+import {
+  cleanRecent,
+  clearRecent,
+  isLogoutUrl,
+  isRecentLink,
+  rememberRecent,
+  visibleRecent,
+} from './recent';
 import type { RecentItem } from './recent';
 
 export const DEFAULT_DEBOUNCE_MS = 150;
+
+/** No arrow key pressed yet: a query preselects its first hit, recents nothing. */
+const NO_CHOICE = -1;
 
 export interface OmnisearchProps {
   endpoint: string;
@@ -45,6 +63,23 @@ function defaultNavigate(url: string): void {
   window.location.assign(url);
 }
 
+/** The header's phone/tablet layout, where the field shares its row with Abbrechen. */
+const MOBILE_QUERY = '(max-width: 1199.98px)';
+
+function isMobile(): boolean {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function onMobileChange(listener: () => void): () => void {
+  const query = window.matchMedia(MOBILE_QUERY);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+
+function pageLanguage() {
+  return normalizeLanguage(document.documentElement.lang);
+}
+
 function isRecordable(item: NavSearchItem): boolean {
   // POST already returned in selectItem; pages and search entities are pages
   // the user visited, quick actions and account entries are not recents.
@@ -64,6 +99,7 @@ export function Omnisearch({
   storage,
 }: OmnisearchProps) {
   const { t } = useTranslation();
+  const mobile = useSyncExternalStore(onMobileChange, isMobile);
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const requestSeq = useRef(0);
@@ -72,13 +108,31 @@ export function Omnisearch({
 
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(NO_CHOICE);
   const [search, setSearch] = useState<SearchState>(IDLE_SEARCH);
   const [recents, setRecents] = useState<RecentItem[]>(() =>
-    readRecent(storage)
+    cleanRecent(storage)
   );
 
   const trimmed = query.trim();
+
+  const closePanel = useCallback((): void => {
+    setOpen(false);
+    setActiveIndex(NO_CHOICE);
+  }, []);
+
+  const forgetRecents = useCallback((): void => {
+    setRecents(clearRecent(storage));
+    closePanel();
+  }, [closePanel, storage]);
+
+  useEffect(() => {
+    if (activeIndex !== NO_CHOICE) {
+      rootRef
+        .current!.querySelector('[aria-selected="true"]')!
+        .scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -91,7 +145,7 @@ export function Omnisearch({
       query ? `?${query}` : ''
     }${window.location.hash}`;
     window.history.replaceState(window.history.state, '', nextUrl);
-    if (window.matchMedia('(max-width: 1199.98px)').matches) {
+    if (isMobile()) {
       const trigger = document.querySelector<HTMLElement>(
         '.ls-bar--mobile [data-search-trigger]'
       );
@@ -158,31 +212,49 @@ export function Omnisearch({
       if (!(anchor instanceof HTMLAnchorElement)) {
         return;
       }
-      const href = anchor.getAttribute('href') || '';
-      if (!href || !href.startsWith('/') || href.startsWith('//')) {
+      const url = anchor.getAttribute('href')!;
+      if (isLogoutUrl(url)) {
+        forgetRecents();
         return;
       }
-      const label = (anchor.textContent || '').trim();
-      if (!label) {
+      if (!isRecentLink(anchor)) {
         return;
       }
       setRecents(
-        rememberRecent({ id: `link-${href}`, label, url: href }, storage)
+        rememberRecent(
+          {
+            id: `link-${url}`,
+            label: anchor.textContent,
+            url,
+            lang: pageLanguage(),
+          },
+          storage
+        )
       );
     }
+    function handleSubmit(event: Event): void {
+      const form = event.target;
+      if (form instanceof HTMLFormElement && isLogoutUrl(form.action)) {
+        forgetRecents();
+      }
+    }
     document.addEventListener('click', handleDocumentClick);
-    return () => document.removeEventListener('click', handleDocumentClick);
-  }, [storage]);
+    document.addEventListener('submit', handleSubmit);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick);
+      document.removeEventListener('submit', handleSubmit);
+    };
+  }, [forgetRecents, storage]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent): void {
       if (!rootRef.current!.contains(event.target as Node)) {
-        setOpen(false);
+        closePanel();
       }
     }
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, []);
+  }, [closePanel]);
 
   useEffect(() => {
     function handleDocumentKeyDown(event: KeyboardEvent): void {
@@ -222,14 +294,19 @@ export function Omnisearch({
       : search.query === trimmed
         ? search.status
         : 'loading';
+  const offeredRecents = visibleRecent(
+    recents,
+    pageLanguage(),
+    window.location.href
+  );
   let groups: DisplayGroup[] = [];
   if (trimmed === '') {
-    if (recents.length > 0) {
+    if (offeredRecents.length > 0) {
       groups = [
         {
           key: 'recent',
           label: t('ui:search.recent'),
-          items: recents.map<NavSearchItem>((recent) => ({
+          items: offeredRecents.map<NavSearchItem>((recent) => ({
             id: recent.id,
             kind: 'page',
             label: recent.label,
@@ -251,24 +328,35 @@ export function Omnisearch({
       .slice(0, groupIndex)
       .reduce((sum, previous) => sum + previous.items.length, 0),
   }));
-  const active =
-    flatItems.length > 0 ? Math.min(activeIndex, flatItems.length - 1) : -1;
+  const firstChoice = trimmed === '' ? NO_CHOICE : 0;
+  const active = Math.min(
+    activeIndex === NO_CHOICE ? firstChoice : activeIndex,
+    flatItems.length - 1
+  );
   const activeItem = active >= 0 ? flatItems[active] : null;
   const showPanel =
-    open && (trimmed !== '' || recents.length > 0);
+    open && (trimmed !== '' || offeredRecents.length > 0);
   const optionId = (index: number): string =>
     `${listboxId}-option-${index}`;
 
   function selectItem(item: NavSearchItem): void {
-    setOpen(false);
+    closePanel();
     if (item.method === 'post') {
+      if (isLogoutUrl(item.url)) {
+        forgetRecents();
+      }
       submitPost(item.url);
       return;
     }
     if (isRecordable(item)) {
       setRecents(
         rememberRecent(
-          { id: item.id, label: item.label, url: item.url },
+          {
+            id: item.id,
+            label: item.label,
+            url: item.url,
+            lang: pageLanguage(),
+          },
           storage
         )
       );
@@ -285,10 +373,14 @@ export function Omnisearch({
       }
       event.preventDefault();
       setOpen(true);
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex(
-        (active + step + flatItems.length) % flatItems.length
-      );
+      const last = flatItems.length - 1;
+      // A closed panel shows no choice yet: the key opens it on the first/last.
+      const from = showPanel ? active : NO_CHOICE;
+      if (event.key === 'ArrowDown') {
+        setActiveIndex(from === last ? 0 : from + 1);
+      } else {
+        setActiveIndex(from <= 0 ? last : from - 1);
+      }
       return;
     }
     if (event.key === 'Enter') {
@@ -303,14 +395,12 @@ export function Omnisearch({
       // A type="search" input clears itself on Escape unless the default is
       // prevented; closing the panel must keep the typed query.
       event.preventDefault();
-      if (open) {
-        setOpen(false);
-      }
+      closePanel();
     }
   }
 
   function handleCancel(): void {
-    setOpen(false);
+    closePanel();
     const close = document.querySelector<HTMLElement>('[data-search-close]');
     if (close) {
       close.click();
@@ -354,7 +444,7 @@ export function Omnisearch({
           onChange={(event) => {
             const value = event.target.value;
             setQuery(value);
-            setActiveIndex(0);
+            setActiveIndex(NO_CHOICE);
             setOpen(true);
             if (value.trim() === '') {
               setSearch(IDLE_SEARCH);
@@ -363,7 +453,11 @@ export function Omnisearch({
           onClick={() => setOpen(true)}
           onFocus={() => setOpen(true)}
           onKeyDown={handleInputKeyDown}
-          placeholder={t('ui:search.placeholder')}
+          placeholder={
+            mobile
+              ? t('ui:search.placeholderShort')
+              : t('ui:search.placeholder')
+          }
           ref={inputRef}
           role="combobox"
           type="search"
@@ -442,7 +536,6 @@ export function Omnisearch({
                         key={item.id}
                         onClick={() => selectItem(item)}
                         onMouseDown={(event) => event.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
                         role="option"
                       >
                         <span className="ls-omni__option-label">

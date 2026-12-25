@@ -57,7 +57,7 @@ class TestGamedayServiceI18n(SimpleTestCase):
 
     def test_status_label_follows_the_active_language(self):
         with translation.override("de"):
-            assert status_label(Gameinfo.STATUS_DRAFT) == "DRAFT"
+            assert status_label(Gameinfo.STATUS_DRAFT) == "Entwurf"
             assert status_label(Gameinfo.STATUS_PUBLISHED) == "Geplant"
             assert status_label(Gameinfo.STATUS_IN_PROGRESS) == "Gestartet"
             assert status_label(Gameinfo.STATUS_COMPLETED) == "beendet"
@@ -93,11 +93,11 @@ class TestGamedayServiceI18n(SimpleTestCase):
             )
             assert (
                 EmptyOffenseStatisticTable().to_html()
-                == "Offense Statistiken sind nach dem 1. Spiel verfügbar."
+                == "Offense-Statistiken sind nach dem 1. Spiel verfügbar."
             )
             assert (
                 EmptyDefenseStatisticTable().to_html()
-                == "Defense Statistiken sind nach dem 1. Spiel verfügbar."
+                == "Defense-Statistiken sind nach dem 1. Spiel verfügbar."
             )
             assert EmptySplitScoreTable.to_html() == "Leider gibt es keine Daten."
             assert EmptyEventsTable.to_html() == "Leider gibt es keine Daten."
@@ -144,12 +144,12 @@ class TestGamedayServiceI18n(SimpleTestCase):
             assert (
                 unavailable.to_html()
                 == "Ereignisdaten für dieses Spiel sind nicht verfügbar. "
-                "Bitte kontaktieren Sie den Support."
+                "Bitte kontaktiere den Support."
             )
             assert inconsistent.to_html() == (
                 "Ereignisdaten für dieses Spiel sind inkonsistent. "
                 "Erwartet: Home vs Away, Gefunden: Other. "
-                "Bitte kontaktieren Sie den Support."
+                "Bitte kontaktiere den Support."
             )
             assert matching.to_html() == (
                 "Ereignisdaten für dieses Spiel sind inkonsistent. "

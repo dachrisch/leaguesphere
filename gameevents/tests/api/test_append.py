@@ -74,6 +74,7 @@ def state_response(response):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("case", GOLDEN_CASES, ids=lambda case: case.name)
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_canonical_rows_equal_the_legacy_rows(client, case):
     legacy_game, legacy_home, legacy_away = make_game(f"legacy-{case.name}")
     canonical_game, canonical_home, canonical_away = make_game(f"canonical-{case.name}")
@@ -100,6 +101,7 @@ def test_the_canonical_rows_equal_the_legacy_rows(client, case):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_response_carries_the_projected_state(client):
     game, home, _away = make_game("canonical-state")
     login(client)
@@ -133,6 +135,7 @@ def test_the_response_carries_the_projected_state(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_append_submission_validates_its_arguments(client):
     game, _home, _away = make_game("append-arguments")
     value = GameEventValue(
@@ -146,6 +149,7 @@ def test_append_submission_validates_its_arguments(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_append_submission_direct_replay_is_a_no_op(client):
     game, _home, _away = make_game("append-direct-replay")
     value = GameEventValue(
@@ -166,6 +170,7 @@ def test_append_submission_direct_replay_is_a_no_op(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_replayed_submission_is_answered_with_the_current_state(client):
     game, home, _away = make_game("canonical-replay")
     login(client)
@@ -185,6 +190,7 @@ def test_a_replayed_submission_is_answered_with_the_current_state(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_explicit_sequences_must_be_contiguous(client):
     game, _home, _away = make_game("canonical-gap")
     login(client)
@@ -208,6 +214,7 @@ def test_explicit_sequences_must_be_contiguous(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_backwards_sequence_names_the_expected_next(client):
     game, _home, _away = make_game("canonical-backwards")
     login(client)
@@ -232,6 +239,7 @@ def test_a_backwards_sequence_names_the_expected_next(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_mixed_missing_sequence_is_a_bad_request(client):
     game, _home, _away = make_game("canonical-mixed-seq")
     login(client)
@@ -250,6 +258,7 @@ def test_a_mixed_missing_sequence_is_a_bad_request(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_sequences_are_allocated_when_omitted(client):
     game, _home, _away = make_game("canonical-allocate")
     login(client)
@@ -277,6 +286,7 @@ def test_sequences_are_allocated_when_omitted(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_unknown_envelope_code_stores_nothing(client):
     game, _home, _away = make_game("canonical-unknown-code")
     login(client)
@@ -294,6 +304,7 @@ def test_an_unknown_envelope_code_stores_nothing(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_unknown_envelope_type_stores_nothing(client):
     game, _home, _away = make_game("canonical-unknown-type")
     login(client)
@@ -309,6 +320,7 @@ def test_an_unknown_envelope_type_stores_nothing(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_unknown_legacy_name_on_the_canonical_endpoint_stores_nothing(client):
     game, home, _away = make_game("canonical-unknown-legacy")
     login(client)
@@ -325,6 +337,7 @@ def test_an_unknown_legacy_name_on_the_canonical_endpoint_stores_nothing(client)
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_body_with_both_shapes_is_rejected(client):
     game, home, _away = make_game("canonical-both")
     login(client)
@@ -345,6 +358,7 @@ def test_a_body_with_both_shapes_is_rejected(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_events_of_one_submission_must_share_a_client_id(client):
     game, _home, _away = make_game("canonical-mixed-ids")
     login(client)
@@ -360,6 +374,7 @@ def test_events_of_one_submission_must_share_a_client_id(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_request_client_id_must_agree_with_the_events(client):
     game, _home, _away = make_game("canonical-contradicting-ids")
     login(client)
@@ -373,6 +388,7 @@ def test_the_request_client_id_must_agree_with_the_events(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_game_id_that_contradicts_the_url_is_rejected(client):
     game, _home, _away = make_game("canonical-game-id")
     other, _h, _a = make_game("canonical-game-id-other")
@@ -389,6 +405,7 @@ def test_a_game_id_that_contradicts_the_url_is_rejected(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_an_unknown_team_is_a_404_without_the_orm_detail(client):
     """``Team.DoesNotExist`` names the ORM object it looked for. The client
     gets a fixed message; the exception must not be echoed (CWE-209)."""
@@ -404,11 +421,12 @@ def test_an_unknown_team_is_a_404_without_the_orm_detail(client):
     )
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "team not found"}
+    assert response.json() == {"detail": "Team nicht gefunden"}
     assert GameEvent.objects.count() == 0
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_endpoint_needs_authentication(client):
     game, _home, _away = make_game("canonical-anon")
 
@@ -419,6 +437,7 @@ def test_the_endpoint_needs_authentication(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_possession_envelope_moves_the_projected_possession(client):
     game, _home, _away = make_game("canonical-possession")
     login(client)
@@ -443,6 +462,7 @@ def test_a_possession_envelope_moves_the_projected_possession(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_undo_deletes_the_play_and_drops_its_score(client):
     game, _home, _away = make_game("canonical-undo")
     login(client)
@@ -490,6 +510,7 @@ def test_undo_deletes_the_play_and_drops_its_score(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_undo_of_an_undo_restores_the_play_and_its_score(client):
     game, _home, _away = make_game("canonical-undo-undo")
     login(client)
@@ -532,6 +553,7 @@ def test_undo_of_an_undo_restores_the_play_and_its_score(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_correction_without_a_target_stores_nothing(client):
     game, _home, _away = make_game("canonical-undo-no-target")
     login(client)
@@ -547,6 +569,7 @@ def test_a_correction_without_a_target_stores_nothing(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_correction_with_an_unknown_target_stores_nothing(client):
     game, _home, _away = make_game("canonical-undo-bad-target")
     login(client)
@@ -571,6 +594,7 @@ def test_a_correction_with_an_unknown_target_stores_nothing(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_game_state_equals_a_replay_of_the_stored_log(client):
     game, _home, _away = make_game("canonical-replay-state")
     login(client)
@@ -633,6 +657,7 @@ def test_game_state_equals_a_replay_of_the_stored_log(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_device_lock_of_the_gamelog_view_is_reused(client, monkeypatch):
     from gamedays.api import write_guards
 
@@ -658,6 +683,7 @@ def test_the_device_lock_of_the_gamelog_view_is_reused(client, monkeypatch):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_replay_is_answered_before_the_device_lock(client, monkeypatch):
     from gamedays.api import write_guards
 
@@ -685,6 +711,7 @@ def test_a_replay_is_answered_before_the_device_lock(client, monkeypatch):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("post", [post_legacy, post_events], ids=["gamelog", "events"])
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_second_device_may_not_write_either_endpoint(client, post):
     """The lock is one row and one header, enforced identically on both paths.
 
@@ -718,6 +745,7 @@ def test_a_second_device_may_not_write_either_endpoint(client, post):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_replay_after_a_staff_release_answers_with_the_log(client):
     """Release + handover, then the original device replays: ``200``.
 
@@ -753,6 +781,7 @@ def test_a_replay_after_a_staff_release_answers_with_the_log(client):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("post", [post_legacy, post_events], ids=["gamelog", "events"])
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_finished_game_refuses_a_new_submission_on_either_endpoint(client, post):
     """A closed game is the final word on both write paths, not just the old one."""
 
@@ -776,6 +805,7 @@ def test_a_finished_game_refuses_a_new_submission_on_either_endpoint(client, pos
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_replay_of_a_finished_game_is_still_answered(client):
     """The op applied before the final whistle is not pinned by the guard."""
 
@@ -818,6 +848,7 @@ def gameresult_signatures(game):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("case", GOLDEN_CASES, ids=lambda case: case.name)
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_the_canonical_result_table_equals_the_legacy_result_table(client, case):
     legacy_game, legacy_home, legacy_away = make_game(f"legacy-result-{case.name}")
     canonical_game, canonical_home, canonical_away = make_game(
@@ -850,6 +881,7 @@ def test_the_canonical_result_table_equals_the_legacy_result_table(client, case)
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_missed_try_is_a_value_zero_row(client):
     # "nicht verwandelt" is a row of its own (the statistics read the thrower,
     # the intended receiver and the defender) but it must not score: the
@@ -899,6 +931,7 @@ def test_a_missed_try_is_a_value_zero_row(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_canonical_submission_updates_the_result_table(client):
     game, _home, _away = make_game("canonical-result")
     login(client)
@@ -922,6 +955,7 @@ def test_a_canonical_submission_updates_the_result_table(client):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: pre-existing test; file touched only for translated wording
 def test_a_canonical_undo_moves_the_result_table_back(client):
     game, _home, _away = make_game("canonical-result-undo")
     login(client)

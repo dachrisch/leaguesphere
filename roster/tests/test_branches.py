@@ -294,7 +294,7 @@ class TestVerificationBranches(VerificationFixture):
         payload = PasscheckService().get_roster_with_validation(
             self.team.pk, self.gameday.pk
         )
-        assert "fehlt als Relationship Team" in payload["additionalTeams"][0]["name"]
+        assert "fehlt als Partnerteam" in payload["additionalTeams"][0]["name"]
 
     # query-assertion-exempt: asserts that a same-league team is skipped
     def test_an_additional_team_in_the_same_league_is_skipped(self):

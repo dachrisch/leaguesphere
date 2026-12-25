@@ -115,6 +115,29 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/deploy-gate/:
+    get:
+      operationId: deploy_gate_retrieve
+      description: |-
+        Public deploy gate: active and upcoming game counts (no names).
+
+        Anonymous GET only. ``active_games`` counts games on today's
+        (Europe/Berlin) gamedays that are neither finished nor planned;
+        ``upcoming_games`` counts games starting within the next ``window_hours``.
+        Draft gamedays are included. Never cached.
+      tags:
+      - deploy-gate
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeployGateResponse'
+          description: ''
   /api/designer/config/:
     get:
       operationId: designer_config_retrieve
@@ -3649,8 +3672,85 @@ paths:
   /api/snapshot/:
     get:
       operationId: snapshot_retrieve
-      description: 'GET /api/snapshot/ — the public API: one configurable, cached
-        dump.'
+      description: 'LeagueSphere''s public API: anonymous, read-only and readable
+        cross-origin. A repeated filter is OR, different filters are AND. Unknown
+        parameters are ignored; invalid values answer 400. Within `schema_version`
+        1 changes are additive only, so clients must tolerate new fields. Poll at
+        most once a minute, only while games are live.'
+      summary: Gamedays, games, results, teams and standings of a scope
+      parameters:
+      - in: header
+        name: If-None-Match
+        schema:
+          type: string
+        description: ETag of the last response; answers 304 when unchanged.
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Earliest gameday date, inclusive.
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Latest gameday date, inclusive.
+      - in: query
+        name: include
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - games
+            - live
+            - logs
+            - standings
+            - teams
+        description: Comma-separated opt-in parts of the payload. `live` implies `games`.
+        explode: false
+      - in: query
+        name: league
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Gamedays of the league.
+      - in: query
+        name: season
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Gamedays of the season (id).
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - COMPLETED
+            - DRAFT
+            - IN_PROGRESS
+            - PUBLISHED
+        description: Gameday status. Drafts are never served.
+      - in: query
+        name: team
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Gamedays in which the team plays, including unplayed fixtures.
+      - in: query
+        name: year
+        schema:
+          type: array
+          items:
+            type: string
+        description: YYYY; seasons whose name starts with the year. No match gives
+          an empty scope.
       tags:
       - snapshot
       security:
@@ -3659,18 +3759,50 @@ paths:
       - {}
       responses:
         '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Changes whenever anything in the response changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSnapshot'
+          description: ''
+        '304':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Changes whenever anything in the response changes.
+          description: Not modified since `If-None-Match`.
+        '400':
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: {}
-          description: ''
+          description: 'Invalid filter: an object of parameter name to message.'
+        '429':
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds to wait before the next request.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: Rate limited; see `Retry-After`.
   /api/teams/:
     get:
       operationId: teams_list
       description: |-
-        Public team directory: lets the embeddable widget resolve team ids to
-        names/logos and lets the generator search without scraping HTML.
+        Team directory for LeagueSphere's own pages (share generator, search).
+
+        Anonymous but internal. The public, cross-origin readable contract is
+        /api/snapshot/?include=teams.
       parameters:
       - name: page
         required: false
@@ -3707,8 +3839,10 @@ paths:
     get:
       operationId: teams_retrieve
       description: |-
-        Public team directory: lets the embeddable widget resolve team ids to
-        names/logos and lets the generator search without scraping HTML.
+        Team directory for LeagueSphere's own pages (share generator, search).
+
+        Anonymous but internal. The public, cross-origin readable contract is
+        /api/snapshot/?include=teams.
       parameters:
       - in: path
         name: id
@@ -4497,6 +4631,23 @@ components:
       - order
       - position
       - required
+    DeployGateResponse:
+      type: object
+      properties:
+        active_games:
+          type: integer
+        upcoming_games:
+          type: integer
+        window_hours:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+      required:
+      - active_games
+      - checked_at
+      - upcoming_games
+      - window_hours
     GameFinalizer:
       type: object
       properties:
@@ -4665,6 +4816,8 @@ components:
           nullable: true
         isHome:
           type: boolean
+      required:
+      - isHome
     GameResultsUpdateRequest:
       type: object
       properties:
@@ -4773,11 +4926,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time
@@ -4847,11 +5000,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         has_designer_state:
           type: boolean
           readOnly: true
@@ -4895,11 +5048,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
           readOnly: true
         league:
           type: integer
@@ -4976,11 +5129,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time
@@ -5758,11 +5911,11 @@ components:
           - COMPLETED
           type: string
           description: |-
-            * `DRAFT` - Draft
-            * `PUBLISHED` - Published
-            * `IN_PROGRESS` - In Progress
-            * `COMPLETED` - Completed
-          x-spec-enum-id: 3512560060190d62
+            * `DRAFT` - Entwurf
+            * `PUBLISHED` - Veröffentlicht
+            * `IN_PROGRESS` - Läuft
+            * `COMPLETED` - Abgeschlossen
+          x-spec-enum-id: 998034552f170c38
         published_at:
           type: string
           format: date-time
@@ -5879,6 +6032,595 @@ components:
       required:
       - gamedays
       - league_name
+    PublicSnapshot:
+      type: object
+      properties:
+        schema_version:
+          type: integer
+        generated_at:
+          type: string
+          format: date-time
+        etag:
+          type: string
+        scope:
+          $ref: '#/components/schemas/PublicSnapshotScope'
+        gamedays:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotGameday'
+        teams:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/PublicSnapshotTeam'
+          description: Only with `include=teams`; keyed by team id.
+        standings:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotStanding'
+          description: Only with `include=standings`.
+      required:
+      - etag
+      - gamedays
+      - generated_at
+      - schema_version
+      - scope
+    PublicSnapshotEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        sequence:
+          type: integer
+        seq:
+          type: integer
+          nullable: true
+          description: Event-store sequence, or null for rows it did not write.
+        team:
+          type: string
+          nullable: true
+        event:
+          type: string
+        player:
+          type: integer
+          nullable: true
+          description: Jersey number.
+        input:
+          type: string
+          nullable: true
+        half:
+          type: integer
+        cop:
+          type: boolean
+          description: Change of possession.
+        isDeleted:
+          type: boolean
+        payload:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: Reserved; currently always null here.
+        time:
+          type: string
+          format: date-time
+          description: UTC, on the gameday's date.
+      required:
+      - cop
+      - event
+      - half
+      - id
+      - input
+      - isDeleted
+      - payload
+      - player
+      - seq
+      - sequence
+      - team
+      - time
+    PublicSnapshotFormerName:
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          description: Exclusive.
+      required:
+      - description
+      - display_name
+      - name
+      - valid_from
+      - valid_until
+    PublicSnapshotGame:
+      type: object
+      properties:
+        id:
+          type: integer
+        gameday:
+          type: integer
+        scheduled:
+          type: string
+          format: time
+          description: Local kick-off time.
+        field:
+          type: integer
+        officials:
+          type: integer
+          description: Id of the officiating team.
+        stage:
+          type: string
+        standing:
+          type: string
+        status:
+          type: string
+          description: German label; `beendet` means the result is final.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotResult'
+        halftime_score:
+          $ref: '#/components/schemas/PublicSnapshotScore'
+        final_score:
+          $ref: '#/components/schemas/PublicSnapshotScore'
+        log:
+          allOf:
+          - $ref: '#/components/schemas/PublicSnapshotLog'
+          description: Only with `include=logs`.
+        live:
+          allOf:
+          - $ref: '#/components/schemas/PublicSnapshotLive'
+          description: Only with `include=live`, for today's unfinished games.
+      required:
+      - field
+      - final_score
+      - gameday
+      - halftime_score
+      - id
+      - officials
+      - results
+      - scheduled
+      - stage
+      - standing
+      - status
+    PublicSnapshotGameday:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        season:
+          type: integer
+        season_display:
+          type: string
+        league:
+          type: integer
+        league_display:
+          type: string
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          description: Local time, HH:MM.
+        format:
+          type: string
+        author:
+          type: integer
+          description: Internal; not part of the contract and may be dropped.
+        address:
+          type: string
+        status:
+          type: string
+        has_designer_state:
+          type: boolean
+          description: Internal; not part of the contract and may be dropped.
+        games:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotGame'
+          description: Only with `include=games`, `logs` or `live`.
+      required:
+      - address
+      - author
+      - date
+      - format
+      - has_designer_state
+      - id
+      - league
+      - league_display
+      - name
+      - season
+      - season_display
+      - start
+      - status
+    PublicSnapshotHalf:
+      type: object
+      properties:
+        score:
+          type: integer
+        entries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Plays, newest first. Each has `sequence` and `time`, plus either
+            scoring keys (e.g. `td`, `pat1`, `pat2`) holding the jersey number or
+            null, or `cop`, `name` and `player`; `isDeleted` when corrected.
+      required:
+      - entries
+      - score
+    PublicSnapshotLive:
+      type: object
+      properties:
+        status:
+          type: string
+        time:
+          type: string
+          description: UTC start time, or the local HH:MM kick-off before the start.
+        home:
+          $ref: '#/components/schemas/PublicSnapshotLiveTeam'
+        away:
+          $ref: '#/components/schemas/PublicSnapshotLiveTeam'
+        ticks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotTick'
+          description: Latest 5 events.
+      required:
+      - away
+      - home
+      - status
+      - ticks
+      - time
+    PublicSnapshotLiveTeam:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          nullable: true
+          description: Full team name.
+        full_name:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+        formerly:
+          type: string
+        score:
+          type: integer
+          nullable: true
+        isInPossession:
+          type: boolean
+        logo:
+          type: string
+          nullable: true
+          description: Site-relative URL.
+        fh:
+          type: integer
+          nullable: true
+        sh:
+          type: integer
+          nullable: true
+      required:
+      - display_name
+      - fh
+      - full_name
+      - id
+      - isInPossession
+      - logo
+      - name
+      - score
+      - sh
+    PublicSnapshotLog:
+      type: object
+      properties:
+        gameId:
+          type: integer
+        isFirstHalf:
+          type: boolean
+        inPossession:
+          type: string
+          nullable: true
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotEvent'
+        home:
+          $ref: '#/components/schemas/PublicSnapshotLogTeam'
+        away:
+          $ref: '#/components/schemas/PublicSnapshotLogTeam'
+      required:
+      - away
+      - events
+      - gameId
+      - home
+      - inPossession
+      - isFirstHalf
+    PublicSnapshotLogTeam:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        score:
+          type: integer
+        firsthalf:
+          $ref: '#/components/schemas/PublicSnapshotHalf'
+        secondhalf:
+          $ref: '#/components/schemas/PublicSnapshotHalf'
+      required:
+      - firsthalf
+      - id
+      - name
+      - score
+      - secondhalf
+    PublicSnapshotReference:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    PublicSnapshotResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        team_id:
+          type: integer
+          nullable: true
+          description: Key into the `teams` map.
+        team_name:
+          type: string
+          description: Short name valid on the gameday date, or a placeholder label.
+        fh:
+          type: integer
+          nullable: true
+          description: Points scored in the first half.
+        sh:
+          type: integer
+          nullable: true
+          description: Points scored in the second half.
+        pa:
+          type: integer
+          nullable: true
+          description: Points against.
+        isHome:
+          type: boolean
+      required:
+      - fh
+      - id
+      - isHome
+      - pa
+      - sh
+      - team_id
+      - team_name
+    PublicSnapshotScope:
+      type: object
+      description: Echo of the parsed filters; ``null`` means unfiltered.
+      properties:
+        league:
+          type: array
+          items:
+            type: integer
+          nullable: true
+        season:
+          type: array
+          items:
+            type: integer
+          nullable: true
+        team:
+          type: array
+          items:
+            type: integer
+          nullable: true
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: array
+          items:
+            type: string
+          nullable: true
+        include:
+          type: array
+          items:
+            type: string
+        count:
+          type: integer
+          description: Number of gamedays in scope.
+      required:
+      - count
+      - date_from
+      - date_to
+      - include
+      - league
+      - season
+      - status
+      - team
+    PublicSnapshotScore:
+      type: object
+      properties:
+        home:
+          type: integer
+        away:
+          type: integer
+      required:
+      - away
+      - home
+    PublicSnapshotStanding:
+      type: object
+      properties:
+        league:
+          $ref: '#/components/schemas/PublicSnapshotReference'
+        season:
+          $ref: '#/components/schemas/PublicSnapshotReference'
+        ranking:
+          type: array
+          items:
+            type: string
+          description: Tie-break step keys in order.
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotStandingRow'
+      required:
+      - league
+      - ranking
+      - rows
+      - season
+    PublicSnapshotStandingRow:
+      type: object
+      properties:
+        rank:
+          type: integer
+          description: 1-based within the group.
+        group:
+          type: string
+          nullable: true
+        standing:
+          type: string
+          nullable: true
+          description: Group label, not a position.
+        team_id:
+          type: integer
+        team__description:
+          type: string
+        team__formerly:
+          type: string
+        wins:
+          type: integer
+        draws:
+          type: integer
+        losses:
+          type: integer
+        games_played:
+          type: integer
+        pf:
+          type: number
+          format: double
+          description: Points for; whole, may arrive as `12.0`.
+        pa:
+          type: number
+          format: double
+          description: Points against.
+        diff:
+          type: number
+          format: double
+        win_points:
+          type: number
+          format: double
+        win_quotient:
+          type: number
+          format: double
+      required:
+      - diff
+      - draws
+      - games_played
+      - group
+      - losses
+      - pa
+      - pf
+      - rank
+      - standing
+      - team__description
+      - team__formerly
+      - team_id
+      - win_points
+      - win_quotient
+      - wins
+    PublicSnapshotTeam:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Short name.
+        description:
+          type: string
+          description: Full name.
+        logo:
+          type: string
+          nullable: true
+          description: Absolute URL.
+        club:
+          type: integer
+          nullable: true
+        club_name:
+          type: string
+        category:
+          type: string
+        display_name:
+          type: string
+        display_badge:
+          type: string
+        display_suffix:
+          type: string
+        former_names:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotFormerName'
+      required:
+      - category
+      - club
+      - club_name
+      - description
+      - display_badge
+      - display_name
+      - display_suffix
+      - former_names
+      - logo
+      - name
+    PublicSnapshotTick:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Ticker text. Contains a player's last name next to the jersey
+            number only where the league season enabled player names.
+        type:
+          type: string
+          description: Event category.
+        value:
+          type: integer
+          nullable: true
+        team:
+          type: string
+          nullable: true
+          description: '`home`, `away` or null.'
+        time:
+          type: string
+      required:
+      - team
+      - text
+      - time
+      - type
+      - value
     PushConfig:
       type: object
       description: GET payload of the push config endpoint.
@@ -6061,7 +6803,7 @@ components:
         url:
           type: string
           format: uri
-          description: URL welche auf der Gameday Seite sichtbar sein soll
+          description: URL, die auf der Spieltagsseite sichtbar sein soll
           maxLength: 500
         description:
           type: string
@@ -6079,7 +6821,7 @@ components:
           type: string
           format: uri
           minLength: 1
-          description: URL welche auf der Gameday Seite sichtbar sein soll
+          description: URL, die auf der Spieltagsseite sichtbar sein soll
           maxLength: 500
         description:
           type: string

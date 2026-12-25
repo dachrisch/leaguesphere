@@ -1020,7 +1020,7 @@ class ClubDetailRound2FeedbackTest(TestCase):
         response = self.get_club()
         content = response.content.decode()
 
-        assert "Vereins Navigation" in content
+        assert "Vereinsnavigation" in content
         assert club_url(self.club) in content
         assert (
             f"/club/{self.other_team.club.slug}/team/{self.other_team.pk}/list/"

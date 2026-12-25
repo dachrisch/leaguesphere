@@ -182,7 +182,7 @@ A no-login map of every club venue on OpenStreetMap (Leaflet + markercluster fro
 - **Data**: `Club` stores venue coordinates (`venue_latitude`/`venue_longitude`, `venue_coordinate_override`, `venue_geocoded_address`); `Club.save()` geocodes through Nominatim (rate-limited, identifying UA, disabled in tests) and `Gameday.venue` optionally points at the club venue with the legacy free-text address fallback. See `docs/topics/features/venue-map/overview.md`.
 
 ### Site header and omnisearch
-The option D site chrome ([ADR 0034](docs/topics/architecture/adr/0034-navigation-catalogue-and-omnisearch.md)) is a navy 60 px desktop bar and a compact 56 px mobile bar rendered by `league_manager/templates/includes/site_header.html`, with shared brand tokens/assets (`league_manager/static/league_manager/css/brand.css`, `brand/`) and `site_header.css`/`site_header.js`. Every "Alle Bereiche" panel, mobile sheet and `/api/nav/search/` result reads the permission-filtered catalogue in [league_manager/navigation.py](league_manager/navigation.py) (built from each app's `get_menu_items`); the omnisearch widget is [omnisearch/](omnisearch/AGENTS.md) and the API is `NavSearchView` in `league_manager/navigation_api.py`. An app's `menu.py` entry automatically appears in the panels and search; standalone React apps (passcheck, scorecard, scorecard_v2) keep their own option D headers using the same brand tokens, while apps embedded in a `base.html` page must not add a second one. Details: [navigation feature doc](docs/topics/features/navigation/overview.md) and [league_manager/AGENTS.md](league_manager/AGENTS.md).
+The option D site chrome ([ADR 0034](docs/topics/architecture/adr/0034-navigation-catalogue-and-omnisearch.md)) is a navy 60 px desktop bar and a 64 px mobile bar rendered by `league_manager/templates/includes/site_header.html`, with shared brand tokens/assets (`league_manager/static/league_manager/css/brand.css`, `brand/`) and `site_header.css`/`site_header.js`. Every "Alle Bereiche" panel, mobile sheet and `/api/nav/search/` result reads the permission-filtered catalogue in [league_manager/navigation.py](league_manager/navigation.py) (built from each app's `get_menu_items`); the omnisearch widget is [omnisearch/](omnisearch/AGENTS.md) and the API is `NavSearchView` in `league_manager/navigation_api.py`. An app's `menu.py` entry automatically appears in the panels and search; standalone React apps (passcheck, scorecard, scorecard_v2) keep their own option D headers using the same brand tokens, while apps embedded in a `base.html` page must not add a second one. Details: [navigation feature doc](docs/topics/features/navigation/overview.md) and [league_manager/AGENTS.md](league_manager/AGENTS.md).
 
 ### Integration Pattern
 All frontend apps communicate with Django via REST API (endpoints use `/api/` prefix). Frontend apps use Vite's `base` configuration to align with Django's static URL structure. The `collectstatic` command aggregates all built frontend assets for production delivery.
@@ -216,7 +216,7 @@ guide in this repo; there are no platform-specific variants.
 
 **Frontend-only**
 - [journey_dashboard/](journey_dashboard/AGENTS.md) — React app for the `journey` progress dashboard (TS)
-- [scorecard_v2/](scorecard_v2/AGENTS.md) — **beta** PWA field app; coexists with `scorecard/` (both are live)
+- [scorecard_v2/](scorecard_v2/AGENTS.md) — the **default** PWA field app; `scorecard/` is legacy and being sunset ([status](docs/topics/features/legacy-app-sunset.md))
 - [help_chat/](help_chat/AGENTS.md) — global in-app chat client (React/Vite, built into Django static; API in `league_manager/chat_agent/`)
 - [omnisearch/](omnisearch/AGENTS.md) — header omnisearch widget (React/Vite TS, built into Django static; consumes `/api/nav/search/` through `packages/ls-client`)
 
@@ -412,7 +412,7 @@ See `gamedays/tests/setup_factories/db_setup.py::DBSetup.create_playoff_placehol
 For detailed protocols and standards, refer to:
 - **[Contributor Guide](docs/topics/guides/contributor-guide.md)**: Build, test, code style, and safety guidelines (primary reference)
 - **[Architecture Overview](docs/topics/architecture/architecture-overview.md)**: System design and tech stack decisions
-- **[Coding Standards](docs/topics/guides/coding-standards.md)**: Python, TypeScript, and CSS conventions. For UI work also follow the **[UI Button Patterns](docs/topics/guides/ui-button-patterns.md)** (primary CTA full width, cancel `btn-outline-danger`).
+- **[Coding Standards](docs/topics/guides/coding-standards.md)**: Python, TypeScript, and CSS conventions. For UI work also follow the **[UI Button Patterns](docs/topics/guides/ui-button-patterns.md)** (primary CTA full width, cancel `btn-outline-danger`, but `btn-outline-secondary` next to a destructive submit).
 - **[Infrastructure Policy](docs/topics/deployment/infrastructure-policy.md)**: Deployment safety and Ansible rules
 - **[Setup Guide](docs/topics/guides/setup-guide.md)**: Local environment configuration
 

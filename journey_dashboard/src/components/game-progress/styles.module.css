@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background-color: #f8f9fa;
+  background-color: var(--bs-tertiary-bg);
   overflow: hidden;
 }
 
@@ -21,7 +21,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   margin-bottom: 1rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -46,7 +46,7 @@
 
 .gamedayCard {
   background: white;
-  border: 2px solid #e9ecef;
+  border: 2px solid var(--bs-border-color);
   border-radius: 8px;
   padding: 1.25rem;
   transition: all 0.2s;
@@ -55,12 +55,12 @@
 
 .gamedayCard:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border-color: #ccc;
+  border-color: var(--ls-field-line, #76849A);
 }
 
 .cardLive {
-  border-color: #28a745;
-  background-color: #f0fdf4;
+  border-color: var(--bs-success);
+  background-color: var(--bs-success-bg-subtle);
 }
 
 .cardTop {
@@ -78,7 +78,7 @@
 }
 
 .liveBadge {
-  background-color: #28a745;
+  background-color: var(--bs-success);
   color: white;
   padding: 0.25rem 0.5rem;
   border-radius: 3px;
@@ -87,8 +87,8 @@
 }
 
 .upcomingBadgeToday {
-  background-color: #ff9500;
-  color: white;
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
   padding: 0.25rem 0.5rem;
   border-radius: 3px;
   font-weight: 600;
@@ -97,16 +97,16 @@
 
 .timeUntil {
   font-weight: 600;
-  color: #ff9500;
+  color: var(--bs-warning-text-emphasis);
   font-size: 1.1rem;
 }
 
 .stale {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .league {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
   font-size: 0.8rem;
 }
 
@@ -114,7 +114,7 @@
   margin: 0.5rem 0;
   font-size: 1.2rem;
   font-weight: 600;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .gamedayMeta {
@@ -122,7 +122,7 @@
   gap: 1rem;
   margin-bottom: 0.75rem;
   font-size: 0.9rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .date {
@@ -130,13 +130,13 @@
 }
 
 .timeRange {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .progressBar {
   display: flex;
   height: 8px;
-  background-color: #e9ecef;
+  background-color: var(--bs-secondary-bg);
   border-radius: 4px;
   overflow: hidden;
   margin-bottom: 0.75rem;
@@ -152,22 +152,22 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .liveCount {
-  color: #28a745;
+  color: var(--bs-success);
   font-weight: 500;
 }
 
 .pendingCount {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .percentComplete {
   margin-left: auto;
   font-weight: 600;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .loading,
@@ -178,11 +178,11 @@
   justify-content: center;
   height: 100%;
   font-size: 1.1rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .error {
-  color: #dc3545;
+  color: var(--bs-danger);
 }
 
 .filters {
@@ -192,7 +192,7 @@
   margin-bottom: 1rem;
   padding: 0.75rem;
   background: white;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--bs-border-color);
   border-radius: 8px;
 }
 
@@ -202,7 +202,7 @@
   gap: 0.25rem;
   flex: 1 1 160px;
   font-size: 0.8rem;
-  color: #495057;
+  color: var(--bs-secondary-color);
 }
 
 .filterLabel {
@@ -213,7 +213,7 @@
 .filterField select {
   width: 100%;
   padding: 0.4rem 0.5rem;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--ls-field-line, #76849A);
   border-radius: 4px;
   font-size: 0.9rem;
   background: white;
@@ -223,7 +223,7 @@
   margin-bottom: 1.5rem;
   padding: 1rem;
   background: white;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--bs-border-color);
   border-radius: 8px;
 }
 
@@ -231,7 +231,7 @@
   margin: 0;
   font-size: 1.15rem;
   font-weight: 600;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .clubMetricsHeader {
@@ -245,7 +245,7 @@
 
 .clubMetricsSeason {
   font-size: 0.85rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .clubMetricsGrid {
@@ -261,7 +261,7 @@
 }
 
 .clubMetricsPanel {
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--bs-border-color);
   border-radius: 6px;
   padding: 0.75rem;
 }
@@ -270,7 +270,7 @@
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #495057;
+  color: var(--bs-secondary-color);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -287,19 +287,19 @@
   flex-direction: column;
   gap: 0.15rem;
   padding: 0.4rem 0.5rem;
-  background: #f8f9fa;
+  background: var(--bs-tertiary-bg);
   border-radius: 4px;
 }
 
 .metricStatLabel {
   font-size: 0.75rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .metricStatValue {
   font-size: 1rem;
   font-weight: 600;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .clubMetricsSubsection {
@@ -310,13 +310,13 @@
   margin: 0 0 0.35rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #495057;
+  color: var(--bs-secondary-color);
 }
 
 .clubMetricsMuted {
   margin: 0;
   font-size: 0.85rem;
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .clubMetricsList {
@@ -336,11 +336,11 @@
 
 .clubMetricsListName {
   font-weight: 600;
-  color: #333;
+  color: var(--bs-body-color);
 }
 
 .clubMetricsListMeta {
-  color: #6c757d;
+  color: var(--bs-secondary-color);
 }
 
 .clubMetricsTable {
@@ -352,7 +352,7 @@
 .clubMetricsTable th,
 .clubMetricsTable td {
   padding: 0.3rem 0.4rem;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--bs-border-color);
   text-align: left;
 }
 

@@ -61,8 +61,8 @@
                 {{ form.effective_date|as_crispy_field }}
             {% endif %}
             <div class="d-flex gap-2 mt-3">
-                <button class="btn btn-success" type="submit" style="flex: 0 0 80%;">{% if is_create %}{% translate "teammanager.team_create.submit" %}{% else %}{% translate "teammanager.team_leave_rename.submit" %}{% endif %}</button>
-                <a class="btn btn-danger" style="flex: 1 1 auto;" href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'teamdetail' team_id=team.pk %}{% endif %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
+                <button class="btn btn-success flex-grow-1" type="submit">{% if is_create %}{% translate "teammanager.team_create.submit" %}{% else %}{% translate "teammanager.team_leave_rename.submit" %}{% endif %}</button>
+                <a class="btn btn-outline-danger" href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'teamdetail' team_id=team.pk %}{% endif %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
             </div>
         </form>
     </div>

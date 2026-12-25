@@ -10,7 +10,8 @@
                 <a href="{{ roster_url }}">{{ object.team.description }}</a>
             </div>
         </div>
-        <table class="table table-hover align-middle">
+        <div class="table-responsive mb-3">
+        <table class="table table-hover align-middle mb-0">
             <thead>
             <tr>
                 <th scope="col">Datum</th>
@@ -51,6 +52,7 @@
             {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </article>
 {% endblock content %}

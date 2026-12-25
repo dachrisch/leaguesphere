@@ -18,7 +18,9 @@ from django.utils import timezone
 from datetime import timedelta
 from django.conf import settings
 
-from gamedays.models import Gameday, Season, League, Team
+from gamedays.models import Gameday, Team
+from league_table.constants import LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE
+from league_table.models import LeagueSeasonConfig
 
 
 class LeagueSphereSitemap(Sitemap):
@@ -60,8 +62,9 @@ class StaticViewSitemap(LeagueSphereSitemap):
 
     Includes:
     - Home page (/)
-    - Liveticker (/liveticker/)
-    - Scorecard (/scorecard/)
+    - Liveticker (/liveticker/v2/)
+
+    The scorecard is not listed: v2 is behind the login.
 
     These pages change frequently during game days.
     """
@@ -73,8 +76,7 @@ class StaticViewSitemap(LeagueSphereSitemap):
         """Return list of static page URLs."""
         return [
             "/",
-            "/liveticker/",
-            "/scorecard/",
+            "/liveticker/v2/",
             "/venues/map/",
         ]
 
@@ -93,7 +95,7 @@ class LeaguetableSitemap(LeagueSphereSitemap):
     """
     Sitemap for league standings pages.
 
-    Includes league table pages for each season/league combination.
+    Includes the table page of every configured league and season.
     Tables update weekly as games are played.
     """
 
@@ -102,17 +104,19 @@ class LeaguetableSitemap(LeagueSphereSitemap):
 
     def items(self):
         """Return list of league table page URLs."""
-        urls = ["/leaguetable/"]  # Overall standings page
-
-        # Add individual league standings pages
-        seasons = Season.objects.all()
-        leagues = League.objects.all()
-
-        for season in seasons:
-            for league in leagues:
-                urls.append(f"/leaguetable/{season.name}/{league.name}/")
-
-        return urls
+        # Only configured seasons have a table, and the URL takes slugs.
+        tables = (
+            LeagueSeasonConfig.objects.order_by("-season__slug", "league__slug")
+            .values_list("league__slug", "season__slug")
+            .distinct()
+        )
+        return [
+            reverse(
+                LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,
+                kwargs={"league": league, "season": season},
+            )
+            for league, season in tables
+        ]
 
     def location(self, item):
         """Return the URL for the item."""

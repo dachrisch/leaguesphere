@@ -149,6 +149,8 @@ Behaviour of the self-service views (unchanged by the split):
   real write-capable token locally or on staging.
 - `python manage.py moodle_probe [--course ID]` reads structure (no personal
   values) from the configured Moodle, to check what the fake assumes.
+- `list_cache.py` holds the versioned cache of the public assignment list; saving a crew row or a
+  gameday drops it.
 - ⚠️ `moodle-report/` **writes** license data to Moodle profiles. Never open it
   locally or on staging with a real, write-capable token.
 

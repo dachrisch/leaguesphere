@@ -39,7 +39,7 @@ here and applies globally.
   `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
   `static/league_manager/js/site_header.js` — the option D site header: navy
   desktop bar (60 px) with logo, "Alle Bereiche" panel, omnisearch mount/fallback
-  and account menu, and a compact mobile bar (56 px) with a full-screen
+  and account menu, and a mobile bar (64 px) with a full-screen
   "Alle Bereiche" sheet and search sheet. Both panels render from
   `nav_catalogue.sections` (never `menu_items`). The omnisearch mount is
   `<div id="ls-omnisearch" data-endpoint="/api/nav/search/">`; the header include
@@ -47,8 +47,21 @@ here and applies globally.
   Playwright coverage lives in `tests/e2e/` (`pytest league_manager/tests/e2e/
   --ds=test_settings`); screenshots go to `test-reports/header-e2e/`.
 - `static/league_manager/brand/` and `static/league_manager/css/brand.css` — logo
-  assets (including the on-dark ball mark) and brand CSS variables/fonts
-  (loaded by `templates/base.html`).
+  assets (including the on-dark ball mark) and the brand theme: `--ls-*` tokens,
+  fonts and the central restyle of Bootstrap 5.3 (loaded by `templates/base.html`
+  after Bootstrap, not on `?isExtern` embeds). Restyle there through the tokens and
+  `--bs-*` variables instead of per page; new colours go in as a token pair with an
+  entry in `tests/test_brand_theme.py` (contrast >= 4.5). Site header, omnisearch,
+  liveticker v2 and the chat widget are not themed: keep the `:not(:where(...))`
+  guards and the "Isolation" block. Button roles:
+  [UI Button Patterns](../docs/topics/guides/ui-button-patterns.md); computed colours
+  and phone sizes are covered by `tests/e2e/test_brand_theme.py`; Select2 fields
+  (`static/league_manager/css/dal.css`) and phone button rows by `tests/e2e/test_form_pages.py`.
+  Wide tables on phones: `table-entries` turns rows into entries, everything else gets a
+  `table-responsive` wrapper; markup contract in
+  [Tables on Phones](../docs/topics/guides/phone-tables.md), test pages in
+  `tests/table_entries.py` (used by `tests/test_table_entries.py` and
+  `tests/e2e/test_table_entries.py`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor (memoized on the

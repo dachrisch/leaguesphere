@@ -1,5 +1,6 @@
 import hashlib
 from datetime import datetime, timedelta
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import condition
@@ -11,7 +12,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from gamedays.models import Gameday
+from gamedays.service.club_metrics import safe_numeric_pk
 from journey.models import JourneyEvent
+
+
+def _name_or_pk(relation, raw) -> Q:
+    """The filter by name; also by id when ``raw`` is one."""
+    condition = Q(**{f"{relation}__name__icontains": raw})
+    pk = safe_numeric_pk(raw)
+    return condition if pk is None else condition | Q(**{f"{relation}__pk": pk})
 
 
 class LeagueAdoptionSerializer:
@@ -125,14 +134,10 @@ class GameCreationStatsService:
 
             # Apply optional filters
             if league_filter:
-                queryset = queryset.filter(
-                    league__name__icontains=league_filter
-                ) | queryset.filter(league__pk=league_filter)
+                queryset = queryset.filter(_name_or_pk("league", league_filter))
 
             if season_filter:
-                queryset = queryset.filter(
-                    season__name__icontains=season_filter
-                ) | queryset.filter(season__pk=season_filter)
+                queryset = queryset.filter(_name_or_pk("season", season_filter))
 
             # Count designer vs legacy games
             # Designer detection: presence of GamedayDesignerState record (designer_state__isnull=False)

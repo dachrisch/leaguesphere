@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import {Button, Card} from 'react-bootstrap';
+import {Badge, Button, Card} from 'react-bootstrap';
 import {TEAM_URL} from '../common/routes';
 import {Game} from '../common/types';
 
@@ -12,7 +12,6 @@ function GameCard({game}: Props) {
   return (
     <div className='card-div'>
       <Card>
-        <Card.Img variant='top'></Card.Img>
         <Card.Header>
           {t('ui:gameCard.header', {
             time: game.scheduled.slice(0, 5),
@@ -21,20 +20,23 @@ function GameCard({game}: Props) {
         </Card.Header>
         <Card.Body>
           <div className='d-grid gap-2'>
-            <Button
-              href={`#${TEAM_URL}/${game.home.id}/gameday/${game.gameday_id}`}
-              variant={`${game.home.isChecked ? 'success' : 'primary'}`}
-              size='lg'
-            >
-              {game.home.name}
-            </Button>
-            <Button
-              href={`#${TEAM_URL}/${game.away.id}/gameday/${game.gameday_id}`}
-              variant={`${game.away.isChecked ? 'success' : 'primary'}`}
-              size='lg'
-            >
-              {game.away.name}
-            </Button>
+            {(['home', 'away'] as const).map((side) => {
+              const team = game[side];
+              return (
+                <Button
+                  key={side}
+                  href={`#${TEAM_URL}/${team.id}/gameday/${game.gameday_id}`}
+                  variant='outline-secondary'
+                  size='lg'
+                  className='d-flex justify-content-between align-items-center gap-2 text-start'
+                >
+                  <span className='text-break'>{team.name}</span>{' '}
+                  <Badge bg={team.isChecked ? 'success' : 'primary'}>
+                    {team.isChecked ? t('ui:gameCard.checked') : t('ui:gameCard.open')}
+                  </Badge>
+                </Button>
+              );
+            })}
           </div>
         </Card.Body>
       </Card>

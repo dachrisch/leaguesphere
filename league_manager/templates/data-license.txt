@@ -1,0 +1,38 @@
+LeagueSphere data licence
+=========================
+
+The data LeagueSphere publishes at https://leaguesphere.app/api/snapshot/ is
+licensed under Creative Commons Attribution-NonCommercial 4.0 International
+(CC BY-NC 4.0), to the extent LeagueSphere holds rights in it.
+
+Licence:    https://creativecommons.org/licenses/by-nc/4.0/
+Legal text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+SPDX id:    CC-BY-NC-4.0
+
+In short (the legal text is what counts):
+
+- You may copy, share and adapt the data for non-commercial purposes.
+- You must give credit, link the licence and say if you changed the data.
+- You may not use it for commercial purposes, which includes selling it.
+
+Suggested credit:
+
+  Data: LeagueSphere (https://leaguesphere.app), CC BY-NC 4.0
+
+Not covered by this licence:
+
+- club and team logos, and the LeagueSphere name and logo
+- personal data, such as player names in live ticker texts; data protection
+  law applies to these
+- the LeagueSphere software, which is licensed under AGPL-3.0-or-later
+
+
+Kurzfassung (Deutsch)
+---------------------
+
+Die Daten unter https://leaguesphere.app/api/snapshot/ stehen unter der Lizenz
+CC BY-NC 4.0, soweit LeagueSphere Rechte daran hat: Nutzung, Weitergabe und
+Bearbeitung sind zu nicht kommerziellen Zwecken mit Namensnennung erlaubt,
+kommerzielle Nutzung, also auch der Verkauf der Daten, nicht. Ausgenommen sind
+Logos, personenbezogene Daten und die Software (AGPL-3.0-or-later).
+Lizenz: https://creativecommons.org/licenses/by-nc/4.0/deed.de

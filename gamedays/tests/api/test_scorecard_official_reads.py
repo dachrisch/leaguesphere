@@ -29,7 +29,7 @@ from gamedays.tests.setup_factories.request_caches import pin_request_path_cache
 from officials.constants import MOODLE_LOGGED_IN_USER
 
 CSRF = "a" * 32
-REFUSED = "You are not allowed to do this."
+REFUSED = "Du hast keine Berechtigung für diese Aktion."
 
 
 class ScorecardReadsBase(TestCase):

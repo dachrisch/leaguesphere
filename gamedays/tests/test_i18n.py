@@ -51,7 +51,7 @@ class GamedaysCatalogRenderTest(SimpleTestCase):
             assert GamedaysMenuAdmin.get_name() == "Orga"
         with translation.override("en"):
             assert GamedaysMenu.get_name() == "Gamedays"
-            assert GamedaysMenuAdmin.get_name() == "Organisation"
+            assert GamedaysMenuAdmin.get_name() == "Organization"
 
     def test_form_label_follows_the_active_language(self):
         with translation.override("de"):
@@ -115,7 +115,7 @@ class GamedaysCatalogRenderTest(SimpleTestCase):
         with translation.override("en"):
             assert (
                 gettext("gamedays.season.copy_summary") % values
-                == "2 assignment(s) adopted, 0 skipped. (from 2025/2026)"
+                == "2 assignment(s) copied, 0 skipped. (from 2025/2026)"
             )
 
 

@@ -11,14 +11,14 @@ team.
 2. **Add person** creates a new roster entry: name, year of birth, sex, pass
    number, jersey number and the **A** and **J** markers for the game sheet.
 3. The pencil icon edits an entry. Changes to **pass number**, **jersey
-   number**, **A** or **J** become a request to the league organisation and
+   number**, **A** or **J** become a request to the league organization and
    only apply after its approval; the team saves every other field directly.
-   The league organisation can edit these fields directly. While a request is
+   The league organization can edit these fields directly. While a request is
    open, an **Change open** badge sits next to the name in the roster; the
    history shows the old and the new value.
    In the **passcheck**, players with an A or J marker carry a badge. How many
    A players may be selected per game sheet at most (default 3) is set by the
-   league organisation in the season's league settings. Once the maximum is
+   league organization in the season's league settings. Once the maximum is
    reached, further A players cannot be selected; the affected rows show a hint
    about the reached maximum, and no summary message appears at the end of the
    page.
@@ -75,16 +75,16 @@ skipped, duplicate jersey numbers are reported instead of silently renumbered.
    the old team.
 2. **Receiving team:** sees the incoming transfer under **Transfers** in the
    menu and may **Reject** it (with a note).
-3. **League organisation:** approves the transfer (**Approve**) or rejects it.
-   Only the league organisation completes the change.
+3. **League organization:** approves the transfer (**Approve**) or rejects it.
+   Only the league organization completes the change.
 
-Only with the league organisation's approval does the entry change teams: the
+Only with the league organization's approval does the entry change teams: the
 old row gets a leaving date (reason team change), the new one a roster entry in
 the receiving team. The new entry lands in the receiving team's current season
 (even if the old row comes from an earlier season); gamedays and history stay
 visible across both entries. Another transfer is possible afterwards.
 
-After the **transfer deadline** (§60b) - the last day the league organisation
+After the **transfer deadline** (§60b) - the last day the league organization
 sets in the season's league settings - an approval is only possible with a
 hardship reason. The deadline applies to the receiving team's league in the
 season of the transfer.
@@ -100,7 +100,7 @@ not stored:
   eligible one.
 - In the **roster**, the row carries a red **Banned** badge. Expanding it shows
   rule, reason, end and the first eligible gameday.
-- The **league organisation** can **Adjust** the ban under the badge (new end
+- The **league organization** can **Adjust** the ban under the badge (new end
   date and reason, both required) or **Lift** it.
 - For young people up to and including 19, the configured youth value of the ban
   applies; the minimum of 3 gamedays for male players only applies from 20.
@@ -167,9 +167,9 @@ The **A** column on the game sheet is filled from data:
 
 When creating an entry the team sets the markers itself. Later the team can
 request changes to **pass number**, **A** and **J** in the player form or via
-the pass-number button; the league organisation approves or rejects them in
+the pass-number button; the league organization approves or rejects them in
 the **Pass number requests** menu (where the team also sees who decided). The
-league organisation can edit the fields directly. Several markers appear
+league organization can edit the fields directly. Several markers appear
 together in a fixed order (e.g. AJ2).
 
 ## Frequently asked questions

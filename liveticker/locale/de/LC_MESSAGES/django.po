@@ -25,7 +25,7 @@ msgid "nicht verwandelt"
 msgstr "nicht verwandelt"
 
 msgid "Ballabgabe"
-msgstr "Ballabgabe"
+msgstr "Ballverlust"
 
 #, python-format
 msgid "%(field)s must be base64url encoded."
@@ -60,8 +60,14 @@ msgstr "Hinweis"
 msgid "liveticker.shell.title"
 msgstr "LeagueSphere - Liveticker"
 
+msgid "liveticker.shell.sunset_notice"
+msgstr "Diese alte Version wird demnächst abgeschaltet."
+
+msgid "liveticker.shell.sunset_link"
+msgstr "Zur neuen Version"
+
 msgid "liveticker.swiss.title"
-msgstr "Swiss Tabelle"
+msgstr "Tabelle im Schweizer System"
 
 msgid "liveticker.swiss.table_fallback"
 msgstr "Tabelle"
@@ -94,7 +100,8 @@ msgid "liveticker.swiss.bye"
 msgstr "Spielfrei"
 
 msgid "liveticker.swiss.no_standings"
-msgstr "Für diesen Spieltag existiert (noch) keine Schweizer-Tabelle."
+msgstr ""
+"Für diesen Spieltag existiert (noch) keine Tabelle im Schweizer System."
 
 msgid "liveticker.v2.og_title"
 msgstr "Liveticker – Live-Ergebnisse"

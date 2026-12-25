@@ -2,11 +2,14 @@ import io
 import shutil
 import tempfile
 
+import pytest
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+
+from gamedays.tests.setup_factories.factories import TeamFactory
 
 from gamedays.models import (
     Association,
@@ -68,6 +71,7 @@ class EditTeamLogoTest(TestCase):
         data.update(overrides)
         return data
 
+    # query-assertion-exempt: a refused form or a single write, not a page
     def test_teammanager_can_upload_own_team_logo(self):
         self.client.force_login(self.manager)
 
@@ -79,6 +83,7 @@ class EditTeamLogoTest(TestCase):
         assert self.team.logo.name.startswith("teammanager/logos/")
         assert self.team.logo.storage.exists(self.team.logo.name)
 
+    # query-assertion-exempt: a refused form or a single write, not a page
     def test_teammanager_cannot_edit_another_team(self):
         self.client.force_login(self.other_manager)
 
@@ -92,3 +97,18 @@ class EditTeamLogoTest(TestCase):
         assert self.team.name == "Owning Team"
         assert self.team.description == "Owning Team Description"
         assert not self.team.logo
+
+
+@pytest.mark.django_db
+@pytest.mark.query_assertion_exempt("a refused form; the page's count is pinned")
+def test_invalid_input_is_kept_and_explained(client):
+    """The form was replaced by an empty one: no error, the input gone (#3391)."""
+    client.force_login(User.objects.create_superuser("staff"))
+    team = TeamFactory(name="Before", description="Before")
+    response = client.post(f"/teammanager/editteam/{team.pk}", {"name": "After"})
+    assert response.status_code == 200
+    form = response.context["form"]
+    assert form.errors
+    assert form["name"].value() == "After"
+    team.refresh_from_db()
+    assert team.name == "Before"

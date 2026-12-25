@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from core.base_menu import BaseMenu, MenuItem, MenuDivider
 from core.authz.menu import menu_can
 from django.utils.translation import gettext as _
@@ -48,29 +50,30 @@ class OfficialsMenu(BaseMenu):
                     key="officials.menu.entries",
                 )
             )
-            items.append(
-                MenuItem.create(
-                    name=_("officials.menu.moodle_report"),
-                    url="/officials/moodle-report/?ids=",
-                    is_static=True,
-                    key="officials.menu.moodle_report",
+            if settings.MOODLE_URL:
+                items.append(
+                    MenuItem.create(
+                        name=_("officials.menu.moodle_report"),
+                        url="/officials/moodle-report/?ids=",
+                        is_static=True,
+                        key="officials.menu.moodle_report",
+                    )
                 )
-            )
-            items.append(
-                MenuItem.create(
-                    name="Moodle Kurse synchronisieren",
-                    url=OFFICIALS_COURSE_SIGNUP_SYNC,
-                    key="officials.menu.moodle_sync",
+                items.append(
+                    MenuItem.create(
+                        name="Moodle Kurse synchronisieren",
+                        url=OFFICIALS_COURSE_SIGNUP_SYNC,
+                        key="officials.menu.moodle_sync",
+                    )
                 )
-            )
-            items.append(
-                MenuItem.create(
-                    name=_("officials.menu.moodle_license_check"),
-                    url=OFFICIALS_LICENSE_CHECK,
-                    url_kwargs={"course_id": "15"},
-                    key="officials.menu.moodle_license_check",
+                items.append(
+                    MenuItem.create(
+                        name=_("officials.menu.moodle_license_check"),
+                        url=OFFICIALS_LICENSE_CHECK,
+                        url_kwargs={"course_id": "15"},
+                        key="officials.menu.moodle_license_check",
+                    )
                 )
-            )
         items.extend(
             [
                 MenuDivider.create(),

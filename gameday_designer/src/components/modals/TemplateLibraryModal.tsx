@@ -290,7 +290,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
             <Modal.Header className="bg-dark text-white">
               <Modal.Title><i className="bi bi-book-half me-2"></i>{t('ui:templateLibrary.title')}</Modal.Title>
               <div className="ms-auto d-flex gap-2 align-items-center">
-                <Button size="sm" variant="success" onClick={() => setShowSave(true)} data-testid="save-current-as-template-button">
+                <Button size="sm" variant="outline-light" onClick={() => setShowSave(true)} data-testid="save-current-as-template-button">
                   <i className="bi bi-download me-2"></i>{t('ui:templateLibrary.saveCurrent')}
                 </Button>
                 <Button size="sm" variant="outline-light" onClick={handleHide} aria-label={t('ui:templateLibrary.close')} data-testid="close-template-library-button">
@@ -313,6 +313,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
                   key={pill.scope}
                   size="sm"
                   variant={filterScope === pill.scope ? 'primary' : 'outline-secondary'}
+                  aria-pressed={filterScope === pill.scope}
                   className="rounded-pill"
                   onClick={() => setFilterScope(pill.scope)}
                 >
@@ -322,7 +323,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
             </div>
 
             <Modal.Body className="p-0 d-flex" style={{ height: '60vh' }}>
-              <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid #dee2e6' }}>
+              <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid var(--bs-border-color)' }}>
                 <TemplateList
                   selectedId={selectedId}
                   onSelect={handleSelect}

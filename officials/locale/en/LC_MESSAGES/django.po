@@ -111,7 +111,7 @@ msgid "officials.forms.external_entries_help"
 msgstr ""
 "Entries in the following order, each separated by a comma: official_id, "
 "number of games, date (YYYY-MM-DD), position ({positions}), association, "
-"halftime duration"
+"duration of one half"
 
 msgid "officials.forms_selfservice.game_option"
 msgstr "Game #%(id)s"
@@ -141,7 +141,7 @@ msgid "officials.forms_selfservice.number_games_label"
 msgstr "Number of games"
 
 msgid "officials.forms_selfservice.halftime_duration_label"
-msgstr "Halftime duration (minutes)"
+msgstr "Length of a half (minutes)"
 
 msgid "officials.forms_selfservice.clock_control_label"
 msgstr "Clock control"
@@ -165,7 +165,7 @@ msgid "officials.forms_selfservice.date_in_future"
 msgstr "The date must not be in the future."
 
 msgid "officials.forms_selfservice.halftime_duration_invalid"
-msgstr "The halftime duration must be between 5 and 35 minutes."
+msgstr "The length of a half must be between 5 and 35 minutes."
 
 msgid "officials.forms_selfservice.duplicate_rows"
 msgstr "Two rows are identical. Please remove one of them."
@@ -563,7 +563,7 @@ msgstr ""
 
 #, python-format
 msgid "keine Lizenzlehrgänge für %(year)s gefunden"
-msgstr "no licence courses found for %(year)s"
+msgstr "no license courses found for %(year)s"
 
 msgid "Zeitlimit"
 msgstr "Time limit"
@@ -672,17 +672,17 @@ msgstr "Next"
 msgid "officials.pagination.last %(page)s"
 msgstr "%(page)s (end)"
 
-msgid "officials.statistics_table.col_name"
-msgstr "Name"
-
-msgid "officials.statistics_table.col_team"
-msgstr "Team"
-
-msgid "officials.statistics_table.license_tooltip"
-msgstr "Currently valid licence level"
+msgid "officials.statistics_table.explanations"
+msgstr "What do these values mean?"
 
 msgid "officials.statistics_table.col_license"
-msgstr "Licence"
+msgstr "License"
+
+msgid "officials.statistics_table.license_tooltip"
+msgstr "Currently valid license level"
+
+msgid "officials.statistics_table.col_total"
+msgstr "Total"
 
 msgid "officials.statistics_table.total_tooltip_combined"
 msgstr "Total of all games through LeagueSphere including external games"
@@ -690,16 +690,16 @@ msgstr "Total of all games through LeagueSphere including external games"
 msgid "officials.statistics_table.total_tooltip"
 msgstr "Total of all games through LeagueSphere"
 
-msgid "officials.statistics_table.col_total"
-msgstr "Total"
+msgid "officials.statistics_table.col_gamedays"
+msgstr "Gamedays"
 
 msgid "officials.statistics_table.gamedays_tooltip"
 msgstr ""
 "Number of distinct gamedays (a gameday counts once, even with several games "
 "or positions on it)"
 
-msgid "officials.statistics_table.col_gamedays"
-msgstr "Gamedays"
+msgid "officials.statistics_table.col_external"
+msgstr "External"
 
 msgid "officials.statistics_table.external_tooltip_combined"
 msgstr "Already included in the total"
@@ -707,14 +707,17 @@ msgstr "Already included in the total"
 msgid "officials.statistics_table.external_tooltip"
 msgstr "Not counted for sorting"
 
-msgid "officials.statistics_table.col_external"
-msgstr "External"
+msgid "officials.statistics_table.col_name"
+msgstr "Name"
+
+msgid "officials.statistics_table.col_team"
+msgstr "Team"
 
 msgid "officials.teams.og_title"
 msgstr "Teams of the officials"
 
 msgid "officials.teams.og_description"
-msgstr "Overview of all teams with their officials and licences"
+msgstr "Overview of all teams with their officials and licenses"
 
 msgid "officials.teams.title"
 msgstr "Team officials"
@@ -722,7 +725,7 @@ msgstr "Team officials"
 msgid "officials.teams.intro"
 msgstr ""
 "Please pick a team. The cards show the number of officials per team and "
-"their current licence level."
+"their current license level."
 
 msgid "officials.teams.search_placeholder"
 msgstr "Search teams …"
@@ -737,7 +740,7 @@ msgid "officials.teams.no_clubs"
 msgstr "No clubs available."
 
 msgid "officials.association.levels_title"
-msgstr "Meaning of the licence levels:"
+msgstr "Meaning of the license levels:"
 
 msgid "officials.association.level_f4"
 msgstr "F4: person has basic rule knowledge"
@@ -754,13 +757,13 @@ msgid "officials.association.level_f1"
 msgstr "F1: person can take crew responsibility"
 
 msgid "officials.association.summary_valid"
-msgstr "Valid licence"
+msgstr "Valid license"
 
 msgid "officials.association.summary_teams"
 msgstr "Teams with officials"
 
 msgid "officials.association.summary_wants_to_whistle"
-msgstr "Wants to whistle"
+msgstr "Wants to referee"
 
 msgid "officials.association.summary_signed_up"
 msgstr "Signed up for an upcoming course"
@@ -770,13 +773,13 @@ msgid "officials.association.sync_stand %(date)s"
 msgstr "Moodle signups, as of: %(date)s"
 
 msgid "officials.association.sync_never"
-msgstr "Moodle signups: never synchronised"
+msgstr "Moodle signups: never synchronized"
 
 msgid "officials.association.download_csv"
 msgstr "Download CSV"
 
 msgid "officials.association.search_placeholder"
-msgstr "Search name, team or licence number …"
+msgstr "Search name, team or license number …"
 
 msgid "officials.association.search_shown"
 msgstr "Shown"
@@ -788,7 +791,7 @@ msgid "officials.association.col_name"
 msgstr "Name"
 
 msgid "officials.association.col_license"
-msgstr "Licence level"
+msgstr "License level"
 
 msgid "officials.association.col_wants_to_whistle"
 msgstr "Wants to referee?"
@@ -797,10 +800,10 @@ msgid "officials.association.col_valid_until"
 msgstr "Valid until"
 
 msgid "officials.association.col_email"
-msgstr "E-mail"
+msgstr "Email"
 
 msgid "officials.association.col_course"
-msgstr "Licence course"
+msgstr "License course"
 
 msgid "officials.common.yes"
 msgstr "Yes"
@@ -809,15 +812,15 @@ msgid "officials.common.no"
 msgstr "No"
 
 msgid "officials.course_sync.title"
-msgstr "Synchronise Moodle courses"
+msgstr "Synchronize Moodle courses"
 
 msgid "officials.course_sync.intro"
 msgstr ""
-"Reads one year's licence course signups from Moodle. Nothing is changed in "
+"Reads one year's license course signups from Moodle. Nothing is changed in "
 "Moodle."
 
 msgid "officials.course_sync.courses_synced_label"
-msgstr "Courses synchronised:"
+msgstr "Courses synchronized:"
 
 msgid "officials.course_sync.signups_stored_label"
 msgstr "Signups stored:"
@@ -826,13 +829,13 @@ msgid "officials.course_sync.unmatched_label"
 msgstr "of which without an official:"
 
 msgid "officials.course_sync.failed_lead"
-msgstr "Not synchronised (the previous state is kept):"
+msgstr "Not synchronized (the previous state is kept):"
 
 msgid "officials.course_sync.year_label"
 msgstr "Course year"
 
 msgid "officials.course_sync.submit"
-msgstr "Synchronise"
+msgstr "Synchronize"
 
 msgid "officials.external_form.title"
 msgstr "New EXTERNAL assignments for officials"
@@ -845,17 +848,17 @@ msgstr "Import assignments from a file"
 
 #, python-format
 msgid "officials.game_list.og_title_team %(team)s"
-msgstr "%(team)s all assignments"
+msgstr "%(team)s – all assignments"
 
 msgid "officials.game_list.og_title_all"
-msgstr "All officials assignments"
+msgstr "All officials' assignments"
 
 #, python-format
 msgid "officials.game_list.og_description_team %(team)s"
 msgstr "Overview of all assignments of the officials of %(team)s"
 
 msgid "officials.game_list.og_description_all"
-msgstr "Complete list of all officials assignments"
+msgstr "Complete list of all officials' assignments"
 
 msgid "officials.common.gameday_running"
 msgstr ""
@@ -878,16 +881,16 @@ msgid "officials.game_list.help_suffix"
 msgstr "everything is explained."
 
 msgid "officials.game_list.question_mark_prefix"
-msgstr "People with a"
+msgstr "Games of people with a"
 
 msgid "officials.game_list.question_mark_word"
 msgstr "question mark"
 
 msgid "officials.game_list.question_mark_explanation"
 msgstr ""
-"after their name do not have their games counted, because no entry was found "
-"for them. Either they have no licence or the name was not selected / "
-"searched through the scorecard."
+"after their name are not counted, because no entry was found for them. "
+"Either they have no license or the name was not selected / searched through "
+"the scorecard."
 
 msgid "officials.game_list.adjust_hint"
 msgstr "To adjust it, please sign in via the following button:"
@@ -1012,7 +1015,7 @@ msgid "officials.license_check.season_range %(start)s %(end)s"
 msgstr "Season period: %(start)s - %(end)s"
 
 msgid "officials.license_check.col_license_number"
-msgstr "Licence no."
+msgstr "License no."
 
 msgid "officials.license_check.col_team"
 msgstr "Team"
@@ -1024,7 +1027,7 @@ msgid "officials.license_check.col_first_name"
 msgstr "First name"
 
 msgid "officials.license_check.col_current_license"
-msgstr "current licence"
+msgstr "current license"
 
 msgid "officials.license_check.col_season_games"
 msgstr "#Season"
@@ -1037,7 +1040,7 @@ msgstr "Years with F2/F1"
 
 #, python-format
 msgid "officials.moodle_report.execution_time %(duration)s"
-msgstr "Execution Time: %(duration)s"
+msgstr "Execution time: %(duration)s"
 
 #, python-format
 msgid "officials.list.og_title %(team)s"
@@ -1080,10 +1083,10 @@ msgid "officials.list.col_first_name"
 msgstr "First name"
 
 msgid "officials.list.tooltip_license"
-msgstr "Licence level in the selected season"
+msgstr "License level in the selected season"
 
 msgid "officials.list.col_license_level"
-msgstr "Licence level"
+msgstr "License level"
 
 msgid "officials.list.tooltip_games"
 msgstr "Total of all games (DFFL games / games outside the DFFL)"
@@ -1179,29 +1182,29 @@ msgstr "Official #%(id)s of %(team)s"
 #, python-format
 msgid "officials.profile.season_mismatch %(season)s %(current_year)s"
 msgstr ""
-"Licence renewal status unclear, because season (%(season)s) does not match "
+"License renewal status unclear, because season (%(season)s) does not match "
 "the current year (%(current_year)s)."
 
 #, python-format
 msgid "officials.profile.renewal_possible %(season)s"
-msgstr "Licence renewal is possible for season %(season)s."
+msgstr "License renewal is possible for season %(season)s."
 
 #, python-format
 msgid "officials.profile.renewal_needed_one %(season)s %(count)s"
 msgid_plural "officials.profile.renewal_needed_other %(season)s %(count)s"
 msgstr[0] ""
-"For season %(season)s %(count)s more game is needed for licence renewal."
+"For season %(season)s %(count)s more game is needed for license renewal."
 msgstr[1] ""
-"For season %(season)s %(count)s more games are needed for licence renewal."
+"For season %(season)s %(count)s more games are needed for license renewal."
 
 msgid "officials.profile.renewal_ok"
-msgstr "Licence renewal is possible"
+msgstr "License renewal is possible"
 
 #, python-format
 msgid "officials.profile.renewal_needed_short_one %(count)s"
 msgid_plural "officials.profile.renewal_needed_short_other %(count)s"
-msgstr[0] "1 more game needed for licence renewal"
-msgstr[1] "%(count)s more games needed for licence renewal"
+msgstr[0] "%(count)s more game needed for license renewal"
+msgstr[1] "%(count)s more games needed for license renewal"
 
 #, python-format
 msgid "officials.profile.dffl_games %(count)s"
@@ -1248,7 +1251,7 @@ msgstr ""
 "A description of the columns appears when you hover over the column name."
 
 msgid "officials.profile.license_game_hint_prefix"
-msgstr "When a game counts as a licence game is described"
+msgstr "When a game counts as a license game is described"
 
 msgid "officials.profile.license_game_hint_link"
 msgstr "here"
@@ -1263,19 +1266,19 @@ msgid "officials.selfservice.number_games"
 msgstr "Number of games"
 
 msgid "officials.profile.tooltip_license_games"
-msgstr "#Licence games is the number of games counted for licence renewal"
+msgstr "#License games is the number of games counted for license renewal"
 
 msgid "officials.profile.col_license_games"
-msgstr "#Licence games"
+msgstr "#License games"
 
 msgid "officials.profile.tooltip_halftime"
 msgstr "Duration of one half"
 
 msgid "officials.selfservice.halftime_duration"
-msgstr "Halftime duration"
+msgstr "Length of a half"
 
 msgid "officials.profile.tooltip_clock_control"
-msgstr "Was there a clock control?"
+msgstr "Was the game played with clock control?"
 
 msgid "officials.selfservice.clock_control"
 msgstr "Clock Control"
@@ -1314,23 +1317,23 @@ msgid "officials.profile.report_games"
 msgstr "Report games"
 
 msgid "officials.profile.license_valid"
-msgstr "Licence valid"
+msgstr "License valid"
 
 msgid "officials.profile.license_invalid"
-msgstr "Licence is not valid"
+msgstr "License is not valid"
 
 msgid "officials.profile.avatar_alt"
 msgstr "Profile picture"
 
 msgid "officials.profile.license_expired_title"
-msgstr "Licence"
+msgstr "License"
 
 msgid "officials.profile.license_expired"
 msgstr "not valid"
 
 #, python-format
 msgid "officials.profile.license_number %(id)s %(license)s"
-msgstr "Licence: #%(id)s / %(license)s"
+msgstr "License: #%(id)s / %(license)s"
 
 #, python-format
 msgid "officials.profile.name %(name)s"
@@ -1514,7 +1517,7 @@ msgstr "via the AFVD Flag Academy."
 msgid "officials.signup.link_question"
 msgstr ""
 "Should your LeagueSphere account be linked to this official? Afterwards "
-"LeagueSphere recognises you as this official even without signing in to the "
+"LeagueSphere recognizes you as this official even without signing in to the "
 "Flag Academy again. Only link your personal account, not a device others use "
 "as well."
 
@@ -1607,3 +1610,9 @@ msgstr "The following entries were created:"
 
 msgid "officials.views.row_value_count"
 msgstr "Row must have exactly %(count)s values!"
+
+msgid "officials.license_check.moodle_unavailable"
+msgstr "Moodle is not configured or cannot be reached."
+
+msgid "officials.license_check.course_not_found"
+msgstr "Course not found."
