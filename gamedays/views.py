@@ -1,6 +1,8 @@
+import logging
 from copy import copy
 from functools import partial
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -24,6 +26,7 @@ from formtools.wizard.views import SessionWizardView
 from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
+from gameevents.service.projector import InvalidEnvelope
 from gamedays.service import detail_context
 from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
@@ -103,6 +106,8 @@ from .wizard import (
     WizardStepHandler,
     WIZARD_STEP_HANDLER_MAP,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class StaffGamedayPageMixin(LoginRequiredMixin, CanRequiredMixin):
@@ -784,18 +789,22 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
 
     def form_valid(self, formset):
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
-        gameday_form_service = GamedayFormService(gameday)
-
-        # all games or none, also while no audit opens a transaction
-        with (
-            transaction.atomic(),
-            audited_write(self.request, "gameday.edit", gameday),
-        ):
-            for current_form in formset:
-                if current_form.has_changed():
-                    gameday_form_service.handle_gameinfo_and_gameresult(
-                        current_form.cleaned_data, current_form.instance
-                    )
+        try:
+            # all games or none, also while no audit opens a transaction
+            with (
+                audited_write(self.request, "gameday.edit", gameday),
+                transaction.atomic(),
+            ):
+                GamedayFormService(gameday).update_schedule(
+                    formset, author=self.request.user
+                )
+        except InvalidEnvelope:
+            logger.exception(
+                "Schedule edit of gameday %s could not be recorded in the event log",
+                gameday.pk,
+            )
+            messages.error(self.request, _("gamedays.results.event_log_failed"))
+            return redirect(LEAGUE_GAMEDAY_GAMEINFOS_UPDATE, pk=gameday.pk)
 
         return redirect(reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk}))
 
