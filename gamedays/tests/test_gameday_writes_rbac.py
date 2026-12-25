@@ -583,7 +583,7 @@ class TestScheduleForm(WritesBase):
         request.user = self.staff
         view.setup(request, pk=self.w.gd.pk)
         unchanged = SimpleNamespace(has_changed=lambda: False)
-        with self.assertNumQueries(2):  # the gameday, the rollout rows
+        with self.assertNumQueries(4):  # the gameday, the rollout rows
             response = view.form_valid([unchanged])
         assert response.status_code == HTTPStatus.FOUND
 

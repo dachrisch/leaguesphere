@@ -4816,6 +4816,8 @@ components:
           nullable: true
         isHome:
           type: boolean
+      required:
+      - isHome
     GameResultsUpdateRequest:
       type: object
       properties:

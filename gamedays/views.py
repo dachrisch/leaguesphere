@@ -3,6 +3,7 @@ from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
@@ -776,7 +777,11 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
         gameday_form_service = GamedayFormService(gameday)
 
-        with audited_write(self.request, "gameday.edit", gameday):
+        # all games or none, also while no audit opens a transaction
+        with (
+            transaction.atomic(),
+            audited_write(self.request, "gameday.edit", gameday),
+        ):
             for current_form in formset:
                 if current_form.has_changed():
                     gameday_form_service.handle_gameinfo_and_gameresult(
@@ -794,6 +799,11 @@ class StaffDeleteView(StaffGamedayPageMixin, DeleteView):
     """
 
     template_name = None
+
+    def get(self, request, *args, **kwargs):
+        # The confirmation is a dialog on the gameday page. A GET arrives here
+        # after a login in between: go back to the page that asks.
+        return redirect(LEAGUE_GAMEDAY_DETAIL, pk=self.kwargs["pk"])
 
     def form_valid(self, form):
         # a copy: the delete clears the object's pk before the audit reads it

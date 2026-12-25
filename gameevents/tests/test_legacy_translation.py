@@ -169,3 +169,9 @@ def test_a_single_entry_needs_no_submission_context():
     assert event.type == "score"
     assert event.code == "touchdown"
     assert event.side == "home"
+
+
+@pytest.mark.parametrize("name", ["Spielzeit", "Auszeit"])
+def test_a_clock_or_timeout_without_a_text_has_an_empty_payload(name):
+    (event,) = from_legacy_entries([{"name": name}], side="home", half=1)
+    assert event.payload == {}

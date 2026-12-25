@@ -458,6 +458,10 @@ def get_gameday_format_formset(extra, needed_teams_list, data=None, prefix=None)
     return FormSetClass(data=data, prefix=prefix, needed_teams_list=needed_teams_list)
 
 
+# Far above any flag football half; the columns end at 32767.
+MAX_HALF_SCORE = 999
+
+
 class GameinfoForm(forms.ModelForm):
     home = forms.ModelChoiceField(
         label="",
@@ -466,6 +470,8 @@ class GameinfoForm(forms.ModelForm):
         required=True,
     )
     fh_home = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -476,6 +482,8 @@ class GameinfoForm(forms.ModelForm):
         ),
     )
     sh_home = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -492,6 +500,8 @@ class GameinfoForm(forms.ModelForm):
         required=True,
     )
     fh_away = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -502,6 +512,8 @@ class GameinfoForm(forms.ModelForm):
         ),
     )
     sh_away = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(

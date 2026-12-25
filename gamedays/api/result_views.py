@@ -11,7 +11,7 @@ from django.utils.functional import SimpleLazyObject
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
@@ -155,6 +155,10 @@ class GameOfficialCreateOrUpdateView(ActorDependentMixin, RetrieveUpdateAPIView)
         unmasked = decide(
             authz_actor(request), "officials.read_unmasked", game, legacy=lambda: True
         )
+        if not isinstance(request.data, list) or not all(
+            isinstance(item, dict) and item.get("position") for item in request.data
+        ):
+            raise ValidationError({"detail": _("gamedays.api.crew_must_be_list")})
         response_data = []
         with audited_game_write(request):
             for item in request.data:

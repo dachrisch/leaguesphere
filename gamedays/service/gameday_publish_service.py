@@ -76,6 +76,15 @@ def publish_gameday(gameday, *, sync_canvas, forbid_entered_results):
     return gameday
 
 
+def is_canvas(state_data) -> bool:
+    """Whether ``state_data`` has the shape every reader of the canvas expects."""
+    return isinstance(state_data, dict) and all(
+        isinstance(state_data.get(key) or [], list)
+        and all(isinstance(entry, dict) for entry in state_data.get(key) or [])
+        for key in ("nodes", "edges")
+    )
+
+
 def has_canvas(gameday) -> bool:
     """Whether the gameday has a drawn designer canvas (an empty row is none)."""
     state = getattr(gameday, "designer_state", None)

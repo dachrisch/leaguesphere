@@ -24,6 +24,7 @@ Two quirks are carried over deliberately:
 from dataclasses import dataclass
 from typing import Optional
 
+from gameevents.constants import MAX_EVENT_CODE
 from gameevents.service.projector import (
     GameEventValue,
     InvalidEnvelope,
@@ -113,6 +114,8 @@ def from_legacy_entry(
         code = entry.get("input")
         if not isinstance(code, str) or not code.strip():
             raise InvalidEnvelope("a Strafe entry needs its penalty name in input")
+        if len(code) > MAX_EVENT_CODE:
+            raise UnsupportedEventCode("a penalty name longer than any known one")
     elif spec.type == "timeout":
         code = side
         if entry.get("input") is not None:
