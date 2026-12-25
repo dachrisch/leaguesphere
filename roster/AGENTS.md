@@ -185,6 +185,8 @@ keeps it that way (the former models must not resolve, and no production module 
 
 ## Conventions & gotchas
 
+- `PlayerlistCreateForm._jersey_is_taken` refuses a number another active row of the team has in
+  the same season: MariaDB does not create the model's conditional unique constraint (W036).
 - **Never** import `passcheck` here and never import `roster` from passcheck; `lint-imports`
   blocks it. Use the core port or the REST API.
 - `Playerlist.season` stays nullable forever: rows that predate the season cannot be guessed.

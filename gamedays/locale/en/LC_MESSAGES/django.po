@@ -86,9 +86,6 @@ msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
 
-msgid "gamedays.api.team_must_be_one_of"
-msgstr "must be one of the game's teams (%(home)s, %(away)s)"
-
 msgid "gamedays.api.gameday_published_cannot_delete"
 msgstr "Published gamedays cannot be deleted. Please unlock the gameday first."
 
@@ -97,6 +94,9 @@ msgstr ""
 "Cannot unlock: this gameday already has entered game results. Unlocking "
 "would allow the schedule to be regenerated and delete them. Clear the "
 "results first if you really need to unlock."
+
+msgid "gamedays.api.designer_state_invalid"
+msgstr "state_data must be an object with the lists nodes and edges."
 
 msgid "gamedays.api.designer_state_locked"
 msgstr ""
@@ -127,6 +127,9 @@ msgstr "Unable to auto-assign officials for this gameday."
 msgid "gamedays.api.no_officials_found"
 msgstr "No officials found for gameId %(id)s"
 
+msgid "gamedays.api.crew_must_be_list"
+msgstr "The crew must be a list of entries with a position."
+
 msgid "gamedays.api.game_not_found_error"
 msgstr "Game not found"
 
@@ -138,6 +141,15 @@ msgstr "This game is running on another device."
 
 msgid "gamedays.api.game_finished"
 msgstr "This game is finished."
+
+msgid "gamedays.api.body_must_be_object"
+msgstr "The request must be a JSON object."
+
+msgid "gamedays.api.team_must_be_one_of"
+msgstr "must be one of the game's teams (%(home)s, %(away)s)"
+
+msgid "gamedays.api.sequence_integer"
+msgstr "sequence must be an integer."
 
 msgid "gamedays.api.events_non_empty_list"
 msgstr "must be a non-empty list of event objects"
@@ -315,6 +327,12 @@ msgstr "Number of fields"
 
 msgid "gamedays.forms.schedule_format_label"
 msgstr "Gameday format"
+
+msgid "gamedays.forms.exact_group_count"
+msgstr "Please select exactly %(count)s groups, or none."
+
+msgid "gamedays.forms.team_in_two_groups"
+msgstr "%(team)s is selected in two groups."
 
 msgid "gamedays.forms.group_label"
 msgstr "Group"

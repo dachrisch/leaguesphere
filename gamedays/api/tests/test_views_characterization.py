@@ -330,7 +330,9 @@ class TestDesignerStateCharacterization:
 
         gameday.status = Gameday.STATUS_PUBLISHED
         gameday.save()
-        GamedayDesignerState.objects.get_or_create(gameday=gameday)
+        GamedayDesignerState.objects.create(
+            gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
+        )
 
         with django_assert_num_queries(Q_DESIGNER_PUT):
             response = client.put(
@@ -361,7 +363,9 @@ class TestMigrationPlanCharacterization:
     ):
         from gamedays.models import GamedayDesignerState
 
-        GamedayDesignerState.objects.get_or_create(gameday=gameday)
+        GamedayDesignerState.objects.create(
+            gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
+        )
 
         # the gameday, and the rollout rows ``gameday.edit`` reads (R3-2)
         with django_assert_num_queries(2):
@@ -426,7 +430,7 @@ class TestGameResultListUpdateBranches:
         with django_assert_num_queries(6):
             response = client.put(
                 reverse("api-game-officials", kwargs={"pk": game.pk}),
-                [{"position": ""}],
+                [{"position": "Referee", "name": "x" * 101}],
                 format="json",
             )
 

@@ -21,7 +21,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from gamedays.api.write_guards import validate_gamelog_payload
-from gameevents.constants import MAX_CHALLENGE_TEXT
+from gameevents.constants import MAX_CHALLENGE_TEXT, MAX_EVENT_CODE
 from gameevents.service.append import normalise_client_id
 from gameevents.service.projector import RESULT_CORRECTION_CODE
 
@@ -29,7 +29,7 @@ from gameevents.service.projector import RESULT_CORRECTION_CODE
 class EventEnvelopeSerializer(serializers.Serializer):
     type = serializers.CharField(max_length=32)
     code = serializers.CharField(
-        required=False, allow_blank=True, max_length=64, default=""
+        required=False, allow_blank=True, max_length=MAX_EVENT_CODE, default=""
     )
     side = serializers.CharField(
         required=False, allow_blank=True, allow_null=True, max_length=8

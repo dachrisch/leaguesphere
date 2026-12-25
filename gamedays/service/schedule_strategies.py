@@ -25,13 +25,21 @@ def register(order, name, applies, resolver):
     _STRATEGIES[name] = (order, applies, resolver)
 
 
+def _has_canvas(instance) -> bool:
+    """Whether the gameday was drawn in the designer.
+
+    A state row alone does not say so: opening a wizard gameday in the
+    designer used to leave an empty one, and its bracket then never moved on.
+    """
+    state = GamedayDesignerState.objects.filter(gameday=instance.gameday).first()
+    return state is not None and state.has_canvas
+
+
 def register_builtins():
     register(
         20,
         "canvas",
-        lambda instance: GamedayDesignerState.objects.filter(
-            gameday=instance.gameday
-        ).exists(),
+        _has_canvas,
         lambda instance: designer_hooks.canvas_progression(instance),
     )
     register(

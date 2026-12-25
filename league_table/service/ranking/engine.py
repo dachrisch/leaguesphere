@@ -292,6 +292,9 @@ class TieBreakerEngine:
 
     def rank(self, standings_df: pd.DataFrame, games_df: pd.DataFrame) -> pd.DataFrame:
         games_df = games_df.fillna({FH: 0, SH: 0, PA: 0})
+        if standings_df.empty:
+            # games whose teams are not decided yet: nobody to rank
+            return standings_df.assign(**{RANK: pd.Series(dtype="object")})
 
         # Compute tiebreakers inside each standing group
         ranked_groups = []

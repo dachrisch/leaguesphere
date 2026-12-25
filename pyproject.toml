@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leaguesphere"
-version = "6.44.0"
+version = "6.44.1"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -21,7 +21,7 @@ dependencies = [
     "drf-spectacular==0.30.0",
     "django-autocomplete-light==5.0.0",
     "django-formtools==2.7",
-    "Markdown==3.11.4",
+    "Markdown==3.11.5",
     "django-cors-headers==4.9.0",
     "Pillow==13.0.0",
     "django-rest-knox==6.0.0",

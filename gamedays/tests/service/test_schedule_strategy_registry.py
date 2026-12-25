@@ -98,10 +98,11 @@ def test_re_registration_replaces_the_same_name(strategies):
     second.assert_called_once()
 
 
+# query-assertion-exempt: plays or creates schedules, not a page
 def test_builtins_fall_back_to_legacy(strategies):
     schedule_strategies.register_builtins()
     with patch("gamedays.service.schedule_strategies.GamedayDesignerState") as state:
-        state.objects.filter.return_value.exists.return_value = False
+        state.objects.filter.return_value.first.return_value = None
         with patch("gamedays.service.schedule_strategies.ScheduleUpdate") as update:
             assert schedule_strategies.resolve(_instance()) == "legacy"
             update.assert_called_once()

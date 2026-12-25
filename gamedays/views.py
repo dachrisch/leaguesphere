@@ -3,6 +3,7 @@ from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
@@ -25,6 +26,7 @@ from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, liveticker_hooks
+from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,
@@ -329,7 +331,9 @@ class GamedayDetailView(DetailView):
         )
         context["can_edit_schedule"] = user_could_see_button
         context.update(detail_permissions(self.request, gameday, user))
-        if user_could_see_button and not hasattr(gameday, "designer_state"):
+        # only the schedule's own buttons ask: no query for everyone else
+        context["has_canvas"] = user_could_see_button and has_canvas(gameday)
+        if user_could_see_button and not context["has_canvas"]:
             from gamedays.service.gameday_migration_service import (
                 GamedayMigrationError,
                 GamedayMigrationService,
@@ -773,7 +777,11 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
         gameday_form_service = GamedayFormService(gameday)
 
-        with audited_write(self.request, "gameday.edit", gameday):
+        # all games or none, also while no audit opens a transaction
+        with (
+            transaction.atomic(),
+            audited_write(self.request, "gameday.edit", gameday),
+        ):
             for current_form in formset:
                 if current_form.has_changed():
                     gameday_form_service.handle_gameinfo_and_gameresult(
@@ -791,6 +799,11 @@ class StaffDeleteView(StaffGamedayPageMixin, DeleteView):
     """
 
     template_name = None
+
+    def get(self, request, *args, **kwargs):
+        # The confirmation is a dialog on the gameday page. A GET arrives here
+        # after a login in between: go back to the page that asks.
+        return redirect(LEAGUE_GAMEDAY_DETAIL, pk=self.kwargs["pk"])
 
     def form_valid(self, form):
         # a copy: the delete clears the object's pk before the audit reads it

@@ -14,6 +14,8 @@ class GameResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = Gameresult
         fields = ["id", "team_id", "team_name", "fh", "sh", "pa", "isHome"]
+        # the model default would hide a missing side; the update needs it
+        extra_kwargs = {"isHome": {"required": True}}
 
     def get_team_name(self, obj) -> str:
         if obj.team:

@@ -126,7 +126,7 @@ SCHEDULE_MAP = {
     "8_vfpd_2": {
         "name": gettext_lazy("gamedays.forms.schedule_8_vfpd_2"),
         "fields": 2,
-        SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 4}, {SCHEDULE_MAP_TEAMS_C: 4}],
+        SCHEDULE_MAP_GROUPS_C: [{SCHEDULE_MAP_TEAMS_C: 8}],
     },
     "8_doublevictory_2": {
         "name": gettext_lazy("gamedays.forms.schedule_8_doublevictory_2"),
@@ -372,11 +372,38 @@ class GamedayGaminfoFieldsAndGroupsForm(forms.Form):
         widget=forms.Select(attrs=FORM_CONTROL_REQUIRED_TRUE),
     )
 
+    def clean(self):
+        cleaned = super().clean()
+        names = cleaned.get(self.GROUP_NAMES_C)
+        groups = SCHEDULE_MAP.get(cleaned.get(self.FORMAT_C), {}).get(
+            SCHEDULE_MAP_GROUPS_C
+        )
+        if names and groups and len(names) != len(groups):
+            self.add_error(
+                self.GROUP_NAMES_C,
+                _("gamedays.forms.exact_group_count") % {"count": len(groups)},
+            )
+        return cleaned
+
 
 class GamedayFormatBaseFormSet(BaseFormSet):
     def __init__(self, *args, needed_teams_list=None, **kwargs):
         self.needed_teams_list = needed_teams_list or []
         super().__init__(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        seen = set()
+        for form in self.forms:
+            for team in form.cleaned_data.get(GamedayFormatForm.GROUP_C) or []:
+                if team.pk in seen:
+                    raise forms.ValidationError(
+                        _("gamedays.forms.team_in_two_groups")
+                        % {"team": team.description}
+                    )
+                seen.add(team.pk)
 
     def get_form_kwargs(self, index):
         kwargs = super().get_form_kwargs(index)
@@ -431,6 +458,10 @@ def get_gameday_format_formset(extra, needed_teams_list, data=None, prefix=None)
     return FormSetClass(data=data, prefix=prefix, needed_teams_list=needed_teams_list)
 
 
+# Far above any flag football half; the columns end at 32767.
+MAX_HALF_SCORE = 999
+
+
 class GameinfoForm(forms.ModelForm):
     home = forms.ModelChoiceField(
         label="",
@@ -439,6 +470,8 @@ class GameinfoForm(forms.ModelForm):
         required=True,
     )
     fh_home = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -449,6 +482,8 @@ class GameinfoForm(forms.ModelForm):
         ),
     )
     sh_home = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -465,6 +500,8 @@ class GameinfoForm(forms.ModelForm):
         required=True,
     )
     fh_away = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
@@ -475,6 +512,8 @@ class GameinfoForm(forms.ModelForm):
         ),
     )
     sh_away = forms.IntegerField(
+        min_value=0,
+        max_value=MAX_HALF_SCORE,
         required=False,
         label="",
         widget=forms.NumberInput(
