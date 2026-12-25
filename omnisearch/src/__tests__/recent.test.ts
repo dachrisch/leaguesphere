@@ -4,6 +4,9 @@ import {
   RECENT_KEY,
   RECENT_LIMIT,
   STORED_LIMIT,
+  cleanRecent,
+  clearRecent,
+  isLogoutUrl,
   isRecentLink,
   isRecentUrl,
   readRecent,
@@ -113,6 +116,38 @@ describe('recent search storage', () => {
     expect(readRecent(storage)).toEqual([entry()]);
   });
 
+  it('rewrites the stored list once, without what is no longer allowed', () => {
+    const storage = fakeStorage();
+    expect(cleanRecent(storage)).toEqual([]);
+    expect(storage.setItem).not.toHaveBeenCalled();
+
+    storage.data.set(
+      RECENT_KEY,
+      JSON.stringify([
+        entry({ label: 'Erika Muster', url: '/roster/player/7/' }),
+        entry(),
+      ])
+    );
+    expect(cleanRecent(storage)).toEqual([entry()]);
+    expect(storage.data.get(RECENT_KEY)).toBe(JSON.stringify([entry()]));
+    expect(cleanRecent(storage)).toEqual([entry()]);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+
+    storage.data.set(RECENT_KEY, '{Erika broken');
+    expect(cleanRecent(storage)).toEqual([]);
+    expect(storage.data.get(RECENT_KEY)).toBe('[]');
+
+    expect(cleanRecent(null)).toEqual([]);
+    expect(cleanRecent(fakeStorage({ throwGet: true }))).toEqual([]);
+  });
+
+  it('forgets everything on request', () => {
+    const storage = fakeStorage();
+    rememberRecent(entry(), storage);
+    expect(clearRecent(storage)).toEqual([]);
+    expect(storage.data.get(RECENT_KEY)).toBe('[]');
+  });
+
   it('survives blocked or failing storage and uses localStorage by default', () => {
     expect(readRecent(fakeStorage({ throwGet: true }))).toEqual([]);
     const storage = fakeStorage({ throwSet: true });
@@ -156,6 +191,13 @@ describe('visibleRecent', () => {
     expect(
       visibleRecent(items, 'de', '/gamedays/?league=west').map((i) => i.id)
     ).toEqual(['other-query']);
+    // A trailing slash is the same page, another query is not.
+    expect(
+      visibleRecent(items, 'de', '/gamedays?league=west').map((i) => i.id)
+    ).toEqual(['other-query']);
+    expect(visibleRecent(items, 'de', '/gamedays').map((i) => i.id)).toEqual([
+      'same',
+    ]);
   });
 });
 
@@ -169,6 +211,15 @@ describe('isRecentUrl', () => {
     '/teammanager/team/7',
     '/help/login-hilfe/',
     '/apitest/',
+    '/roster/team/3/list/',
+    '/roster/transfer/list/',
+    '/roster/transfer/list/status/pending/',
+    '/roster/pass-number/list/',
+    '/teammanager/team-leave/',
+    '/teammanager/team-leave/4/',
+    '/officials/team/all/list/',
+    '/access/people/',
+    '/dbaccess/requests/',
   ])('accepts the page %s', (url) => {
     expect(isRecentUrl(url)).toBe(true);
   });
@@ -203,8 +254,40 @@ describe('isRecentUrl', () => {
     '/gamedays/gameday/apply/s3cret/',
     '/officials/gameday/sign-up/4/cancel/',
     '/teammanager/deleteteam/3',
+    // One person
+    '/roster/player/7/',
+    '/roster/player/7/season/2026/',
+    '/roster/player/7/history/',
+    '/officials/profile/7/gamelist/2026/',
+    '/officials/profile/7/license/',
+    '/officials/external/7/edit/',
+    '/officials/gameofficial/7/claim/',
+    '/teammanager/playerdetail/7',
+    '/teammanager/edituser/7',
+    '/teammanager/createuser/7',
+    '/dbaccess/requests/7/',
+    // One-off forms
+    '/teammanager/team/7/leave-rename/',
+    '/teammanager/uploadplayers/7',
+    '/roster/ban/7/override/',
+    '/roster/ban/7/lift/',
+    '/roster/pass-number/7/decide/',
+    '/roster/team/7/season/2/carryover/',
+    '/roster/team/7/season/2/import/',
+    '/club/dragons/referees/reassign/',
+    '/x/transfer/',
+    '/access/invite/',
   ])('rejects %s', (url) => {
     expect(isRecentUrl(url)).toBe(false);
+  });
+});
+
+describe('isLogoutUrl', () => {
+  it('knows every logout route', () => {
+    expect(isLogoutUrl('/logout/')).toBe(true);
+    expect(isLogoutUrl('/officials/gameday/sign-up/logout/?x=1')).toBe(true);
+    expect(isLogoutUrl('/logout/help/')).toBe(false);
+    expect(isLogoutUrl('/gamedays/?next=/logout/')).toBe(false);
   });
 });
 

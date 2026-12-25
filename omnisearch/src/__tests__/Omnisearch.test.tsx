@@ -653,7 +653,98 @@ describe('Omnisearch keyboard, selection and recents', () => {
     fireEvent.click(screen.getByRole('option'));
     expect(submitPost).toHaveBeenCalledWith('/logout/');
     expect(navigate).not.toHaveBeenCalled();
-    expect(window.localStorage.getItem(RECENT_KEY)).toBeNull();
+    expect(window.localStorage.getItem(RECENT_KEY)).toBe('[]');
+  });
+
+  it('keeps the recents after any other POST item', async () => {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([{ id: 'a', label: 'A', url: '/a/', lang: 'de' }])
+    );
+    const search = deferred<NavSearchResponse>();
+    fetchMock.mockReturnValue(search.promise);
+    renderWidget();
+    await typeQuery('liga');
+    await advance(150);
+    await resolveSearch(
+      search,
+      response([
+        group('actions', 'Aktionen', [
+          item({ kind: 'action', url: '/access/switch-league/', method: 'post' }),
+        ]),
+      ])
+    );
+    fireEvent.click(screen.getByRole('option'));
+    expect(submitPost).toHaveBeenCalledWith('/access/switch-league/');
+    expect(window.localStorage.getItem(RECENT_KEY)).toContain('/a/');
+  });
+
+  it.each([
+    ['form', '<form action="/logout/" method="post"><button></button></form>'],
+    ['link', '<a href="/officials/gameday/sign-up/logout/">Abmelden</a>'],
+  ])('forgets the recents on logout by %s', (_kind, html) => {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([{ id: 'a', label: 'A', url: '/a/', lang: 'de' }])
+    );
+    renderWidget();
+    fireEvent.focus(combobox());
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' });
+    const box = document.createElement('div');
+    // Another form or a non-form submit changes nothing.
+    box.innerHTML = `<form class="other" action="/search/"></form>${html}`;
+    document.body.appendChild(box);
+    fireEvent.submit(box.querySelector('.other')!);
+    fireEvent.submit(box);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+
+    box.addEventListener('click', (event) => event.preventDefault());
+    const link = box.querySelector('a');
+    if (link) {
+      fireEvent.click(link);
+    } else {
+      fireEvent.submit(box.querySelector('form:not(.other)')!);
+    }
+    expect(window.localStorage.getItem(RECENT_KEY)).toBe('[]');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
+  it('removes stored people from the browser on load', () => {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([
+        { id: 'p', label: 'Erika Muster', url: '/roster/player/7/', lang: 'de' },
+        { id: 'a', label: 'A', url: '/a/', lang: 'de' },
+      ])
+    );
+    renderWidget();
+    expect(window.localStorage.getItem(RECENT_KEY)).toBe(
+      JSON.stringify([{ id: 'a', label: 'A', url: '/a/', lang: 'de' }])
+    );
+  });
+
+  it('reopens on the first hit and scrolls the active option into view', async () => {
+    const scroll = vi
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(() => {});
+    await showTwoItems();
+    expect(scroll).not.toHaveBeenCalled();
+    const selected = () =>
+      screen.getByRole('option', { selected: true }).textContent;
+
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' });
+    expect(selected()).toContain('Zwei');
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+    expect(scroll.mock.contexts[0]).toBe(
+      screen.getByRole('option', { selected: true })
+    );
+
+    fireEvent.keyDown(combobox(), { key: 'Escape' });
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' });
+    expect(selected()).toContain('Eins');
+    fireEvent.keyDown(combobox(), { key: 'Escape' });
+    fireEvent.keyDown(combobox(), { key: 'ArrowUp' });
+    expect(selected()).toContain('Zwei');
   });
 
   it('remembers pages/teams/gamedays but not actions or account links', async () => {

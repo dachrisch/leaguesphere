@@ -82,7 +82,7 @@
   flex-shrink: 0;
   align-items: center;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
   color: var(--ls-orange, #ff8a00);
@@ -252,7 +252,7 @@
 
   .ls-omni__field {
     flex: 0 0 auto;
-    gap: 10px;
+    gap: 8px;
     min-height: 48px;
     padding: 0 3px 0 11px;
     border: 2px solid rgba(243, 238, 226, 0.24);
@@ -374,5 +374,17 @@
 @media (max-width: 1199.98px) and (hover: hover) {
   .ls-omni__option:not(.ls-omni__option--active):hover {
     background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Forced colours paint every border alike, so the frame needs an outline. */
+@media (forced-colors: active) {
+  .ls-omni__field:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .ls-omni__field:has(.ls-omni__cancel:focus) {
+    outline: none;
   }
 }

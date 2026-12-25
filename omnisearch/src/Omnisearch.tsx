@@ -15,8 +15,10 @@ import type { NavSearchGroup, NavSearchItem } from './api';
 import { submitPostForm } from './csrf';
 import { normalizeLanguage } from './i18n/config';
 import {
+  cleanRecent,
+  clearRecent,
+  isLogoutUrl,
   isRecentLink,
-  readRecent,
   rememberRecent,
   visibleRecent,
 } from './recent';
@@ -109,7 +111,7 @@ export function Omnisearch({
   const [activeIndex, setActiveIndex] = useState(NO_CHOICE);
   const [search, setSearch] = useState<SearchState>(IDLE_SEARCH);
   const [recents, setRecents] = useState<RecentItem[]>(() =>
-    readRecent(storage)
+    cleanRecent(storage)
   );
 
   const trimmed = query.trim();
@@ -118,6 +120,19 @@ export function Omnisearch({
     setOpen(false);
     setActiveIndex(NO_CHOICE);
   }, []);
+
+  const forgetRecents = useCallback((): void => {
+    setRecents(clearRecent(storage));
+    closePanel();
+  }, [closePanel, storage]);
+
+  useEffect(() => {
+    if (activeIndex !== NO_CHOICE) {
+      rootRef
+        .current!.querySelector('[aria-selected="true"]')!
+        .scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -197,10 +212,14 @@ export function Omnisearch({
       if (!(anchor instanceof HTMLAnchorElement)) {
         return;
       }
+      const url = anchor.getAttribute('href')!;
+      if (isLogoutUrl(url)) {
+        forgetRecents();
+        return;
+      }
       if (!isRecentLink(anchor)) {
         return;
       }
-      const url = anchor.getAttribute('href')!;
       setRecents(
         rememberRecent(
           {
@@ -213,9 +232,19 @@ export function Omnisearch({
         )
       );
     }
+    function handleSubmit(event: Event): void {
+      const form = event.target;
+      if (form instanceof HTMLFormElement && isLogoutUrl(form.action)) {
+        forgetRecents();
+      }
+    }
     document.addEventListener('click', handleDocumentClick);
-    return () => document.removeEventListener('click', handleDocumentClick);
-  }, [storage]);
+    document.addEventListener('submit', handleSubmit);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick);
+      document.removeEventListener('submit', handleSubmit);
+    };
+  }, [forgetRecents, storage]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent): void {
@@ -313,6 +342,9 @@ export function Omnisearch({
   function selectItem(item: NavSearchItem): void {
     closePanel();
     if (item.method === 'post') {
+      if (isLogoutUrl(item.url)) {
+        forgetRecents();
+      }
       submitPost(item.url);
       return;
     }
@@ -342,10 +374,12 @@ export function Omnisearch({
       event.preventDefault();
       setOpen(true);
       const last = flatItems.length - 1;
+      // A closed panel shows no choice yet: the key opens it on the first/last.
+      const from = showPanel ? active : NO_CHOICE;
       if (event.key === 'ArrowDown') {
-        setActiveIndex(active === last ? 0 : active + 1);
+        setActiveIndex(from === last ? 0 : from + 1);
       } else {
-        setActiveIndex(active <= 0 ? last : active - 1);
+        setActiveIndex(from <= 0 ? last : from - 1);
       }
       return;
     }

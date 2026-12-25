@@ -19,10 +19,23 @@ const LABEL_LIMIT = 60;
 // dashboard.
 const EXCLUDED_AREA =
   /^\/(?:__debug__|accounts|admin|api|dal|health|i18n|league-admin|media|static|journeys(?!\/dashboard\/))(?:\/|$)/i;
-// Sign-in, files and one-off actions, wherever they sit in the path. `join`
-// and `apply/<token>` also carry secrets.
-const EXCLUDED_SEGMENT =
-  /\/(?:login|logout|signup|register|password[^/]*|download|export|csv|add|cancel|claim|delete[^/]*|join|remove|unassign|apply\/[^/]+)(?:\/|$)/i;
+// Pages about one person: their name is the link text, and this list stays in
+// the browser. Lists of people are fine.
+const PERSON_PAGE =
+  /^\/(?:roster\/player|officials\/(?:profile|external|gameofficial)|teammanager\/(?:playerdetail|(?:create|edit|delete)user)|dbaccess\/requests\/\d+)(?:\/|$)/i;
+// Sign-in, files and one-off forms, wherever they sit in the path. `join`,
+// `invite` and `apply/<token>` also carry secrets.
+const EXCLUDED_SEGMENT = new RegExp(
+  `/(?:${[
+    'login|logout|signup|register|password[^/]*',
+    'download|export|csv|import|uploadplayers',
+    'add|cancel|claim|delete[^/]*|remove|unassign|reassign',
+    'ban|leave|leave-rename|transfer(?!/list/)|reactivate|carryover',
+    'decide|lift|override|reveal|revoke',
+    'join|invite|apply/[^/]+',
+  ].join('|')})(?:/|$)`,
+  'i'
+);
 const FILE_NAME = /\.[a-z0-9]{1,11}$/i;
 const EXCLUDED_PARAMS = ['download', 'export', 'format', 'token'];
 const EXCLUDED_LINK =
@@ -49,10 +62,16 @@ export function isRecentUrl(url: string): boolean {
   const { pathname, searchParams } = parseUrl(url);
   return !(
     EXCLUDED_AREA.test(pathname) ||
+    PERSON_PAGE.test(pathname) ||
     EXCLUDED_SEGMENT.test(pathname) ||
     FILE_NAME.test(pathname) ||
     EXCLUDED_PARAMS.some((name) => searchParams.has(name))
   );
+}
+
+/** True for every logout route (site, officials' self-service). */
+export function isLogoutUrl(url: string): boolean {
+  return /\/logout\/?$/.test(parseUrl(url).pathname);
 }
 
 /** True for a link whose click is a page visit (not a switch or an action). */
@@ -119,6 +138,33 @@ export function writeRecent(
   }
 }
 
+/** Forget all pages, e.g. on logout. */
+export function clearRecent(
+  storage: Storage | null = defaultStorage()
+): RecentItem[] {
+  writeRecent([], storage);
+  return [];
+}
+
+/**
+ * Read the list and drop from the browser what the rules no longer allow, so
+ * old entries (with names of people) do not linger unseen in the storage.
+ */
+export function cleanRecent(
+  storage: Storage | null = defaultStorage()
+): RecentItem[] {
+  const items = readRecent(storage);
+  try {
+    const raw = storage?.getItem(RECENT_KEY);
+    if (raw && raw !== JSON.stringify(items)) {
+      writeRecent(items, storage);
+    }
+  } catch {
+    // Blocked storage: nothing to clean.
+  }
+  return items;
+}
+
 /** Put a page in front; anything that is not a page changes nothing. */
 export function rememberRecent(
   candidate: RecentItem,
@@ -149,7 +195,7 @@ export function visibleRecent(
 ): RecentItem[] {
   const pageOf = (url: string): string => {
     const { pathname, search } = parseUrl(url);
-    return pathname + search;
+    return pathname.replace(/\/$/, '') + search;
   };
   const current = pageOf(currentUrl);
   return items

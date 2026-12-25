@@ -126,7 +126,8 @@ reads the API URL from `data-endpoint="/api/nav/search/"`.
 - An empty query shows **Zuletzt besucht** from `localStorage`
   (`leaguesphere.omnisearch.recent`): the last five real pages in the current
   page language, without the page shown now. Language switch, sign-in, account
-  menu, admin, downloads and one-off actions are never remembered; mark other
+  menu, admin, downloads, one-off forms and pages about one person are never
+  remembered, and logout empties the list; mark other
   such links with `data-no-recent`.
 - No hits renders `Keine Treffer für „q“` with the hint to use
   "Alle Bereiche"; API errors render `Suche gerade nicht verfügbar`.
