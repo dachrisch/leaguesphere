@@ -22,7 +22,10 @@ editor of internal assignments and the last write wins.
   The list is grouped by gameday and game, ten gamedays per page: today and
   later first, then the newest. "Alle", "Offen" and "Meine" and the search for
   gameday, team or name combine and stay in the address. The search finds only
-  names the visitor sees in full, so a masked name cannot be guessed with it.
+  names the visitor sees in full, so a masked name cannot be guessed with it;
+  for the same reason a masked name shows no team of its own. Logged-out
+  visitors get a copy that is at most 5 minutes old: changed kick-off times,
+  fields and pairings do not clear it, only crew and gameday changes do.
 - **Neuer Einsatz**: "Einsatz nachtragen" lets an official put themselves on a
   game that has no entry for the chosen position (gameday → game → position).
 - **Profil (`/officials/profile/<id>/gamelist/<season>/`)**: the owner (or staff)

@@ -11,7 +11,7 @@ Pre-flight (off camera, per SKILL.md):
 - Braucht `GameOfficial`-Daten: die Demo muss mit dem erweiterten Seed
   (`seed_demo_data`, „Demo Officials") neu befüllt sein. Die Bestenliste zeigt
   nur Offizielle mit **≥ 10** erfassten Spielen.
-- `/officials/einsaetze/` ist 24 h gecacht – ggf. frisch nach dem Seed aufnehmen
+- `/officials/einsaetze/` ist 5 Minuten gecacht – ggf. frisch nach dem Seed aufnehmen
   (Cache über den „Clear Cache"-Knopf leeren).
 - Der **Lizenz-Check** (`/officials/licensecheck/<course_id>/`) antwortet auf der
   Demo mit **HTTP 500** (Moodle-Anbindung fehlt) und ist daher **nicht** Teil des

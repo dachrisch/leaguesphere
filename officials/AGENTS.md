@@ -138,13 +138,19 @@ year routes and `team/<pk>/gamelist/`. Page styles: `static/officials/css/duties
   whole gamedays; `gameday_entries` lists them with their counts in one query and only the rows of
   the current page are loaded. The query count does not depend on the rows (`test_duty_list.py`).
 - Filters `open=1`, `mine=1` and the search `q` combine and stay in every link of the page.
-- **The search must not give a masked name away.** `duties_named` finds rows by name; only those
-  whose name the visitor reads (`_revealed_rows`, the rule that masks the list) or that are the
-  visitor's own count as hits. Gameday and team names are public and always searched.
-- The logged-out page is cached per address and day, but only for the bounded parameters in
-  `_STORED_PARAMETERS`: a search is never stored, and names never get into a cache key.
+- **The search must not give a masked name away.** `duties_by_person` finds rows by name (every
+  word, any order) or by the person's team; only those whose name the visitor reads
+  (`_revealed_rows`, the rule that masks the list) or that are the visitor's own count as hits. The
+  person's team shows on the same rows only. Gamedays, crews and playing teams are public.
+- The logged-out page is cached per address for 5 minutes at most and never past midnight, on the
+  server and in browsers. Saving a crew row or a gameday drops the server's copy at once, but
+  kick-off times, fields and pairings (`Gameinfo`, `Gameresult`) do not: those writes are frequent on
+  a gameday, so they wait for the short lifetime instead. Midnight, because the page tells today
+  from the past. Only the bounded parameters in `_STORED_PARAMETERS` are stored: never a search, so
+  names never get into a cache key.
 - Claim and unassign links carry `next` with the filters and `#einsatz-<id>`, which unfolds the
-  gameday and scrolls to the line.
+  gameday and scrolls to the line. In a narrowed list (filter, search, team) the line may be gone
+  afterwards, so they lead to `#spieltag-<id>`.
 
 ## API & routes
 - `api/` (`views.py`, `serializers.py`, `urls.py`) — official data endpoints,
@@ -165,7 +171,7 @@ year routes and `team/<pk>/gamelist/`. Page styles: `static/officials/css/duties
 - `python manage.py moodle_probe [--course ID]` reads structure (no personal
   values) from the configured Moodle, to check what the fake assumes.
 - `list_cache.py` holds the versioned cache of the public assignment list; saving a crew row or a
-  gameday drops it.
+  gameday drops it, everything else waits for its 5 minutes.
 - ⚠️ `moodle-report/` **writes** license data to Moodle profiles. Never open it
   locally or on staging with a real, write-capable token.
 
