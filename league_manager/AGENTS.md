@@ -39,7 +39,7 @@ here and applies globally.
   `includes/language_switcher.html` and `static/league_manager/css/site_header.css`,
   `static/league_manager/js/site_header.js` — the option D site header: navy
   desktop bar (60 px) with logo, "Alle Bereiche" panel, omnisearch mount/fallback
-  and account menu, and a compact mobile bar (56 px) with a full-screen
+  and account menu, and a mobile bar (64 px) with a full-screen
   "Alle Bereiche" sheet and search sheet. Both panels render from
   `nav_catalogue.sections` (never `menu_items`). The omnisearch mount is
   `<div id="ls-omnisearch" data-endpoint="/api/nav/search/">`; the header include

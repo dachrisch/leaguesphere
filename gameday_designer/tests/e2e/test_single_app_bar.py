@@ -35,7 +35,7 @@ def designer(page: Page, live_server):
 
 @pytest.mark.parametrize(
     ("name", "width", "height", "bar"),
-    [("phone", 390, 844, 56), ("desktop", 1280, 800, 60)],
+    [("phone", 390, 844, 64), ("desktop", 1280, 800, 60)],
 )
 def test_one_app_bar_with_the_toolbar_directly_below(
     designer, live_server, name, width, height, bar

@@ -140,10 +140,10 @@ tr {
 .ls-app-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 14px;
   min-width: 0;
-  height: 56px;
-  padding: 0 10px;
+  height: 60px;
+  padding: 0 20px;
 }
 
 .ls-app-bar__spacer {
@@ -154,7 +154,7 @@ tr {
 .ls-app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
   flex-shrink: 0;
   min-height: 44px;
   border-radius: 8px;
@@ -164,14 +164,13 @@ tr {
 .ls-app-brand__mark {
   display: block;
   width: auto;
-  height: 26px;
+  height: 32px;
 }
 
 .ls-app-brand__word {
-  display: none;
+  display: block;
   width: auto;
-  height: 15px;
-  max-width: 104px;
+  height: 20px;
 }
 
 .ls-app-icon-btn {
@@ -417,32 +416,72 @@ tr {
   font-size: 13px;
 }
 
-@media (min-width: 480px) {
+/* Below 1200 px: the same 64 px bar as the site header, see the comments in
+   league_manager/static/league_manager/css/site_header.css. */
+@media (max-width: 1199.98px) {
+  .ls-app-bar {
+    --ls-ball: clamp(28px, 10vw - 7px, 36px);
+    --ls-word: clamp(96px, 62.5vw - 103.75px, 165px);
+    gap: 0;
+    height: 64px;
+    padding: 0 8px 0 12px;
+  }
+
+  .ls-app-bar__spacer {
+    min-width: 0;
+  }
+
+  .ls-app-brand {
+    flex: 0 1 calc(var(--ls-ball) + 6px + var(--ls-word));
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 6px;
+    min-width: var(--ls-ball);
+    height: 48px;
+    overflow: hidden;
+  }
+
+  .ls-app-brand__mark {
+    flex-shrink: 0;
+    height: var(--ls-ball);
+    margin: calc((48px - var(--ls-ball)) / 2) 0;
+  }
+
   .ls-app-brand__word {
-    display: block;
+    flex: 1 1 96px;
+    min-width: 0;
+    max-width: var(--ls-word);
+    height: auto;
+    aspect-ratio: 159 / 20;
+  }
+
+  .ls-app-icon-btn {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .ls-app-header .ls-app-icon-btn i.bi {
+    font-size: 26px;
+  }
+
+  .ls-app-live {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .ls-app-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ls-app-signin {
+    min-height: 48px;
+    padding: 0 11px;
+    font-size: 16px;
   }
 }
 
 @media (min-width: 1200px) {
-  .ls-app-bar {
-    gap: 14px;
-    height: 60px;
-    padding: 0 20px;
-  }
-
-  .ls-app-brand {
-    gap: 10px;
-  }
-
-  .ls-app-brand__mark {
-    height: 32px;
-  }
-
-  .ls-app-brand__word {
-    height: 20px;
-    max-width: none;
-  }
-
   .ls-app-live {
     padding: 0 12px;
   }

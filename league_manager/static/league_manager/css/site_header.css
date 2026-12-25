@@ -1,6 +1,6 @@
 /* LeagueSphere site header (option D).
  *
- * A navy brand bar on desktop (60 px) and a compact mobile bar (56 px), with
+ * A navy brand bar on desktop (60 px) and a mobile bar (64 px), with
  * an "Alle Bereiche" panel, a full-screen mobile sheet, a search sheet, the
  * account menu and the live pill. Brand tokens and fonts live in brand.css.
  */
@@ -11,7 +11,11 @@
 }
 
 .site-header {
-  --ls-header-height: 60px;
+  /* The bar below 1200 px; the desktop bar is 60 px. The logo grows with the
+     phone: ball 32 px and wordmark 140 px at 390, 36 px and 165 px from 430. */
+  --ls-header-height: 64px;
+  --ls-ball: clamp(28px, 10vw - 7px, 36px);
+  --ls-word: clamp(96px, 62.5vw - 103.75px, 165px);
   background: var(--ls-navy, #16294b);
   color: var(--ls-cream, #f3eee2);
   font-family: var(--ls-font-body, Inter, system-ui, sans-serif);
@@ -63,12 +67,15 @@ html.ls-sheet-open body {
 
 .ls-bar--mobile {
   display: flex;
-  height: 56px;
-  gap: 6px;
-  padding: 0 10px;
+  height: var(--ls-header-height);
+  padding: 0 8px 0 4px;
 }
 
 @media (min-width: 1200px) {
+  .site-header {
+    --ls-header-height: 60px;
+  }
+
   .ls-bar--desktop {
     display: flex;
   }
@@ -78,29 +85,19 @@ html.ls-sheet-open body {
   }
 }
 
-@media (max-width: 359.98px) {
-  .ls-bar--mobile {
-    gap: 4px;
-    padding: 0 6px;
-  }
-
-  .ls-bar--mobile .ls-brand__word {
-    display: none;
-  }
-
-  .ls-bar--mobile .ls-signin--mobile {
-    padding: 0 8px;
-  }
-}
-
 .ls-bar__spacer {
   flex: 1 1 auto;
   min-width: 4px;
 }
 
+.ls-bar--mobile .ls-bar__spacer {
+  min-width: 0;
+}
+
 /* Keep the legacy Bootstrap utility class on the ticker wrapper for the
    live-status tests, but let the mobile flex gap place it. */
 .ls-bar--mobile .ls-ticker-bar {
+  flex-shrink: 0;
   margin-right: 0 !important;
 }
 
@@ -127,18 +124,31 @@ html.ls-sheet-open body {
   width: auto;
 }
 
+/* The brand is the only part of the mobile bar that shrinks. The wordmark first
+   gets narrower; below 96 px it wraps to a second line, which is clipped, so it
+   disappears as a whole and the ball stays. */
 .ls-bar--mobile .ls-brand {
-  gap: 7px;
-  min-width: 0;
+  flex: 0 1 calc(var(--ls-ball) + 6px + var(--ls-word));
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 6px;
+  min-width: var(--ls-ball);
+  height: 48px;
+  overflow: hidden;
 }
 
 .ls-bar--mobile .ls-brand__mark {
-  height: 26px;
+  flex-shrink: 0;
+  height: var(--ls-ball);
+  margin: calc((48px - var(--ls-ball)) / 2) 0;
 }
 
 .ls-bar--mobile .ls-brand__word {
-  height: 15px;
-  max-width: 104px;
+  flex: 1 1 96px;
+  min-width: 0;
+  max-width: var(--ls-word);
+  height: auto;
+  aspect-ratio: 159 / 20;
 }
 
 /* Icon buttons and touch targets --------------------------------------- */
@@ -160,6 +170,17 @@ html.ls-sheet-open body {
 .ls-icon-btn i {
   font-size: 1.2rem;
   line-height: 1;
+}
+
+.ls-bar--mobile .ls-icon-btn,
+.ls-sheet__head .ls-icon-btn {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.ls-bar--mobile .ls-icon-btn i,
+.ls-sheet__head .ls-icon-btn i {
+  font-size: 26px;
 }
 
 .ls-icon-btn:hover {
@@ -328,7 +349,9 @@ html.ls-sheet-open body {
 }
 
 .ls-bar--mobile .ls-ticker {
-  min-width: 44px;
+  min-width: 48px;
+  min-height: 48px;
+  margin-right: 4px;
   padding: 0 10px;
   justify-content: center;
 }
@@ -381,8 +404,9 @@ html.ls-sheet-open body {
 }
 
 .ls-signin--mobile {
-  padding: 0 12px;
-  font-size: 13px;
+  min-height: 48px;
+  padding: 0 11px;
+  font-size: 16px;
 }
 
 .ls-avatar {
@@ -399,6 +423,11 @@ html.ls-sheet-open body {
   background: var(--ls-orange, #ff8a00);
   color: var(--ls-navy, #16294b);
   cursor: pointer;
+}
+
+.ls-bar--mobile .ls-avatar {
+  width: 48px;
+  height: 48px;
 }
 
 .ls-avatar:hover {
@@ -542,8 +571,8 @@ html.ls-sheet-open body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 56px;
-  padding: 0 10px 0 16px;
+  min-height: var(--ls-header-height);
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid rgba(243, 238, 226, 0.16);
 }
 
@@ -776,11 +805,11 @@ html.ls-sheet-open body {
 @media (max-width: 1199.98px) {
   .ls-account {
     position: fixed;
-    top: 60px;
+    top: calc(var(--ls-header-height) + 4px);
     right: 12px;
     left: 12px;
     width: auto;
-    max-height: calc(100vh - 72px);
+    max-height: calc(100vh - var(--ls-header-height) - 16px);
     margin: 0;
   }
 }

@@ -50,12 +50,13 @@ refreshes the pill from `/liveticker/status/`.
   switcher also lives here when `AUTHZ_CONTEXT` is on). Guests see
   **Anmelden** instead.
 
-**Mobile (< 1200 px, 56 px bar)**:
+**Mobile (< 1200 px, 64 px bar, 48 px controls)**:
 
 - the hamburger opens the full-screen **Alle Bereiche** sheet: search field,
   "Mein Bereich", an accordion per catalogue section, and a footer with the
   language switcher (DE/EN), Hilfe, and Abmelden (or Anmelden for guests);
-- the brand is the short mark + wordmark;
+- the brand is the ball mark + wordmark; both grow with the viewport up to
+  430 px, and when space is short the wordmark shrinks, then disappears;
 - the search icon opens the full-screen search sheet, moving the same
   omnisearch widget into it (the desktop slot gets it back when the sheet
   closes);
