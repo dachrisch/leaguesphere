@@ -60,7 +60,7 @@ team, to one of its member clubs — checked by the league-admin guard and by
   switch to the shared `ls-client` analytics helper; `trackEvent.legacy.ts`
   keeps the original body).
 - `src/components/NavigationBar.tsx` renders the Option D navy header (60 px
-  desktop / 56 px mobile): the on-dark ball mark + light wordmark link home,
+  desktop / 64 px mobile, same sizes as the site header): the on-dark ball mark + light wordmark link home,
   the search button links to `/?search=1`, the help button to `/help/`, the
   live pill resolves `/liveticker/status/`, and the avatar menu (or "Anmelden"
   for guests) resolves `/accounts/auth/user/`. App controls (the Scorecard

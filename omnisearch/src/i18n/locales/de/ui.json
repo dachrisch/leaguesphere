@@ -2,6 +2,7 @@
   "search": {
     "label": "Suche",
     "placeholder": "Suchen: Seiten, Teams, Spieltage, Aktionen",
+    "placeholderShort": "Seite, Team, Spieltag",
     "hint": "Strg K",
     "results": "Suchergebnisse",
     "loading": "Suche läuft …",
