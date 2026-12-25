@@ -526,16 +526,18 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert "Gamedays" in content
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
-    def test_header_has_shield_icon_and_association_with_diagram_icon(self):
+    def test_header_has_home_icon_and_association_with_diagram_icon(self):
         association = AssociationFactory(abbr="BHV", name="Bayerischer Verband")
         self.club.association = association
         self.club.save(update_fields=["association"])
         response = self.client.get(self.url)
         content = response.content.decode()
-        assert "bi-shield" in content
+        assert "bi-house-door" in content
         assert "bi-diagram-3" in content
         assert "BHV" in content
         assert "Bayerischer Verband" in content
+        assert "td-breadcrumb" not in content
+        assert "Munich Spatzen" in content
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_club_navigation_links_club_teams_officials_and_gamedays(self):
@@ -553,8 +555,33 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
             reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk})
             in content
         )
+        assert (
+            reverse(
+                "view-officials-game-officials-appearance-for-team",
+                kwargs={"pk": self.team.pk},
+            )
+            in content
+        )
         other_url = dashboard_url_for_team(other)
         assert other_url in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_key_figure_gamedays_and_games_cards_link_to_the_club_pages(self):
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert (
+            reverse("club-venue-gamedays", kwargs={"slug": self.club.slug}) in content
+        )
+        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_seasons_use_a_compact_dropdown_switcher(self):
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert "td-season-toggle" in content
+        assert "td-season-menu" in content
+        assert 'class="td-season is-active"' not in content
+        assert "td-season-toggle" in content
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_many_seasons_use_a_compact_dropdown_switcher(self):

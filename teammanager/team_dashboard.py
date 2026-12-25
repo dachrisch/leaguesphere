@@ -130,6 +130,7 @@ def team_dashboard(request, slug, pk, season_id=None):
         "category_badge": team.category_badge,
         "club": club,
         "club_url": reverse("club-detail", kwargs={"slug": club.slug}),
+        "club_gamedays_url": reverse("club-venue-gamedays", kwargs={"slug": club.slug}),
         "club_games_url": reverse("club-season-games", kwargs={"slug": club.slug}),
         "club_nav_teams": nav_teams,
         "association": club.association or team.association,

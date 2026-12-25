@@ -246,7 +246,9 @@ class TestGetRosterForASeason(TestCase):
         # The active pill is the one linking to the season being shown; a bare
         # "active" in the markup would be satisfied by any unrelated class.
         active = re.search(
-            r'class="td-season is-active"[^>]*href="([^"]+)"', content, re.S
+            r'class="dropdown-item td-season-item active"[^>]*href="([^"]+)"',
+            content,
+            re.S,
         )
         assert active is not None
         assert active.group(1) == self._season_url(self.new)
@@ -480,7 +482,9 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
         content = response.content.decode()
         assert "Mine" in content
         active = re.search(
-            r'class="td-season is-active"[^>]*href="([^"]+)"', content, re.S
+            r'class="dropdown-item td-season-item active"[^>]*href="([^"]+)"',
+            content,
+            re.S,
         )
         assert active is not None
         assert active.group(1) == self._season_url(self.mine)

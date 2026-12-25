@@ -13,30 +13,6 @@
     font-family: var(--ls-font-body, Inter, system-ui, sans-serif);
 }
 
-.td-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    margin-bottom: 1rem;
-    color: var(--ls-muted, #5B6B80);
-    font-size: .85rem;
-}
-
-.td-breadcrumb a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.td-breadcrumb a:hover {
-    color: var(--ls-navy, #16294B);
-    text-decoration: underline;
-}
-
-.td-breadcrumb .bi {
-    font-size: .65rem;
-    opacity: .6;
-}
-
 .td-clubnav {
     display: flex;
     flex-wrap: wrap;
@@ -416,6 +392,7 @@ a.td-hero__meta-item:hover {
 }
 
 .td-metric {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -425,6 +402,30 @@ a.td-hero__meta-item:hover {
     border: 1px solid rgba(16, 31, 58, .08);
     border-radius: var(--td-radius-sm);
     text-align: center;
+}
+
+.td-metric--link {
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.td-metric--link:hover {
+    color: inherit;
+    background: var(--ls-cream, #F3EEE2);
+    border-color: rgba(22, 41, 75, .2);
+}
+
+.td-metric__hint {
+    position: absolute;
+    top: .55rem;
+    right: .65rem;
+    font-size: .85rem;
+    color: var(--ls-muted, #5B6B80);
+}
+
+.td-metric--link:hover .td-metric__hint {
+    color: var(--ls-navy, #16294B);
 }
 
 .td-metric__value {

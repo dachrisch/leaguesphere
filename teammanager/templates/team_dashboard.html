@@ -11,12 +11,6 @@
 
 {% block content %}
 <div class="td-page" data-team-dashboard>
-    <nav class="td-breadcrumb" aria-label="{% translate 'teammanager.team_dashboard.breadcrumb' %}">
-        <a href="{{ club_url }}">{{ club.name }}</a>
-        <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        <span>{{ team_display_name }}</span>
-    </nav>
-
     <nav class="td-clubnav" aria-label="{% translate 'teammanager.team_dashboard.club_navigation' %}">
         <a class="td-clubnav__link" href="{{ club_url }}">
             <i class="bi bi-house-door" aria-hidden="true"></i> {{ club.name }}
@@ -48,13 +42,16 @@
                 <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
             </button>
             <ul class="dropdown-menu td-clubnav__menu">
-                {% for entry in club_nav_teams %}
-                    <li>
-                        <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=entry.team.pk %}">
-                            {{ entry.team.description }}
-                        </a>
-                    </li>
-                {% endfor %}
+                <li>
+                    <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=team_id %}">
+                        {% translate "league_manager.team_navigation.overview" %}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'view-officials-game-officials-appearance-for-team' pk=team_id %}">
+                        {% translate "league_manager.team_navigation.all_appearances" %}
+                    </a>
+                </li>
             </ul>
         </div>
         <a class="td-clubnav__link" href="{{ club_games_url }}">
@@ -82,7 +79,7 @@
                 <h1 class="td-hero__title">{{ team_display_name }}</h1>
                 <div class="td-hero__meta">
                     <a class="td-hero__meta-item" href="{{ club_url }}">
-                        <i class="bi bi-shield" aria-hidden="true"></i> {{ club.name }}
+                        <i class="bi bi-house-door" aria-hidden="true"></i> {{ club.name }}
                     </a>
                     {% if association %}
                         <span class="td-hero__meta-item">
@@ -109,35 +106,25 @@
                 </a>
             {% endif %}
             {% if season_links %}
-                {% if season_links|length <= 4 %}
-                    <nav class="td-seasons" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
-                        {% for item in season_links %}
-                            <a class="td-season{% if item.active %} is-active{% endif %}"
-                               href="{{ item.url }}"
-                               {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
-                        {% endfor %}
-                    </nav>
-                {% else %}
-                    <nav class="td-seasons td-season-picker" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
-                        <div class="dropdown">
-                            <button class="td-season-toggle" type="button"
-                                    data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-calendar3" aria-hidden="true"></i>
-                                <span>{% if season %}{{ season.name }}{% else %}{% translate "teammanager.team_dashboard.seasons" %}{% endif %}</span>
-                                <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end td-season-menu">
-                                {% for item in season_links %}
-                                    <li>
-                                        <a class="dropdown-item{% if item.active %} active{% endif %}"
-                                           href="{{ item.url }}"
-                                           {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </nav>
-                {% endif %}
+                <nav class="td-seasons td-season-picker" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
+                    <div class="dropdown">
+                        <button class="td-season-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+                            <span>{% if season %}{{ season.name }}{% else %}{% translate "teammanager.team_dashboard.seasons" %}{% endif %}</span>
+                            <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end td-season-menu">
+                            {% for item in season_links %}
+                                <li>
+                                    <a class="dropdown-item td-season-item{% if item.active %} active{% endif %}"
+                                       href="{{ item.url }}"
+                                       {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </nav>
             {% elif season_year %}
                 <p class="td-hero__sub">{% blocktranslate with year=season_year %}teammanager.team_dashboard.season_year_only {{ year }}{% endblocktranslate %}</p>
             {% endif %}
@@ -183,14 +170,16 @@
                 <span class="td-metric__value">{{ metrics.players }}</span>
                 <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
             </div>
-            <div class="td-metric">
+            <a class="td-metric td-metric--link" href="{{ club_gamedays_url }}">
                 <span class="td-metric__value">{{ metrics.gamedays }}</span>
                 <span class="td-metric__label">{% translate "teammanager.team_dashboard.gamedays" %}</span>
-            </div>
-            <div class="td-metric">
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
+            <a class="td-metric td-metric--link" href="{{ club_games_url }}">
                 <span class="td-metric__value">{{ metrics.games_played }}</span>
                 <span class="td-metric__label">{% translate "teammanager.club_detail.games_played" %}</span>
-            </div>
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
         </div>
     </section>
 
