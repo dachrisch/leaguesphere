@@ -2,6 +2,7 @@
   "search": {
     "label": "Search",
     "placeholder": "Search: pages, teams, gamedays, actions",
+    "placeholderShort": "Page, team, gameday",
     "hint": "Ctrl K",
     "results": "Search results",
     "loading": "Searching …",

@@ -186,6 +186,7 @@ function mockViewport(mobile: boolean) {
 
 describe('Omnisearch shell and states', () => {
   it('renders the combobox, opens on focus/click, closes on Escape and outside mousedown', async () => {
+    mockViewport(false);
     renderWidget();
     expect(combobox()).toHaveAttribute('aria-label', 'Suche');
     expect(combobox()).toHaveAttribute('aria-expanded', 'false');
@@ -223,6 +224,35 @@ describe('Omnisearch shell and states', () => {
     expect(combobox()).toHaveAttribute('aria-expanded', 'true');
     fireEvent.mouseDown(document.body);
     expect(combobox()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('uses a short placeholder below 1200px and follows the viewport', () => {
+    let mobile = true;
+    let onChange = () => {};
+    const removeEventListener = vi.fn();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      () =>
+        ({
+          get matches() {
+            return mobile;
+          },
+          addEventListener: (_type: string, listener: () => void) => {
+            onChange = listener;
+          },
+          removeEventListener,
+        }) as unknown as MediaQueryList
+    );
+    const view = renderWidget();
+    expect(combobox()).toHaveAttribute('placeholder', 'Seite, Team, Spieltag');
+
+    mobile = false;
+    act(() => onChange());
+    expect(combobox()).toHaveAttribute(
+      'placeholder',
+      'Suchen: Seiten, Teams, Spieltage, Aktionen'
+    );
+    view.unmount();
+    expect(removeEventListener).toHaveBeenCalledWith('change', onChange);
   });
 
   it('shows Zuletzt besucht from localStorage for an empty query', async () => {
@@ -479,6 +509,7 @@ describe('Omnisearch shell and states', () => {
   });
 
   it('renders English strings from the active i18n instance', async () => {
+    mockViewport(false);
     const english = await testConfig({
       resources,
       lng: 'en',

@@ -476,6 +476,26 @@ def test_tapping_leaves_no_hover_highlight(browser, vite_url):
     context.close()
 
 
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_phone_placeholder_fits_next_to_abbrechen(page, vite_url, lang):
+    page.route(
+        vite_url,
+        lambda route: route.fulfill(
+            response=(response := route.fetch()),
+            body=response.text().replace('<html lang="de">', f'<html lang="{lang}">'),
+        ),
+    )
+    _open_in_site_header(page, vite_url, (360, 740))
+    room = page.get_by_role("combobox").evaluate("""el => {
+          const style = getComputedStyle(el);
+          const context = document.createElement('canvas').getContext('2d');
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          return el.clientWidth - context.measureText(el.placeholder).width;
+        }""")
+    assert page.locator("html").get_attribute("lang") == lang
+    assert room >= 8
+
+
 def test_abbrechen_has_its_own_keyboard_focus_ring(page, vite_url):
     _open_in_site_header(page, vite_url, PHONE)
     page.get_by_role("combobox").click()

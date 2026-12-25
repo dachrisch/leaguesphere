@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Fetcher } from 'ls-client';
@@ -54,6 +61,19 @@ function defaultNavigate(url: string): void {
   window.location.assign(url);
 }
 
+/** The header's phone/tablet layout, where the field shares its row with Abbrechen. */
+const MOBILE_QUERY = '(max-width: 1199.98px)';
+
+function isMobile(): boolean {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function onMobileChange(listener: () => void): () => void {
+  const query = window.matchMedia(MOBILE_QUERY);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+
 function pageLanguage() {
   return normalizeLanguage(document.documentElement.lang);
 }
@@ -77,6 +97,7 @@ export function Omnisearch({
   storage,
 }: OmnisearchProps) {
   const { t } = useTranslation();
+  const mobile = useSyncExternalStore(onMobileChange, isMobile);
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const requestSeq = useRef(0);
@@ -109,7 +130,7 @@ export function Omnisearch({
       query ? `?${query}` : ''
     }${window.location.hash}`;
     window.history.replaceState(window.history.state, '', nextUrl);
-    if (window.matchMedia('(max-width: 1199.98px)').matches) {
+    if (isMobile()) {
       const trigger = document.querySelector<HTMLElement>(
         '.ls-bar--mobile [data-search-trigger]'
       );
@@ -398,7 +419,11 @@ export function Omnisearch({
           onClick={() => setOpen(true)}
           onFocus={() => setOpen(true)}
           onKeyDown={handleInputKeyDown}
-          placeholder={t('ui:search.placeholder')}
+          placeholder={
+            mobile
+              ? t('ui:search.placeholderShort')
+              : t('ui:search.placeholder')
+          }
           ref={inputRef}
           role="combobox"
           type="search"
