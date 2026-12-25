@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.46.1](https://github.com/dachrisch/leaguesphere/compare/v6.46.0...v6.46.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **gamedays:** render game log markup instead of showing the tags ([1cf7d93](https://github.com/dachrisch/leaguesphere/commit/1cf7d93f1631b7377328740f06828ff5a7a6d643))
+* **gamedays:** render game log markup instead of showing the tags ([3d79d95](https://github.com/dachrisch/leaguesphere/commit/3d79d95a6dbb671490b7fd786675d9912aa5f9d4))
+
 ## [6.46.0](https://github.com/dachrisch/leaguesphere/compare/v6.45.3...v6.46.0) (2026-12-25)
 
 
