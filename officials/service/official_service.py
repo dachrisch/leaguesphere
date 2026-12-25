@@ -8,7 +8,11 @@ from django.utils.translation import gettext as _
 
 from gamedays.models import GameOfficial
 from gamedays.service.team_repository_service import TeamRepositoryService
-from officials.api.serializers import OfficialGameCountSerializer
+from officials.api.serializers import (
+    ANNOTATED_CALCULATED_GAMES,
+    OfficialGameCountSerializer,
+    prefetch_official_license_history,
+)
 from officials.models import Official, OfficialExternalGames, OfficialLicenseHistory
 from officials.service.game_official_entries import (
     InternalGameOfficialEntry,
@@ -127,15 +131,21 @@ class OfficialService:
         )
         external_games_prefetch = Prefetch(
             "officialexternalgames_set",
-            queryset=OfficialExternalGames.objects.filter(date__year=season),
+            queryset=OfficialExternalGames.objects.filter(date__year=season).annotate(
+                **{
+                    ANNOTATED_CALCULATED_GAMES: (
+                        OfficialExternalGames.calculated_games_expression()
+                    )
+                }
+            ),
         )
 
         all_team_officials = (
-            Official.objects.select_related("team")
+            Official.objects.select_related("team__association")
             .prefetch_related(
                 game_official_prefetch,
                 external_games_prefetch,
-                "officiallicensehistory_set",
+                prefetch_official_license_history(),
             )
             .filter(
                 officiallicensehistory__created_at__gte=f"{season - 1}-10-01",

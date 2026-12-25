@@ -259,17 +259,24 @@ class GamedayReport:
 
 
 def _name_histories(gameday: Gameday) -> dict[int, list]:
-    """Former names of every team referenced by the gameday, one query."""
-    teams = Team.objects.filter(
-        Q(gameresult__gameinfo__gameday=gameday)
-        | Q(gameinfo__gameday=gameday)
-        | Q(teamlog__gameinfo__gameday=gameday)
-        | Q(passcheckverification__gameday=gameday)
-        | Q(roster_entries__roster_participations__gameday=gameday)
-        | Q(official__gameofficial__gameinfo__gameday=gameday)
-    ).distinct()
+    """Former names of every team referenced by the gameday, one query.
+
+    One subquery per relation: a single filter over all of them joins the six
+    tables and multiplies results, log entries, rosters and crews.
+    """
+    referenced = Q()
+    for relation in (
+        "gameresult__gameinfo__gameday",
+        "gameinfo__gameday",
+        "teamlog__gameinfo__gameday",
+        "passcheckverification__gameday",
+        "roster_entries__roster_participations__gameday",
+        "official__gameofficial__gameinfo__gameday",
+    ):
+        teams = Team.objects.filter(**{relation: gameday}).values("pk")
+        referenced |= Q(team__in=teams)
     grouped: dict[int, list] = {}
-    for row in TeamNameHistory.objects.filter(team__in=teams).order_by(
+    for row in TeamNameHistory.objects.filter(referenced).order_by(
         "team_id", "valid_until", "pk"
     ):
         grouped.setdefault(row.team_id, []).append(row)

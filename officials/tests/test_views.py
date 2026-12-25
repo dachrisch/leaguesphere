@@ -501,7 +501,7 @@ class TestOfficialsStatisticsView(WebTest):
         # Total games ("Gesamt") is the first of the numeric columns,
         # ahead of the per-position counts - checked within the table
         # header row, since the intro paragraph also mentions "Referee".
-        header_row = content[content.index("<thead>") : content.index("</thead>")]
+        header_row = content[content.index("<thead") : content.index("</thead>")]
         assert header_row.index("Gesamt") < header_row.index("Referee")
         assert header_row.index("Gesamt") < header_row.index("Down Judge")
 

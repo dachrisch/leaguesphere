@@ -3,6 +3,7 @@ from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Max
 from django.db.models.functions import ExtractYear
 from django.shortcuts import render, get_object_or_404, redirect
@@ -25,6 +26,7 @@ from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, liveticker_hooks
+from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,
@@ -45,6 +47,8 @@ from .forms import (
     GamedayGaminfoFieldsAndGroupsForm,
     GameinfoForm,
     get_gameinfo_formset,
+    schedule_group_choices,
+    schedule_team_names,
     GamedayFormatForm,
     GamedayFormContext,
     SCHEDULE_MAP,
@@ -329,7 +333,9 @@ class GamedayDetailView(DetailView):
         )
         context["can_edit_schedule"] = user_could_see_button
         context.update(detail_permissions(self.request, gameday, user))
-        if user_could_see_button and not hasattr(gameday, "designer_state"):
+        # only the schedule's own buttons ask: no query for everyone else
+        context["has_canvas"] = user_could_see_button and has_canvas(gameday)
+        if user_could_see_button and not context["has_canvas"]:
             from gamedays.service.gameday_migration_service import (
                 GamedayMigrationError,
                 GamedayMigrationService,
@@ -739,17 +745,11 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
-        qs = Gameinfo.objects.filter(gameday=gameday)
-
-        group_choices = {
-            (
-                (g.league_group.id, g.league_group.name)
-                if g.league_group
-                else (g.standing, g.standing)
-            )
-            for g in qs
-            if g.league_group or g.standing
-        }
+        qs = (
+            Gameinfo.objects.filter(gameday=gameday)
+            .select_related("officials", "league_group")
+            .prefetch_related("gameresult_set__team")
+        )
         number_fields = qs.aggregate(Max("field"))["field__max"] or 1
 
         field_choices = [
@@ -762,8 +762,9 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
                 "queryset": qs,
                 "prefix": GAMEINFO_STEP,
                 "form_kwargs": {
-                    "group_choices": group_choices,
+                    "group_choices": schedule_group_choices(qs),
                     "field_choices": field_choices,
+                    "teams": schedule_team_names(qs),
                 },
             }
         )
@@ -773,7 +774,11 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
         gameday_form_service = GamedayFormService(gameday)
 
-        with audited_write(self.request, "gameday.edit", gameday):
+        # all games or none, also while no audit opens a transaction
+        with (
+            transaction.atomic(),
+            audited_write(self.request, "gameday.edit", gameday),
+        ):
             for current_form in formset:
                 if current_form.has_changed():
                     gameday_form_service.handle_gameinfo_and_gameresult(
@@ -791,6 +796,11 @@ class StaffDeleteView(StaffGamedayPageMixin, DeleteView):
     """
 
     template_name = None
+
+    def get(self, request, *args, **kwargs):
+        # The confirmation is a dialog on the gameday page. A GET arrives here
+        # after a login in between: go back to the page that asks.
+        return redirect(LEAGUE_GAMEDAY_DETAIL, pk=self.kwargs["pk"])
 
     def form_valid(self, form):
         # a copy: the delete clears the object's pk before the audit reads it

@@ -20,28 +20,28 @@
                 </li>
             {% endfor %}
         </ul>
-        <table class="table table-hover align-middle">
-            <thead>
-            <tr>
-                <th scope="col">{% translate "teammanager.team_leave_rename.team" %}</th>
-                <th scope="col">{% translate "teammanager.team_leave_rename.destination_club" %}</th>
-                <th scope="col">{% translate "teammanager.team_leave_rename.form_new_description" %}</th>
-                <th scope="col">{% translate "teammanager.team_leave_rename.form_effective_date" %}</th>
-                <th scope="col">{% translate "teammanager.team_leave_rename.status_column" %}</th>
+        <table class="table table-hover align-middle table-entries" role="table">
+            <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">{% translate "teammanager.team_leave_rename.team" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.team_leave_rename.destination_club" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.team_leave_rename.form_new_description" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.team_leave_rename.form_effective_date" %}</th>
+                <th scope="col" role="columnheader">{% translate "teammanager.team_leave_rename.status_column" %}</th>
             </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
             {% for row in requests %}
-                <tr>
-                    <td><a href="{% url 'team-leave-rename-detail' pk=row.pk %}">{{ row.team.description }}</a></td>
-                    <td>{{ row.destination_label|default:"—" }}</td>
-                    <td>{{ row.new_description }}</td>
-                    <td>{{ row.effective_date|date:"d.m.Y" }}</td>
-                    <td>{{ row.get_status_display }}</td>
+                <tr role="row">
+                    <td role="rowheader" class="entry-title" data-label="{% translate "teammanager.team_leave_rename.team" %}"><a href="{% url 'team-leave-rename-detail' pk=row.pk %}">{{ row.team.description }}</a></td>
+                    <td role="cell" data-label="{% translate "teammanager.team_leave_rename.destination_club" %}">{{ row.destination_label|default:"—" }}</td>
+                    <td role="cell" data-label="{% translate "teammanager.team_leave_rename.form_new_description" %}">{{ row.new_description }}</td>
+                    <td role="cell" data-label="{% translate "teammanager.team_leave_rename.form_effective_date" %}">{{ row.effective_date|date:"d.m.Y" }}</td>
+                    <td role="cell" data-label="{% translate "teammanager.team_leave_rename.status_column" %}">{{ row.get_status_display }}</td>
                 </tr>
             {% empty %}
-                <tr>
-                    <td colspan="5" class="text-muted">{% translate "teammanager.team_leave_rename.empty" %}</td>
+                <tr role="row">
+                    <td role="cell" colspan="5" class="entry-empty text-muted">{% translate "teammanager.team_leave_rename.empty" %}</td>
                 </tr>
             {% endfor %}
             </tbody>

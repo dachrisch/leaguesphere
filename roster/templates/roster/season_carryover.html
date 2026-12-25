@@ -22,7 +22,8 @@
                 {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} werden übernommen{% if left_count %},
                 {{ left_count }} ausgetretene werden nicht übernommen{% endif %}.
             </p>
-            <table class="table table-hover align-middle">
+            <div class="table-responsive mb-3">
+            <table class="table table-hover align-middle mb-0">
                 <thead>
                 <tr>
                     <th scope="col">Nr.</th>
@@ -58,6 +59,7 @@
                 {% endfor %}
                 </tbody>
             </table>
+            </div>
             <div class="d-flex align-items-center gap-2 mt-3">
                 <button type="submit" class="btn btn-success flex-grow-1">
                     {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} übernehmen

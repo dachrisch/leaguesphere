@@ -36,6 +36,7 @@ def _valid_until(official: Official) -> str:
 class TestOfficialsTeamListAPIView(WebTest):
     _valid_until = staticmethod(_valid_until)
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_get_officials_for_team(self):
         team: Team = DbSetupOfficials().create_officials_and_team()
         official: Official = Official.objects.first()
@@ -73,6 +74,7 @@ class TestOfficialsTeamListAPIView(WebTest):
             self.app.get(url, headers=headers)
         assert len(seven_officials) == len(two_officials)
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_get_empty_officials_for_non_existent_team(self):
         DbSetupOfficials().create_officials_and_team()
         Official.objects.first()
@@ -106,6 +108,7 @@ class TestOfficialsSearchName(WebTest):
         )
         assert response.status_code == HTTPStatus.BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_search_for_name(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.first()
@@ -126,6 +129,7 @@ class TestOfficialsSearchName(WebTest):
             "valid_until": self._valid_until(official),
         }
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_search_finds_multiple_matches(self):
         DbSetupOfficials().create_officials_and_team()
         official_1: Official = Official.objects.first()
@@ -257,7 +261,7 @@ class TestOfficialAssociationListView(WebTest):
 
     @staticmethod
     def _rendered_rows(response) -> int:
-        return response.text.count('<th scope="row">')
+        return response.text.count('<th scope="row"')
 
     @patch.object(MoodleService, "get_user_info_by")
     @patch.object(MoodleService, "get_user_emails_by_external_ids")
@@ -282,6 +286,7 @@ class TestOfficialAssociationListView(WebTest):
         assert "julia@example.com" in response.text
 
     @patch.object(MoodleService, "get_user_emails_by_external_ids", return_value={})
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_query_count_for_staff_does_not_grow_with_officials(
         self, get_user_emails_by_external_ids
     ):
@@ -364,6 +369,7 @@ class TestOfficialsSearchList(WebTest):
         response = self._search("f", expect_errors=True)
         assert response.status_code == HTTPStatus.BAD_REQUEST
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_finds_official_by_last_name_and_reports_the_licence(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.get(first_name="Franzi")
@@ -408,6 +414,7 @@ class TestOfficialsSearchList(WebTest):
         response = self._search("van berg")
         assert [row["id"] for row in response.json] == [official.pk]
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_matching_ignores_case(self):
         DbSetupOfficials().create_officials_and_team()
         official = Official.objects.get(first_name="Franzi")

@@ -10,6 +10,7 @@ here, never from the view modules (architecture scan 2026-11-28, B2).
 
 from http import HTTPStatus
 
+from collections.abc import Mapping
 from contextlib import contextmanager
 
 from django.db import transaction
@@ -73,6 +74,37 @@ def device_conflict(stored: str, incoming: str):
     return None
 
 
+def require_json_object(data) -> None:
+    """400 for a JSON list or scalar where the endpoint reads named fields."""
+    if not isinstance(data, Mapping):
+        raise ValidationError({"detail": _("gamedays.api.body_must_be_object")})
+
+
+def require_playing_team(team, home, away) -> None:
+    """400 unless ``team`` is the id or name of one side of the game.
+
+    A side is ``None`` while a bracket game waits for its teams.
+    """
+    sides = [side for side in (home, away) if side is not None]
+    valid = {value for side in sides for value in (str(side.pk), side.name)}
+    if not isinstance(team, str) or team not in valid:
+        names = [side.name if side is not None else "-" for side in (home, away)]
+        raise ValidationError(
+            {
+                "team": _("gamedays.api.team_must_be_one_of")
+                % {"home": names[0], "away": names[1]}
+            }
+        )
+
+
+def require_sequence(value) -> int:
+    """The log entry's sequence number, or a 400."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValidationError({"sequence": _("gamedays.api.sequence_integer")})
+
+
 def requested_device(request: Request, data) -> str:
     """The device a write claims: the header first, then the body.
 
@@ -95,6 +127,7 @@ def device_lock_response(request: Request, game, data=None):
     ``Gameinfo`` (with its gameday selected) or a game id.
     """
     authorize_game_write(request, game)
+    require_json_object(request.data)
     return device_conflict(
         stored_device(getattr(game, "pk", game)),
         requested_device(request, request.data if data is None else data),
@@ -202,6 +235,7 @@ def validate_gamelog_payload(data):
     event that ``GameLogCreator`` would iterate char-by-char, or a half that
     cannot be stored) is client error, not server failure (#1980 F1).
     """
+    require_json_object(data)
     event = data.get("event")
     half = data.get("half")
     if not isinstance(event, list) or not event:

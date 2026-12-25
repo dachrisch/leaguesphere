@@ -690,17 +690,17 @@ msgstr "Nächste"
 msgid "officials.pagination.last %(page)s"
 msgstr "%(page)s (Ende)"
 
-msgid "officials.statistics_table.col_name"
-msgstr "Name"
+msgid "officials.statistics_table.explanations"
+msgstr "Was bedeuten die Angaben?"
 
-msgid "officials.statistics_table.col_team"
-msgstr "Team"
+msgid "officials.statistics_table.col_license"
+msgstr "Lizenz"
 
 msgid "officials.statistics_table.license_tooltip"
 msgstr "Aktuell gültige Lizenzstufe"
 
-msgid "officials.statistics_table.col_license"
-msgstr "Lizenz"
+msgid "officials.statistics_table.col_total"
+msgstr "Gesamt"
 
 msgid "officials.statistics_table.total_tooltip_combined"
 msgstr "Summe aller Spiele über LeagueSphere inklusive externer Spiele"
@@ -708,16 +708,16 @@ msgstr "Summe aller Spiele über LeagueSphere inklusive externer Spiele"
 msgid "officials.statistics_table.total_tooltip"
 msgstr "Summe aller Spiele über LeagueSphere"
 
-msgid "officials.statistics_table.col_total"
-msgstr "Gesamt"
+msgid "officials.statistics_table.col_gamedays"
+msgstr "Spieltage"
 
 msgid "officials.statistics_table.gamedays_tooltip"
 msgstr ""
 "Anzahl unterschiedlicher Spieltage (zählt einen Spieltag nur einmal, auch "
 "bei mehreren Spielen oder Positionen daran)"
 
-msgid "officials.statistics_table.col_gamedays"
-msgstr "Spieltage"
+msgid "officials.statistics_table.col_external"
+msgstr "Extern"
 
 msgid "officials.statistics_table.external_tooltip_combined"
 msgstr "Bereits in der Gesamtsumme enthalten"
@@ -725,8 +725,11 @@ msgstr "Bereits in der Gesamtsumme enthalten"
 msgid "officials.statistics_table.external_tooltip"
 msgstr "Zählt nicht für die Sortierung"
 
-msgid "officials.statistics_table.col_external"
-msgstr "Extern"
+msgid "officials.statistics_table.col_name"
+msgstr "Name"
+
+msgid "officials.statistics_table.col_team"
+msgstr "Team"
 
 msgid "officials.teams.og_title"
 msgstr "Teams der Offiziellen"

@@ -284,7 +284,11 @@ class SeasonLeagueTeamCopyView(LeagueSetupMixin, View):
         source_id = request.POST.get("from_season")
 
         if source_id:
-            source = Season.objects.filter(pk=source_id).exclude(pk=season.pk).first()
+            source = (
+                Season.objects.filter(pk=source_id).exclude(pk=season.pk).first()
+                if source_id.isdecimal()
+                else None
+            )
             if source is None:
                 messages.error(request, _("gamedays.season.source_not_found"))
                 return redirect(

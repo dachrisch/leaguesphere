@@ -12,6 +12,8 @@ owns a game is derived from the presence of events until
 
 from django.db import models
 
+from gameevents.constants import MAX_EVENT_CODE
+
 
 class GameEvent(models.Model):
     """One captured event, ordered per game by ``seq``.
@@ -111,7 +113,7 @@ class GameEvent(models.Model):
         related_name="+",
     )
     type = models.CharField(max_length=32, choices=Type.choices)
-    code = models.CharField(max_length=64)
+    code = models.CharField(max_length=MAX_EVENT_CODE)
     side = models.CharField(
         max_length=8, choices=Side.choices, blank=True, default=Side.BLANK
     )

@@ -14,6 +14,12 @@ admin.site.register(UserProfile)
 admin.site.register(UserPermissions)
 admin.site.register(Permissions)
 admin.site.register(Achievement)
-admin.site.register(PlayerAchievement)
+
+
+@admin.register(PlayerAchievement)
+class PlayerAchievementAdmin(admin.ModelAdmin):
+    # a select of every game is one query per option
+    autocomplete_fields = ["game"]
+
 
 # Register your models here.

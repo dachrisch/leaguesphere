@@ -672,17 +672,17 @@ msgstr "Next"
 msgid "officials.pagination.last %(page)s"
 msgstr "%(page)s (end)"
 
-msgid "officials.statistics_table.col_name"
-msgstr "Name"
+msgid "officials.statistics_table.explanations"
+msgstr "What do these values mean?"
 
-msgid "officials.statistics_table.col_team"
-msgstr "Team"
+msgid "officials.statistics_table.col_license"
+msgstr "License"
 
 msgid "officials.statistics_table.license_tooltip"
 msgstr "Currently valid license level"
 
-msgid "officials.statistics_table.col_license"
-msgstr "License"
+msgid "officials.statistics_table.col_total"
+msgstr "Total"
 
 msgid "officials.statistics_table.total_tooltip_combined"
 msgstr "Total of all games through LeagueSphere including external games"
@@ -690,16 +690,16 @@ msgstr "Total of all games through LeagueSphere including external games"
 msgid "officials.statistics_table.total_tooltip"
 msgstr "Total of all games through LeagueSphere"
 
-msgid "officials.statistics_table.col_total"
-msgstr "Total"
+msgid "officials.statistics_table.col_gamedays"
+msgstr "Gamedays"
 
 msgid "officials.statistics_table.gamedays_tooltip"
 msgstr ""
 "Number of distinct gamedays (a gameday counts once, even with several games "
 "or positions on it)"
 
-msgid "officials.statistics_table.col_gamedays"
-msgstr "Gamedays"
+msgid "officials.statistics_table.col_external"
+msgstr "External"
 
 msgid "officials.statistics_table.external_tooltip_combined"
 msgstr "Already included in the total"
@@ -707,8 +707,11 @@ msgstr "Already included in the total"
 msgid "officials.statistics_table.external_tooltip"
 msgstr "Not counted for sorting"
 
-msgid "officials.statistics_table.col_external"
-msgstr "External"
+msgid "officials.statistics_table.col_name"
+msgstr "Name"
+
+msgid "officials.statistics_table.col_team"
+msgstr "Team"
 
 msgid "officials.teams.og_title"
 msgstr "Teams of the officials"

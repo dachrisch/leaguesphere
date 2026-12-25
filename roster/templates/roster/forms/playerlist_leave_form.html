@@ -7,7 +7,7 @@
         {% csrf_token %}
         <fieldset class="form-group">
             <legend class="border-bottom mb-4">
-                {{ object.player.person.first_name }} {{ object.player.person.last_name }} verlässt das Team
+                <h1>{{ object.player.person.first_name }} {{ object.player.person.last_name }} verlässt das Team</h1>
             </legend>
             {{ form|crispy }}
             <p class="text-muted small">

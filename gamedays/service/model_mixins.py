@@ -1,8 +1,30 @@
-"""Shared model mixins."""
+"""Shared model mixins and helpers."""
 
 from django.db import models
+from django.utils.text import slugify
 
 from gamedays.service.fan_display import normalize_display_name
+
+
+def unique_slug(instance, name) -> str:
+    """A free slug for ``name``, never empty.
+
+    A name without Latin letters slugifies to nothing, and every page that
+    links the object then fails to build the URL; two names may also slugify
+    to the same text. The first gets the model's name, the second a number.
+    """
+    model = type(instance)
+    base = slugify(name) or model._meta.model_name
+    taken = set(
+        model.objects.filter(slug__startswith=base)
+        .exclude(pk=instance.pk)
+        .values_list("slug", flat=True)
+    )
+    slug, counter = base, 2
+    while slug in taken:
+        slug = f"{base}-{counter}"
+        counter += 1
+    return slug
 
 
 class BumpUpdatedAtOnSaveMixin(models.Model):

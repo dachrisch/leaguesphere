@@ -76,10 +76,30 @@ def publish_gameday(gameday, *, sync_canvas, forbid_entered_results):
     return gameday
 
 
+def is_canvas(state_data) -> bool:
+    """Whether ``state_data`` has the shape every reader of the canvas expects."""
+    return isinstance(state_data, dict) and all(
+        isinstance(state_data.get(key) or [], list)
+        and all(isinstance(entry, dict) for entry in state_data.get(key) or [])
+        for key in ("nodes", "edges")
+    )
+
+
+def has_canvas(gameday) -> bool:
+    """Whether the gameday has a drawn designer canvas (an empty row is none)."""
+    state = getattr(gameday, "designer_state", None)
+    return state is not None and state.has_canvas
+
+
 def designer_state_payload(gameday) -> dict:
     """The GET payload of the ``designer-state`` action."""
-    state, created = GamedayDesignerState.objects.get_or_create(gameday=gameday)
-    state_data = dict(state.state_data) if state.state_data else {}
+    if gameday.status == Gameday.STATUS_DRAFT:
+        # a new draft is listed in the designer dashboard from its first opening
+        state, _created = GamedayDesignerState.objects.get_or_create(gameday=gameday)
+    else:
+        # a published gameday is a public read: it must not write
+        state = GamedayDesignerState.objects.filter(gameday=gameday).first()
+    state_data = dict(state.state_data) if state and state.state_data else {}
     metadata = state_data.get("metadata")
     has_results = gameday.has_entered_results()
     if isinstance(metadata, dict):
@@ -109,11 +129,10 @@ def save_designer_state(gameday, state_data, user) -> dict:
     published schedule and must not be overwritten wholesale by a stale
     client. The only post-publish writes are the server-side node sync on a
     game result and the one-time migration of a legacy gameday that has no
-    state yet (see ``build_migration_plan``, which uses the same hasattr
-    guard) -- so allow the PUT only while draft or when creating the very
+    canvas yet (see ``build_migration_plan``, which uses the same guard) -- so allow the PUT only while draft or when creating the very
     first state row.
     """
-    if gameday.status != Gameday.STATUS_DRAFT and hasattr(gameday, "designer_state"):
+    if gameday.status != Gameday.STATUS_DRAFT and has_canvas(gameday):
         raise DesignerStateLocked(
             "Designer state can only be edited while the gameday " "is in draft status."
         )
@@ -148,10 +167,10 @@ def save_designer_state(gameday, state_data, user) -> dict:
 def build_migration_plan(gameday) -> dict:
     """The ``migration-plan`` payload for a not-yet-migrated gameday.
 
-    ``hasattr`` (not the designer-state GET branch) so merely checking does
+    ``has_canvas`` (not the designer-state GET branch) so merely checking does
     not ``get_or_create`` a blank ``GamedayDesignerState`` row.
     """
-    if hasattr(gameday, "designer_state"):
+    if has_canvas(gameday):
         raise AlreadyMigrated(
             "This gameday already has a Designer state; it has already been "
             "migrated."

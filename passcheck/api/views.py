@@ -18,6 +18,7 @@ from core.authz import ON, SHADOW, can, decide, scopes_for, shadow_compare
 from core.authz.drf import CanPermission, OfficialAuthentication, bound
 from core.roster_port import BannedPlayerSelected
 from gamedays.models import Gameday, Gameinfo, Team
+from passcheck.models import PasscheckVerification
 from gamedays.permissions import audited_write
 from passcheck.api.authz import (
     LEGACY_PERMISSION,
@@ -33,6 +34,7 @@ from gamedays.service.team_permission import UserRequestPermission
 from passcheck.service.passcheck_service import (
     PasscheckService,
     PasscheckServicePlayers,
+    EligibilityNotConfigured,
     PasscheckException,
 )
 from passcheck.service.request_api_service import RequestApiService
@@ -130,6 +132,9 @@ class PasscheckGamesStatusAPIView(_PasscheckAPIView):
             ),
             status=HTTPStatus.OK,
         )
+
+
+MAX_OFFICIAL_NAME = PasscheckVerification._meta.get_field("official_name").max_length
 
 
 def _is_roster_payload(data) -> bool:
@@ -235,6 +240,15 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
                 detail=_("passcheck.api.permission_denied_gameday")
                 % {"gameday_id": gameday_id}
             )
+        except EligibilityNotConfigured as error:
+            logger.warning("Passcheck of gameday %s refused: %s", gameday_id, error)
+            return Response(
+                {
+                    "detail": _("passcheck.api.eligibility_not_configured")
+                    % {"league": error.league_name}
+                },
+                status=HTTPStatus.CONFLICT,
+            )
         except LookupError:
             # The cause stays in the server log; the response only names the
             # ids from the URL (CodeQL py/stack-trace-exposure).
@@ -289,6 +303,13 @@ class PasscheckRosterAPIView(_PasscheckAPIView):
             )
         if not _is_roster_payload(data):
             raise ValidationError(detail=_("passcheck.api.roster_payload_invalid"))
+        if len(str(data.get("official_name") or "")) > MAX_OFFICIAL_NAME:
+            raise ValidationError(
+                {
+                    "official_name": _("passcheck.api.official_name_too_long")
+                    % {"max": MAX_OFFICIAL_NAME}
+                }
+            )
         user = request.user if actor.is_user else None
         # the roster, the verification and its audit row (D5) commit together
         with audited_write(request, "passcheck.run", game):

@@ -57,6 +57,11 @@ here and applies globally.
   [UI Button Patterns](../docs/topics/guides/ui-button-patterns.md); computed colours
   and phone sizes are covered by `tests/e2e/test_brand_theme.py`; Select2 fields
   (`static/league_manager/css/dal.css`) and phone button rows by `tests/e2e/test_form_pages.py`.
+  Wide tables on phones: `table-entries` turns rows into entries, everything else gets a
+  `table-responsive` wrapper; markup contract in
+  [Tables on Phones](../docs/topics/guides/phone-tables.md), test pages in
+  `tests/table_entries.py` (used by `tests/test_table_entries.py` and
+  `tests/e2e/test_table_entries.py`).
 - `constants.py` — shared constants. The menu base class is `core/base_menu.py`.
 - `signals.py`, `sitemaps.py` — project-wide signal wiring and sitemap definitions.
 - `utils/utils.py` — menu discovery for the context processor (memoized on the

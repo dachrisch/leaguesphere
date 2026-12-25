@@ -141,7 +141,7 @@
     </h2>
         {% if can_edit_schedule %}
         <span>
-            {% if object.designer_state %}
+            {% if has_canvas %}
             <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-outline-primary"
                aria-label="{% translate 'gamedays.detail.edit_in_designer' %}">
                 <i class="bi bi-diagram-3" aria-hidden="true"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_in_designer" %}</span>

@@ -1,6 +1,6 @@
 {
   "name": "omnisearch",
-  "version": "6.44.0",
+  "version": "6.45.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -18,13 +18,13 @@
     "i18n:check": "node ../packages/ls-i18n/scripts/check-parity.mjs ."
   },
   "dependencies": {
-    "i18next": "27.2.16",
+    "i18next": "27.2.17",
     "i18next-browser-languagedetector": "8.3.2",
     "ls-client": "file:../packages/ls-client",
     "ls-i18n": "file:../packages/ls-i18n",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "18.0.4"
+    "react-i18next": "18.0.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

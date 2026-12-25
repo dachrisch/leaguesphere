@@ -43,11 +43,20 @@ msgstr "Team-ID und Spieltag-ID sind erforderlich!"
 msgid "passcheck.api.permission_denied_gameday"
 msgstr "Kein Zugriff auf den Spieltag: %(gameday_id)s"
 
+msgid "passcheck.api.eligibility_not_configured"
+msgstr ""
+"Für die Liga „%(league)s“ sind keine eindeutigen Spielberechtigungen "
+"hinterlegt. Die Ligaleitung muss sie eintragen, bevor die Passkontrolle "
+"möglich ist."
+
 msgid "passcheck.api.roster_not_found"
 msgstr "Nicht gefunden für Team %(team_id)s am Spieltag %(gameday_id)s"
 
 msgid "passcheck.api.roster_payload_invalid"
 msgstr "„roster“ muss eine Liste mit „id“ und „jersey_number“ sein."
+
+msgid "passcheck.api.official_name_too_long"
+msgstr "Der Name darf höchstens %(max)s Zeichen haben."
 
 msgid "Passkontrolle"
 msgstr "Passkontrolle"

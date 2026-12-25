@@ -78,7 +78,7 @@ class UserRequestTestBase(TestCase):
     @staticmethod
     def _cells(content, row_pk):
         match = re.search(
-            r'<tr[^>]*>\s*<th scope="row">' + str(row_pk) + r"</th>(.*?)</tr>",
+            r'<tr[^>]*>\s*<th scope="row"[^>]*>' + str(row_pk) + r"</th>(.*?)</tr>",
             content,
             re.S,
         )
