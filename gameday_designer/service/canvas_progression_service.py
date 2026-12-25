@@ -66,7 +66,11 @@ class CanvasBracketProgressionService:
             return None, None
         home_total = (home.fh or 0) + (home.sh or 0)
         away_total = (away.fh or 0) + (away.sh or 0)
-        if home_total >= away_total:
+        if home_total == away_total:
+            # No winner yet: the games waiting for one stay open until the
+            # tie is broken or corrected.
+            return None, None
+        if home_total > away_total:
             return home.team, away.team
         return away.team, home.team
 

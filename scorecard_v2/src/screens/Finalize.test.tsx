@@ -111,6 +111,9 @@ beforeEach(() => {
 interface RenderOverrides {
   pendingWrites?: number;
   failedWrites?: number;
+  game?: Partial<Game>;
+  /** Final score, home and away. */
+  score?: [number, number];
   /** What the 409 re-read finds: a finished log, or `null` (a real error). */
   conflictLog?: GameLog | null;
 }
@@ -119,11 +122,20 @@ async function renderFinalize(overrides: RenderOverrides = {}) {
   const onBack = vi.fn();
   const onFinalized = vi.fn();
   const onFinalizeConflict = vi.fn(async () => overrides.conflictLog ?? null);
+  const [homeScore, awayScore] = overrides.score ?? [21, 14];
+  const log =
+    overrides.score === undefined
+      ? LOG
+      : {
+          ...LOG,
+          home: { ...LOG.home, score: homeScore },
+          away: { ...LOG.away, score: awayScore },
+        };
   const view = render(
     <FinalizeScreen
       failedWrites={overrides.failedWrites ?? 0}
-      game={GAME}
-      log={LOG}
+      game={{ ...GAME, ...overrides.game }}
+      log={log}
       onBack={onBack}
       onFinalizeConflict={onFinalizeConflict}
       onFinalized={onFinalized}
@@ -565,5 +577,55 @@ describe("without the conflict handler", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Das Spiel ist bereits beendet.",
     );
+  });
+});
+
+describe("tied knockout game", () => {
+  const TITLE = "Unentschieden im K.-o.-Spiel";
+  const acceptButton = () =>
+    screen.getByRole("button", { name: "Trotzdem ohne Sieger beenden" });
+
+  it.each(["final", "placement"] as const)(
+    "needs one extra confirmation before a tied %s game is sent",
+    async (stage_category) => {
+      const { onFinalized } = await renderFinalize({
+        game: { stage_category },
+        score: [12, 12],
+      });
+      expect(screen.getByText(TITLE)).toBeInTheDocument();
+      expect(screen.getByText(/Overtime/)).toBeInTheDocument();
+
+      await confirmBoth();
+      expect(submitButton()).toBeDisabled();
+      expect(submitButton()).toHaveAccessibleDescription(
+        new RegExp(TITLE),
+      );
+
+      await userEvent.click(acceptButton());
+      expect(acceptButton()).toHaveAttribute("aria-pressed", "true");
+      expect(submitButton()).toBeEnabled();
+      // The confirmation can be taken back.
+      await userEvent.click(acceptButton());
+      expect(submitButton()).toBeDisabled();
+
+      await userEvent.click(acceptButton());
+      await userEvent.click(submitButton());
+      await waitFor(() => expect(onFinalized).toHaveBeenCalled());
+      expect(apiPutMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["a decided final", "final", [12, 6]],
+    ["a tied group game", "preliminary", [12, 12]],
+    ["a tied game of an older snapshot", undefined, [12, 12]],
+  ] as const)("does not warn for %s", async (_case, category, score) => {
+    await renderFinalize({
+      game: { stage_category: category },
+      score: [...score],
+    });
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    await confirmBoth();
+    expect(submitButton()).toBeEnabled();
   });
 });

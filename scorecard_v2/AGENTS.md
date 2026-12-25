@@ -96,6 +96,14 @@ are also keyed by the directory `fan_name`.
   colours (`LICENCE_TONE` / `.lic-*`) stay unchanged. Licence problems still
   appear in the summary and never block starting.
 
+## Finalise
+
+- A tied game whose `stage_category` is `final` or `placement` warns that the
+  games waiting for its winner stay empty, points to the overtime and needs one
+  extra confirmation (`isTiedKnockout` in `screens/Finalize.tsx`). It never
+  blocks. The category comes with the games-list row, so it also works from the
+  offline snapshot; a snapshot without it shows no warning.
+
 ## Event names
 
 - The app spells no event name itself. `src/app/vocabulary.ts` reads the
