@@ -75,6 +75,7 @@ export type {
   Gameinfo,
   GameLog,
   paths,
+  NavCatalogueResponse,
   RefereeCoverage,
   Team,
   TeamDirectoryEntry,

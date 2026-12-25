@@ -26,7 +26,11 @@ export type TeamDirectoryEntry = Team;
 /** `User` serializer — id, username, email. */
 export type User = components['schemas']['User'];
 /** The session user fields the field app reads (`/accounts/auth/user/`). */
-export type CurrentUser = Pick<User, 'id' | 'username'>;
+export type CurrentUser = Pick<User, 'id' | 'username'> &
+  Partial<Pick<User, 'email'>>;
+
+/** `GET /api/nav/catalogue/` — the site header's "Alle Bereiche" menu. */
+export type NavCatalogueResponse = components['schemas']['NavCatalogueResponse'];
 
 /** The raw generated document, for a consumer that needs a path or operation. */
 export type { components, paths } from './generated/api';

@@ -28,7 +28,8 @@ here and applies globally.
   `get_menu_items` with stable ids from each item's explicit `MenuItem` key,
   quick action entries (season/league pickers, create gameday under the Orga
   menu rule) and account entries.
-- `navigation_api.py` — `GET /api/nav/search/` (`NavSearchView`), the
+- `navigation_api.py` — `GET /api/nav/catalogue/` (`NavCatalogueView`, the header
+  menu for Scorecard v2) and `GET /api/nav/search/` (`NavSearchView`), the
   permission-filtered omnisearch API over the catalogue plus team/gameday
   entities. Session or Knox auth is optional (guests get public entries and
   published gamedays); drafts use the gameday list's `visible_to` rule and
