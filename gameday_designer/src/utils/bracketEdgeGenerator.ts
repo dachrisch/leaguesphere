@@ -8,6 +8,7 @@
  */
 
 import type { GameNode, StageNodeData } from '../types/flowchart';
+import type { ProgressionMapping, ProgressionSource } from '../types/progressionMapping';
 import {
   BRACKET_SIZE_FINAL_ONLY,
   BRACKET_SIZE_WITH_SEMIFINALS,
@@ -37,14 +38,13 @@ import {
 /**
  * Edge specification for tournament connections (game-to-game or stage-to-game)
  */
-export interface EdgeSpec {
-  sourceGameId?: string;
-  sourceStageId?: string;
-  sourceRank?: number;
-  outputType: 'winner' | 'loser' | 'rank';
+export type EdgeSpec = {
   targetGameId: string;
   targetSlot: 'home' | 'away';
-}
+} & (
+  | { outputType: 'winner' | 'loser'; sourceGameId: string; sourceStageId?: undefined }
+  | { outputType: 'rank'; sourceStageId: string; sourceRank: number; sourceGameId?: undefined }
+);
 
 /**
  * Helper function to find a game by its standing label
@@ -54,53 +54,57 @@ function findGameByStanding(games: GameNode[], standing: string): GameNode | und
 }
 
 /**
+ * Build the edge that feeds one slot from its mapped source, or null when the
+ * source does not exist.
+ */
+function createEdgeFromSource(
+  source: ProgressionSource,
+  targetGame: GameNode,
+  targetSlot: 'home' | 'away',
+  targetGames: GameNode[],
+  sourceGames: GameNode[]
+): EdgeSpec | null {
+  if (source.type === 'rank') {
+    if (!source.sourceStageId) return null;
+    return {
+      sourceStageId: source.sourceStageId,
+      sourceRank: source.sourceIndex + 1, // mapping index is 0-based, rank is 1-indexed
+      outputType: 'rank',
+      targetGameId: targetGame.id,
+      targetSlot,
+    };
+  }
+
+  const sourceGame =
+    'sourceStanding' in source
+      ? findGameByStanding([...targetGames, ...sourceGames], source.sourceStanding)
+      : sourceGames[source.sourceIndex];
+  if (!sourceGame) return null;
+  return {
+    sourceGameId: sourceGame.id,
+    outputType: source.type,
+    targetGameId: targetGame.id,
+    targetSlot,
+  };
+}
+
+/**
  * Create edges based on a custom progression mapping
  */
 function createEdgesFromMapping(
   targetGames: GameNode[],
   sourceGames: GameNode[],
-  mapping: NonNullable<StageNodeData['progressionMapping']>
+  mapping: ProgressionMapping
 ): EdgeSpec[] {
   const edges: EdgeSpec[] = [];
 
-  Object.entries(mapping).forEach(([targetStanding, sourceMap]) => {
+  Object.entries(mapping).forEach(([targetStanding, sources]) => {
     const targetGame = findGameByStanding(targetGames, targetStanding);
     if (!targetGame) return;
 
-    // Home slot
-    if (sourceMap.home.type === 'rank' && sourceMap.home.sourceStageId) {
-      edges.push({
-        sourceStageId: sourceMap.home.sourceStageId,
-        sourceRank: sourceMap.home.sourceIndex + 1, // mapping index is 0-based, rank is 1-indexed
-        outputType: 'rank',
-        targetGameId: targetGame.id,
-        targetSlot: 'home',
-      });
-    } else if (sourceGames[sourceMap.home.sourceIndex]) {
-      edges.push({
-        sourceGameId: sourceGames[sourceMap.home.sourceIndex].id,
-        outputType: sourceMap.home.type as 'winner' | 'loser',
-        targetGameId: targetGame.id,
-        targetSlot: 'home',
-      });
-    }
-
-    // Away slot
-    if (sourceMap.away.type === 'rank' && sourceMap.away.sourceStageId) {
-      edges.push({
-        sourceStageId: sourceMap.away.sourceStageId,
-        sourceRank: sourceMap.away.sourceIndex + 1,
-        outputType: 'rank',
-        targetGameId: targetGame.id,
-        targetSlot: 'away',
-      });
-    } else if (sourceGames[sourceMap.away.sourceIndex]) {
-      edges.push({
-        sourceGameId: sourceGames[sourceMap.away.sourceIndex].id,
-        outputType: sourceMap.away.type as 'winner' | 'loser',
-        targetGameId: targetGame.id,
-        targetSlot: 'away',
-      });
+    for (const slot of ['home', 'away'] as const) {
+      const edge = createEdgeFromSource(sources[slot], targetGame, slot, targetGames, sourceGames);
+      if (edge) edges.push(edge);
     }
   });
 
@@ -641,7 +645,7 @@ export function createPlacementEdges(
   targetGames: GameNode[],
   sourceGames: GameNode[],
   config: StageNodeData['progressionConfig'],
-  mapping?: StageNodeData['progressionMapping']
+  mapping?: ProgressionMapping
 ): EdgeSpec[] {
   if (!config || config.mode !== 'placement') {
     return [];
@@ -657,9 +661,13 @@ export function createPlacementEdges(
       edges.push(...createEdgesFromMapping(targetGames, sourceGames, mapping));
     }
 
-    // 2. Add standard bracket edges (source-to-target or internal)
+    // 2. Add standard bracket edges (source-to-target or internal) for the slots
+    // the mapping leaves open: a slot takes exactly one source.
+    const mappedSlots = new Set(edges.map((e) => `${e.targetGameId}:${e.targetSlot}`));
     edges.push(
-      ...createStandardBracketEdges(targetGames, sourceGames, positions, format, entryEdgesAdded)
+      ...createStandardBracketEdges(targetGames, sourceGames, positions, format, entryEdgesAdded).filter(
+        (e) => !mappedSlots.has(`${e.targetGameId}:${e.targetSlot}`)
+      )
     );
   } catch (error) {
     console.error('Error creating placement edges:', error);

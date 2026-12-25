@@ -542,11 +542,15 @@ export function useDesignerController(
   const assignTeamsToTournament = useCallback(
     (structure: TournamentStructure, teams: GlobalTeam[], clearExisting: boolean = false) => {
       const operations = assignTeamsToTournamentGames(structure, teams);
+      // One 'add_edges' operation per placement stage: only the first may clear,
+      // or a later stage would remove the edges of the one before.
+      let clearEdges = clearExisting;
       operations.forEach((op) => {
         if (op.type === 'assign_team') {
           flowStateRef.current?.assignTeamToGame(op.gameId, op.teamId, op.slot);
         } else if (op.type === 'add_edges') {
-          flowStateRef.current?.addBulkGameToGameEdges(op.edges as Array<{ sourceGameId: string; outputType: 'winner' | 'loser'; targetGameId: string; targetSlot: 'home' | 'away' }>, clearExisting);
+          flowStateRef.current?.addBulkGameToGameEdges(op.edges, clearEdges);
+          clearEdges = false;
         }
       });
     },

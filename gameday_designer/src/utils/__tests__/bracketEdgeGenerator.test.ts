@@ -481,6 +481,27 @@ describe('bracketEdgeGenerator', () => {
       }));
     });
 
+    it('should resolve sources by standing and skip sources that do not exist', () => {
+      const targetGames = [createMockGame('sf1', 'SF1'), createMockGame('final', 'Final')];
+      const sourceGames = [createMockGame('qf1', 'QF1')];
+      const mapping = {
+        SF1: {
+          home: { type: 'winner' as const, sourceStanding: 'QF1' },
+          away: { type: 'loser' as const, sourceStanding: 'QF9' },
+        },
+        Final: {
+          home: { type: 'winner' as const, sourceStanding: 'SF1' },
+          away: { type: 'rank' as const, sourceIndex: 0 }, // stage never resolved
+        },
+      };
+      const config = { mode: 'placement' as const, positions: 3, format: 'single_elimination' as const };
+
+      expect(createPlacementEdges(targetGames, sourceGames, config, mapping)).toEqual([
+        { sourceGameId: 'qf1', outputType: 'winner', targetGameId: 'sf1', targetSlot: 'home' },
+        { sourceGameId: 'sf1', outputType: 'winner', targetGameId: 'final', targetSlot: 'home' },
+      ]);
+    });
+
     it('should skip mapping if target game is not found', () => {
       const targetGames = [createMockGame('final', 'Final')];
       const sourceGames = [createMockGame('g1', 'G1')];

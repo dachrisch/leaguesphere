@@ -6,6 +6,7 @@
  */
 
 import { StageCategory, StageType, ProgressionMode, ProgressionConfig } from './flowchart';
+import type { ProgressionMapping } from './progressionMapping';
 
 /**
  * Tournament format template definition
@@ -80,10 +81,7 @@ export interface TournamentStageTemplate {
    * Optional mapping for progression from source games or stages.
    * Key is target game standing (e.g., 'SF1'), value is source mapping.
    */
-  progressionMapping?: Record<string, {
-    home: { sourceIndex: number; type: 'winner' | 'loser' | 'rank'; sourceStageId?: string; sourceStageIndex?: number };
-    away: { sourceIndex: number; type: 'winner' | 'loser' | 'rank'; sourceStageId?: string; sourceStageIndex?: number };
-  }>;
+  progressionMapping?: ProgressionMapping;
 }
 
 /**
