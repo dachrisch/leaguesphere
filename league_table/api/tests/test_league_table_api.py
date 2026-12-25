@@ -221,11 +221,13 @@ class TestLeagueTableApiEtag(LeagueTableApiTestBase):
         self.assertEqual(standing_state_parts([]), {})
 
     def test_standing_state_parts_without_bridge_leagues(self):
+        """No league chosen: the teams of the config's own league count."""
+        explicit = standing_state_parts([self.config])
         self.config.leagues_for_league_points.clear()
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             parts = standing_state_parts([self.config])
-        self.assertIsNone(parts[self.config.pk][-2])
-        self.assertIsNone(parts[self.config.pk][-1])
+        self.assertEqual(parts, explicit)
+        self.assertIsNotNone(parts[self.config.pk][-2])
 
     def test_standing_state_parts_query_count_is_constant_per_config_count(self):
         second = LeagueSeasonConfigFactory(

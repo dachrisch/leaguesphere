@@ -42,6 +42,12 @@ class LeagueSeasonConfigForm(forms.ModelForm):
     class Meta:
         model = LeagueSeasonConfig
         exclude = ("current_for_league",)
+        # on the form, not the model: a help text there needs a migration
+        help_texts = {
+            "leagues_for_league_points": _(
+                "league_table.config.leagues_for_league_points_help"
+            ),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

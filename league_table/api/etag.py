@@ -9,15 +9,16 @@ def _bridge_league_ids_by_config(configs):
     """League ids whose SeasonLeagueTeam rows feed each config's standings.
 
     Mirrors LeagueTableService.get_standing, which resolves team membership
-    through ``LeagueSeasonConfig.leagues_for_league_points``. One query for all
-    configs, so the caller stays at a constant query count.
+    through ``LeagueSeasonConfig.league_points_league_ids`` (no league chosen =
+    the config's own). One query for all configs, so the caller stays at a
+    constant query count.
     """
     bridge = {config.pk: set() for config in configs}
     for config_id, league_id in LeagueSeasonConfig.objects.filter(
         pk__in=bridge, leagues_for_league_points__isnull=False
     ).values_list("pk", "leagues_for_league_points"):
         bridge[config_id].add(league_id)
-    return bridge
+    return {config.pk: bridge[config.pk] or {config.league_id} for config in configs}
 
 
 def standing_state_parts(configs):
@@ -78,21 +79,19 @@ def standing_state_parts(configs):
         .annotate(latest=Max("pk"), sum_points=Sum("sum_points"))
         .order_by()
     }
-    teams_by_pair = {}
-    if team_filter:
-        teams_by_pair = {
-            (
-                row["seasonleagueteam__league_id"],
-                row["seasonleagueteam__season_id"],
-            ): row
-            for row in Team.objects.filter(team_filter)
-            .values("seasonleagueteam__league_id", "seasonleagueteam__season_id")
-            .annotate(
-                latest_team=Max("updated_at"),
-                latest_history=Max("name_history__updated_at"),
-            )
-            .order_by()
-        }
+    teams_by_pair = {
+        (
+            row["seasonleagueteam__league_id"],
+            row["seasonleagueteam__season_id"],
+        ): row
+        for row in Team.objects.filter(team_filter)
+        .values("seasonleagueteam__league_id", "seasonleagueteam__season_id")
+        .annotate(
+            latest_team=Max("updated_at"),
+            latest_history=Max("name_history__updated_at"),
+        )
+        .order_by()
+    }
 
     parts = {}
     for config in configs:

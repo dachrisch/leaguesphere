@@ -227,7 +227,7 @@ class LeagueDashboardStatisticsTest(TestCase):
     def test_no_names_when_the_league_disables_them(self):
         self._rostered_scorer(show_names=False)
 
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(28):
             html = self._get()
 
         assert "Jane" not in html
@@ -236,7 +236,7 @@ class LeagueDashboardStatisticsTest(TestCase):
     def test_names_when_the_league_allows_them(self):
         self._rostered_scorer(show_names=True)
 
-        with self.assertNumQueries(28):
+        with self.assertNumQueries(29):
             html = self._get()
 
         assert "Jane Doe" in self._pane(html, "player-stats-scorers")
