@@ -415,7 +415,7 @@ class GameEventsAPIView(APIView):
                     code=event.get("code") or "",
                     side=event.get("side") or None,
                     player=event.get("player"),
-                    period=event.get("period", 1),
+                    period=event.get("period"),
                     payload=event.get("payload") or {},
                     seq=event.get("seq"),
                     client_id=parsed.client_id,

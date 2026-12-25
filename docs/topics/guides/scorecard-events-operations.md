@@ -34,6 +34,23 @@ Read-only and public, like the other game read endpoints.
 - `409 {"detail": "…", "needs_reconciliation": true}` means the projection is
   flagged: it is **not** served as a score. Run the rebuild below.
 
+## Which half an event belongs to
+
+`period` is optional in `POST /api/game/<id>/events`. An event without one
+belongs to the half the game is in when the server applies it (also inside one
+submission: a possession change right after `half_time` is a second-half event),
+and the log stores that half. An explicit `period` files the play in that half
+(`TeamLog.half`), but period 1 never takes the *game* back to the first half: a
+queued first-half play that arrives late keeps its own half while the game stays
+in the second. Only undoing the half-time marker returns to the first half.
+
+Before this rule a missing period was stored as 1 and also reset
+`GameState.period`. The stored events need no rewrite, their replay is right
+now, but the projection of a game whose last period-carrying event was such a
+row still says 1: `check_game_projection` reports it as `period 1 != 2 (log)`.
+A running game heals with its next event; for a finished one run
+`rebuild_game_projection --game <id>`. Its score is not affected.
+
 ## The event read path (formerly `SCORECARD_EVENT_FEED`)
 
 The event path is now permanent: the flag and its environment variable were
