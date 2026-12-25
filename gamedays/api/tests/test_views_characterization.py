@@ -430,7 +430,7 @@ class TestGameResultListUpdateBranches:
         with django_assert_num_queries(6):
             response = client.put(
                 reverse("api-game-officials", kwargs={"pk": game.pk}),
-                [{"position": ""}],
+                [{"position": "Referee", "name": "x" * 101}],
                 format="json",
             )
 

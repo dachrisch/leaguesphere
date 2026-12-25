@@ -291,3 +291,12 @@ class TestConfigIsStaff:
     def test_non_staff_sees_team_create_mock_off(self, api_client, association_user):
         api_client.force_authenticate(user=association_user)
         assert api_client.get(self.URL).data["permissions"]["team.create_mock"] is False
+
+
+@pytest.mark.django_db
+@pytest.mark.query_assertion_exempt("refused before any write")
+@pytest.mark.parametrize("body", [{"name": "x" * 300}, {"name": 5}, [1]])
+def test_a_name_that_cannot_be_stored_is_a_400(body, api_client, staff_user):
+    api_client.force_authenticate(user=staff_user)
+    for url in ("/api/designer/teams/", "/api/designer/teams/bulk/"):
+        assert api_client.post(url, body, format="json").status_code == 400, url

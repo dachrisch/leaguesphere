@@ -2630,7 +2630,7 @@ export interface components {
             sh?: number | null;
             /** Format: int64 */
             pa?: number | null;
-            isHome?: boolean;
+            isHome: boolean;
         };
         GameResultsUpdateRequest: {
             results: components["schemas"]["GameResultRequest"][];

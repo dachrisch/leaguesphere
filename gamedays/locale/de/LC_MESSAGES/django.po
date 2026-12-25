@@ -91,9 +91,6 @@ msgstr ""
 "Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. Bitte "
 "an eine Administration wenden."
 
-msgid "gamedays.api.team_must_be_one_of"
-msgstr "muss eines der Teams des Spiels sein (%(home)s, %(away)s)"
-
 msgid "gamedays.api.gameday_published_cannot_delete"
 msgstr ""
 "Veröffentlichte Spieltage können nicht gelöscht werden. Bitte den Spieltag "
@@ -105,6 +102,9 @@ msgstr ""
 "eingetragen. Beim Entsperren könnte der Spielplan neu erzeugt und die "
 "Ergebnisse gelöscht werden. Lösche zuerst die Ergebnisse, wenn du wirklich "
 "entsperren musst."
+
+msgid "gamedays.api.designer_state_invalid"
+msgstr "state_data muss ein Objekt mit den Listen nodes und edges sein."
 
 msgid "gamedays.api.designer_state_locked"
 msgstr ""
@@ -141,6 +141,9 @@ msgstr ""
 msgid "gamedays.api.no_officials_found"
 msgstr "Keine Offiziellen gefunden für gameId %(id)s"
 
+msgid "gamedays.api.crew_must_be_list"
+msgstr "Die Crew muss eine Liste von Einträgen mit position sein."
+
 msgid "gamedays.api.game_not_found_error"
 msgstr "Spiel nicht gefunden"
 
@@ -152,6 +155,15 @@ msgstr "Dieses Spiel läuft auf einem anderen Gerät."
 
 msgid "gamedays.api.game_finished"
 msgstr "Dieses Spiel ist beendet."
+
+msgid "gamedays.api.body_must_be_object"
+msgstr "Die Anfrage muss ein JSON-Objekt sein."
+
+msgid "gamedays.api.team_must_be_one_of"
+msgstr "muss eines der Teams des Spiels sein (%(home)s, %(away)s)"
+
+msgid "gamedays.api.sequence_integer"
+msgstr "sequence muss eine ganze Zahl sein."
 
 msgid "gamedays.api.events_non_empty_list"
 msgstr "muss eine nicht-leere Liste von Ereignis-Objekten sein"
