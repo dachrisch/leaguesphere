@@ -458,6 +458,25 @@ def get_gameday_format_formset(extra, needed_teams_list, data=None, prefix=None)
     return FormSetClass(data=data, prefix=prefix, needed_teams_list=needed_teams_list)
 
 
+class ModelSelect2(autocomplete.ModelSelect2):
+    """The team picker, drawn without a query for teams the page has loaded.
+
+    The widget looks its selected team up again to print the name; a schedule
+    has three pickers per game.
+    """
+
+    known_teams: dict[str, str] = {}
+
+    def filter_choices_to_render(self, selected_choices):
+        if all(pk in self.known_teams for pk in selected_choices):
+            empty = [("", self.choices.field.empty_label)]
+            self.choices = empty + [
+                (pk, self.known_teams[pk]) for pk in selected_choices
+            ]
+        else:
+            super().filter_choices_to_render(selected_choices)
+
+
 # Far above any flag football half; the columns end at 32767.
 MAX_HALF_SCORE = 999
 
@@ -466,7 +485,7 @@ class GameinfoForm(forms.ModelForm):
     home = forms.ModelChoiceField(
         label="",
         queryset=Team.objects.all(),
-        widget=autocomplete.ModelSelect2(url="/dal/team"),
+        widget=ModelSelect2(url="/dal/team"),
         required=True,
     )
     fh_home = forms.IntegerField(
@@ -496,7 +515,7 @@ class GameinfoForm(forms.ModelForm):
     away = forms.ModelChoiceField(
         label="",
         queryset=Team.objects.all(),
-        widget=autocomplete.ModelSelect2(url="/dal/team"),
+        widget=ModelSelect2(url="/dal/team"),
         required=True,
     )
     fh_away = forms.IntegerField(
@@ -548,7 +567,7 @@ class GameinfoForm(forms.ModelForm):
     officials = forms.ModelChoiceField(
         label="",
         queryset=Team.objects.all(),
-        widget=autocomplete.ModelSelect2(url="/dal/team"),
+        widget=ModelSelect2(url="/dal/team"),
         required=True,
     )
 
@@ -588,8 +607,12 @@ class GameinfoForm(forms.ModelForm):
             "gameFinished": forms.TextInput(attrs={**FORM_CONTROL, "type": "time"}),
         }
 
-    def __init__(self, *args, group_choices=None, field_choices=None, **kwargs):
+    def __init__(
+        self, *args, group_choices=None, field_choices=None, teams=None, **kwargs
+    ):
         super().__init__(*args, **kwargs)
+        for name in ("home", "away", "officials"):
+            self.fields[name].widget.known_teams = teams or {}
         self._set_empty_labels()
         self._set_choices(group_choices, field_choices)
         if self.instance.pk:
@@ -606,8 +629,10 @@ class GameinfoForm(forms.ModelForm):
             self.fields["field"].choices = self._add_placeholder(field_choices)
 
     def _initialize_from_instance(self):
-        home_result = self.instance.gameresult_set.filter(isHome=True).first()
-        away_result = self.instance.gameresult_set.filter(isHome=False).first()
+        # ``all()`` reads the results the page prefetched for every game
+        results = sorted(self.instance.gameresult_set.all(), key=lambda r: r.pk)
+        home_result = next((r for r in results if r.isHome), None)
+        away_result = next((r for r in results if not r.isHome), None)
 
         self.fields["standing"].initial = (
             self.instance.league_group_id or self.instance.standing
@@ -633,6 +658,32 @@ class GameinfoForm(forms.ModelForm):
         return (
             [("", placeholder)] + list(choices) if len(choices) > 1 else list(choices)
         )
+
+
+def schedule_group_choices(games) -> list:
+    """The groups of a schedule, in its order (a set changed it per worker)."""
+    return list(
+        dict.fromkeys(
+            (
+                (game.league_group.id, game.league_group.name)
+                if game.league_group
+                else (game.standing, game.standing)
+            )
+            for game in sorted(games, key=lambda game: game.pk)
+            if game.league_group or game.standing
+        )
+    )
+
+
+def schedule_team_names(games) -> dict[str, str]:
+    """``{pk: name}`` of every team in the games, from their loaded relations."""
+    teams = {game.officials for game in games} | {
+        result.team
+        for game in games
+        for result in game.gameresult_set.all()
+        if result.team is not None
+    }
+    return {str(team.pk): str(team) for team in teams}
 
 
 def get_gameinfo_formset(extra=0):

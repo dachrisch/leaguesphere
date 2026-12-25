@@ -238,7 +238,7 @@ class TestGameinfoForm(TestCase):
 
     def test_gameinfo_form_initializes_from_instance(self):
         with self.assertNumQueries(
-            43
+            42
         ):  # QA:test_gameinfo_form_initializes_from_instance
             home_team = TeamFactory(name="Team A")
             away_team = TeamFactory(name="Team B")
