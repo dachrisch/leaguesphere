@@ -8,6 +8,7 @@ from datetime import datetime
 
 from dal import autocomplete
 from django import forms
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import Person, Team
@@ -19,8 +20,12 @@ from roster.models import (
     Playerlist,
     PlayerlistTransfer,
 )
+from roster.service.roster_season_service import RosterSeasonService
 from roster.service.transfer_deadline_service import TransferDeadlineService
 from roster.service.transfer_service import TransferService
+
+# ``Player.pass_number`` holds 20 characters.
+MAX_PASS_NUMBER = 10**20 - 1
 
 
 class PlayerlistLeaveForm(forms.Form):
@@ -39,7 +44,9 @@ class PlayerlistCreateForm(forms.ModelForm):
     sex = forms.TypedChoiceField(
         label="Geschlecht", choices=Person.SEX_CHOICES, coerce=int
     )
-    pass_number = forms.IntegerField(label="Passnummer")
+    pass_number = forms.IntegerField(
+        label="Passnummer", min_value=0, max_value=MAX_PASS_NUMBER
+    )
     foreigner_marker = forms.BooleanField(
         required=False, label=_("A – Ausländerkennzeichnung")
     )
@@ -104,7 +111,40 @@ class PlayerlistCreateForm(forms.ModelForm):
             cleaned["jersey_number"] = None
         elif self.jersey_required_for_players and cleaned.get("jersey_number") is None:
             self.add_error("jersey_number", _("Dieses Feld darf nicht leer sein."))
+        elif self.jersey_required_for_players and self._jersey_is_taken(cleaned):
+            self.add_error(
+                "jersey_number",
+                _("Diese Trikotnummer ist in diesem Team bereits vergeben."),
+            )
         return cleaned
+
+    def _jersey_is_taken(self, cleaned) -> bool:
+        """Whether another active player of the team wears the number.
+
+        MariaDB does not enforce the model's conditional unique constraint, so
+        the form does. Rows of another season may repeat a number (a carried
+        over roster); an unchanged number is never refused, so a player whose
+        number is already double stays editable.
+        """
+        team, number = cleaned.get("team"), cleaned.get("jersey_number")
+        if team is None or number is None:
+            return False
+        if self.instance.pk and not {"team", "jersey_number"} & set(self.changed_data):
+            return False
+        season_id = self.instance.season_id
+        if season_id is None:
+            season = RosterSeasonService.current_season(team)
+            season_id = season.pk if season is not None else None
+        return (
+            Playerlist.objects.filter(
+                Q(season_id=season_id) | Q(season_id__isnull=True),
+                team=team,
+                jersey_number=number,
+                left_on__isnull=True,
+            )
+            .exclude(pk=self.instance.pk)
+            .exists()
+        )
 
     def save(self, commit=True):
         person = Person(
@@ -449,7 +489,10 @@ class PassNumberForm(forms.Form):
     """
 
     new_number = forms.IntegerField(
-        label=_("Neue Passnummer"), min_value=1, required=False
+        label=_("Neue Passnummer"),
+        min_value=1,
+        max_value=MAX_PASS_NUMBER,
+        required=False,
     )
     foreigner_marker = forms.BooleanField(
         required=False, label=_("A – Ausländerkennzeichnung")

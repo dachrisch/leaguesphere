@@ -45,6 +45,9 @@ msgstr "Sideline role (coach, physio, ...)"
 msgid "Dieses Feld darf nicht leer sein."
 msgstr "This field must not be empty."
 
+msgid "Diese Trikotnummer ist in diesem Team bereits vergeben."
+msgstr "This jersey number is already taken in this team."
+
 msgid "Begründung für die Liga"
 msgstr "Reason for the league"
 

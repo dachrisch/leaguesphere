@@ -30,7 +30,7 @@ def write_logo(root, name):
 
 class TestClub(TestCase):
     def test_slug_is_derived_from_the_name(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             club = Club.objects.create(name="Augsburg Centurions")
 
         assert club.slug == "augsburg-centurions"
@@ -43,14 +43,14 @@ class TestClub(TestCase):
         assert club.slug == "ac"
 
     def test_club_is_public_identity_not_a_league_row(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             club = Club.objects.create(name="No League Club")
 
         assert club.association_id is None
         assert not hasattr(club, "league_id")
 
     def test_homepage_must_be_http_or_https(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             club = Club.objects.create(
                 name="Valid Homepage", homepage="https://example.com"
             )

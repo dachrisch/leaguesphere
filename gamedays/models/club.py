@@ -5,11 +5,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q, QuerySet
-from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS
-from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
+from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin, unique_slug
 from gamedays.service.venue import VENUE_ADDRESS_FIELDS
 from gamedays.validators import validate_club_homepage
 
@@ -120,7 +119,7 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
     def save(self, *args, **kwargs):
         validate_club_homepage(self.homepage)
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name)
         update_fields = kwargs.get("update_fields")
         if update_fields is None or set(update_fields) & set(VENUE_ADDRESS_FIELDS):
             from gamedays.service.venue_geocoding import sync_club_venue
@@ -184,13 +183,7 @@ def create_club_for_team(description, association_id=None) -> Club:
     while Club.objects.filter(name=name).exists():
         name = f"{base} ({counter})"
         counter += 1
-    base_slug = slugify(name) or "club"
-    slug = base_slug
-    counter = 2
-    while Club.objects.filter(slug=slug).exists():
-        slug = f"{base_slug}-{counter}"
-        counter += 1
-    return Club.objects.create(name=name, slug=slug, association_id=association_id)
+    return Club.objects.create(name=name, association_id=association_id)
 
 
 class ClubHistoryEntry(models.Model):

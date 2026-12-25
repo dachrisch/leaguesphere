@@ -36,10 +36,10 @@ from gamedays.tests.setup_factories.factories import (
 
 class TestDisplayNameFields(TestCase):
     def test_display_name_defaults_blank_and_strips_on_save(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             club = Club.objects.create(name="No Brand")
         assert club.display_name == ""
-        with self.assertNumQueries(2):  # standalone club + team
+        with self.assertNumQueries(3):  # standalone club + team
             team = Team.objects.create(
                 name="No Team Brand",
                 description="No Team Brand",
@@ -59,7 +59,7 @@ class TestDisplayNameFields(TestCase):
         assert team.display_name == "Brand Team"
 
     def test_display_name_max_length_is_validated_on_save(self):
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(1):
             with pytest.raises(ValidationError):
                 Club(name="Long Club", display_name="x" * 256).save()
             with pytest.raises(ValidationError):
