@@ -5656,7 +5656,6 @@ components:
           type: string
         static:
           type: boolean
-          description: Opens in a new tab.
       required:
       - id
       - label

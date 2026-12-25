@@ -2920,7 +2920,6 @@ export interface components {
             id: string;
             label: string;
             url: string;
-            /** @description Opens in a new tab. */
             static: boolean;
         };
         NavCatalogueResponse: {

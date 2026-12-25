@@ -69,7 +69,7 @@ class NavCatalogueItemSerializer(serializers.Serializer):
     id = serializers.CharField()
     label = serializers.CharField()
     url = serializers.CharField(allow_blank=True)
-    static = serializers.BooleanField(help_text="Opens in a new tab.")
+    static = serializers.BooleanField()  # opens in a new tab
 
 
 class NavCatalogueSectionSerializer(serializers.Serializer):
