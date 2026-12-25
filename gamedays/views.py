@@ -47,6 +47,8 @@ from .forms import (
     GamedayGaminfoFieldsAndGroupsForm,
     GameinfoForm,
     get_gameinfo_formset,
+    schedule_group_choices,
+    schedule_team_names,
     GamedayFormatForm,
     GamedayFormContext,
     SCHEDULE_MAP,
@@ -743,17 +745,11 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         gameday = get_object_or_404(Gameday, pk=self.kwargs["pk"])
-        qs = Gameinfo.objects.filter(gameday=gameday)
-
-        group_choices = {
-            (
-                (g.league_group.id, g.league_group.name)
-                if g.league_group
-                else (g.standing, g.standing)
-            )
-            for g in qs
-            if g.league_group or g.standing
-        }
+        qs = (
+            Gameinfo.objects.filter(gameday=gameday)
+            .select_related("officials", "league_group")
+            .prefetch_related("gameresult_set__team")
+        )
         number_fields = qs.aggregate(Max("field"))["field__max"] or 1
 
         field_choices = [
@@ -766,8 +762,9 @@ class GameinfoUpdateView(StaffGamedayPageMixin, FormView):
                 "queryset": qs,
                 "prefix": GAMEINFO_STEP,
                 "form_kwargs": {
-                    "group_choices": group_choices,
+                    "group_choices": schedule_group_choices(qs),
                     "field_choices": field_choices,
+                    "teams": schedule_team_names(qs),
                 },
             }
         )

@@ -790,7 +790,7 @@ class TestGameinfoUpdateView(WebTest):
 
         url = reverse(LEAGUE_GAMEDAY_GAMEINFOS_UPDATE, kwargs={"pk": gameday.pk})
         cache.clear()
-        with self.assertNumQueries(99):
+        with self.assertNumQueries(26):
             gameinfo_update_page = self.app.get(url)
 
         assert gameinfo_update_page.status_code == HTTPStatus.OK
