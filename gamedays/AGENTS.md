@@ -131,8 +131,12 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
   CI enforces this on changed tests via `scripts/check_query_assertions.py`; a test that genuinely
   cannot assert a stable count needs a reviewed `# query-assertion-exempt: <reason>`.
 - Use `select_related()`/`prefetch_related()` on any endpoint returning gameday data.
-- Schedule JSON references **placeholder teams** that must exist in the DB
-  (`spinup_test_db.sh --fresh` creates them; see `tests/setup_factories/db_setup.py`).
+- Schedule JSON references **placeholder teams** ("P2 Gruppe 1", "Gewinner HF1").
+  `ScheduleCreator` creates missing ones (`service/placeholder_team.py`); a missing *chosen*
+  team raises `TeamNotExistent` and leaves the old schedule in place.
+- A `GamedayDesignerState` row alone does not make a designer gameday: ask `has_canvas`.
+  An empty row must not take the bracket away from the legacy strategy, and reading the
+  state of a published gameday must not write one (#3391).
 - Venue geocoding is disabled in pytest by the root `conftest.py`; geocoding
   tests enable `VENUE_GEOCODING_ENABLED` and mock `requests.get`. The venue map
   endpoint/page query counts are flat (8 API queries, 9 page queries) and must

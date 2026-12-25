@@ -549,6 +549,10 @@ class GamedayModelWrapper:
             return self.get_qualify_team_by(place, standing)
         return self.get_team_by_points(place, standing, points)
 
+    def standings(self) -> set:
+        """The names in the games' ``standing`` column."""
+        return set(self._gameinfo[STANDING])
+
     def _has_standing(self, check):
         return self._gameinfo[self._gameinfo[STAGE].isin([check])].empty
 

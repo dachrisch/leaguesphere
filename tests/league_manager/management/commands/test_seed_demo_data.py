@@ -72,8 +72,10 @@ class TestSeedDemoDataOfficials:
         assert game is not None
         season = game.gameday.date.year
 
+        # In the last week of a year the seeded games lie in two seasons, and
+        # neither reaches the page's minimum of ten games per official.
         statistics = OfficialsRepositoryService().get_officials_statistics_for_season(
-            season
+            season, minimum_games=1
         )
 
         assert statistics["without_external"]

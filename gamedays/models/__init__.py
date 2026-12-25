@@ -343,6 +343,12 @@ class GamedayDesignerState(models.Model):
 
     objects: QuerySet["GamedayDesignerState"] = models.Manager()
 
+    @property
+    def has_canvas(self) -> bool:
+        """Whether anything was drawn; an opened but unused designer has nothing."""
+        data = self.state_data
+        return isinstance(data, dict) and bool(data.get("nodes") or data.get("swiss"))
+
 
 class Gameinfo(BumpUpdatedAtOnSaveMixin, models.Model):
     STATUS_DRAFT = "DRAFT"

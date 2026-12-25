@@ -316,6 +316,12 @@ msgstr "Number of fields"
 msgid "gamedays.forms.schedule_format_label"
 msgstr "Gameday format"
 
+msgid "gamedays.forms.exact_group_count"
+msgstr "Please select exactly %(count)s groups, or none."
+
+msgid "gamedays.forms.team_in_two_groups"
+msgstr "%(team)s is selected in two groups."
+
 msgid "gamedays.forms.group_label"
 msgstr "Group"
 

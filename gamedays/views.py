@@ -25,6 +25,7 @@ from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
 from gamedays.service import detail_context, liveticker_hooks
+from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
     LEAGUE_GAMEDAY_DETAIL,
@@ -329,7 +330,9 @@ class GamedayDetailView(DetailView):
         )
         context["can_edit_schedule"] = user_could_see_button
         context.update(detail_permissions(self.request, gameday, user))
-        if user_could_see_button and not hasattr(gameday, "designer_state"):
+        # only the schedule's own buttons ask: no query for everyone else
+        context["has_canvas"] = user_could_see_button and has_canvas(gameday)
+        if user_could_see_button and not context["has_canvas"]:
             from gamedays.service.gameday_migration_service import (
                 GamedayMigrationError,
                 GamedayMigrationService,
