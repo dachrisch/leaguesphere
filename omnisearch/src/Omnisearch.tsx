@@ -85,6 +85,7 @@ function isRecordable(item: NavSearchItem): boolean {
   // the user visited, quick actions and account entries are not recents.
   return (
     item.kind === 'page' ||
+    item.kind === 'club' ||
     item.kind === 'team' ||
     item.kind === 'gameday'
   );

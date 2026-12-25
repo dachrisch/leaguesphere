@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% load team_navigation %}
+{% load i18n team_navigation %}
+{% block title %}{% blocktranslate with team=team.description %}roster.team_gamedays.title {{ team }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 <div class="ls-page">
 {% team_navigation %}
 <article class="media content-section">
     <div class="media-body">
-        <h1>Spieltage {{ team.description }}</h1>
-        <h2>Saison</h2>
+        <h1>{% blocktranslate with team=team.description %}roster.team_gamedays.heading {{ team }}{% endblocktranslate %}</h1>
+        <h2>{% translate "roster.team_gamedays.season" %}</h2>
         {% if seasons %}
             <ul class="nav nav-pills">
                 {% for current_season in seasons %}
@@ -19,7 +20,7 @@
         {% endif %}
         {% if season %}
             <p class="mt-3">
-                <a href="{{ roster_url }}">Zurück zum Roster</a>
+                <a href="{{ roster_url }}">{% translate "roster.team_gamedays.back_to_team" %}</a>
             </p>
         {% endif %}
         {% for group in league_groups %}
@@ -28,10 +29,10 @@
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
-                            <th scope="col">Datum</th>
-                            <th scope="col">Spieltag</th>
-                            <th scope="col">Gegner</th>
-                            <th scope="col">Ergebnis</th>
+                            <th scope="col">{% translate "roster.team_gamedays.column_date" %}</th>
+                            <th scope="col">{% translate "roster.team_gamedays.column_gameday" %}</th>
+                            <th scope="col">{% translate "roster.team_gamedays.column_opponent" %}</th>
+                            <th scope="col">{% translate "roster.team_gamedays.column_result" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,11 +49,11 @@
                                 </td>
                                 <td class="text-nowrap">
                                     {% if game.outcome == "win" %}
-                                        <span class="badge bg-success">Sieg</span>
+                                        <span class="badge bg-success">{% translate "roster.team_gamedays.outcome_win" %}</span>
                                     {% elif game.outcome == "loss" %}
-                                        <span class="badge bg-danger">Niederlage</span>
+                                        <span class="badge bg-danger">{% translate "roster.team_gamedays.outcome_loss" %}</span>
                                     {% else %}
-                                        <span class="badge bg-secondary">Unentschieden</span>
+                                        <span class="badge bg-secondary">{% translate "roster.team_gamedays.outcome_draw" %}</span>
                                     {% endif %}
                                     <span>{{ game.own_score }} : {{ game.opponent_score }}</span>
                                 </td>
@@ -62,7 +63,7 @@
                 </table>
             </div>
         {% empty %}
-            <p class="text-muted">Keine Spieltage für diese Saison.</p>
+            <p class="text-muted">{% translate "roster.team_gamedays.no_gamedays" %}</p>
         {% endfor %}
     </div>
 </article>

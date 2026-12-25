@@ -411,3 +411,6 @@ msgstr "Auswertungen"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hallo"
+
+msgid "league_manager.nav.search.club"
+msgstr "Club"

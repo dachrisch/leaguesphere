@@ -7,7 +7,7 @@
 
 {% block content %}
 <div class="td-page" data-team-dashboard>
-    {% include "team/club_navigation.html" with nav_club=club club_teams=club_nav_teams nav_club_games_url=club_games_url team_id=team_id %}
+    {% include "team/club_navigation.html" with nav_club=club club_teams=club_nav_teams nav_club_games_url=team_gamedays_url team_id=team_id %}
 
     <header class="td-hero">
         <div class="td-hero__identity">
@@ -119,12 +119,12 @@
                 <span class="td-metric__value">{{ metrics.players }}</span>
                 <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
             </div>
-            <a class="td-metric td-metric--link" href="{{ club_gamedays_url }}">
+            <a class="td-metric td-metric--link" href="{{ team_gamedays_url }}">
                 <span class="td-metric__value">{{ metrics.gamedays }}</span>
                 <span class="td-metric__label">{% translate "teammanager.team_dashboard.gamedays" %}</span>
                 <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
             </a>
-            <a class="td-metric td-metric--link" href="{{ club_games_url }}">
+            <a class="td-metric td-metric--link" href="{{ team_gamedays_url }}">
                 <span class="td-metric__value">{{ metrics.games_played }}</span>
                 <span class="td-metric__label">{% translate "teammanager.club_detail.games_played" %}</span>
                 <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>

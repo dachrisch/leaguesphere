@@ -66,7 +66,16 @@ class TestRosterAllTeamList(TestCase):
         assert 'id="team-search"' in content
         assert "officials/js/all_teams_search.js" in content
         assert "club-card" in content
-        assert ">Adler Verein</div>" in content
+        club_link = reverse("club-detail", kwargs={"slug": club.slug})
+        assert (
+            f'<a class="text-reset text-decoration-none d-block"\n'
+            f'                               href="{club_link}">Adler Verein</a>'
+            in content
+        )
+        assert (
+            'class="list-group-item team-card d-flex flex-wrap align-items-center gap-2"'
+            in content
+        )
         assert "Adler Herren Anzeige" in content
         assert "Adler Damen Team" in content
         assert "Kreisliga" in content

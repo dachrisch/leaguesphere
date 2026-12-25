@@ -45,7 +45,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             teamRows.forEach(function (row) {
                 const teamName = row.getAttribute("data-team-name") || "";
-                const isMatch = matches(pattern, teamName) || clubMatches;
+                const isMatch =
+                    matches(pattern, teamName) ||
+                    matches(pattern, `${clubName} ${teamName}`) ||
+                    clubMatches;
                 row.style.display = isMatch ? "" : "none";
                 if (isMatch) {
                     visibleCount += 1;

@@ -1023,8 +1023,10 @@ class ClubDetailRound2FeedbackTest(TestCase):
 
         assert content.index("td-clubnav") < content.index("td-hero")
         assert "td-hero" in content
+        assert "td-hero--plain" in content
         assert "bi-diagram-3" in content
         assert "bi-house-door" in content
+        assert '<span class="td-badge">BHV</span>' not in content
         assert "td-metrics" in content
         assert "td-metric--link" in content
         assert "td-metric__hint" in content

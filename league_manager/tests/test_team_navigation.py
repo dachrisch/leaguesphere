@@ -7,6 +7,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
+from roster.constants import (
+    ROSTER_TEAM_GAMEDAYS,
+    ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+)
 
 
 class TestTeamNavigation(TestCase):
@@ -34,7 +38,7 @@ class TestTeamNavigation(TestCase):
             html = self.render_nav(self.team.pk)
 
         assert "Spieltage" in html
-        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in html
+        assert reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk}) in html
 
     def test_navigation_shows_the_club_and_its_teams(self):
         with self.assertNumQueries(1):
@@ -136,4 +140,10 @@ class TestTeamNavigation(TestCase):
                     }
                 )
             )
-        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in html
+        assert (
+            reverse(
+                ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+                kwargs={"pk": self.team.pk, "season_id": 42},
+            )
+            in html
+        )

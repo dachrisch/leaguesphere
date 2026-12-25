@@ -3247,7 +3247,7 @@ paths:
         Omnisearch across navigation pages, actions, teams and gamedays.
 
         Public read contract: GET only; a guest receives only public navigation
-        entries and published gamedays/teams, while session or Knox
+        entries and published gamedays/teams/clubs, while session or Knox
         authentication yields the caller's permission-filtered entries and drafts.
       parameters:
       - in: query
@@ -5645,6 +5645,7 @@ components:
           enum:
           - page
           - action
+          - club
           - team
           - gameday
           - account
@@ -5652,10 +5653,11 @@ components:
           description: |-
             * `page` - page
             * `action` - action
+            * `club` - club
             * `team` - team
             * `gameday` - gameday
             * `account` - account
-          x-spec-enum-id: 0468893b2b7249bd
+          x-spec-enum-id: 818b1d7bbb3ab7a8
         label:
           type: string
         sublabel:

@@ -22,6 +22,7 @@ from gamedays.service.season import current_league_ids
 from gamedays.service.sg_service import team_belongs_to_club
 from gamedays.service.team_permission import PermissionHelper
 from gamedays.service.team_urls import canonical_club_for_team, team_dashboard_url
+from roster.constants import ROSTER_TEAM_GAMEDAYS, ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 from roster.service.roster_authz import roster_league_edit_allowed
 from roster.service.roster_service import RosterService
 from teammanager.club_detail import _live_game_cards
@@ -112,6 +113,14 @@ def team_dashboard(request, slug, pk, season_id=None):
         selected.pk if selected is not None else None,
         club=canonical_club or club,
     )
+    team_gamedays_url = (
+        reverse(
+            ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+            kwargs={"pk": team.pk, "season_id": selected.pk},
+        )
+        if selected is not None
+        else reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": team.pk})
+    )
     nav_teams = [
         {
             "team": nav_team,
@@ -130,8 +139,7 @@ def team_dashboard(request, slug, pk, season_id=None):
         "category_badge": team.category_badge,
         "club": club,
         "club_url": reverse("club-detail", kwargs={"slug": club.slug}),
-        "club_gamedays_url": reverse("club-venue-gamedays", kwargs={"slug": club.slug}),
-        "club_games_url": reverse("club-season-games", kwargs={"slug": club.slug}),
+        "team_gamedays_url": team_gamedays_url,
         "club_nav_teams": nav_teams,
         "association": club.association or team.association,
         "canonical_url": canonical_url,

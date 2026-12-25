@@ -33,6 +33,7 @@ from league_table.tests.setup_factories.factories_leaguetable import (
     TieBreakStepFactory,
 )
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
+from roster.constants import ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 from roster.models import SidelineRole
 from roster.tests.setup_factories.db_setup_roster import create_sideline_roles
 from roster.tests.setup_factories.factories_roster import PlayerlistFactory
@@ -540,7 +541,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert "Munich Spatzen" in content
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
-    def test_club_navigation_links_club_teams_officials_and_gamedays(self):
+    def test_team_dashboard_links_to_team_gamedays_and_uses_team_nav(self):
         other = TeamFactory(
             name="Spatzen Damen",
             description="Munich Spatzen Damen",
@@ -549,12 +550,13 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         )
         response = self.client.get(self.url)
         content = response.content.decode()
-        assert "td-clubnav" in content
-        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in content
-        assert (
-            reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk})
-            in content
+        team_gamedays_url = reverse(
+            ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
         )
+        assert team_gamedays_url in content
+        assert content.count(f'href="{team_gamedays_url}"') >= 2
+        assert "td-clubnav" in content
         assert (
             reverse(
                 "view-officials-game-officials-appearance-for-team",
@@ -564,15 +566,6 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         )
         other_url = dashboard_url_for_team(other)
         assert other_url in content
-
-    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
-    def test_key_figure_gamedays_and_games_cards_link_to_the_club_pages(self):
-        response = self.client.get(self.url)
-        content = response.content.decode()
-        assert (
-            reverse("club-venue-gamedays", kwargs={"slug": self.club.slug}) in content
-        )
-        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in content
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_seasons_use_a_compact_dropdown_switcher(self):

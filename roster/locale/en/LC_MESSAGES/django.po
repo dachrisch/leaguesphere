@@ -441,3 +441,39 @@ msgstr "no events"
 
 msgid "roster.player_detail.status_no_game"
 msgstr "no game"
+
+msgid "roster.team_gamedays.title %(team)s"
+msgstr "Gamedays %(team)s"
+
+msgid "roster.team_gamedays.heading %(team)s"
+msgstr "Gamedays %(team)s"
+
+msgid "roster.team_gamedays.season"
+msgstr "Season"
+
+msgid "roster.team_gamedays.back_to_team"
+msgstr "Back to team"
+
+msgid "roster.team_gamedays.column_date"
+msgstr "Date"
+
+msgid "roster.team_gamedays.column_gameday"
+msgstr "Gameday"
+
+msgid "roster.team_gamedays.column_opponent"
+msgstr "Opponent"
+
+msgid "roster.team_gamedays.column_result"
+msgstr "Result"
+
+msgid "roster.team_gamedays.outcome_win"
+msgstr "Win"
+
+msgid "roster.team_gamedays.outcome_loss"
+msgstr "Loss"
+
+msgid "roster.team_gamedays.outcome_draw"
+msgstr "Draw"
+
+msgid "roster.team_gamedays.no_gamedays"
+msgstr "No gamedays for this season."

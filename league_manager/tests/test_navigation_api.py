@@ -19,6 +19,7 @@ from gamedays.tests.setup_factories.request_caches import (
     pin_request_path_caches,
 )
 from gamedays.tests.setup_factories.factories import (
+    ClubFactory,
     GamedayFactory,
     LeagueFactory,
     SeasonFactory,
@@ -30,6 +31,7 @@ from league_manager.navigation_api import (
     MAX_LIMIT,
     THROTTLE_SCOPE,
     NavSearchView,
+    _club_items,
     _gameday_items,
     _limit_from,
     _team_items,
@@ -97,7 +99,7 @@ class NavSearchBase(TestCase):
 
 class GuestAndPermissionTests(NavSearchBase):
     def test_guest_gets_public_pages_actions_account_and_entities(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(SEARCH_URL, {"q": "dragons"})
 
         assert response.status_code == 200
@@ -118,8 +120,15 @@ class GuestAndPermissionTests(NavSearchBase):
 
         entity_items = groups["entities"]["items"]
         kinds = [item["kind"] for item in entity_items]
-        assert kinds == ["team", "gameday"]
-        team, gameday = entity_items
+        assert kinds == ["club", "team", "gameday"]
+        club, team, gameday = entity_items
+        assert club["id"] == f"club-{self.team.club.pk}"
+        assert club["label"] == "Zenith Dragons"
+        assert club["sublabel"] == "Club"
+        assert club["url"] == reverse(
+            "club-detail", kwargs={"slug": self.team.club.slug}
+        )
+        assert club["method"] == "get"
         assert team["id"] == f"team-{self.team.pk}"
         assert team["label"] == "Zenith Dragons"
         assert team["sublabel"] == "Team"
@@ -135,7 +144,7 @@ class GuestAndPermissionTests(NavSearchBase):
         assert all(item["kind"] == "page" for item in groups["pages"]["items"])
 
     def test_anonymous_never_sees_staff_pages_or_draft_gamedays(self):
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             pages = self.client.get(SEARCH_URL, {"q": "Backend"})
             drafts = self.client.get(SEARCH_URL, {"q": "Dragons"})
 
@@ -162,7 +171,7 @@ class GuestAndPermissionTests(NavSearchBase):
 
     def test_signed_in_user_gets_logout_but_no_staff_pages_or_create_action(self):
         self.client.force_login(self.user)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(24):
             pages = self.client.get(SEARCH_URL, {"q": "Backend"})
             account = self.client.get(SEARCH_URL, {"q": "Abmelden"})
             action = self.client.get(SEARCH_URL, {"q": "Spieltag anlegen"})
@@ -179,7 +188,7 @@ class GuestAndPermissionTests(NavSearchBase):
 
     def test_staff_sees_staff_pages_draft_gamedays_and_create_action(self):
         self.client.force_login(self.staff)
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(24):
             pages = self.client.get(SEARCH_URL, {"q": "Backend"})
             entities = self.client.get(SEARCH_URL, {"q": "Dragons"})
             actions = self.client.get(SEARCH_URL, {"q": "Spieltag anlegen"})
@@ -203,7 +212,7 @@ class GuestAndPermissionTests(NavSearchBase):
         client = APIClient()
         token = AuthToken.objects.create(self.user)[1]
         client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             response = client.get(SEARCH_URL, {"q": "Abmelden"})
 
         account_items = _groups(response)["account"]["items"]
@@ -222,7 +231,7 @@ class GuestAndPermissionTests(NavSearchBase):
             author=author,
         )
         self.client.force_login(author)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             response = self.client.get(SEARCH_URL, {"q": "Dragons Secret"})
 
         labels = [
@@ -234,7 +243,7 @@ class GuestAndPermissionTests(NavSearchBase):
 
     def test_english_group_labels_come_from_the_catalog(self):
         self.client.cookies["django_language"] = "en"
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(SEARCH_URL, {"q": "dragons"})
 
         groups = _groups(response)
@@ -272,6 +281,9 @@ class EmptyAndShortQueryTests(NavSearchBase):
         ]
         assert len(Teams) == 20
         with self.assertNumQueries(1):
+            clubs = _club_items("Bulk", 10)
+        assert len(clubs) == 10
+        with self.assertNumQueries(1):
             teams = _team_items("Bulk", 10)
         assert len(teams) == 10
 
@@ -280,6 +292,27 @@ class EmptyAndShortQueryTests(NavSearchBase):
         with self.assertNumQueries(1):
             gamedays = _gameday_items(request, "Dragons", 10)
         assert [item["label"] for item in gamedays] == ["Dragons Cup"]
+
+    def test_club_items_find_a_club_and_link_to_its_page(self):
+        club = ClubFactory(name="Munich Spatzen e.V.")
+        with self.assertNumQueries(4):
+            response = self.client.get(SEARCH_URL, {"q": "munich spatzen"})
+
+        club_items = [
+            item
+            for item in _groups(response)["entities"]["items"]
+            if item["kind"] == "club"
+        ]
+        assert club_items == [
+            {
+                "id": f"club-{club.pk}",
+                "kind": "club",
+                "label": "Munich Spatzen e.V.",
+                "sublabel": "Club",
+                "url": reverse("club-detail", kwargs={"slug": club.slug}),
+                "method": "get",
+            }
+        ]
 
 
 class LimitTests(NavSearchBase):
@@ -329,7 +362,7 @@ class LimitTests(NavSearchBase):
                 league=self.league,
                 status=Gameday.STATUS_PUBLISHED,
             )
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(12):
             default = self.client.get(SEARCH_URL, {"q": "Cap"})
             explicit = self.client.get(SEARCH_URL, {"q": "Cap", "limit": "2"})
             capped = self.client.get(SEARCH_URL, {"q": "Cap", "limit": "99"})
@@ -364,7 +397,7 @@ class QueryCountTests(TestCase):
         with CaptureQueriesContext(connection) as first:
             response = self.client.get(SEARCH_URL, {"q": "Match", "limit": "10"})
         assert response.status_code == 200
-        assert len(_groups(response)["entities"]["items"]) == 2
+        assert len(_groups(response)["entities"]["items"]) == 3
 
         for index in range(2, 21):
             TeamFactory(
@@ -379,4 +412,4 @@ class QueryCountTests(TestCase):
             )
         with self.assertNumQueries(len(first)):
             second = self.client.get(SEARCH_URL, {"q": "Match", "limit": "10"})
-        assert len(_groups(second)["entities"]["items"]) == 20
+        assert len(_groups(second)["entities"]["items"]) == 30

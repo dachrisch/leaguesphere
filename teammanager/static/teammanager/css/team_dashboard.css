@@ -75,6 +75,10 @@
     box-shadow: var(--td-shadow);
 }
 
+.td-hero--plain {
+    background: var(--td-surface);
+}
+
 .td-hero__identity {
     display: flex;
     align-items: center;

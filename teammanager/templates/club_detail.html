@@ -7,21 +7,16 @@
 <div class="td-page" data-club-detail>
     {% team_navigation club=club club_teams=destination_teams %}
 
-    <header class="td-hero">
+    <header class="td-hero td-hero--plain">
         <div class="td-hero__identity">
             {% if club.logo %}
                 <img class="td-hero__logo" src="{{ club.logo.url }}" alt="{{ club.name }}" width="72" height="72">
             {% else %}
                 <span class="td-hero__logo td-hero__logo--fallback" aria-hidden="true">
-                    <i class="bi bi-shield-fill"></i>
+                    <i class="bi bi-house-door"></i>
                 </span>
             {% endif %}
             <div class="td-hero__text">
-                {% if club.association %}
-                <div class="td-hero__eyebrow">
-                    <span class="td-badge">{{ club.association.abbr }}</span>
-                </div>
-                {% endif %}
                 <h1 class="td-hero__title">{{ club.name }}</h1>
                 <div class="td-hero__meta">
                     {% if club.association %}
