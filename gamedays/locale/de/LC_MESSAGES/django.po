@@ -1387,17 +1387,48 @@ msgstr "LeagueSphere %(season)s Spieltage"
 msgid "gamedays.list.heading"
 msgstr "Spieltage"
 
-msgid "gamedays.list.show_from_today_title"
-msgstr "Spiele ab heute anzeigen"
+msgid "gamedays.list.views"
+msgstr "Ansicht"
 
-msgid "gamedays.list.show_from_today"
-msgstr "Spiele ab heute anzeigen"
+msgid "gamedays.list.upcoming"
+msgstr "Kommend"
 
-msgid "gamedays.list.show_all_title"
-msgstr "Alle Spiele anzeigen"
+msgid "gamedays.list.past"
+msgstr "Vergangen"
 
-msgid "gamedays.list.show_all"
-msgstr "Alle Spiele anzeigen"
+msgid "gamedays.list.manage_seasons"
+msgstr "Saisons verwalten"
+
+msgid "gamedays.list.create"
+msgstr "Spieltag anlegen"
+
+#, python-format
+msgid "gamedays.list.all_leagues %(counter)s"
+msgid_plural "gamedays.list.all_leagues_plural %(counter)s"
+msgstr[0] "%(counter)s Liga"
+msgstr[1] "Alle %(counter)s Ligen"
+
+msgid "gamedays.list.league"
+msgstr "Liga"
+
+msgid "gamedays.list.none_upcoming"
+msgstr "Zurzeit sind keine weiteren Spieltage geplant."
+
+msgid "gamedays.list.show_all_past"
+msgstr "Alle vergangenen anzeigen"
+
+msgid "gamedays.list.pages"
+msgstr "Seiten"
+
+msgid "gamedays.list.newer"
+msgstr "Neuere"
+
+#, python-format
+msgid "gamedays.list.page_of %(page)s %(count)s"
+msgstr "Seite %(page)s von %(count)s"
+
+msgid "gamedays.list.older"
+msgstr "Ältere"
 
 #, python-format
 msgid "gamedays.game_detail.og_description %(date)s"
@@ -1462,6 +1493,14 @@ msgstr "Für diesen Spieltag ist kein Anmeldefenster eingerichtet."
 
 msgid "gamedays.applications.manage_page"
 msgstr "Team-Anmeldung verwalten"
+
+#, python-format
+msgid "gamedays.list.today %(date)s"
+msgstr "Heute, %(date)s"
+
+#, python-format
+msgid "gamedays.list.start %(time)s"
+msgstr "Start %(time)s"
 
 msgid "gamedays.season.slug_hint"
 msgstr ""

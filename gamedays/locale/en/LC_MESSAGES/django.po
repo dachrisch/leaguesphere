@@ -1352,17 +1352,48 @@ msgstr "LeagueSphere %(season)s gamedays"
 msgid "gamedays.list.heading"
 msgstr "Gamedays"
 
-msgid "gamedays.list.show_from_today_title"
-msgstr "Show games from today"
+msgid "gamedays.list.views"
+msgstr "View"
 
-msgid "gamedays.list.show_from_today"
-msgstr "Show games from today"
+msgid "gamedays.list.upcoming"
+msgstr "Upcoming"
 
-msgid "gamedays.list.show_all_title"
-msgstr "Show all games"
+msgid "gamedays.list.past"
+msgstr "Past"
 
-msgid "gamedays.list.show_all"
-msgstr "Show all games"
+msgid "gamedays.list.manage_seasons"
+msgstr "Manage seasons"
+
+msgid "gamedays.list.create"
+msgstr "Create gameday"
+
+#, python-format
+msgid "gamedays.list.all_leagues %(counter)s"
+msgid_plural "gamedays.list.all_leagues_plural %(counter)s"
+msgstr[0] "%(counter)s league"
+msgstr[1] "All %(counter)s leagues"
+
+msgid "gamedays.list.league"
+msgstr "League"
+
+msgid "gamedays.list.none_upcoming"
+msgstr "No more gamedays are planned at the moment."
+
+msgid "gamedays.list.show_all_past"
+msgstr "Show all past"
+
+msgid "gamedays.list.pages"
+msgstr "Pages"
+
+msgid "gamedays.list.newer"
+msgstr "Newer"
+
+#, python-format
+msgid "gamedays.list.page_of %(page)s %(count)s"
+msgstr "Page %(page)s of %(count)s"
+
+msgid "gamedays.list.older"
+msgstr "Older"
 
 #, python-format
 msgid "gamedays.game_detail.og_description %(date)s"
@@ -1425,6 +1456,14 @@ msgstr "No application window is configured for this gameday."
 
 msgid "gamedays.applications.manage_page"
 msgstr "Manage team applications"
+
+#, python-format
+msgid "gamedays.list.today %(date)s"
+msgstr "Today, %(date)s"
+
+#, python-format
+msgid "gamedays.list.start %(time)s"
+msgstr "Start %(time)s"
 
 msgid "gamedays.season.slug_hint"
 msgstr ""

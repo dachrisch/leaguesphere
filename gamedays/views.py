@@ -1,11 +1,9 @@
-import datetime
 from copy import copy
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Max
-from django.db.models.functions import ExtractYear
+from django.db.models import Max
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -25,7 +23,7 @@ from formtools.wizard.views import SessionWizardView
 from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
-from gamedays.service import detail_context, liveticker_hooks
+from gamedays.service import detail_context
 from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
@@ -64,6 +62,7 @@ from .models import (
 )
 from .notice_views import GamedayNoticeFormMixin
 from .service.gameday_form_service import GamedayFormService
+from .service.gameday_list import ListRequest, build_gameday_list
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
 from .service.gameday_service import EventsTableError, status_label
 from .permissions import (
@@ -123,6 +122,11 @@ def _can_manage_seasons(request) -> bool:
     return menu_can(request, "league.configure", legacy=lambda: request.user.is_staff)
 
 
+def _can_create_gameday(request) -> bool:
+    """The rule of the menu's create entry (R6-3)."""
+    return menu_can(request, "gameday.create", legacy=lambda: request.user.is_staff)
+
+
 def _ranked_teams(teams, attr: str, ascending: bool = False) -> list:
     """The top three teams with their competition rank, as the player lists."""
     top = top_teams(teams, attr, 3, ascending)
@@ -173,49 +177,36 @@ class GamedayListView(View):
         show_all_games = request.GET.get("showAllGames") == "true"
         if "league" in kwargs:
             return self._dashboard(request, year, kwargs["league"], show_all_games)
-        visible = hide_drafts(Gameday.objects.all(), authz_actor(request))
-        seasons = list(
-            visible.annotate(year=ExtractYear("date"))
-            .values_list("year", flat=True)
-            .distinct()
-            .order_by("-year")
+        asked = ListRequest(
+            season=kwargs.get("season"),
+            view=request.GET.get("view", ""),
+            show_all=show_all_games,
+            page=request.GET.get("page", "1"),
         )
-        # Without a year in the URL, an empty current year would be an empty
-        # page: show the latest year that has gamedays.
-        if "season" not in kwargs and seasons and year not in seasons:
-            year = seasons[0]
-        if datetime.MINYEAR <= year <= datetime.MAXYEAR:
-            gamedays = (
-                visible.select_related("league")
-                .filter(date__year=year)
-                .order_by("date", "name")
-            )
-        else:
-            # ``year`` comes from the URL; the ORM raises outside the calendar.
-            gamedays = visible.none()
-        leagues = (
-            gamedays.values_list("league__name", flat=True)
-            .distinct()
-            .order_by("league__name")
+        listed = build_gameday_list(authz_actor(request), today, asked)
+        list_url = reverse(
+            (
+                LEAGUE_GAMEDAY_LIST
+                if asked.season is None
+                else LEAGUE_GAMEDAY_LIST_AND_YEAR
+            ),
+            kwargs=kwargs,
         )
-        # Include today's gamedays (date__gte instead of date__gt)
-        filtered_gamedays_by_today = gamedays.filter(date__gte=today)
-        if filtered_gamedays_by_today.count() > 0 and not show_all_games:
-            gamedays = filtered_gamedays_by_today
-        # One shared query (cached for 30 s) covers every row: a gameday with a
-        # ticker status today must never cost a query of its own.
-        today_status_by_gameday = liveticker_hooks.today_statuses()
-        gameday_rows = list(gamedays.annotate(game_count=Count("gameinfo")))
-        for gameday in gameday_rows:
-            gameday.today_status = today_status_by_gameday.get(gameday.pk)
+        opens_on_past = asked.season is not None and asked.season < today.year
         return render(
             request,
             self.template_name,
             {
-                "gamedays": gameday_rows,
-                "seasons": seasons,
-                "selected_season": year,
-                "leagues": leagues,
+                "list": listed,
+                "today": today,
+                "gamedays": listed.gamedays,
+                "seasons": listed.seasons,
+                "selected_season": listed.season,
+                "leagues": listed.leagues,
+                "upcoming_url": list_url + ("?view=upcoming" if opens_on_past else ""),
+                "list_is_season_bound": asked.season is not None,
+                "past_url": f"{list_url}?view=past",
+                "can_create_gameday": _can_create_gameday(request),
                 "can_manage_seasons": _can_manage_seasons(request),
                 "season_year_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR,
                 "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,

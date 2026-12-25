@@ -1,4 +1,8 @@
-"""The all-leagues gameday list: compact rows by date and the year fallback."""
+"""The all-leagues gameday list: compact rows by date and the year fallback.
+
+The two views, the today block and the pages are in
+``test_gameday_list_views.py``.
+"""
 
 import datetime
 from unittest.mock import patch
@@ -66,7 +70,7 @@ class CompactGamedayListTest(TestCase):
         self._gameday(name="Gameday 5", league=south, address="Talbach")
         self._gameday(month=10, day=11, name="Gameday 8", address="")
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self._get()
 
         text = self._text(response)
@@ -81,23 +85,22 @@ class CompactGamedayListTest(TestCase):
         )
         self.assertContains(response, reverse(LEAGUE_GAMEDAY_DETAIL, args=[first.pk]))
 
-    def test_a_row_with_a_ticker_chip_keeps_its_link_without_the_game_count(self):
+    def test_todays_gameday_links_to_its_page_and_its_ticker(self):
         today = self._gameday(month=6, day=15, name="Live Day", address="Ostfeld")
         GameinfoFactory(gameday=today, status="1. Halbzeit")
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self._get()
 
         self.assertContains(response, reverse(LEAGUE_GAMEDAY_DETAIL, args=[today.pk]))
         self.assertContains(response, "gb gb--live")
         text = self._text(response)
-        assert "Live Day North League · Ostfeld LIVE" in text
-        assert "1 game" not in text
+        assert "Live Day LIVE North League Start 10:00 Ostfeld 1 game" in text
 
     def test_heading_and_dates_are_german(self):
         self._gameday()
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self._get(language="de")
 
         text = self._text(response)
@@ -108,7 +111,7 @@ class CompactGamedayListTest(TestCase):
         self._gameday()
         self._gameday(year=YEAR - 1)
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self._get()
 
         current = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR})
@@ -140,8 +143,7 @@ class CompactGamedayListTest(TestCase):
 
         assert response.context["selected_season"] == YEAR - 2
         text = self._text(response)
-        assert "Latest" in text
-        assert "Oldest" not in text
+        assert text.index("Latest") < text.index("Oldest")
 
     def test_drafts_do_not_count_for_the_year_fallback(self):
         self._gameday(status=Gameday.STATUS_DRAFT, name="Hidden Day")
@@ -169,36 +171,15 @@ class CompactGamedayListTest(TestCase):
             html=True,
         )
 
-    def test_the_list_starts_today_and_toggles_to_all_gamedays(self):
-        self._gameday(month=3, day=1, name="Past Day")
-        self._gameday(name="Future Day")
-        url = reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": YEAR})
-
-        with self.assertNumQueries(8):
-            from_today = self._get(season=YEAR)
-        with self.assertNumQueries(8):
-            everything = self._get(season=YEAR, query="?showAllGames=true")
-
-        assert "Past Day" not in self._text(from_today)
-        assert "Future Day" in self._text(from_today)
-        self.assertContains(from_today, f'href="{url}?showAllGames=true"')
-        assert "Past Day" in self._text(everything)
-        assert "Future Day" in self._text(everything)
-        self.assertRegex(
-            everything.content.decode(),
-            rf'<a class="btn btn-info btn-sm"\s+href="{url}"',
-        )
-        self.assertNotContains(everything, "?showAllGames=true")
-
     def test_the_season_setup_link_is_for_admins(self):
         self._gameday()
         url = reverse(LEAGUE_SEASON_LIST)
         body = lambda response: response.content.decode().split("</header>", 1)[-1]
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             visitor = self._get()
         self.client.force_login(UserFactory(is_staff=True))
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             staff = self._get()
 
         assert f'href="{url}"' not in body(visitor)
@@ -212,7 +193,7 @@ class CompactGamedayListTest(TestCase):
 
     def test_query_count_does_not_grow_with_the_rows(self):
         GameinfoFactory(gameday=self._gameday())
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             self._get()
 
         for month in (7, 8, 10, 11):
@@ -222,5 +203,5 @@ class CompactGamedayListTest(TestCase):
                 )
             )
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             self._get()
