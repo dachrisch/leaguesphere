@@ -5,7 +5,6 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import QuerySet, CASCADE
 from django.utils import timezone
-from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.constants import CLUB_HISTORY_ACTIONS, TeamCategory
@@ -22,7 +21,7 @@ from gamedays.service.fan_display import (
     normalize_display_name,
     resolve_fan_display,
 )
-from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin
+from gamedays.service.model_mixins import BumpUpdatedAtOnSaveMixin, unique_slug
 from gamedays.service.stage_category import StageCategory, derive_legacy_stage_category
 from gamedays.service.venue import venue_address_text
 
@@ -33,7 +32,7 @@ class Season(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -46,7 +45,7 @@ class League(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name)
         super().save(*args, **kwargs)
 
     def __str__(self):

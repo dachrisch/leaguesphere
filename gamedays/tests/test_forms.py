@@ -45,7 +45,7 @@ class TestGamedayForm(TestCase):
             assert form.fields["address"].widget.attrs["class"] == "form-control"
 
     def test_gameday_form_sets_last_season_initial(self):
-        with self.assertNumQueries(9):  # QA:test_gameday_form_sets_last_season_initial
+        with self.assertNumQueries(11):  # QA:test_gameday_form_sets_last_season_initial
             SeasonFactory(name="2023")
             last = SeasonFactory(name="2024")
             form = GamedayForm()
@@ -53,7 +53,7 @@ class TestGamedayForm(TestCase):
 
     def test_gameday_form_sets_default_format_if_none(self):
         with self.assertNumQueries(
-            28
+            30
         ):  # QA:test_gameday_form_sets_default_format_if_none
             season = SeasonFactory(name="2024")
             league = LeagueFactory(name="Premier League")
@@ -85,7 +85,7 @@ class TestGamedayForm(TestCase):
             assert Gameday.objects.count() == 1
 
     def test_gameday_form_respects_existing_format(self):
-        with self.assertNumQueries(27):  # QA:test_gameday_form_respects_existing_format
+        with self.assertNumQueries(29):  # QA:test_gameday_form_respects_existing_format
             season = SeasonFactory(name="2025")
             league = LeagueFactory(name="League B")
             user = UserFactory(username="LeagueOrgB")
@@ -109,7 +109,7 @@ class TestGamedayForm(TestCase):
             assert gameday.format == "6_2"
 
     def test_gameday_form_publishes_new_gameday(self):
-        with self.assertNumQueries(27):  # QA:test_gameday_form_publishes_new_gameday
+        with self.assertNumQueries(29):  # QA:test_gameday_form_publishes_new_gameday
             season = SeasonFactory(name="2026")
             league = LeagueFactory(name="League C")
             user = UserFactory(username="LeagueOrgC")
@@ -134,7 +134,7 @@ class TestGamedayForm(TestCase):
 
     def test_gameday_form_does_not_republish_existing_gameday(self):
         with self.assertNumQueries(
-            32
+            34
         ):  # QA:test_gameday_form_does_not_republish_existing_gameday
             season = SeasonFactory(name="2027")
             league = LeagueFactory(name="League D")
@@ -238,7 +238,7 @@ class TestGameinfoForm(TestCase):
 
     def test_gameinfo_form_initializes_from_instance(self):
         with self.assertNumQueries(
-            41
+            43
         ):  # QA:test_gameinfo_form_initializes_from_instance
             home_team = TeamFactory(name="Team A")
             away_team = TeamFactory(name="Team B")
@@ -312,7 +312,7 @@ class TestGamedayFormSaveContract(TestCase):
         return form, user
 
     def test_save_commit_false_does_not_persist(self):
-        with self.assertNumQueries(27):  # QA:test_save_commit_false_does_not_persist
+        with self.assertNumQueries(29):  # QA:test_save_commit_false_does_not_persist
             form, user = self._form()
             gameday = form.save(commit=False)
             assert gameday.pk is None
@@ -322,7 +322,7 @@ class TestGamedayFormSaveContract(TestCase):
             assert gameday.status == Gameday.STATUS_PUBLISHED
 
     def test_save_commit_false_then_save_persists(self):
-        with self.assertNumQueries(28):  # QA:test_save_commit_false_then_save_persists
+        with self.assertNumQueries(30):  # QA:test_save_commit_false_then_save_persists
             form, _ = self._form()
             gameday = form.save(commit=False)
             gameday.save()

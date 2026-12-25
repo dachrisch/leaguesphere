@@ -358,8 +358,6 @@ def createteam(request):
             if form.is_valid():
                 new_Team = form.save()
                 return redirect(showteams)
-            else:
-                form = Teamform()
         else:
             form = Teamform()
         return render(request, "createTeam.html", {"form": form})
@@ -496,8 +494,6 @@ def createuser(request, team_id):
             obj.team = _team(team_id)
             obj.save()
             return redirect(teamdetail, team_id=team_id)
-        else:
-            form = Userform()
     else:
         form = Userform()
     return render(request, "createUser.html", {"form": form})
@@ -521,8 +517,6 @@ def editteam(request, team_id):
         if form.is_valid():
             form.save()
             return redirect(showteams)
-        else:
-            form = Teamform(instance=team)
     else:
         form = Teamform(instance=team)
     return render(request, "editTeam.html", {"form": form, "team": team})
@@ -546,8 +540,6 @@ def edituser(request, user_id):
         if form.is_valid():
             form.save()
             return redirect(teamdetail, team_id=user_is_being_edited.team_id)
-        else:
-            form = Userform(instance=user_is_being_edited)
     else:
         form = Userform(instance=user_is_being_edited)
     return render(

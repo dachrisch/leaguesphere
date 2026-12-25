@@ -28,6 +28,14 @@ from passcheck.models import (
 from passcheck.service.eligibility_validation import EligibilityValidator
 
 
+class EligibilityNotConfigured(Exception):
+    """The league has no usable eligibility rule: configuration, not a lookup."""
+
+    def __init__(self, league_name):
+        super().__init__(f"No single EligibilityRule for league {league_name!r}")
+        self.league_name = league_name
+
+
 class PasscheckException(Exception):
     pass
 
@@ -244,9 +252,10 @@ class PasscheckService:
                 many=True,
             ).data
         except EligibilityRule.DoesNotExist:
-            raise LookupError(
-                f'No EligibilityRule "{gameday.league}" for gameday "{gameday.name}" found'
-            )
+            raise EligibilityNotConfigured(gameday.league.name)
+        except EligibilityRule.MultipleObjectsReturned:
+            # which of the two applies is the league's decision, not a guess
+            raise EligibilityNotConfigured(gameday.league.name)
         try:
             passcheck_verification = PasscheckVerification.objects.get(
                 team=team_id, gameday=gameday_id

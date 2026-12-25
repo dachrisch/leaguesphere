@@ -42,12 +42,20 @@ msgstr "Team ID and gameday ID are required."
 msgid "passcheck.api.permission_denied_gameday"
 msgstr "Permission denied for Gameday: %(gameday_id)s"
 
+msgid "passcheck.api.eligibility_not_configured"
+msgstr ""
+"The league “%(league)s” has no unambiguous eligibility rule. The league "
+"administration has to add it before the passcheck is possible."
+
 msgid "passcheck.api.roster_not_found"
 msgstr "Not found for Team: %(team_id)s on Gameday: %(gameday_id)s"
 
 msgid "passcheck.api.roster_payload_invalid"
 msgstr ""
 "\"roster\" must be a list of entries with \"id\" and \"jersey_number\"."
+
+msgid "passcheck.api.official_name_too_long"
+msgstr "The name must have at most %(max)s characters."
 
 msgid "Passkontrolle"
 msgstr "Passcheck"
