@@ -120,7 +120,8 @@ class TestOutboxReceiverDisabled(PushTriggerFixture):
 @override_settings(LIVETICKER_PUSH_ENABLED=True)
 class TestServiceSeams(PushTriggerFixture):
     def test_a_kickoff_write_emits_the_milestone(self):
-        with self.assertNumQueries(10):
+        # 3 of them move the gameday's status (lock, open games, update)
+        with self.assertNumQueries(13):
             GameService(self.game.pk).update_gamestart(self.user)
 
         assert PushOutbox.objects.filter(
@@ -131,7 +132,8 @@ class TestServiceSeams(PushTriggerFixture):
         # The end is only allowed from a running game.
         Gameinfo.objects.filter(pk=self.game.pk).update(status="1. Halbzeit")
 
-        with self.assertNumQueries(18):
+        # 3 of them move the gameday's status (lock, open games, update)
+        with self.assertNumQueries(21):
             GameService(self.game.pk).update_game_finished(self.user)
 
         assert PushOutbox.objects.filter(
