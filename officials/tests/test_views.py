@@ -286,8 +286,13 @@ class TestAllTeamsCardListView(WebTest):
         content = response.content.decode()
         assert 'id="team-search"' in content
         assert 'class="card' in content
-        assert 'class="card-header"' in content
-        assert ">Adler Hamburg</h2>" in content
+        assert 'class="card-header fw-bold"' in content
+        club_link = reverse("club-detail", kwargs={"slug": team.club.slug})
+        assert (
+            f'<a class="text-reset text-decoration-none d-block"\n'
+            f'                               href="{club_link}">Adler Hamburg</a>'
+            in content
+        )
         assert f'data-team-name="{team.description.lower()}"' in content
         assert reverse(OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": team.pk}) in content
         assert (

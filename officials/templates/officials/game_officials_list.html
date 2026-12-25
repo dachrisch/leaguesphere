@@ -4,6 +4,7 @@
 {% block og_description %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_description_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_description_all" %}{% endif %}{% endblock %}
 {% block content %}
 <div class="ls-page">
+{% load team_navigation %}{% if not gameday_is_running %}{% team_navigation %}{% endif %}
 <article class="media content-section">
     <div class="media-body">
         {% if gameday_is_running %}
@@ -11,7 +12,6 @@
             {% translate "officials.common.gameday_running" %}
         </p>
         {% else %}
-        {% load team_navigation %}{% team_navigation %}
         <h1>{{ season }} - {% if team %} {{ team }} {% translate "officials.game_list.title_suffix_team" %} {% else %} {% translate "officials.game_list.title_suffix_all" %} {% endif %}</h1>
         <div class="alert alert-info">
             <i class="bi bi-question-circle me-1" aria-hidden="true"></i>

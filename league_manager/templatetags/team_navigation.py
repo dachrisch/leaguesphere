@@ -8,7 +8,6 @@ from gamedays.models import Team
 from gamedays.models.club import is_dummy_club, is_dummy_location
 from gamedays.service.club_visibility import dummy_team_q, public_teams
 from gamedays.service.team_urls import team_dashboard_url
-from roster.constants import ROSTER_TEAM_GAMEDAYS, ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 
 register = template.Library()
 
@@ -18,8 +17,6 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
     team_id = team_id or context.get("team_id")
     if not team_id:
         if club is not None:
-            season = context.get("season") or context.get("club_season")
-            season_id = getattr(season, "pk", None) or context.get("season_id")
             teams = (
                 list(club_teams)
                 if club_teams is not None
@@ -31,14 +28,14 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
                 "club_teams": [
                     {
                         "team": team,
-                        "url": team_dashboard_url(team, season_id, club=club),
+                        "url": team_dashboard_url(team, None, club=club),
+                        "is_current": False,
                     }
                     for team in teams
                 ],
                 "nav_club_games_url": reverse(
                     "club-season-games", kwargs={"slug": club.slug}
                 ),
-                "nav_spieltage_url": "",
             }
         return {"team_id": None}
     same_club = Subquery(Team.objects.filter(pk=team_id).values("club_id")[:1])
@@ -53,14 +50,7 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
     team = next((row for row in rows if row.pk == team_id), None)
     if team is None:
         return {"team_id": None}
-    season = context.get("season")
-    season_id = getattr(season, "pk", None)
-    if season_id is None:
-        season_id = context.get("season_id")
     club = team.club if team.club_id else None
-    club_games_url = (
-        reverse("club-season-games", kwargs={"slug": club.slug}) if club else ""
-    )
     club_teams = (
         [
             row
@@ -73,21 +63,20 @@ def team_navigation(context, team_id=None, club=None, club_teams=None):
         if club is not None
         else []
     )
-    if season_id:
-        spieltage_url = reverse(
-            ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
-            kwargs={"pk": team.pk, "season_id": season_id},
-        )
-    else:
-        spieltage_url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": team.pk})
+    club_games_url = (
+        reverse("club-season-games", kwargs={"slug": club.slug}) if club else ""
+    )
     return {
         "team_id": team.pk,
         "nav_team": team,
         "nav_club": club,
         "club_teams": [
-            {"team": row, "url": team_dashboard_url(row, season_id, club=club)}
+            {
+                "team": row,
+                "url": team_dashboard_url(row, None, club=club),
+                "is_current": row.pk == team.pk,
+            }
             for row in club_teams
         ],
         "nav_club_games_url": club_games_url,
-        "nav_spieltage_url": spieltage_url,
     }

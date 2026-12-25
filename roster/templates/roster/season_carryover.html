@@ -5,8 +5,9 @@
 {% block og_description %}Spieler aus der Vorsaison in die {{ season.name }} übernehmen{% endblock %}
 
 {% block content %}
+<div class="ls-page">
+{% load team_navigation %}{% team_navigation %}
 <article class="media content-section">
-    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <h1>Saison übernehmen: {{ team.description }}</h1>
         {% if source_season %}
@@ -76,4 +77,5 @@
         {% endif %}
     </div>
 </article>
+</div>
 {% endblock content %}

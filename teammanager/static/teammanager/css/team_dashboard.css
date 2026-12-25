@@ -231,15 +231,16 @@ a.td-hero__meta-item:hover {
     gap: .45rem;
     padding: .35rem .8rem;
     font-size: .82rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--ls-navy-ink, #101F3A);
-    background: #fff;
-    border: 1px solid var(--ls-line, #E1E5EB);
+    background: var(--ls-orange, #FF8A00);
+    border: 1px solid var(--ls-orange, #FF8A00);
     border-radius: 999px;
 }
 
 .td-season-toggle:hover {
-    background: var(--ls-cream, #F3EEE2);
+    background: var(--ls-orange-hover, #FF9C2B);
+    border-color: var(--ls-orange-hover, #FF9C2B);
 }
 
 .td-season-menu {
@@ -421,11 +422,11 @@ a.td-hero__meta-item:hover {
     top: .55rem;
     right: .65rem;
     font-size: .85rem;
-    color: var(--ls-muted, #5B6B80);
+    color: #0d6efd;
 }
 
 .td-metric--link:hover .td-metric__hint {
-    color: var(--ls-navy, #16294B);
+    color: #0a58ca;
 }
 
 .td-metric__value {
@@ -592,6 +593,11 @@ a.td-hero__meta-item:hover {
     color: var(--ls-orange, #FF8A00);
 }
 
+.td-game-row__team {
+    font-weight: 600;
+    color: var(--ls-navy-ink, #101F3A);
+}
+
 .td-game-row__meta {
     font-size: .8rem;
     color: var(--ls-muted, #5B6B80);
@@ -696,6 +702,85 @@ a.td-hero__meta-item:hover {
 .td-contact__link:hover {
     color: var(--ls-navy-ink, #101F3A);
     background: var(--ls-cream, #F3EEE2);
+}
+
+.td-team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.td-team-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding: 1rem 1.1rem;
+    background: var(--td-surface);
+    border: 1px solid rgba(16, 31, 58, .08);
+    border-radius: var(--td-radius-sm);
+    box-shadow: 0 1px 2px rgba(16, 31, 58, .04);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.td-team-card:hover {
+    border-color: rgba(22, 41, 75, .2);
+    box-shadow: var(--td-shadow);
+}
+
+.td-team-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.td-team-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.td-team-card__action {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+}
+
+.td-team-card__title {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.td-team-card__title a {
+    color: var(--ls-navy-ink, #101F3A);
+    text-decoration: none;
+}
+
+.td-team-card__title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--td-radius-sm);
+}
+
+.td-team-card:hover .td-team-card__title a {
+    color: var(--ls-navy, #16294B);
+    text-decoration: underline;
+}
+
+.td-team-card__meta {
+    font-size: .8rem;
+    color: var(--ls-muted, #5B6B80);
+}
+
+.td-team-card__leagues {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
 }
 
 .td-empty {

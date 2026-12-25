@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load team_navigation %}
 {% block content %}
+<div class="ls-page">
+{% team_navigation %}
 <article class="media content-section">
-    {% team_navigation %}
     <div class="media-body">
         <h1>Spieltage {{ team.description }}</h1>
         <h2>Saison</h2>
@@ -65,4 +66,5 @@
         {% endfor %}
     </div>
 </article>
+</div>
 {% endblock %}

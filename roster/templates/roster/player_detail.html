@@ -2,8 +2,9 @@
 {% load i18n team_urls %}
 
 {% block content %}
+<div class="ls-page">
+{% load team_navigation %}{% if team_id %}{% team_navigation %}{% endif %}
 <article class="media content-section">
-    {% if team_id %}{% include 'team/team_navigation.html' %}{% endif %}
     <div class="media-body">
         <h1>
             {% if player %}
@@ -168,4 +169,5 @@
         {% endfor %}
     </div>
 </article>
+</div>
 {% endblock content %}

@@ -62,6 +62,7 @@ from roster.service.club_roster_metrics import (
     team_seasons,
 )
 from teammanager.club_history import can_view_club_history
+from teammanager.team_dashboard_data import build_club_gameday_context
 
 
 @dataclass(frozen=True)
@@ -521,6 +522,7 @@ def club_detail_context(
         "venue_address_osm_url": _osm_url(venue_address),
         "venue_map": _venue_map_card(club),
         "club_season": club_season,
+        "gamedays": build_club_gameday_context(teams, club_season, club=club),
         "team_entries": _team_entries(
             teams,
             season_by_team,

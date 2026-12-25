@@ -166,6 +166,95 @@ def build_gameday_context(team, season, today=None) -> dict:
     }
 
 
+def build_club_gameday_context(
+    teams, season, club=None, today=None, upcoming_limit=3
+) -> dict:
+    """Upcoming games (max ``upcoming_limit``) and one team's last gameday.
+
+    The latest gameday of the season's results wins; when several teams played
+    it, the first team row returned by the database query is shown.
+    """
+    team_ids = [team.pk for team in teams]
+    all_url = (
+        reverse("club-season-games", kwargs={"slug": club.slug})
+        if club is not None
+        else ""
+    )
+    empty = {
+        "upcoming": [],
+        "last": None,
+        "past_count": 0,
+        "gameday_count": 0,
+        "games_played": 0,
+        "all_url": all_url,
+    }
+    if season is None or not team_ids:
+        return empty
+    today = today or timezone.localdate()
+    rows = list(
+        Gameresult.objects.filter(
+            team_id__in=team_ids, gameinfo__gameday__season=season
+        )
+        .exclude(gameinfo__gameday__status=Gameday.STATUS_DRAFT)
+        .select_related("team", "gameinfo__gameday__league", "gameinfo")
+        .order_by(
+            "gameinfo__gameday__date",
+            "gameinfo__scheduled",
+            "gameinfo__field",
+            "gameinfo__pk",
+            "pk",
+        )
+    )
+    if not rows:
+        return empty
+    game_ids = {row.gameinfo_id for row in rows}
+    others = {}
+    for other in Gameresult.objects.filter(gameinfo_id__in=game_ids).select_related(
+        "team__club"
+    ):
+        others.setdefault(other.gameinfo_id, []).append(other)
+    upcoming = []
+    past = []
+    for row in rows:
+        game = row.gameinfo
+        gameday = game.gameday
+        opponent = next(
+            (
+                other
+                for other in others.get(game.pk, [])
+                if other.isHome != row.isHome and other.team_id != row.team_id
+            ),
+            None,
+        )
+        entry = _game_entry(row, opponent, season, row.team)
+        entry["team_id"] = row.team_id
+        entry["team_name"] = team_display_label(row.team)
+        is_upcoming = gameday.date > today or (
+            gameday.date == today and game.status != Gameinfo.STATUS_COMPLETED
+        )
+        (upcoming if is_upcoming else past).append(entry)
+    last = None
+    if past:
+        latest = max(past, key=lambda item: (item["date"], item["gameday_id"]))
+        last = dict(latest)
+        last["games"] = [
+            item
+            for item in past
+            if item["gameday_id"] == latest["gameday_id"]
+            and item["team_id"] == latest["team_id"]
+        ]
+    return {
+        "upcoming": upcoming[:upcoming_limit],
+        "last": last,
+        "past_count": len({item["gameday_id"] for item in past}),
+        "gameday_count": len({row.gameinfo.gameday_id for row in rows}),
+        "games_played": sum(
+            1 for row in rows if row.gameinfo.status == Gameinfo.STATUS_COMPLETED
+        ),
+        "all_url": all_url,
+    }
+
+
 def build_standings(team, memberships) -> list[dict]:
     """Compact standings per league the team is registered in for the season."""
     tables = []

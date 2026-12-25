@@ -3,8 +3,9 @@
 
 {% load custom_filters %}
 {% block content %}
+<div class="ls-page">
+{% load team_navigation %}{% team_navigation %}
 <article class="media content-section">
-    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <h1>Spieler importieren: {{ team.name }} ({{ season.name }})</h1>
         {% if unavailable %}
@@ -78,4 +79,5 @@
         {% endif %}
     </div>
 </article>
+</div>
 {% endblock content %}
