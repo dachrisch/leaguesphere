@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block content %}
 <h2><span class="badge bg-warning text-dark me-1" style="font-size: 0.65em; vertical-align: middle;">BETA</span>{% translate "matchreport.gameday_list.title" %}</h2>
-<div class="d-flex gap-2 mb-3 align-items-center">
+<div class="d-flex flex-wrap flex-md-nowrap gap-2 mb-3 align-items-center">
     {% include 'utils/season_filter.html' with url_pattern=season_year_pattern  %}
     {% include 'utils/league_filter.html' with url_pattern=league_year_url_pattern  show_select_all_option=False %}
     <a href="{{ csv_download_url }}" class="btn btn-outline-secondary btn-sm">
@@ -17,24 +17,24 @@
     </form>
 </div>
 <hr />
-<table class="table table-hover align-middle">
-  <thead class="table-light">
-    <tr>
-      <th>{% translate "matchreport.common.gameday" %}</th>
-      <th>{% translate "matchreport.common.date" %}</th>
-      <th>{% translate "matchreport.common.league" %}</th>
-      <th>{% translate "matchreport.gameday_list.auto_check" %}</th>
-      <th>{% translate "matchreport.gameday_list.violations" %}</th>
-      <th></th>
+<table class="table table-hover align-middle table-entries" role="table">
+  <thead class="table-light" role="rowgroup">
+    <tr role="row">
+      <th role="columnheader">{% translate "matchreport.common.gameday" %}</th>
+      <th role="columnheader">{% translate "matchreport.common.date" %}</th>
+      <th role="columnheader">{% translate "matchreport.common.league" %}</th>
+      <th role="columnheader">{% translate "matchreport.gameday_list.auto_check" %}</th>
+      <th role="columnheader">{% translate "matchreport.gameday_list.violations" %}</th>
+      <th role="columnheader"></th>
     </tr>
   </thead>
-  <tbody>
+  <tbody role="rowgroup">
     {% for row in gameday_rows %}
-    <tr>
-      <td>{{ row.gameday.name }}</td>
-      <td class="text-muted">{{ row.gameday.date }}</td>
-      <td><span class="badge bg-secondary">{{ row.gameday.league.name }}</span></td>
-      <td>
+    <tr role="row">
+      <td role="rowheader" class="entry-title" data-label="{% translate "matchreport.common.gameday" %}">{{ row.gameday.name }}</td>
+      <td role="cell" class="text-muted" data-label="{% translate "matchreport.common.date" %}">{{ row.gameday.date }}</td>
+      <td role="cell" data-label="{% translate "matchreport.common.league" %}"><span class="badge bg-secondary">{{ row.gameday.league.name }}</span></td>
+      <td role="cell" data-label="{% translate "matchreport.gameday_list.auto_check" %}">
         {% if row.compliance.is_checked %}
           <span class="badge bg-success">{% translate "matchreport.gameday_list.active" %}</span>
         {% else %}
@@ -43,7 +43,7 @@
           </span>
         {% endif %}
       </td>
-      <td>
+      <td role="cell" class="entry-main" data-label="{% translate "matchreport.gameday_list.violations" %}">
         {% if row.compliance.is_checked %}
           {% if row.compliance.violation_count %}
             <span class="badge bg-danger">{{ row.compliance.violation_count }}</span>
@@ -54,13 +54,13 @@
           <span class="text-muted">–</span>
         {% endif %}
       </td>
-      <td class="text-end">
+      <td role="cell" class="entry-actions text-end">
         <a href="{% url 'matchreport-gameday-detail' row.gameday.id %}" class="btn btn-sm btn-outline-primary">{% translate "matchreport.gameday_list.open" %}<i class="bi bi-chevron-right"></i></a>
       </td>
     </tr>
     {% empty %}
-    <tr>
-        <td colspan="6" class="text-center text-muted py-5">
+    <tr role="row">
+        <td role="cell" colspan="6" class="entry-empty text-center text-muted py-5">
             <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
             {% translate "matchreport.gameday_list.empty" %}
         </td>

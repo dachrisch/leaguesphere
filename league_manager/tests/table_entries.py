@@ -5,7 +5,7 @@ once without any row. The dicts carry what the views pass, no database needed.
 """
 
 from collections import namedtuple
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 
 from bs4 import BeautifulSoup
@@ -19,6 +19,7 @@ LONG_NAME = "Maximiliane-Alexandra von Hohenstein-Wittelsbach-Schwarzenberg"
 LONG_TEAM = "Spielgemeinschaft Rhein-Neckar Bandits Mannheim-Ludwigshafen"
 LONG_WORD = "Donaudampfschifffahrtsgesellschaftskapitaensmuetze" * 2
 DAY = date(2026, 5, 9)
+MOMENT = datetime(2026, 5, 9, 18, 30)
 
 Case = namedtuple("Case", "template filled empty")
 
@@ -157,6 +158,83 @@ def _license_check(rows):
     }
 
 
+def _pass_request(pk, name, **extra):
+    first_name, _, last_name = name.partition(" ")
+    return SimpleNamespace(
+        **{
+            "pk": pk,
+            "created_at": MOMENT,
+            "player": {
+                "person": {"first_name": first_name, "last_name": last_name},
+                "pass_number": 123456,
+                "foreigner_marker": True,
+                "has_youth_pass": True,
+            },
+            "requested_number": "",
+            "requested_jersey_number": None,
+            "requested_foreigner_marker": None,
+            "requested_has_youth_pass": None,
+            "get_status_display": "Offen",
+            "requested_by": None,
+            "decided_by": None,
+            "can_decide": True,
+        }
+        | extra
+    )
+
+
+def _pass_requests(rows):
+    return {
+        "object_list": rows,
+        "status": "pending",
+        "status_tabs": ["pending", "all"],
+        "status_url_name": "roster-pass-number-status",
+    }
+
+
+def _report(pk, name, *, checked=True, violations=0):
+    return {
+        "gameday": {"id": pk, "name": name, "date": DAY, "league": {"name": "DFFL"}},
+        "compliance": {
+            "is_checked": checked,
+            "violation_count": violations,
+            "reason_not_checked": "Spieltag liegt vor der Einführung",
+        },
+    }
+
+
+def _rename(pk, team, destination, new_name):
+    return {
+        "pk": pk,
+        "team": {"description": team},
+        "destination_label": destination,
+        "new_description": new_name,
+        "effective_date": DAY,
+        "get_status_display": "Offen",
+    }
+
+
+def _history(actor, changes, note=""):
+    return {
+        "created_at": MOMENT,
+        "actor": actor,
+        "get_action_display": "Verein bearbeitet",
+        "changes_display": changes,
+        "note": note,
+    }
+
+
+_CLUB = {"name": "Walldorf Wanderers", "slug": "walldorf"}
+
+_REPORT_FILTERS = {
+    "season_year_pattern": "matchreport-gameday-list-and-year",
+    "league_year_url_pattern": "matchreport-gameday-list-and-year-and-league",
+    "selected_season": 2026,
+    "seasons": [2026, 2025],
+    "selected_league": None,
+    "leagues": ["DFFL"],
+}
+
 CASES = {
     "statistics": Case(
         "officials/statistics.html", _statistics(_STATISTICS), _statistics([])
@@ -207,5 +285,60 @@ CASES = {
             ]
         ),
         _license_check([]),
+    ),
+    "pass numbers": Case(
+        "roster/pass_number_list.html",
+        _pass_requests(
+            [
+                _pass_request(1, "Alex Berger", requested_number="8809999"),
+                _pass_request(
+                    2,
+                    LONG_NAME,
+                    requested_number="12345678901234567890",
+                    requested_jersey_number=99,
+                    requested_foreigner_marker=True,
+                    requested_has_youth_pass=False,
+                    requested_by={"username": LONG_WORD},
+                    decided_by={"username": "liga"},
+                ),
+            ]
+        ),
+        _pass_requests([]),
+    ),
+    "match reports": Case(
+        "matchreport/gameday_list.html",
+        {
+            "gameday_rows": [
+                _report(1, "Final 8", violations=12),
+                _report(2, LONG_WORD),
+                _report(3, "Final 4", checked=False),
+            ]
+        }
+        | _REPORT_FILTERS,
+        {"gameday_rows": []} | _REPORT_FILTERS,
+    ),
+    "team renames": Case(
+        "team_leave_rename_list.html",
+        {
+            "requests": [
+                _rename(1, "Walldorf", "", "Walldorf II"),
+                _rename(2, LONG_TEAM, LONG_TEAM, LONG_WORD),
+            ],
+            "status": "pending",
+            "status_tabs": ["pending", "all"],
+        },
+        {"requests": []},
+    ),
+    "club history": Case(
+        "club_history.html",
+        {
+            "club": _CLUB,
+            "entries": [
+                _history({"username": "liga"}, [("Ort", None, "Mannheim")], "Umzug"),
+                _history(None, [("Homepage", f"https://{LONG_WORD}.example", "-")]),
+                _history(None, []),
+            ],
+        },
+        {"club": _CLUB, "entries": []},
     ),
 }
