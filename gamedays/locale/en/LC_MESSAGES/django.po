@@ -576,36 +576,6 @@ msgstr "PA"
 msgid "+/-"
 msgstr "+/-"
 
-msgid "Start"
-msgstr "Start"
-
-msgid "Feld"
-msgstr "Field"
-
-msgid "Heim"
-msgstr "Home"
-
-msgid "Pkt"
-msgstr "Pts"
-
-msgid "Gast"
-msgstr "Away"
-
-msgid "Officials"
-msgstr "Officials"
-
-msgid "Platz"
-msgstr "Place"
-
-msgid "Runde"
-msgstr "Round"
-
-msgid "Status"
-msgstr "Status"
-
-msgid "Rückblick"
-msgstr "Review"
-
 msgid "gamedays.event.pat1"
 msgstr "1-point conversion"
 
@@ -638,24 +608,6 @@ msgstr "Incomplete pass"
 
 msgid "gamedays.event.field_position"
 msgstr "Field position"
-
-msgid "DRAFT"
-msgstr "Draft"
-
-msgid "Geplant"
-msgstr "Scheduled"
-
-msgid "Gestartet"
-msgstr "In Progress"
-
-msgid "1. Halbzeit"
-msgstr "1st half"
-
-msgid "2. Halbzeit"
-msgstr "2nd half"
-
-msgid "beendet"
-msgstr "Finished"
 
 msgid "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
 msgstr "The final table is calculated once all games are finished."
@@ -690,14 +642,17 @@ msgstr ""
 "Event data for this game is inconsistent. Expected: %(expected)s, found: "
 "%(actual)s. Please contact support."
 
-msgid "Zum Spiel"
-msgstr "To the game"
-
 msgid "Leider gibt es keine Daten."
 msgstr "Unfortunately there is no data."
 
 msgid "Spielstand"
 msgstr "Score"
+
+msgid "1. Halbzeit"
+msgstr "1st half"
+
+msgid "2. Halbzeit"
+msgstr "2nd half"
 
 msgid "Endstand"
 msgstr "Final score"
@@ -759,6 +714,18 @@ msgid "gamedays.results.event_log_failed"
 msgstr ""
 "The result cannot be recorded in this game's event log. Please contact an "
 "administrator."
+
+msgid "DRAFT"
+msgstr "Draft"
+
+msgid "Geplant"
+msgstr "Scheduled"
+
+msgid "Gestartet"
+msgstr "In Progress"
+
+msgid "beendet"
+msgstr "Finished"
 
 msgid "gamedays.sg.club_required"
 msgstr "A member club of the Spielgemeinschaft is invalid."
@@ -1185,108 +1152,45 @@ msgstr "…or use the classic form"
 msgid "gamedays.detail.og_description %(date)s %(address)s %(start)s"
 msgstr "Gameday on %(date)s in %(address)s. Tournament start: %(start)s."
 
-msgid "gamedays.detail.info_title"
-msgstr "Gameday information"
-
-msgid "gamedays.common.league"
-msgstr "League"
-
-msgid "gamedays.common.date"
-msgstr "Date"
-
-msgid "gamedays.common.start"
-msgstr "Tournament start"
-
 #, python-format
 msgid "gamedays.common.clock_time %(time)s"
 msgstr "%(time)s"
 
-msgid "gamedays.common.address"
-msgstr "Address"
+msgid "gamedays.detail.open_ticker"
+msgstr "Open live ticker"
 
-msgid "gamedays.detail.admin_options"
-msgstr "Admin options"
+msgid "gamedays.detail.manage"
+msgstr "Manage"
 
-msgid "gamedays.detail.edit_gameday"
-msgstr "Edit gameday"
-
-msgid "gamedays.detail.match_report"
-msgstr "Game sheet"
-
-msgid "gamedays.detail.download_passcheck"
-msgstr "Download passcheck list"
-
-msgid "gamedays.detail.delete_gameday_prefix"
-msgstr "Are you really sure that the gameday"
-
-msgid "gamedays.detail.delete_gameday_middle"
-msgstr "and all its games and entries should"
-
-msgid "gamedays.detail.irreversible"
-msgstr "permanently"
-
-msgid "gamedays.detail.delete_gameday_suffix"
-msgstr "be deleted?"
-
-msgid "gamedays.detail.delete_gameday"
-msgstr "Delete gameday"
-
-msgid "gamedays.common.links"
-msgstr "Links"
-
-msgid "gamedays.common.live_ticker"
-msgstr "Live ticker"
-
-msgid "gamedays.common.open"
-msgstr "Open"
-
-msgid "gamedays.common.no_links"
-msgstr "No links available"
+msgid "gamedays.detail.sections"
+msgstr "Gameday sections"
 
 msgid "gamedays.detail.schedule"
 msgstr "Schedule"
-
-msgid "gamedays.detail.edit_in_designer"
-msgstr "Edit in the designer"
-
-msgid "gamedays.detail.migrate_to_designer"
-msgstr "Migrate to the designer"
-
-msgid "gamedays.format.create_schedule"
-msgstr "Create schedule"
-
-msgid "gamedays.detail.edit_schedule_label"
-msgstr "Edit schedule"
-
-msgid "gamedays.detail.create_schedule"
-msgstr "create"
-
-msgid "gamedays.detail.edit_schedule"
-msgstr "edit"
-
-msgid "gamedays.detail.delete_schedule_prefix"
-msgstr "Are you really sure that the schedule and all its entries should"
-
-msgid "gamedays.detail.delete_schedule"
-msgstr "Delete schedule"
-
-msgid "gamedays.detail.signed_up_officials"
-msgstr "Signed-up officials"
-
-msgid "gamedays.detail.to_signup"
-msgstr "To signup"
-
-msgid "gamedays.detail.schedule_missing"
-msgstr "The schedule has not been created yet."
-
-msgid "gamedays.common.search_team"
-msgstr "Search by team name"
 
 msgid "gamedays.detail.preliminary_table"
 msgstr "Preliminary table"
 
 msgid "gamedays.detail.final_table"
 msgstr "Final table"
+
+msgid "gamedays.detail.statistics_tab"
+msgstr "Statistics"
+
+msgid "gamedays.common.links"
+msgstr "Links"
+
+msgid "gamedays.detail.signed_up_officials"
+msgstr "Signed-up officials"
+
+msgid "gamedays.detail.no_officials"
+msgstr "Nobody has signed up yet."
+
+msgid "gamedays.detail.to_signup"
+msgstr "To signup"
+
+msgid "gamedays.detail.preliminary_empty"
+msgstr "The table appears once the schedule has preliminary games."
 
 msgid "gamedays.detail.overall_table"
 msgstr "Overall table"
@@ -1311,6 +1215,9 @@ msgstr "names"
 
 msgid "gamedays.detail.player_stats_suffix"
 msgstr "correspond to the players from the passcheck."
+
+msgid "gamedays.detail.links_empty"
+msgstr "Streams and other links appear here once they have been added."
 
 msgid "gamedays.form.links"
 msgstr "Links"
@@ -1433,6 +1340,91 @@ msgstr "Warning"
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s gamedays"
 
+msgid "gamedays.detail.manage_title"
+msgstr "Manage gameday"
+
+msgid "gamedays.detail.manage_done"
+msgstr "Done"
+
+msgid "gamedays.detail.edit_gameday"
+msgstr "Edit gameday"
+
+msgid "gamedays.detail.edit_in_designer"
+msgstr "Edit schedule in the designer"
+
+msgid "gamedays.detail.migrate_to_designer"
+msgstr "Migrate to the designer"
+
+msgid "gamedays.detail.edit_schedule_label"
+msgstr "Edit schedule"
+
+msgid "gamedays.format.create_schedule"
+msgstr "Create schedule"
+
+msgid "gamedays.detail.match_report"
+msgstr "Game sheet"
+
+msgid "gamedays.detail.download_passcheck"
+msgstr "Download passcheck list"
+
+msgid "gamedays.detail.delete_schedule_prefix"
+msgstr "Are you really sure that the schedule and all its entries should"
+
+msgid "gamedays.detail.irreversible"
+msgstr "permanently"
+
+msgid "gamedays.detail.delete_gameday_suffix"
+msgstr "be deleted?"
+
+msgid "gamedays.detail.delete_schedule"
+msgstr "Delete schedule"
+
+msgid "gamedays.detail.delete_schedule_hint"
+msgstr ""
+"Removes all games and their results, the gameday stays. You will be asked to "
+"confirm first."
+
+msgid "gamedays.detail.delete_gameday_prefix"
+msgstr "Are you really sure that the gameday"
+
+msgid "gamedays.detail.delete_gameday_middle"
+msgstr "and all its games and entries should"
+
+msgid "gamedays.detail.delete_gameday"
+msgstr "Delete gameday"
+
+msgid "gamedays.detail.delete_gameday_hint"
+msgstr ""
+"Removes the gameday with its schedule and all results. You will be asked to "
+"confirm first."
+
+msgid "gamedays.common.search_team"
+msgstr "Search by team name"
+
+msgid "gamedays.detail.search_empty"
+msgstr "No game matches your search."
+
+msgid "gamedays.common.time"
+msgstr "Time"
+
+msgid "gamedays.common.home"
+msgstr "Home"
+
+msgid "gamedays.detail.score"
+msgstr "Score"
+
+msgid "gamedays.common.away"
+msgstr "Away"
+
+msgid "gamedays.common.round"
+msgstr "Round"
+
+msgid "Zum Spiel"
+msgstr "To the game"
+
+msgid "gamedays.detail.schedule_missing"
+msgstr "The schedule has not been created yet."
+
 #, python-format
 msgid "gamedays.list.league_season %(season)s %(counter)s"
 msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
@@ -1516,6 +1508,9 @@ msgstr "Copy from the previous season"
 
 msgid "gamedays.season.assign_title"
 msgstr "Assign manually"
+
+msgid "gamedays.common.league"
+msgstr "League"
 
 msgid "gamedays.common.teams"
 msgstr "Teams"
@@ -1707,18 +1702,6 @@ msgstr "given - see: %(name)s"
 
 msgid "gamedays.gameinfos.games_suffix"
 msgstr " - games"
-
-msgid "gamedays.common.time"
-msgstr "Time"
-
-msgid "gamedays.common.home"
-msgstr "Home"
-
-msgid "gamedays.common.away"
-msgstr "Away"
-
-msgid "gamedays.common.round"
-msgstr "Round"
 
 msgid "gamedays.common.group"
 msgstr "Group"

@@ -71,8 +71,8 @@ from .service.gameday_list import (
     default_view,
     list_url,
 )
-from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
-from .service.gameday_service import EventsTableError, status_label
+from .service.gameday_service import GamedayService, GamedayGameService
+from .service.gameday_service import EventsTableError, statistic_html
 from .permissions import (
     audited_write,
     authz_actor,
@@ -82,7 +82,6 @@ from .permissions import (
 from .service.draft_visibility import hide_drafts
 from core.authz.menu import menu_can
 from .service.detail_permissions import detail_permissions
-from .service.gameday_settings import ID
 from .service.league_dashboard import build_dashboard
 from .service.league_season import league_names, season_years
 from .service.league_statistics import (
@@ -91,6 +90,7 @@ from .service.league_statistics import (
     top_teams,
 )
 from .service.league_statistics_page import player_tabs
+from .service.schedule_rows import status_label
 from .service.tournament_service import TournamentService
 from .wizard import (
     FIELD_GROUP_STEP,
@@ -357,16 +357,9 @@ class GamedayDetailView(DetailView):
 
         render_configs = {
             "index": False,
-            "classes": [
-                "table",
-                "table-hover",
-                "table-condensed",
-                "table-responsive",
-                "text-center",
-            ],
+            "classes": ["table", "table-hover"],
             "border": 0,
             "justify": "left",
-            "table_id": "schedule",
         }
         draft = detail_context.DetailContextDraft(
             request=self.request,
@@ -380,23 +373,16 @@ class GamedayDetailView(DetailView):
         draft.final_table = gs.get_final_table()
         detail_context.build(draft)
 
-        schedule = gs.get_schedule()
-        if not self.request.user.is_staff:
-            if not isinstance(schedule, EmptySchedule):
-                del schedule[ID]
-
         context["info"] = {
-            # Only this table keeps escape=False: get_schedule() wraps the
-            # officials column in <i> markup and hand-escapes the rest.
-            "schedule": schedule.to_html(**{**render_configs, "escape": False}),
+            "schedule": gs.get_schedule_rows(),
             "qualify_table": draft.qualify_table,
             "final_table": draft.final_table,
             "officials": draft.officials,
-            "offense_table": gs.get_offense_player_statistics_table().to_html(
-                **render_configs
+            "offense_table": statistic_html(
+                gs.get_offense_player_statistics_table(), render_configs
             ),
-            "defense_table": gs.get_defense_player_statistic_table().to_html(
-                **render_configs
+            "defense_table": statistic_html(
+                gs.get_defense_player_statistic_table(), render_configs
             ),
             "external_urls": [
                 {"description": url.description, "url": url.url}

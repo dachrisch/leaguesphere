@@ -36,7 +36,6 @@ from league_manager.constants import (
 )
 from gamedays.service.builders import TableContextBuilder
 from gamedays.service.gameday_service import (
-    EmptySchedule,
     EmptyFinalTable,
     EmptyQualifyTable,
     EmptyDefenseStatisticTable,
@@ -114,7 +113,7 @@ class TestGamedayDetailView(TestCase):
         assert resp.status_code == HTTPStatus.OK
         context = resp.context_data
         assert context["object"].pk == gameday.pk
-        assert context["info"]["schedule"] != ""
+        assert len(context["info"]["schedule"]) == gameday.gameinfo_set.count()
         assert context["info"]["qualify_table"] != ""
         assert context["info"]["final_table"] != ""
         assert (
@@ -160,7 +159,7 @@ class TestGamedayDetailView(TestCase):
         assert resp.status_code == HTTPStatus.OK
         context = resp.context_data
         assert context["object"].pk == gameday.pk
-        assert context["info"]["schedule"] == EmptySchedule().to_html()
+        assert context["info"]["schedule"] == []
         assert context["info"]["qualify_table"] == TableContextBuilder.build(
             EmptyQualifyTable()
         )

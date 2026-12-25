@@ -21,15 +21,14 @@ class TestGamedayServiceCoverage:
         assert EmptySplitScoreTable.to_json() == "[]"
         assert EmptyEventsTable.to_json() == "[]"
 
+    @pytest.mark.query_assertion_exempt("the empty service reads no database")
     @pytest.mark.django_db
     def test_empty_gameday_service_methods(self):
         assert (
             EmptyGamedayService().get_games_to_whistle().to_html()
             == EmptySchedule().to_html()
         )
-        assert (
-            EmptyGamedayService().get_schedule().to_html() == EmptySchedule().to_html()
-        )
+        assert EmptyGamedayService().get_schedule_rows() == []
         assert (
             EmptyGamedayService().get_qualify_table().to_html()
             == EmptyQualifyTable().to_html()

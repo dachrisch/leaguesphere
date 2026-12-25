@@ -1,0 +1,56 @@
+{% load i18n l10n %}
+{% if info.schedule %}
+{# revealed by gameday_detail.js, which does the filtering #}
+<div class="schedule-search" data-schedule-search hidden>
+    <label for="search">{% translate "gamedays.common.search_team" %}</label>
+    <input class="form-control" id="search" type="search" autocomplete="off">
+    <p data-schedule-empty role="status"></p>
+    <template>{% translate "gamedays.detail.search_empty" %}</template>
+</div>
+<div class="schedule-frame">
+    {# Explicit roles: on phones the rows become grids and would lose them. #}
+    <table class="schedule-table" id="schedule" role="table" aria-labelledby="spielplan-title">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">{% translate "gamedays.common.time" %}</th>
+                <th scope="col" role="columnheader">{% translate "gamedays.common.field" %}</th>
+                <th scope="col" role="columnheader" class="schedule-home">{% translate "gamedays.common.home" %}</th>
+                <th scope="col" role="columnheader" class="schedule-result">{% translate "gamedays.detail.score" %}</th>
+                <th scope="col" role="columnheader">{% translate "gamedays.common.away" %}</th>
+                <th scope="col" role="columnheader">{% translate "gamedays.common.round" %}</th>
+                <th scope="col" role="columnheader">{% translate "gamedays.common.officials" %}</th>
+                <th scope="col" role="columnheader">{% translate "gamedays.common.status" %}</th>
+                <th scope="col" role="columnheader"><span class="visually-hidden">{% translate "Zum Spiel" %}</span></th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            {% for game in info.schedule %}
+            <tr role="row" id="game-{{ game.id|unlocalize }}">
+                <td role="cell" class="schedule-start">{{ game.start|time:"H:i" }}</td>
+                <td role="cell" class="schedule-field" data-label="{% translate 'gamedays.common.field' %}">{{ game.field }}</td>
+                <td role="cell" class="schedule-home">{{ game.home|default:"–" }}</td>
+                <td role="cell" class="schedule-result"><span class="schedule-points-home">{{ game.points_home|default_if_none:"–" }}</span> <span class="schedule-colon">:</span> <span class="schedule-points-away">{{ game.points_away|default_if_none:"–" }}</span></td>
+                <td role="cell" class="schedule-away">{{ game.away|default:"–" }}</td>
+                <td role="cell" class="schedule-round">{{ game.round }}</td>
+                <td role="cell" class="schedule-officials" data-label="{% translate 'gamedays.common.officials' %}">{{ game.officials|default:"–" }}</td>
+                <td role="cell" class="schedule-status">{% if game.status %}<span class="badge text-bg-{{ game.badge }}">{{ game.status }}</span>{% endif %}</td>
+                <td role="cell" class="schedule-link">
+                    {# staff need the id of every game, it is in the address and the tooltip #}
+                    {% if game.is_finished or request.user.is_staff %}
+                    <a href="{% url 'league-gameday-game-detail' gameday_pk=object.pk pk=game.id %}" target="_top" class="btn btn-sm btn-outline-primary"{% if request.user.is_staff %} title="ID {{ game.id|unlocalize }}"{% endif %}
+                       aria-label="{% translate 'Zum Spiel' %}: {{ game.home|default:'–' }} – {{ game.away|default:'–' }}">{% translate "Zum Spiel" %} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>{% translate "gamedays.detail.schedule_missing" %}</p>
+{% if can_edit_schedule and show_admin_options and not has_canvas %}
+<a href="{% url 'league-gameday-gameinfos-update' pk=object.pk %}" class="btn btn-outline-primary mb-3">
+    <i class="bi bi-table" aria-hidden="true"></i> {% translate "gamedays.format.create_schedule" %}
+</a>
+{% endif %}
+{% endif %}

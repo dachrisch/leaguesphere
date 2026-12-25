@@ -1,288 +1,129 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static team_applications %}
 
 {% block og_title %}{{ object.name }} - {{ object.league.name }}{% endblock %}
 {% block og_description %}{% blocktranslate with date=object.date|date:"D, j. F Y" address=object.address start=object.start|time:"H:i" %}gamedays.detail.og_description {{ date }} {{ address }} {{ start }}{% endblocktranslate %}{% endblock %}
 {% block og_type %}website{% endblock %}
 
-{% load static i18n team_applications %}
+{% block extra_css %}
+<link href="{% static 'gamedays/css/gameday_detail.css' %}" rel="stylesheet" type="text/css">
+<noscript><style>
+    .gameday-manage-toggle, .gameday-manage .offcanvas-header .btn, .gameday-manage-delete { display: none; }
+    .gameday-page .gameday-manage { position: static; width: auto; height: auto; max-height: none; visibility: visible; transform: none; }
+</style></noscript>
+{% endblock %}
+
 {% block content %}
-{% if not request.GET.isExtern %}
-<div class="d-flex justify-content-between align-items-center">
-    <h1>{{ object.name }}</h1>
-</div>
-{% endif %}
-
-<!-- METADATA AND EXTERNAL URLS SECTION -->
-<div class="row mb-3 g-3">
-    <!-- LEFT: METADATA BOX -->
-    <div class="col-12 {% if show_admin_options %} col-lg-4 {% else %} col-lg-8 {% endif %}">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.info_title" %}</h5>
-            </div>
-            <div class="card-body">
-                <div class="row mb-2">
-                    <div class="col-auto"><strong>{% translate "gamedays.common.league" %}:</strong></div>
-                    <div class="col">{{ object.league.name }}</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-auto"><strong>{% translate "gamedays.common.date" %}:</strong></div>
-                    <div class="col">{{ object.date | date:"l, j. F Y " }}</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-auto"><strong>{% translate "gamedays.common.start" %}:</strong></div>
-                    <div class="col">{% blocktranslate with time=object.start|time:"H:i" %}gamedays.common.clock_time {{ time }}{% endblocktranslate %}</div>
-                </div>
-                <div class="row mb-0">
-                    <div class="col-auto"><strong>{% translate "gamedays.common.address" %}:</strong></div>
-                    <div class="col">
-                        {% if object.address %}
-                        <a href="https://www.google.com/maps/search/?api=1&query={{object.address}}" target="_blank">
-                            {{ object.address }}
-                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% if show_admin_options %}
-    <div class="col-12 col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.admin_options" %}</h5>
-            </div>
-            <div class="card-body">
-                <div class="row mb-2">
-                    <a href="{% url 'league-gameday-update' pk=object.id%}" class="btn btn-outline-primary me-2">
-                        <i class="bi bi-pencil-square" aria-hidden="true"></i> <span>{% translate "gamedays.detail.edit_gameday" %}</span>
-                    </a>
-                </div>
-                <div class="row mb-2">
-                    <a href="{% url 'matchreport-gameday-detail' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-file-earmark-ruled" aria-hidden="true"></i> <span>{% translate "gamedays.detail.match_report" %}</span>
-                    </a>
-                </div>
-                <div class="row mb-2">
-                    <a href="{% url 'matchreport-gameday-passcheck-download' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-download" aria-hidden="true"></i> <span>{% translate "gamedays.detail.download_passcheck" %}</span>
-                    </a>
-                </div>
-                <div class="row mb-2">
-                    <a href="{% url 'league-gameday-applications' pk=object.id%}" class="btn btn-secondary me-2">
-                        <i class="bi bi-people" aria-hidden="true"></i> <span>{% translate "gamedays.applications.management_title" %}</span>
-                    </a>
-                </div>
-                <div class="row mb-2">
-                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-message="{% translate 'gamedays.detail.delete_gameday_prefix' %} <strong>{{ object.name }}</strong> {% translate 'gamedays.detail.delete_gameday_middle' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}" data-url="{% url 'league-gameday-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_gameday' %}">
-                        <i class="bi bi-trash" aria-hidden="true"></i> <span>{% translate "gamedays.detail.delete_gameday" %}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- RIGHT: EXTERNAL URLS BOX -->
-    <div class="col-12 col-lg-4">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-link-45deg" aria-hidden="true"></i> {% translate "gamedays.common.links" %}</h5>
-                <a href="{{info.url_pattern_liveticker}}" target="_blank" class="btn btn-success btn-sm">
-                    <i class="bi bi-broadcast" aria-hidden="true"></i> <span>{% translate "gamedays.common.live_ticker" %}</span>
-                </a>
-            </div>
-            <div class="card-body">
-                {% if info.external_urls %}
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
-                        <tbody>
-                            {% for url_item in info.external_urls %}
-                            <tr>
-                                <td class="align-middle">
-                                    <small class="text-muted">{{ url_item.description }}</small>
-                                </td>
-                                <td class="align-middle text-end">
-                                    <a href="{{ url_item.url }}" target="_blank" class="btn btn-sm btn-outline-primary" title="{{ url_item.description }}">
-                                        <span>{% translate "gamedays.common.open" %} </span><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <p class="text-muted mb-0">
-                    <small><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.common.no_links" %}</small>
-                </p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-</div>
-
-{% team_application_panel object %}
-
-<div class="card" style="overflow: auto">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h2
-        id="collapseTrigger"
-        role="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#collapseSchedule"
-        aria-expanded="false"
-        aria-controls="collapseSchedule"
-        class="mb-0"
-    >
-        {% translate "gamedays.detail.schedule" %}
-    </h2>
-        {% if can_edit_schedule %}
-        <span>
-            {% if has_canvas %}
-            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="btn btn-outline-primary"
-               aria-label="{% translate 'gamedays.detail.edit_in_designer' %}">
-                <i class="bi bi-diagram-3" aria-hidden="true"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.edit_in_designer" %}</span>
-            </a>
-            {% else %}
-            {% if can_migrate %}
-            <a href="/gamedays/gameday/design/migrate/{{ object.pk }}/" class="btn btn-outline-primary me-2"
-               aria-label="{% translate 'gamedays.detail.migrate_to_designer' %}">
-                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span class="d-none d-md-inline">{% translate "gamedays.detail.migrate_to_designer" %}</span>
+<div class="gameday-page{% if request.GET.isExtern %} is-embedded{% endif %}" data-gameday-page>
+    <div class="gameday-header">
+        <div class="gameday-title">
+            {# embeds bring their own title, but the page keeps its heading #}
+            <h1{% if request.GET.isExtern %} class="visually-hidden"{% endif %}>{{ object.name }}</h1>
+            <p class="gameday-facts">
+                {{ object.league.name }} ·
+                <time datetime="{{ object.date|date:'Y-m-d' }}T{{ object.start|time:'H:i' }}">{{ object.date|date:"D, d.m.Y" }}, {% blocktranslate with time=object.start|time:"H:i" %}gamedays.common.clock_time {{ time }}{% endblocktranslate %}</time>
+            </p>
+            {% if object.address %}
+            <a class="gameday-venue" href="https://www.google.com/maps/search/?api=1&amp;query={{ object.address|urlencode:'' }}" target="_blank" rel="noopener">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i> <span>{{ object.address }}</span>
             </a>
             {% endif %}
-            {% if show_admin_options %}
-            <a href="{% url 'league-gameday-gameinfos-update' pk=object.id%}" class="btn btn-outline-primary"
-               aria-label="{% if info.schedule == None %}{% translate 'gamedays.format.create_schedule' %}{% else %}{% translate 'gamedays.detail.edit_schedule_label' %}{% endif %}">
-                {# next to the migrate button the label would wrap the header on phones #}
-                <i class="bi bi-table" aria-hidden="true"></i> <span{% if can_migrate %} class="d-none d-md-inline"{% endif %}>{% if info.schedule == None %}{% translate "gamedays.detail.create_schedule" %}{% else %}{% translate "gamedays.detail.edit_schedule" %}{% endif %}</span>
+        </div>
+        <div class="gameday-actions">
+            <a href="{{ info.url_pattern_liveticker }}" target="_blank" class="btn btn-primary">
+                <i class="bi bi-broadcast" aria-hidden="true"></i> {% translate "gamedays.detail.open_ticker" %}
             </a>
-            {% if info.schedule == None %}
-            {% else %}
-            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
-                    data-message="{% translate 'gamedays.detail.delete_schedule_prefix' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}"
-                    data-url="{% url 'league-gameday-gameinfos-delete' pk=object.pk %}" title="{% translate 'gamedays.detail.delete_schedule' %}"
-                    aria-label="{% translate 'gamedays.detail.delete_schedule' %}">
-                <i class="bi bi-trash" aria-hidden="true"></i>
+            {# has_canvas and can_migrate are only set for users who may edit the schedule #}
+            {% if show_admin_options or has_canvas or can_migrate %}
+            <button type="button" class="btn btn-outline-primary gameday-manage-toggle" data-bs-toggle="offcanvas" data-bs-target="#gameday-manage" aria-controls="gameday-manage">
+                {% translate "gamedays.detail.manage" %}
             </button>
             {% endif %}
-            {% endif %}
-            {% endif %}
-        </span>
-        {% endif %}
-    </div>
-    <div aria-labelledby="headingSchedule" class="collapse show" id="collapseSchedule">
-        <div class="card-body">
-            <div class="row mb-3">
-                <div class="col-12 col-md-3">
-                    {% if info.url_pattern_official_signup %}
-                    {% translate "gamedays.detail.signed_up_officials" %}: {% if not info.officials %} - {% endif %}<br/>
-                    <a href="{{ info.url_pattern_official_signup }}"
-                       target="_blank" class="btn btn-secondary">{% translate "gamedays.detail.to_signup" %}</a>
-                    {% endif %}
-                </div>
-                <div class="col-12 col-md-9">
-                    {% for official in info.officials %}
-                    <a href="{% url info.url_pattern_official pk=official.id %}"><span
-                            class="badge text-bg-primary rounded-pill">{{ official.first_name }} {{ official.last_name}}</span></a>
-                    {% endfor %}
-                </div>
-            </div>
-            {% if info.schedule == None %}
-                {% translate "gamedays.detail.schedule_missing" %}
-            {% else %}
-            <input class="mb-1" id="search" placeholder="{% translate 'gamedays.common.search_team' %}" type="text"><br/>
-            {{ info.schedule | safe }}
-            {% endif %}
         </div>
-    </div>
-</div>
-<div class="card" style="overflow: auto">
-    <div aria-controls="collapseQualify" aria-expanded="false" class="card-header" data-bs-target="#collapseQualify"
-         data-bs-toggle="collapse" id="headingQualify" role="button">
-        <h2>{% translate "gamedays.detail.preliminary_table" %}</h2>
-    </div>
-    <div aria-labelledby="headingQualify" class="collapse" id="collapseQualify">
-        <div class="card-body">
-            {% if league_table_url %}
-            {% include 'leaguetable/league_table.html' with info=info.qualify_table only %}
-            {% else %}
-            {{ info.qualify_table | safe }}
-            {% endif %}
-        </div>
-    </div>
-</div>
-<div class="card" style="overflow: auto">
-    <div aria-controls="collapseFinal" aria-expanded="false" class="card-header" data-bs-target="#collapseFinal"
-         data-bs-toggle="collapse" id="headingFinal" role="button">
-        <h2>{% translate "gamedays.detail.final_table" %}</h2>
-    </div>
-    <div aria-labelledby="headingFinal" class="collapse" id="collapseFinal">
-        <div class="card-body">
-            {% if info.final_table.is_empty %}
-            {{ info.final_table.html | safe }}
-            {% else %}
-                {% if league_table_url %}
-                <a href="{{league_table_url}}" class="btn btn-primary mb-3">{% translate "gamedays.detail.overall_table" %}</a>
-                {% include 'leaguetable/league_table.html' with info=info.final_table  %}
-                {% else %}
-                {{ info.final_table | safe }}
-                {% endif %}
-            {% endif %}
-        </div>
-    </div>
-</div>
-
-<div class="card" style="overflow: auto">
-    <div aria-controls="collapseStats" aria-expanded="false" class="card-header" data-bs-target="#collapseStats"
-         data-bs-toggle="collapse" id="headingStats" role="button">
-        <h2>{% translate "gamedays.detail.statistics" %}</h2>
     </div>
 
-    <div aria-labelledby="headingStats" class="collapse" id="collapseStats">
-        <div class="card-body">
-            <h4>{% translate "gamedays.detail.scoring_plays" %}</h4>
-            {% if info.offense_table == None %}
-            {% translate "gamedays.detail.stats_after_first_games" %}
-            {% else %}
-            {{ info.offense_table | safe }}
-            {% endif %}
-        </div>
-        <div class="card-body">
-            <h4>{% translate "gamedays.detail.defense_plays" %}</h4>
-            {% if info.defense_table == None %}
-            {% translate "gamedays.detail.stats_after_first_games" %}
-            {% else %}
-            {{ info.defense_table | safe }}
-            {% endif %}
-        </div>
-    {% if info.extended_info %}
-        <small><i class="bi bi-info" aria-hidden="true"></i>{% translate "gamedays.detail.player_stats_prefix" %} <b>{% translate "gamedays.detail.player_stats_names" %}</b> {% translate "gamedays.detail.player_stats_suffix" %}</small>
+    {% if show_admin_options or has_canvas or can_migrate %}
+    {% include "gamedays/partials/gameday_manage.html" %}
     {% endif %}
-    </div>
+
+    {% if not request.GET.isExtern %}
+    <nav class="gameday-tabs" data-gameday-tabs aria-label="{% translate 'gamedays.detail.sections' %}">
+        <a href="#spielplan">{% translate "gamedays.detail.schedule" %}</a>
+        <a href="#vorrunden-tabelle">{% translate "gamedays.detail.preliminary_table" %}</a>
+        <a href="#abschlusstabelle">{% translate "gamedays.detail.final_table" %}</a>
+        <a href="#statistik">{% translate "gamedays.detail.statistics_tab" %}</a>
+        <a href="#links">{% translate "gamedays.common.links" %}</a>
+    </nav>
+    {% endif %}
+
+    <section class="gameday-section" id="spielplan" aria-labelledby="spielplan-title">
+        <h2 id="spielplan-title">{% translate "gamedays.detail.schedule" %}</h2>
+        {% include "gamedays/partials/gameday_schedule.html" %}
+
+        {% if info.url_pattern_official_signup or info.officials %}
+        <div class="gameday-officials">
+            <h3 class="h5">{% translate "gamedays.detail.signed_up_officials" %}</h3>
+            {% if info.officials %}
+            <ul>
+                {% for official in info.officials %}
+                <li><a href="{% url info.url_pattern_official pk=official.id %}"><span class="badge text-bg-primary">{{ official.first_name }} {{ official.last_name }}</span></a></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>{% translate "gamedays.detail.no_officials" %}</p>
+            {% endif %}
+            {% if info.url_pattern_official_signup %}
+            <a href="{{ info.url_pattern_official_signup }}" target="_blank" class="btn btn-secondary">{% translate "gamedays.detail.to_signup" %}</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% team_application_panel object %}
+    </section>
+
+    <section class="gameday-section" id="vorrunden-tabelle" aria-labelledby="vorrunden-tabelle-title">
+        <h2 id="vorrunden-tabelle-title">{% translate "gamedays.detail.preliminary_table" %}</h2>
+        {% translate "gamedays.detail.preliminary_empty" as preliminary_empty %}
+        {% include "gamedays/partials/gameday_table.html" with info=info.qualify_table empty_text=preliminary_empty only %}
+    </section>
+
+    <section class="gameday-section" id="abschlusstabelle" aria-labelledby="abschlusstabelle-title">
+        <h2 id="abschlusstabelle-title">{% translate "gamedays.detail.final_table" %}</h2>
+        {% if league_table_url and not info.final_table.is_empty %}
+        <a href="{{ league_table_url }}" class="btn btn-outline-primary mb-3">{% translate "gamedays.detail.overall_table" %}</a>
+        {% endif %}
+        {% include "gamedays/partials/gameday_table.html" with info=info.final_table show_team_ids=show_team_ids empty_text=info.final_table.html only %}
+    </section>
+
+    <section class="gameday-section" id="statistik" aria-labelledby="statistik-title">
+        <h2 id="statistik-title">{% translate "gamedays.detail.statistics" %}</h2>
+        <h3>{% translate "gamedays.detail.scoring_plays" %}</h3>
+        <div class="gameday-wide">
+            {% if info.offense_table %}{{ info.offense_table|safe }}{% else %}<p>{% translate "gamedays.detail.stats_after_first_games" %}</p>{% endif %}
+        </div>
+        <h3>{% translate "gamedays.detail.defense_plays" %}</h3>
+        <div class="gameday-wide">
+            {% if info.defense_table %}{{ info.defense_table|safe }}{% else %}<p>{% translate "gamedays.detail.stats_after_first_games" %}</p>{% endif %}
+        </div>
+        {% if info.extended_info %}
+        <p class="small"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.player_stats_prefix" %} <b>{% translate "gamedays.detail.player_stats_names" %}</b> {% translate "gamedays.detail.player_stats_suffix" %}</p>
+        {% endif %}
+    </section>
+
+    <section class="gameday-section" id="links" aria-labelledby="links-title">
+        <h2 id="links-title">{% translate "gamedays.common.links" %}</h2>
+        {% if info.external_urls %}
+        <ul class="gameday-links">
+            {% for url_item in info.external_urls %}
+            <li><a href="{{ url_item.url }}" target="_blank" rel="noopener">{{ url_item.description|default:url_item.url }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>{% translate "gamedays.detail.links_empty" %}</p>
+        {% endif %}
+    </section>
+
+    <div id="playoff-bracket"></div>
 </div>
-
-<div id="playoff-bracket"></div>
-
-{% include "partials/delete_modal.html" %}
-
-<script>
-    $(function() {
-        $('table tbody tr').addClass('text-nowrap')
-    })
-$(document).ready(function(){
-  $("#search").on("keyup", function() {
-  console.log('keyup', $(this).val().toLowerCase())
-  console.log($("#schedule tbody tr"))
-    var value = $(this).val().toLowerCase();
-    $("#schedule tbody tr").filter(function() {
-      $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
-    });
-  });
-});
-
-</script>
-
+<script src="{% static 'gamedays/js/gameday_detail.js' %}"></script>
 {% endblock content %}

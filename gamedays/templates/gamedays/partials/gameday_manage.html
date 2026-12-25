@@ -1,0 +1,66 @@
+{% load i18n %}
+{# Everything a user may do with the gameday; the same panel at every width. #}
+<div class="offcanvas offcanvas-end gameday-manage" id="gameday-manage" tabindex="-1" aria-labelledby="gameday-manage-title" data-gameday-manage>
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title" id="gameday-manage-title">{% translate "gamedays.detail.manage_title" %}</h2>
+        <button type="button" class="btn btn-link" data-bs-dismiss="offcanvas">{% translate "gamedays.detail.manage_done" %}</button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="list-group list-group-flush">
+            {% if show_admin_options %}
+            <a href="{% url 'league-gameday-update' pk=object.pk %}" class="list-group-item list-group-item-action">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> {% translate "gamedays.detail.edit_gameday" %}
+            </a>
+            {% endif %}
+            {% if has_canvas %}
+            <a href="/gamedays/gameday/design/designer/{{ object.pk }}/" class="list-group-item list-group-item-action">
+                <i class="bi bi-diagram-3" aria-hidden="true"></i> {% translate "gamedays.detail.edit_in_designer" %}
+            </a>
+            {% elif can_edit_schedule %}
+            {% if can_migrate %}
+            <a href="/gamedays/gameday/design/migrate/{{ object.pk }}/" class="list-group-item list-group-item-action">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> {% translate "gamedays.detail.migrate_to_designer" %}
+            </a>
+            {% endif %}
+            {% if show_admin_options %}
+            <a href="{% url 'league-gameday-gameinfos-update' pk=object.pk %}" class="list-group-item list-group-item-action">
+                <i class="bi bi-table" aria-hidden="true"></i> {% if info.schedule %}{% translate "gamedays.detail.edit_schedule_label" %}{% else %}{% translate "gamedays.format.create_schedule" %}{% endif %}
+            </a>
+            {% endif %}
+            {% endif %}
+            {% if show_admin_options %}
+            <a href="{% url 'matchreport-gameday-detail' pk=object.pk %}" class="list-group-item list-group-item-action">
+                <i class="bi bi-file-earmark-ruled" aria-hidden="true"></i> {% translate "gamedays.detail.match_report" %}
+            </a>
+            <a href="{% url 'matchreport-gameday-passcheck-download' pk=object.pk %}" class="list-group-item list-group-item-action">
+                <i class="bi bi-download" aria-hidden="true"></i> {% translate "gamedays.detail.download_passcheck" %}
+            </a>
+            <a href="{% url 'league-gameday-applications' pk=object.pk %}" class="list-group-item list-group-item-action">
+                <i class="bi bi-people" aria-hidden="true"></i> {% translate "gamedays.applications.management_title" %}
+            </a>
+            {% endif %}
+        </div>
+
+        {% if show_admin_options %}
+        <div class="gameday-manage-delete">
+            {% if info.schedule and can_edit_schedule and not has_canvas %}
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" aria-describedby="delete-schedule-hint"
+                    data-message="{% translate 'gamedays.detail.delete_schedule_prefix' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}"
+                    data-url="{% url 'league-gameday-gameinfos-delete' pk=object.pk %}">
+                {% translate "gamedays.detail.delete_schedule" %}
+            </button>
+            <p id="delete-schedule-hint">{% translate "gamedays.detail.delete_schedule_hint" %}</p>
+            {% endif %}
+            {# data-message becomes innerHTML, so the name is escaped twice #}
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" aria-describedby="delete-gameday-hint"
+                    data-message="{% translate 'gamedays.detail.delete_gameday_prefix' %} <strong>{{ object.name|force_escape|force_escape }}</strong> {% translate 'gamedays.detail.delete_gameday_middle' %} <strong>{% translate 'gamedays.detail.irreversible' %}</strong> {% translate 'gamedays.detail.delete_gameday_suffix' %}"
+                    data-url="{% url 'league-gameday-delete' pk=object.pk %}">
+                {% translate "gamedays.detail.delete_gameday" %}
+            </button>
+            <p id="delete-gameday-hint">{% translate "gamedays.detail.delete_gameday_hint" %}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{# outside the panel: its transform would trap a fixed dialog #}
+{% if show_admin_options %}{% include "partials/delete_modal.html" %}{% endif %}
