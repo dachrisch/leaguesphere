@@ -8,7 +8,7 @@ meldest du dich mit deinem offd.de-Konto an – Staff kann dasselbe für alle tu
 
 1. **Anmelden**: Auf [Alle Einsätze](/officials/einsaetze/) auf **Über offd.de
    anmelden** klicken und deine Zugangsdaten eingeben. Deine eigenen Zeilen
-   sind danach farbig markiert.
+   tragen danach den Hinweis **Dein Einsatz**.
 2. **Einsatz übernehmen**: Bei einer Zeile mit **?**, in der dein vollständiger
    Name eingetragen ist, auf **Mir zuordnen** klicken. Steht dein vollständiger
    Name in einer bereits zugeordneten Zeile, kannst du sie über **Das war ich**
@@ -22,8 +22,9 @@ meldest du dich mit deinem offd.de-Konto an – Staff kann dasselbe für alle tu
 5. **Einträge ändern oder löschen**: Im Profil in der jeweiligen Zeile auf
    **Bearbeiten** bzw. **Löschen** klicken.
 
-Nur die eigenen Einträge sind bearbeitbar; **Nur meine Einträge** filtert die
-Liste auf deine Zeilen. Wer welche Spiele geleitet hat, steht unter
+Nur die eigenen Einträge sind bearbeitbar; **Meine** filtert die
+Liste auf deine Zeilen, **Offen** auf Zeilen ohne Zuordnung. Einen Spieltag oder
+ein Team findest du über das Suchfeld. Wer welche Spiele geleitet hat, steht unter
 [Offizielle: Übersicht & Statistik](/help/officials-stats/).
 
 ## Häufige Fragen

@@ -15,10 +15,14 @@ editor of internal assignments and the last write wins.
 ## What it changes
 
 - **Einsätze list (`/officials/einsaetze/`)**: an official who is logged in sees
-  their own rows highlighted, gets a "Mir zuordnen" action on unassigned rows
-  whose typed name contains their full name, and can filter to "Nur meine Einträge". A
+  their own rows marked ("Dein Einsatz"), gets a "Mir zuordnen" action on unassigned rows
+  whose typed name contains their full name, and can filter to "Meine". A
   Moodle login banner replaces the anonymous view; anonymous visitors keep the
   cached, read-only page they have today.
+  The list is grouped by gameday and game, ten gamedays per page: today and
+  later first, then the newest. "Alle", "Offen" and "Meine" and the search for
+  gameday, team or name combine and stay in the address. The search finds only
+  names the visitor sees in full, so a masked name cannot be guessed with it.
 - **Neuer Einsatz**: "Einsatz nachtragen" lets an official put themselves on a
   game that has no entry for the chosen position (gameday → game → position).
 - **Profil (`/officials/profile/<id>/gamelist/<season>/`)**: the owner (or staff)
@@ -120,6 +124,8 @@ templates) into the append-only `OfficialSelfServiceEvent` table:
 
 - `officials/service/association_resolution.py` — the association resolver and
   alias map shared by migration, import and forms.
+- `officials/duty_views.py`, `officials/service/duty_list.py` — the Einsätze list:
+  view, grouping, order and search.
 - `officials/selfservice.py` — permission gate and the self-service write views.
 - `officials/selfservice/events.py` — best-effort self-service event capture.
 - `officials/forms_selfservice.py` — external-game form/formset and the

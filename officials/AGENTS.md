@@ -131,6 +131,21 @@ Behaviour of the self-service views (unchanged by the split):
   assignment), `external/<pk>/edit/`, `external/<pk>/delete/`,
   `external/multi-add/`.
 
+## Alle Einsätze (`duty_views.py`, `service/duty_list.py`)
+`GameOfficialListView` (re-exported by `views.py`) serves `einsaetze/`, its `meine/`, `offen/` and
+year routes and `team/<pk>/gamelist/`. Page styles: `static/officials/css/duties.css`.
+- Rows are grouped by gameday and game: today and later first, then newest first. A page holds 10
+  whole gamedays; `gameday_entries` lists them with their counts in one query and only the rows of
+  the current page are loaded. The query count does not depend on the rows (`test_duty_list.py`).
+- Filters `open=1`, `mine=1` and the search `q` combine and stay in every link of the page.
+- **The search must not give a masked name away.** `duties_named` finds rows by name; only those
+  whose name the visitor reads (`_revealed_rows`, the rule that masks the list) or that are the
+  visitor's own count as hits. Gameday and team names are public and always searched.
+- The logged-out page is cached per address and day, but only for the bounded parameters in
+  `_STORED_PARAMETERS`: a search is never stored, and names never get into a cache key.
+- Claim and unassign links carry `next` with the filters and `#einsatz-<id>`, which unfolds the
+  gameday and scrolls to the line.
+
 ## API & routes
 - `api/` (`views.py`, `serializers.py`, `urls.py`) — official data endpoints,
   incl. `GET /api/officials/crew-positions/game/<id>` for the scorecard's
