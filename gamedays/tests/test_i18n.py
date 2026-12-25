@@ -130,10 +130,10 @@ class GamedayListPageI18nTest(TestCase):
         url = reverse(LEAGUE_GAMEDAY_LIST)
 
         cache.clear()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(6):
             german = self.client.get(url)
         cache.clear()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(6):
             english = self.client.get(url, HTTP_ACCEPT_LANGUAGE="en")
 
         assert "Spieltage" in german.content.decode()
