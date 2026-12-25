@@ -362,6 +362,10 @@ class TestFilters(DutyListBase):
 
         assert self.shown(client, open=1) == ["Down Judge", "Field Judge"]
         assert self.names(client.get(URL, {"open": 1})) == ["Final 8"]
+        summary = self.soup(client.get(URL, {"open": 1})).select_one(
+            ".duty-gameday summary"
+        )
+        assert self.text(summary) == "Spiele: 1, Einsätze: 2 : Final 8"
         assert self.shown(client, mine=1) == ["Down Judge", "Referee"]
         assert self.shown(client, mine=1, open=1) == ["Down Judge"]
 
@@ -616,8 +620,8 @@ def test_only_a_bounded_set_of_addresses_is_stored(query, stored):
     assert _may_cache_list(QueryDict(query)) is stored
 
 
-# query-assertion-exempt: static text, no rows
 @pytest.mark.django_db
+@pytest.mark.query_assertion_exempt("static text, no rows")
 def test_the_question_mark_is_explained_in_a_foldout(client):
     page = BeautifulSoup(client.get(URL).content.decode(), "html.parser")
 

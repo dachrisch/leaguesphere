@@ -1,5 +1,9 @@
 /* "Alle Einsätze": duties by gameday and game. Colours come from brand.css. */
 
+.duties > .navbar {
+  margin-bottom: 12px;
+}
+
 .duties__intro {
   margin-bottom: 12px;
   color: var(--ls-muted);

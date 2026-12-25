@@ -113,7 +113,7 @@ def group_duties(
                 "name": duties[0]["gameday_name"],
                 "date": duties[0]["date"],
                 "league": duties[0]["league"],
-                "duties": entry.duties,
+                "duties": len(duties),
                 "open": entry.open,
                 "games": _games(duties),
                 "expanded": expand_all

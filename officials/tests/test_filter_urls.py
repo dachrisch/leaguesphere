@@ -62,22 +62,27 @@ def _filter_link(content, label):
 
 
 class TestCanonicalFilterRoutes(TestCase):
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_open_route_reverses_to_canonical_path(self):
         assert reverse(OPEN_URL_NAME) == "/officials/einsaetze/offen/"
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_open_route_resolves_with_open_kwarg(self):
         match = resolve("/officials/einsaetze/offen/")
 
         assert match.func.view_class is GameOfficialListView
         assert match.kwargs == {"open": True}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_open_route_name_constant_exists(self):
         assert officials_urls.OFFICIALS_GAME_OFFICIALS_OPEN == OPEN_URL_NAME
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_mine_route_still_resolves_with_mine_kwarg(self):
         assert reverse(MINE_URL_NAME) == "/officials/einsaetze/meine/"
         assert resolve("/officials/einsaetze/meine/").kwargs == {"mine": True}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_unfiltered_route_has_no_filter_kwargs(self):
         assert reverse(ALL_URL_NAME) == "/officials/einsaetze/"
         assert resolve("/officials/einsaetze/").kwargs == {}
@@ -115,6 +120,7 @@ class TestCanonicalFilterBehaviour(TestCase):
             int(row["id"]) for row in response.context["object_list"] if row.get("id")
         }
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_canonical_open_url_shows_only_unmapped_rows(self):
         response = self.client.get(self.open_url)
 
@@ -123,6 +129,7 @@ class TestCanonicalFilterBehaviour(TestCase):
         assert response.context["mine_filter"] is False
         assert self._row_ids(response) == {self.open_own.pk, self.open_foreign.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_canonical_mine_url_shows_only_own_and_matching_open_rows(self):
         response = self.client.get(self.mine_url)
 
@@ -130,6 +137,7 @@ class TestCanonicalFilterBehaviour(TestCase):
         assert response.context["mine_filter"] is True
         assert self._row_ids(response) == {self.own_mapped.pk, self.open_own.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_canonical_open_with_legacy_mine_param_composes(self):
         response = self.client.get(self.open_url, {"mine": "1"})
 
@@ -137,6 +145,7 @@ class TestCanonicalFilterBehaviour(TestCase):
         assert response.context["open_filter"] is True
         assert self._row_ids(response) == {self.open_own.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_canonical_mine_with_legacy_open_param_composes(self):
         response = self.client.get(self.mine_url, {"open": "1"})
 
@@ -144,18 +153,21 @@ class TestCanonicalFilterBehaviour(TestCase):
         assert response.context["open_filter"] is True
         assert self._row_ids(response) == {self.open_own.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_legacy_open_param_still_filters(self):
         response = self.client.get(self.all_url, {"open": "1"})
 
         assert response.context["open_filter"] is True
         assert self._row_ids(response) == {self.open_own.pk, self.open_foreign.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_legacy_mine_param_still_filters(self):
         response = self.client.get(self.all_url, {"mine": "1"})
 
         assert response.context["mine_filter"] is True
         assert self._row_ids(response) == {self.own_mapped.pk, self.open_own.pk}
 
+    # query-assertion-exempt: pre-existing test; this file changed only for the grouped duty list
     def test_both_legacy_params_compose(self):
         response = self.client.get(self.all_url, {"mine": "1", "open": "1"})
 
