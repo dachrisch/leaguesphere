@@ -227,8 +227,8 @@ describe('Omnisearch shell and states', () => {
 
   it('shows Zuletzt besucht from localStorage for an empty query', async () => {
     const recent = [
-      { id: 'old-1', label: 'Alte Seite', url: '/old/' },
-      { id: 'old-2', label: 'Zweite Seite', url: '/second/' },
+      { id: 'old-1', label: 'Alte Seite', url: '/old/', lang: 'de' },
+      { id: 'old-2', label: 'Zweite Seite', url: '/second/', lang: 'de' },
     ];
     window.localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
 
@@ -252,17 +252,17 @@ describe('Omnisearch shell and states', () => {
       id: 'old-2',
       label: 'Zweite Seite',
       url: '/second/',
+      lang: 'de',
     });
-    expect(Object.keys(stored[0]).sort()).toEqual(['id', 'label', 'url']);
   });
 
   it('selects nothing for an empty query until an arrow key is pressed', () => {
     window.localStorage.setItem(
       RECENT_KEY,
       JSON.stringify([
-        { id: 'old-1', label: 'Alte Seite', url: '/old/' },
-        { id: 'old-2', label: 'Zweite Seite', url: '/second/' },
-        { id: 'old-3', label: 'Dritte Seite', url: '/third/' },
+        { id: 'old-1', label: 'Alte Seite', url: '/old/', lang: 'de' },
+        { id: 'old-2', label: 'Zweite Seite', url: '/second/', lang: 'de' },
+        { id: 'old-3', label: 'Dritte Seite', url: '/third/', lang: 'de' },
       ])
     );
     renderWidget();
@@ -308,7 +308,7 @@ describe('Omnisearch shell and states', () => {
   it('handles missing storage for recents without crashing', () => {
     window.localStorage.setItem(
       RECENT_KEY,
-      JSON.stringify([{ id: 'a', label: 'A', url: '/a/' }])
+      JSON.stringify([{ id: 'a', label: 'A', url: '/a/', lang: 'de' }])
     );
     renderWidget({ storage: null });
     fireEvent.focus(combobox());
@@ -583,7 +583,7 @@ describe('Omnisearch keyboard, selection and recents', () => {
       window.localStorage.getItem(RECENT_KEY) || '[]'
     );
     expect(stored).toEqual([
-      { id: 'team-1', label: 'Zwei', url: '/two/' },
+      { id: 'team-1', label: 'Zwei', url: '/two/', lang: 'de' },
     ]);
   });
 
@@ -647,7 +647,7 @@ describe('Omnisearch keyboard, selection and recents', () => {
     expect(navigate).toHaveBeenLastCalledWith('/gamedays/');
     expect(
       JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')
-    ).toEqual([{ id: 'page-1', label: 'Übersicht', url: '/gamedays/' }]);
+    ).toEqual([{ id: 'page-1', label: 'Übersicht', url: '/gamedays/', lang: 'de' }]);
 
     fireEvent.click(combobox());
     fireEvent.click(screen.getAllByRole('option')[2]);
@@ -675,7 +675,12 @@ describe('Omnisearch keyboard, selection and recents', () => {
     expect(
       JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')
     ).toEqual([
-      { id: 'link-/gamedays/', label: 'Spieltage', url: '/gamedays/' },
+      {
+        id: 'link-/gamedays/',
+        label: 'Spieltage',
+        url: '/gamedays/',
+        lang: 'de',
+      },
     ]);
 
     clickLink('https://example.test/', 'Extern');
@@ -707,6 +712,46 @@ describe('Omnisearch keyboard, selection and recents', () => {
     expect(
       JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')
     ).toHaveLength(1);
+  });
+
+  it('offers only pages of this language and never the current page', () => {
+    document.documentElement.lang = 'en';
+    window.history.replaceState(null, '', '/venues/map/');
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([
+        { id: 'map', label: 'Club map', url: '/venues/map/', lang: 'en' },
+        { id: 'teams', label: 'Teams', url: '/teammanager/', lang: 'en' },
+        { id: 'help', label: 'Hilfe', url: '/help/', lang: 'de' },
+        { id: 'old', label: 'Sign in', url: '/login/' },
+      ])
+    );
+    renderWidget();
+    const click = (html: string) => {
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      document.body.appendChild(box);
+      box.addEventListener('click', (event) => event.preventDefault());
+      fireEvent.click(box.querySelector('a')!);
+    };
+    click('<a href="/gamedays/"><i></i>\n  All\n  gamedays </a>');
+    click('<a href="/help/" target="_blank">Help</a>');
+    click('<a data-no-recent href="/help/">Help</a>');
+
+    fireEvent.focus(combobox());
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent)
+    ).toEqual(['All gamedays', 'Teams']);
+
+    // The language of the entry is the page's at the time of the visit.
+    expect(
+      JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')[0]
+    ).toEqual({
+      id: 'link-/gamedays/',
+      label: 'All gamedays',
+      url: '/gamedays/',
+      lang: 'en',
+    });
   });
 
   it('focuses the search on Ctrl+K, Cmd+K and "/" and ignores typing elsewhere', async () => {
@@ -812,7 +857,7 @@ describe('Omnisearch keyboard, selection and recents', () => {
     expect(assign).toHaveBeenCalledWith('/seite/');
     expect(
       JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')
-    ).toEqual([{ id: 'page-default', label: 'Seite', url: '/seite/' }]);
+    ).toEqual([{ id: 'page-default', label: 'Seite', url: '/seite/', lang: 'de' }]);
 
     fireEvent.change(combobox(), { target: { value: 'logout' } });
     await flushMicrotasks();
@@ -847,7 +892,7 @@ describe('Omnisearch search=1 handoff', () => {
   it('focuses the input and opens the panel on desktop, stripping search=1', () => {
     window.localStorage.setItem(
       RECENT_KEY,
-      JSON.stringify([{ id: 'recent-1', label: 'Alte Seite', url: '/old/' }])
+      JSON.stringify([{ id: 'recent-1', label: 'Alte Seite', url: '/old/', lang: 'de' }])
     );
     window.history.replaceState(
       { keep: true },

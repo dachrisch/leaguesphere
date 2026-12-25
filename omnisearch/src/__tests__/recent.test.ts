@@ -3,10 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   RECENT_KEY,
   RECENT_LIMIT,
+  STORED_LIMIT,
+  isRecentLink,
+  isRecentUrl,
   readRecent,
   rememberRecent,
+  visibleRecent,
   writeRecent,
 } from '../recent';
+import type { RecentItem } from '../recent';
 
 function fakeStorage(options: { throwGet?: boolean; throwSet?: boolean } = {}) {
   const data = new Map<string, string>();
@@ -27,6 +32,10 @@ function fakeStorage(options: { throwGet?: boolean; throwSet?: boolean } = {}) {
   } as unknown as Storage & { data: Map<string, string> };
 }
 
+function entry(overrides: Partial<RecentItem> = {}): RecentItem {
+  return { id: 'a', label: 'A', url: '/a/', lang: 'de', ...overrides };
+}
+
 describe('recent search storage', () => {
   it('reads nothing without a storage or when empty', () => {
     expect(readRecent(null)).toEqual([]);
@@ -41,74 +50,77 @@ describe('recent search storage', () => {
     expect(readRecent(storage)).toEqual([]);
   });
 
-  it('filters invalid entries and keeps only id, label and url', () => {
+  it('drops invalid and pre-language entries and keeps only the known fields', () => {
     const storage = fakeStorage();
     storage.data.set(
       RECENT_KEY,
       JSON.stringify([
         null,
         'not-an-object',
-        { id: '', label: 'Leer', url: '/leer/' },
-        { id: 1, label: 'Zahl', url: '/zahl/' },
-        { id: 'page-1', label: 'Spieltage', url: '/gamedays/', extra: 'ignored' },
+        entry({ id: '' }),
+        { ...entry(), id: 1 },
+        { ...entry(), label: 1 },
+        { ...entry(), url: 1 },
+        { id: 'old', label: 'Overview', url: '/gamedays/' },
+        { ...entry(), lang: 'fr' },
+        entry({ label: ' \n ' }),
+        entry({ label: 'x'.repeat(61) }),
+        entry({ label: 'Deutsch', url: '/i18n/setlang/?language=de' }),
+        entry({ label: 'Sign in', url: '/login/', lang: 'en' }),
+        {
+          ...entry({ id: 'page-1', label: ' Alle\n   Spieltage ', url: '/gamedays/' }),
+          extra: 'ignored',
+        },
       ])
     );
     expect(readRecent(storage)).toEqual([
-      { id: 'page-1', label: 'Spieltage', url: '/gamedays/' },
+      { id: 'page-1', label: 'Alle Spieltage', url: '/gamedays/', lang: 'de' },
     ]);
   });
 
-  it('caps at five entries and remembers new ones at the front', () => {
+  it('keeps a bounded list and moves a repeated page to the front', () => {
     const storage = fakeStorage();
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < STORED_LIMIT + 2; index += 1) {
       rememberRecent(
-        { id: `item-${index}`, label: `Seite ${index}`, url: `/page/${index}/` },
+        entry({ id: `item-${index}`, url: `/page/${index}/` }),
         storage
       );
     }
-    const stored = readRecent(storage);
-    expect(stored).toHaveLength(RECENT_LIMIT);
-    expect(stored.map((item) => item.id)).toEqual([
-      'item-6',
-      'item-5',
-      'item-4',
-      'item-3',
-      'item-2',
-    ]);
+    const ids = () => readRecent(storage).map((item) => item.id);
+    expect(ids()).toHaveLength(STORED_LIMIT);
+    expect(ids()[0]).toBe(`item-${STORED_LIMIT + 1}`);
+
+    rememberRecent(entry({ id: 'other-id', url: '/page/5/' }), storage);
+    expect(ids()[0]).toBe('other-id');
+    expect(ids()).not.toContain('item-5');
+
+    rememberRecent(entry({ id: 'item-6', url: '/moved/' }), storage);
+    expect(ids().filter((id) => id === 'item-6')).toHaveLength(1);
+
     rememberRecent(
-      { id: 'item-4', label: 'Seite 4 neu', url: '/page/4/' },
+      entry({ id: 'other-id', url: '/page/5/', lang: 'en' }),
       storage
     );
-    expect(readRecent(storage).map((item) => item.id)).toEqual([
-      'item-4',
-      'item-6',
-      'item-5',
-      'item-3',
-      'item-2',
+    expect(ids().filter((id) => id === 'other-id')).toHaveLength(2);
+  });
+
+  it('refuses to remember what is not a page', () => {
+    const storage = fakeStorage();
+    rememberRecent(entry(), storage);
+    expect(rememberRecent(entry({ url: '/logout/' }), storage)).toEqual([
+      entry(),
     ]);
-    rememberRecent(
-      { id: 'other-id', label: 'Seite 5 neu', url: '/page/5/' },
-      storage
-    );
-    expect(readRecent(storage)[0].id).toBe('other-id');
-    expect(readRecent(storage).some((item) => item.id === 'item-5')).toBe(false);
+    expect(readRecent(storage)).toEqual([entry()]);
   });
 
   it('survives blocked or failing storage and uses localStorage by default', () => {
-    expect(
-      readRecent(fakeStorage({ throwGet: true }))
-    ).toEqual([]);
+    expect(readRecent(fakeStorage({ throwGet: true }))).toEqual([]);
     const storage = fakeStorage({ throwSet: true });
-    expect(
-      writeRecent([{ id: 'a', label: 'A', url: '/a/' }], storage)
-    ).toBeUndefined();
-    expect(rememberRecent({ id: 'a', label: 'A', url: '/a/' }, null)).toEqual([
-      { id: 'a', label: 'A', url: '/a/' },
-    ]);
-    expect(
-      rememberRecent({ id: 'b', label: 'B', url: '/b/' })
-    ).toEqual([{ id: 'b', label: 'B', url: '/b/' }]);
-    expect(readRecent()).toEqual([{ id: 'b', label: 'B', url: '/b/' }]);
+    expect(writeRecent([entry()], storage)).toBeUndefined();
+    expect(rememberRecent(entry(), null)).toEqual([entry()]);
+    const second = entry({ id: 'b', label: 'B', url: '/b/' });
+    expect(rememberRecent(second)).toEqual([second]);
+    expect(readRecent()).toEqual([second]);
 
     const getter = vi
       .spyOn(window, 'localStorage', 'get')
@@ -116,7 +128,107 @@ describe('recent search storage', () => {
         throw new Error('blocked');
       });
     expect(readRecent()).toEqual([]);
-    expect(writeRecent([{ id: 'c', label: 'C', url: '/c/' }])).toBeUndefined();
+    expect(writeRecent([entry()])).toBeUndefined();
     getter.mockRestore();
+  });
+});
+
+describe('visibleRecent', () => {
+  it('shows at most five entries of the page language', () => {
+    const items = Array.from({ length: 8 }, (_, index) =>
+      entry({
+        id: `item-${index}`,
+        url: `/page/${index}/`,
+        lang: index === 0 ? 'en' : 'de',
+      })
+    );
+    const shown = visibleRecent(items, 'de', '/elsewhere/');
+    expect(shown).toHaveLength(RECENT_LIMIT);
+    expect(shown[0].id).toBe('item-1');
+    expect(visibleRecent(items, 'en', '/elsewhere/')).toEqual([items[0]]);
+  });
+
+  it('hides the page that is shown now, whatever its anchor', () => {
+    const items = [
+      entry({ id: 'same', url: '/gamedays/?league=west#top' }),
+      entry({ id: 'other-query', url: '/gamedays/' }),
+    ];
+    expect(
+      visibleRecent(items, 'de', '/gamedays/?league=west').map((i) => i.id)
+    ).toEqual(['other-query']);
+  });
+});
+
+describe('isRecentUrl', () => {
+  it.each([
+    '/gamedays/',
+    '/gamedays/gamedays/2026/DFFL%202/statistics',
+    '/gamedays/gameday/new/',
+    '/officials/gameday/sign-up/',
+    '/journeys/dashboard/',
+    '/teammanager/team/7',
+    '/help/login-hilfe/',
+    '/apitest/',
+  ])('accepts the page %s', (url) => {
+    expect(isRecentUrl(url)).toBe(true);
+  });
+
+  it.each([
+    '',
+    'gamedays/',
+    'https://example.test/',
+    '//example.test/x',
+    '/\\example.test/x',
+    'javascript:alert(1)',
+    '/i18n/setlang/?language=de&next=/gamedays/',
+    '/login/?next=/home/',
+    '/accounts/login',
+    '/logout/',
+    '/officials/login/link-account/',
+    '/signup/',
+    '/password_reset/',
+    '/api/nav/search/',
+    '/journeys/events/',
+    '/admin/',
+    '/league-admin/',
+    '/static/a/b',
+    '/media/logo',
+    '/llms.txt',
+    '/liveticker/calendar/team/3.ics',
+    '/matchreport/download/2026/',
+    '/officials/BYVBB/list/csv/',
+    '/gamedays/?format=csv',
+    '/gamedays/?export',
+    '/access/join/',
+    '/gamedays/gameday/apply/s3cret/',
+    '/officials/gameday/sign-up/4/cancel/',
+    '/teammanager/deleteteam/3',
+  ])('rejects %s', (url) => {
+    expect(isRecentUrl(url)).toBe(false);
+  });
+});
+
+describe('isRecentLink', () => {
+  function link(html: string): HTMLAnchorElement {
+    document.body.innerHTML = html;
+    return document.querySelector('a')!;
+  }
+
+  it.each([
+    '<a href="/gamedays/">x</a>',
+    '<a href="/gamedays/" target="_self">x</a>',
+  ])('accepts %s', (html) => {
+    expect(isRecentLink(link(html))).toBe(true);
+  });
+
+  it.each([
+    '<a href="/gamedays/" target="_blank">x</a>',
+    '<a href="/gamedays/" download>x</a>',
+    '<a href="/gamedays/" data-no-recent>x</a>',
+    '<div data-no-recent><a href="/gamedays/">x</a></div>',
+    '<div data-language-switcher><a href="/gamedays/">x</a></div>',
+    '<div data-account-menu><a href="/access/my/">x</a></div>',
+  ])('rejects %s', (html) => {
+    expect(isRecentLink(link(html))).toBe(false);
   });
 });

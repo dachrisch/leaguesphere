@@ -40,8 +40,17 @@ lives in `league_manager/navigation_api.py` and the navigation catalogue in
   falling back to the `csrftoken` cookie).
 - Empty query shows `Zuletzt besucht` from `localStorage`
   (`leaguesphere.omnisearch.recent`): the last five pages opened through search
-  or internal navigation, stored as `{id, label, url}` only (never personal
-  data). Missing/blocked storage is tolerated.
+  or internal navigation, stored as `{id, label, url, lang}` only. Missing or
+  blocked storage is tolerated. `src/recent.ts` owns the rules, applied when
+  writing and again when reading:
+  - never remembered: language switch, sign-in/out, API, admin, static files,
+    downloads/exports, one-off actions (`cancel`, `delete`, token links), links
+    with `target="_blank"` or `download`, links in `[data-language-switcher]`
+    or `[data-account-menu]`. Put `data-no-recent` on any other link (or on a
+    container) that is not a page to come back to.
+  - labels are collapsed to one line; a label over 60 characters is ignored.
+  - only entries of the page's `<html lang>` are offered, and never the page
+    shown now.
 
 ## Key files
 
@@ -49,7 +58,8 @@ lives in `league_manager/navigation_api.py` and the navigation catalogue in
   grouping and states.
 - `src/api.ts` — `fetchNavSearch` through `packages/ls-client`
   (`createClient`), typed from the generated `NavSearchResponse` components.
-- `src/recent.ts` — bounded, guarded localStorage helpers.
+- `src/recent.ts` — what counts as a recent page, and the bounded, guarded
+  localStorage helpers.
 - `src/csrf.ts` — token lookup and POST form submission.
 - `src/i18n/config.ts`, `src/i18n/locales/{de,en}/ui.json` — copy comes from
   ls-i18n; the initial language follows the page's `<html lang>` (German

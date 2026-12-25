@@ -6,7 +6,13 @@ import type { Fetcher } from 'ls-client';
 import { fetchNavSearch } from './api';
 import type { NavSearchGroup, NavSearchItem } from './api';
 import { submitPostForm } from './csrf';
-import { readRecent, rememberRecent } from './recent';
+import { normalizeLanguage } from './i18n/config';
+import {
+  isRecentLink,
+  readRecent,
+  rememberRecent,
+  visibleRecent,
+} from './recent';
 import type { RecentItem } from './recent';
 
 export const DEFAULT_DEBOUNCE_MS = 150;
@@ -46,6 +52,10 @@ const IDLE_SEARCH: SearchState = {
 
 function defaultNavigate(url: string): void {
   window.location.assign(url);
+}
+
+function pageLanguage() {
+  return normalizeLanguage(document.documentElement.lang);
 }
 
 function isRecordable(item: NavSearchItem): boolean {
@@ -166,16 +176,20 @@ export function Omnisearch({
       if (!(anchor instanceof HTMLAnchorElement)) {
         return;
       }
-      const href = anchor.getAttribute('href') || '';
-      if (!href || !href.startsWith('/') || href.startsWith('//')) {
+      if (!isRecentLink(anchor)) {
         return;
       }
-      const label = (anchor.textContent || '').trim();
-      if (!label) {
-        return;
-      }
+      const url = anchor.getAttribute('href')!;
       setRecents(
-        rememberRecent({ id: `link-${href}`, label, url: href }, storage)
+        rememberRecent(
+          {
+            id: `link-${url}`,
+            label: anchor.textContent,
+            url,
+            lang: pageLanguage(),
+          },
+          storage
+        )
       );
     }
     document.addEventListener('click', handleDocumentClick);
@@ -230,14 +244,19 @@ export function Omnisearch({
       : search.query === trimmed
         ? search.status
         : 'loading';
+  const offeredRecents = visibleRecent(
+    recents,
+    pageLanguage(),
+    window.location.href
+  );
   let groups: DisplayGroup[] = [];
   if (trimmed === '') {
-    if (recents.length > 0) {
+    if (offeredRecents.length > 0) {
       groups = [
         {
           key: 'recent',
           label: t('ui:search.recent'),
-          items: recents.map<NavSearchItem>((recent) => ({
+          items: offeredRecents.map<NavSearchItem>((recent) => ({
             id: recent.id,
             kind: 'page',
             label: recent.label,
@@ -266,7 +285,7 @@ export function Omnisearch({
   );
   const activeItem = active >= 0 ? flatItems[active] : null;
   const showPanel =
-    open && (trimmed !== '' || recents.length > 0);
+    open && (trimmed !== '' || offeredRecents.length > 0);
   const optionId = (index: number): string =>
     `${listboxId}-option-${index}`;
 
@@ -279,7 +298,12 @@ export function Omnisearch({
     if (isRecordable(item)) {
       setRecents(
         rememberRecent(
-          { id: item.id, label: item.label, url: item.url },
+          {
+            id: item.id,
+            label: item.label,
+            url: item.url,
+            lang: pageLanguage(),
+          },
           storage
         )
       );

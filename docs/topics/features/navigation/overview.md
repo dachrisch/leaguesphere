@@ -123,7 +123,10 @@ reads the API URL from `data-endpoint="/api/nav/search/"`.
   **Seiten** (`label · section`), **Aktionen**, **Spieltage & Teams**, and
   **Konto**. API labels and sublabels are rendered untouched.
 - An empty query shows **Zuletzt besucht** from `localStorage`
-  (`leaguesphere.omnisearch.recent`, last five pages, ids/labels/urls only).
+  (`leaguesphere.omnisearch.recent`): the last five real pages in the current
+  page language, without the page shown now. Language switch, sign-in, account
+  menu, admin, downloads and one-off actions are never remembered; mark other
+  such links with `data-no-recent`.
 - No hits renders `Keine Treffer für „q“` with the hint to use
   "Alle Bereiche"; API errors render `Suche gerade nicht verfügbar`.
 - A typed query preselects its first hit; an empty query preselects nothing, so

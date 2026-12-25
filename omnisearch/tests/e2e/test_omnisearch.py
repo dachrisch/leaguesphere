@@ -292,6 +292,7 @@ def test_desktop_omnisearch_combobox_groups_keyboard_and_navigation(page, vite_u
         "id": "spieltage-overview",
         "label": "Übersicht",
         "url": "/gamedays/",
+        "lang": "de",
     }
 
 
