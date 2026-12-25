@@ -17,6 +17,52 @@
         <span>{{ team_display_name }}</span>
     </nav>
 
+    <nav class="td-clubnav" aria-label="{% translate 'teammanager.team_dashboard.club_navigation' %}">
+        <a class="td-clubnav__link" href="{{ club_url }}">
+            <i class="bi bi-house-door" aria-hidden="true"></i> {{ club.name }}
+        </a>
+        <div class="dropdown">
+            <button class="td-clubnav__link td-clubnav__toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                {% translate "teammanager.team_dashboard.club_nav_teams" %}
+                <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu td-clubnav__menu">
+                {% for entry in club_nav_teams %}
+                    <li>
+                        <a class="dropdown-item{% if entry.is_current %} active{% endif %}"
+                           href="{{ entry.url }}"
+                           {% if entry.is_current %}aria-current="page"{% endif %}>
+                            {{ entry.team.description }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="dropdown">
+            <button class="td-clubnav__link td-clubnav__toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-badge" aria-hidden="true"></i>
+                {% translate "teammanager.team_dashboard.club_nav_officials" %}
+                <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu td-clubnav__menu">
+                {% for entry in club_nav_teams %}
+                    <li>
+                        <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=entry.team.pk %}">
+                            {{ entry.team.description }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <a class="td-clubnav__link" href="{{ club_games_url }}">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            {% translate "teammanager.team_dashboard.club_nav_gamedays" %}
+        </a>
+    </nav>
+
     <header class="td-hero">
         <div class="td-hero__identity">
             {% if team_logo %}
@@ -34,9 +80,17 @@
                     {% endfor %}
                 </div>
                 <h1 class="td-hero__title">{{ team_display_name }}</h1>
-                <p class="td-hero__sub">
-                    <a href="{{ club_url }}"><i class="bi bi-building" aria-hidden="true"></i> {{ club.name }}</a>
-                </p>
+                <div class="td-hero__meta">
+                    <a class="td-hero__meta-item" href="{{ club_url }}">
+                        <i class="bi bi-shield" aria-hidden="true"></i> {{ club.name }}
+                    </a>
+                    {% if association %}
+                        <span class="td-hero__meta-item">
+                            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                            {{ association.abbr }}{% if association.name %} · {{ association.name }}{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
             </div>
         </div>
 
@@ -55,13 +109,35 @@
                 </a>
             {% endif %}
             {% if season_links %}
-                <nav class="td-seasons" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
-                    {% for item in season_links %}
-                        <a class="td-season{% if item.active %} is-active{% endif %}"
-                           href="{{ item.url }}"
-                           {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
-                    {% endfor %}
-                </nav>
+                {% if season_links|length <= 4 %}
+                    <nav class="td-seasons" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
+                        {% for item in season_links %}
+                            <a class="td-season{% if item.active %} is-active{% endif %}"
+                               href="{{ item.url }}"
+                               {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
+                        {% endfor %}
+                    </nav>
+                {% else %}
+                    <nav class="td-seasons td-season-picker" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
+                        <div class="dropdown">
+                            <button class="td-season-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span>{% if season %}{{ season.name }}{% else %}{% translate "teammanager.team_dashboard.seasons" %}{% endif %}</span>
+                                <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end td-season-menu">
+                                {% for item in season_links %}
+                                    <li>
+                                        <a class="dropdown-item{% if item.active %} active{% endif %}"
+                                           href="{{ item.url }}"
+                                           {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </nav>
+                {% endif %}
             {% elif season_year %}
                 <p class="td-hero__sub">{% blocktranslate with year=season_year %}teammanager.team_dashboard.season_year_only {{ year }}{% endblocktranslate %}</p>
             {% endif %}
@@ -118,8 +194,8 @@
         </div>
     </section>
 
-    {% include "team_dashboard/_roster_tabs.html" %}
     {% include "team_dashboard/_gamedays.html" %}
+    {% include "team_dashboard/_roster_tabs.html" %}
     {% include "team_dashboard/_standings.html" %}
     {% include "team_dashboard/_contact.html" %}
 </div>

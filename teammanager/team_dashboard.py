@@ -15,6 +15,7 @@ from core.authz import can, decide
 from core.authz.views import actor_for, refusal
 from gamedays.models import Club, Season, SeasonLeagueTeam, Team
 from gamedays.models.club import is_dummy_club
+from gamedays.service.club_metrics import club_team_queryset
 from gamedays.service.club_visibility import exclude_dummy_teams
 from gamedays.service.fan_display import team_display_label
 from gamedays.service.season import current_league_ids
@@ -111,6 +112,14 @@ def team_dashboard(request, slug, pk, season_id=None):
         selected.pk if selected is not None else None,
         club=canonical_club or club,
     )
+    nav_teams = [
+        {
+            "team": nav_team,
+            "url": team_dashboard_url(nav_team, None, club=club),
+            "is_current": nav_team.pk == team.pk,
+        }
+        for nav_team in club_team_queryset(club)
+    ]
     context = {
         **roster_context,
         "pk": team.pk,
@@ -121,6 +130,9 @@ def team_dashboard(request, slug, pk, season_id=None):
         "category_badge": team.category_badge,
         "club": club,
         "club_url": reverse("club-detail", kwargs={"slug": club.slug}),
+        "club_games_url": reverse("club-season-games", kwargs={"slug": club.slug}),
+        "club_nav_teams": nav_teams,
+        "association": club.association or team.association,
         "canonical_url": canonical_url,
         "season_links": season_links,
         "allow_edit": allow_edit,

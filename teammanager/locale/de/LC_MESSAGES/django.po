@@ -920,3 +920,15 @@ msgstr "Was passiert ist"
 
 msgid "teammanager.team_dashboard.win"
 msgstr "Sieg"
+
+msgid "teammanager.team_dashboard.club_navigation"
+msgstr "Vereins-Navigation"
+
+msgid "teammanager.team_dashboard.club_nav_teams"
+msgstr "Teams"
+
+msgid "teammanager.team_dashboard.club_nav_officials"
+msgstr "Offizielle"
+
+msgid "teammanager.team_dashboard.club_nav_gamedays"
+msgstr "Spieltage"

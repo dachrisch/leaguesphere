@@ -527,7 +527,7 @@ class TestRosterPageBanBadge(TestCase):
         self.client.force_login(self.user)
         url = team_page(self.scenario.receiving_team)
         self.client.get(url)  # warm the per-process caches
-        with self.assertNumQueries(34):
+        with self.assertNumQueries(35):
             response = self.client.get(url)
         body = response.content.decode()
         assert response.status_code == 200

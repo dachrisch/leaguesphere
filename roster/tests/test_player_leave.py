@@ -129,7 +129,7 @@ class TestPlayerlistLeaveView(TestCase):
         # one query for the season selector, the calendar-year fallback, and the
         # ban pass (rows, bans, club groups): constant, not per row. See
         # roster/tests/test_roster_season.py.
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self.client.get(roster_url)
         assert response.status_code == HTTPStatus.OK
         assert "Hat aufgehört zu spielen".encode() in response.content

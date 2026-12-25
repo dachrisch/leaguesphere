@@ -229,7 +229,7 @@ class TestGetRosterForASeason(TestCase):
         return team_page(self.team, season)
 
     def test_the_season_page_shows_only_that_seasons_players(self):
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(25):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
@@ -237,7 +237,7 @@ class TestGetRosterForASeason(TestCase):
         assert "Past" not in content
 
     def test_the_season_selector_offers_every_team_season(self):
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(25):
             response = self.client.get(self._season_url(self.new))
         content = response.content.decode()
         assert "Saison 2026" in content
@@ -259,7 +259,7 @@ class TestGetRosterForASeason(TestCase):
                 season=self.new,
                 joined_on=date(2026, 3, 1),
             )
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(25):
             response = self.client.get(self._season_url(self.new))
         assert response.status_code == HTTPStatus.OK
 
@@ -381,7 +381,7 @@ class TestRosterListShowsTheCurrentSeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(23):
+        with self.assertNumQueries(24):
             response = self.client.get(team_page(team))
 
         assert response.status_code == HTTPStatus.OK
@@ -432,7 +432,7 @@ class TestRosterListWithoutASeason(TestCase):
         user = DBSetup().create_new_user(team.name, is_staff=False)
         self.client.force_login(user)
 
-        with self.assertNumQueries(20):
+        with self.assertNumQueries(21):
             response = self.client.get(team_page(team))
 
         assert response.status_code == HTTPStatus.OK
@@ -473,7 +473,7 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
         return team_page(self.team, season)
 
     def test_the_plain_list_url_shows_the_teams_own_newest_season(self):
-        with self.assertNumQueries(23):
+        with self.assertNumQueries(24):
             response = self.client.get(team_page(self.team))
 
         assert response.status_code == HTTPStatus.OK

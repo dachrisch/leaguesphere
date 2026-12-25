@@ -913,3 +913,15 @@ msgstr "What happened"
 
 msgid "teammanager.team_dashboard.win"
 msgstr "Win"
+
+msgid "teammanager.team_dashboard.club_navigation"
+msgstr "Club navigation"
+
+msgid "teammanager.team_dashboard.club_nav_teams"
+msgstr "Teams"
+
+msgid "teammanager.team_dashboard.club_nav_officials"
+msgstr "Officials"
+
+msgid "teammanager.team_dashboard.club_nav_gamedays"
+msgstr "Gamedays"

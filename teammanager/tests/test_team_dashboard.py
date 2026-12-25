@@ -16,6 +16,7 @@ from django.urls import reverse
 from access.service.rollout import seed_rows, set_rollout
 from gamedays.models import Gameday, Gameinfo, SeasonLeagueTeam, TeamCategory
 from gamedays.tests.setup_factories.factories import (
+    AssociationFactory,
     ClubFactory,
     GamedayFactory,
     GameinfoFactory,
@@ -43,6 +44,11 @@ def dashboard_url(team, season, club=None):
         "club-team-dashboard-season",
         kwargs={"slug": club.slug, "pk": team.pk, "season_id": season.pk},
     )
+
+
+def dashboard_url_for_team(team, club=None):
+    club = club or team.club
+    return reverse("club-team-dashboard", kwargs={"slug": club.slug, "pk": team.pk})
 
 
 class TeamDashboardFixture(TestCase):
@@ -416,7 +422,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
     def test_page_query_count_is_flat(self):
         self.client.get(self.url)
         pin_request_path_caches()
-        with self.assertNumQueries(26):
+        with self.assertNumQueries(27):
             response = self.client.get(self.url)
         assert response.status_code == HTTPStatus.OK
 
@@ -441,7 +447,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         GameresultFactory(gameinfo=extra_game, team=self.opponent, isHome=False)
         self.client.get(self.url)
         pin_request_path_caches()
-        with self.assertNumQueries(26):
+        with self.assertNumQueries(27):
             response = self.client.get(self.url)
         assert response.status_code == HTTPStatus.OK
 
@@ -518,6 +524,50 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert "Key figures" in content
         assert "Players" in content
         assert "Gamedays" in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_header_has_shield_icon_and_association_with_diagram_icon(self):
+        association = AssociationFactory(abbr="BHV", name="Bayerischer Verband")
+        self.club.association = association
+        self.club.save(update_fields=["association"])
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert "bi-shield" in content
+        assert "bi-diagram-3" in content
+        assert "BHV" in content
+        assert "Bayerischer Verband" in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_club_navigation_links_club_teams_officials_and_gamedays(self):
+        other = TeamFactory(
+            name="Spatzen Damen",
+            description="Munich Spatzen Damen",
+            club=self.club,
+            category=TeamCategory.WOMEN,
+        )
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert "td-clubnav" in content
+        assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in content
+        assert (
+            reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk})
+            in content
+        )
+        other_url = dashboard_url_for_team(other)
+        assert other_url in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_many_seasons_use_a_compact_dropdown_switcher(self):
+        for index in range(5):
+            season = SeasonFactory(name=f"Saison 202{index}", slug=f"202{index}")
+            SeasonLeagueTeam.objects.create(
+                season=season, league=self.league
+            ).teams.add(self.team)
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert "td-season-toggle" in content
+        assert "td-season-menu" in content
+        assert 'class="td-season is-active"' not in content
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_a_team_without_officials_renders_the_empty_state(self):

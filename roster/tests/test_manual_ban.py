@@ -178,7 +178,7 @@ class TestManualBanOnRosterPage(ManualBanFixture):
         self.client.force_login(self.staff)
         self.post()
         self.client.get(self.roster_url)  # warm the per-process caches
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(26):
             response = self.client.get(self.roster_url)
         body = response.content.decode()
         assert response.status_code == 200
