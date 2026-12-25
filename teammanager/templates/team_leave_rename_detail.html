@@ -46,7 +46,8 @@
 
         {% if moodle_results %}
             <h2 class="h4">{% translate "teammanager.team_leave_rename.moodle_heading" %}</h2>
-            <table class="table table-sm">
+            <div class="table-responsive mb-3">
+            <table class="table table-sm mb-0">
                 <thead>
                 <tr>
                     <th scope="col">{% translate "teammanager.team_leave_rename.moodle_official" %}</th>
@@ -74,6 +75,7 @@
                 {% endfor %}
                 </tbody>
             </table>
+            </div>
         {% endif %}
 
         {% if can_decide and leave_request.status == "pending" %}

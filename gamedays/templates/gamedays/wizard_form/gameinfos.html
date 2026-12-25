@@ -12,7 +12,8 @@
             {% translate "gamedays.gameinfos.games_suffix" as games_suffix %}
             {% include "partials/legend_with_cancel.html" with title=action_label|add:games_suffix cancel_url=cancel_url %}
 
-            <table class="table table-sm" id="games-table">
+            <div class="table-responsive position-relative mb-3">
+            <table class="table table-sm mb-0" id="games-table">
                 <thead>
                 <tr>
                     <th>{% translate "gamedays.common.time" %}</th>
@@ -109,6 +110,7 @@
                 {% endfor %}
                 </tbody>
             </table>
+            </div>
 
             <button type="button" id="add-row" class="btn btn-outline-info mb-3">{% translate "gamedays.gameinfos.add_game" %}</button>
         </fieldset>

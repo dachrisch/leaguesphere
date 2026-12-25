@@ -1,6 +1,10 @@
-"""Wide tables on phones: markup of the converted tables."""
+"""Wide tables on phones: markup of the converted tables, scroll wrappers."""
+
+import re
+from pathlib import Path
 
 import pytest
+from django.template.loader import get_template
 
 from league_manager.tests.table_entries import CASES, render, soup
 
@@ -87,3 +91,26 @@ def test_statistics_drop_empty_positions_and_link_the_name_on_phones():
     desktop, phone = (first.select_one(f"{cell} a") for cell in ("th", ".entry-title"))
     assert phone["href"] == desktop["href"]
     assert "d-md-none" in phone["class"]
+
+
+SCROLLING = [
+    "roster/roster_list.html",
+    "roster/import_preview.html",
+    "roster/season_carryover.html",
+    "roster/player_history.html",
+    "roster/pass_number_decide.html",
+    "Teamdetail.html",
+    "club_detail.html",
+    "uploadplayerscsv.html",
+    "showTeams.html",
+    "team_leave_rename_detail.html",
+    "gamedays/wizard_form/gameinfos.html",
+]
+
+
+@pytest.mark.parametrize("template", SCROLLING)
+def test_wide_tables_scroll_on_their_own(template):
+    source = Path(get_template(template).origin.name).read_text()
+
+    wrapped = re.findall(r'<div class="table-responsive[^"]*">\s*<table', source)
+    assert len(wrapped) == source.count("<table") > 0
