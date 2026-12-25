@@ -5,6 +5,7 @@
 {% block og_description %}{% blocktranslate with team=team %}officials.list.og_description {{ team }}{% endblocktranslate %}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
@@ -165,5 +166,6 @@
         {% endif %}
     </div>
 </article>
+</div>
 {% include 'utils/tooltip_init.html' %}
 {% endblock content %}

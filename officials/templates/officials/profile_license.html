@@ -3,6 +3,7 @@
 {% block content %}
 {% load static %}
 <link href='{% static "officials/css/main.css" %}' rel="stylesheet" type="text/css">
+<div class="ls-page">
 <article class="media content-section">
     {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
@@ -48,4 +49,5 @@
         {% block gamelist %}{% endblock gamelist %}
     </div>
 </article>
+</div>
 {% endblock content %}

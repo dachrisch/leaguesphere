@@ -3,6 +3,7 @@
 {% block og_title %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_title_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_title_all" %}{% endif %}{% endblock %}
 {% block og_description %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_description_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_description_all" %}{% endif %}{% endblock %}
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         {% if gameday_is_running %}
@@ -115,4 +116,5 @@
         {% endif %}
     </div>
 </article>
+</div>
 {% endblock content %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 {% block content %}
+<div class="ls-page">
 <div class="content-section">
     {% load team_navigation %}{% team_navigation %}
     <form method="POST">
@@ -60,6 +61,7 @@
         </div>
         {% endblock submit_area %}
     </form>
+</div>
 </div>
 {% endblock content %}
 {% block footer %}

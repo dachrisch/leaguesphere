@@ -4,6 +4,7 @@
 {% block title %}{{ club.name }}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     {% load team_navigation %}{% team_navigation club=club club_teams=destination_teams %}
     <div class="media-body">
@@ -316,6 +317,7 @@
         <p class="text-muted">{% translate "teammanager.club_detail.no_referees" %}</p>
     {% endfor %}
 {% endif %}
+</div>
 {% endblock %}
 
 {% block extra_js %}

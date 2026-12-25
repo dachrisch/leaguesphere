@@ -5,6 +5,7 @@
 {% block og_description %}{% translate "officials.teams.og_description" %}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% translate "officials.teams.title" %}</h1>
@@ -42,5 +43,6 @@
         </div>
     </div>
 </article>
+</div>
 <script src="{% static 'officials/js/all_teams_search.js' %}"></script>
 {% endblock content %}

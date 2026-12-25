@@ -8,6 +8,7 @@
 {% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% blocktranslate with name=club.name %}teammanager.club_edit.heading {{ name }}{% endblocktranslate %}</h1>
@@ -85,6 +86,7 @@
         </form>
     </div>
 </article>
+</div>
 {% endblock %}
 
 {% block extra_js %}

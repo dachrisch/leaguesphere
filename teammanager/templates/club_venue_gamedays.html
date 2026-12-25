@@ -4,6 +4,7 @@
 {% block title %}{% translate "teammanager.club_detail.gamedays_hosted" %} - {{ club.name }}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     {% team_navigation club=club club_teams=destination_teams %}
     <div class="media-body">
@@ -51,4 +52,5 @@
         </p>
     </div>
 </article>
+</div>
 {% endblock %}

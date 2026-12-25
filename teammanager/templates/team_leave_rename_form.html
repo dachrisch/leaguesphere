@@ -4,6 +4,7 @@
 {% block title %}{% if is_create %}{% translate "teammanager.team_create.title" %}{% else %}{% blocktranslate with name=team.description %}teammanager.team_leave_rename.title {{ name }}{% endblocktranslate %}{% endif %}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% if is_create %}{% translate "teammanager.team_create.heading" %}{% else %}{% blocktranslate with name=team.description %}teammanager.team_leave_rename.heading {{ name }}{% endblocktranslate %}{% endif %}</h1>
@@ -66,6 +67,7 @@
         </form>
     </div>
 </article>
+</div>
 {% endblock %}
 
 {% block extra_js %}

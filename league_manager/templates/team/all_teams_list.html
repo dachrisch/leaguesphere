@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n team_urls %}
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% translate "league_manager.team_directory.title" %}</h1>
@@ -37,5 +38,6 @@
         </div>
     </div>
 </article>
+</div>
 <script src="{% static 'officials/js/all_teams_search.js' %}"></script>
 {% endblock content %}
