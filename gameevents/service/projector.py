@@ -92,6 +92,18 @@ addition that keeps the vocabulary honest. ``pat1``/``pat2`` use distinct codes
 while safety carries ``payload.points``: that asymmetry is deliberate until
 slice 2's sport definitions replace both.
 
+Period
+------
+An event may leave its period open (``period=None``): it then belongs to the
+half the game is in when it is applied (``resolve_periods``), also inside one
+submission. An explicit period files the event's row in that half, but period 1
+never takes the *game* back once the second half or overtime runs: a play that
+was queued before half-time and arrives late is still a first-half play in a
+second-half game, as ``Gameinfo.gameHalftime`` has it. Only undoing the
+half-time marker (or a new ``period/start``) returns to the first half. The
+rule also covers logs stored before periods were inherited, whose possession
+rows all say period 1.
+
 Only user-data problems raise the typed ``InvalidEnvelope`` /
 ``UnsupportedEventCode``; the append endpoint maps those to 400. Bugs surface
 as ordinary exceptions (500).
@@ -250,7 +262,9 @@ class GameEventValue:
     code: str = ""
     side: Optional[str] = None
     player: Optional[int] = None
-    period: int = 1
+    # ``None`` = the client did not say: the game's current period applies
+    # and ``resolve_periods`` must fill it in before the event is applied.
+    period: Optional[int] = 1
     payload: dict = field(default_factory=dict)
     seq: Optional[int] = None
     # The submission (the client outbox id) this event belongs to. The
@@ -306,10 +320,16 @@ def _require_side(event: GameEventValue) -> str:
     return side
 
 
+def _period_after(state: GameStateValue, event: GameEventValue) -> int:
+    """The game's period after ``event``; period 1 never reopens the first half."""
+
+    return state.period if event.period == 1 else event.period
+
+
 def _advance(state: GameStateValue, event: GameEventValue, **changes) -> GameStateValue:
     """Apply the bookkeeping every event shares (cursor, period)."""
 
-    changes.setdefault("period", event.period)
+    changes.setdefault("period", _period_after(state, event))
     if event.seq is not None:
         changes["last_seq"] = event.seq
     return replace(state, **changes)
@@ -595,7 +615,7 @@ def _apply_period(state: GameStateValue, event: GameEventValue) -> Projection:
         # the half they were scored in, and the marker row is the record.
         name, period = _MARKER_EVENTS["overtime"], state.period
     elif event.code == "end":
-        name, period = _MARKER_EVENTS["end"], event.period
+        name, period = _MARKER_EVENTS["end"], _period_after(state, event)
     else:
         raise UnsupportedEventCode(f"unknown period code {event.code!r}")
     # Markers are written with half=0, sequence=0 and no team, matching
@@ -774,6 +794,24 @@ def apply(state: GameStateValue, event: GameEventValue) -> Projection:
     except KeyError:
         raise InvalidEnvelope(f"unknown event type {event.type!r}") from None
     return handler(state, event)
+
+
+def resolve_periods(
+    state: GameStateValue, events: list[GameEventValue]
+) -> list[GameEventValue]:
+    """Give every event without a period the one it is applied in.
+
+    The append service stores the result, so the log records the half an event
+    was counted in and a replay does not depend on this default.
+    """
+
+    resolved = []
+    for event in events:
+        if event.period is None:
+            event = replace(event, period=state.period)
+        state = apply(state, event).state
+        resolved.append(event)
+    return resolved
 
 
 def project_submission(
