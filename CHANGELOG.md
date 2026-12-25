@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.44.1](https://github.com/dachrisch/leaguesphere/compare/v6.44.0...v6.44.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update dependency markdown to v3.11.5 ([#3392](https://github.com/dachrisch/leaguesphere/issues/3392)) ([1315e8d](https://github.com/dachrisch/leaguesphere/commit/1315e8da6003a9efb5d177f85ee1c20232d54f33))
+* **deps:** update js deps ([#3403](https://github.com/dachrisch/leaguesphere/issues/3403)) ([ce8a86c](https://github.com/dachrisch/leaguesphere/commit/ce8a86cd8f4d2a3b2971226b6d3a9d583fb55bfb))
+* **deps:** update js deps ([#3406](https://github.com/dachrisch/leaguesphere/issues/3406)) ([2f0cae6](https://github.com/dachrisch/leaguesphere/commit/2f0cae69e070e96b77371346dddcc687c5e6000c))
+* **deps:** update js dev deps ([#3404](https://github.com/dachrisch/leaguesphere/issues/3404)) ([f66169a](https://github.com/dachrisch/leaguesphere/commit/f66169a3903d0fc30bb91f9630d2ebab2d55ccca))
+* **league_table:** rank a season without a ruleset by the shared default ([cd199a9](https://github.com/dachrisch/leaguesphere/commit/cd199a9d18ff2201c1a63e52c3adeab828c0fe31))
+* **test:** make seeded officials statistics test deterministic ([6c66a25](https://github.com/dachrisch/leaguesphere/commit/6c66a255151f08dc11416f2cd6682deab14cc3b0))
+* **test:** make seeded officials statistics test deterministic ([ed2b366](https://github.com/dachrisch/leaguesphere/commit/ed2b366bc19f8db27be5ae79f5f4eff4eff2c980))
+
 ## [6.44.0](https://github.com/dachrisch/leaguesphere/compare/v6.43.0...v6.44.0) (2026-12-24)
 
 
