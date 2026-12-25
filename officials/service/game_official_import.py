@@ -18,6 +18,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
+from zipfile import BadZipFile
 
 from django.utils.translation import gettext as _
 
@@ -127,16 +128,36 @@ class ParsedImportResult:
     unclassified: list[UnclassifiedRowSuggestion]
 
 
+# What pandas and its readers raise for a file they cannot read (its parser and
+# decoding errors are ValueErrors).
+UNREADABLE_FILE = (ValueError, KeyError, OSError, EOFError, ImportError, BadZipFile)
+
+
+def _read_csv(uploaded_file) -> pd.DataFrame:
+    """UTF-8, or cp1252 as Excel writes it on German Windows."""
+    options = {"dtype": str, "keep_default_na": False}
+    try:
+        return pd.read_csv(uploaded_file, encoding="utf-8-sig", **options)
+    except UnicodeDecodeError:
+        uploaded_file.seek(0)
+        return pd.read_csv(uploaded_file, encoding="cp1252", **options)
+
+
 def parse_uploaded_file(uploaded_file) -> pd.DataFrame:
     """Reads a staff-uploaded .csv/.xlsx export into a DataFrame of raw
     string values - no branch/field interpretation happens here, only
     build_import_result() does that, so this stays a pure "can we even
     read this file" step."""
     name = (getattr(uploaded_file, "name", "") or "").lower()
-    if name.endswith(".csv"):
-        return pd.read_csv(uploaded_file, dtype=str, keep_default_na=False)
-    if name.endswith(".xlsx") or name.endswith(".xls"):
-        return pd.read_excel(uploaded_file, dtype=str, keep_default_na=False)
+    try:
+        if name.endswith(".csv"):
+            return _read_csv(uploaded_file)
+        if name.endswith(".xlsx") or name.endswith(".xls"):
+            return pd.read_excel(uploaded_file, dtype=str, keep_default_na=False)
+    except UNREADABLE_FILE as error:
+        # the user's file, not ours: damaged, renamed, or a format pandas
+        # needs another library for
+        raise ImportColumnError(type(error).__name__) from error
     raise ImportColumnError(
         _("officials.import.unsupported_format")
         % {"name": getattr(uploaded_file, "name", "")}

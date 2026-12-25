@@ -5,10 +5,9 @@ from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.core.cache import cache, caches
+from django.core.cache import cache
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.db.models import Subquery, OuterRef, Q
-from django.db.models.signals import post_delete, post_save
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -24,6 +23,7 @@ from core.authz import decide
 from core.serializer_utils import reveals_official_names
 from django.utils.functional import SimpleLazyObject
 from gamedays.permissions import authz_actor
+from gamedays.service.draft_visibility import hide_drafts
 from officials.api.serializers import (
     GameOfficialAllInfoSerializer,
     OfficialSerializer,
@@ -36,6 +36,11 @@ from officials.constants import (
 from officials.forms import (
     AddExternalGameOfficialEntryForm,
     AddInternalGameOfficialEntryForm,
+)
+from officials.list_cache import (  # noqa: F401 -- re-exported
+    GAME_OFFICIALS_LIST_CACHE_VERSION,
+    _game_officials_list_cache_prefix,
+    invalidate_game_officials_list_cache,
 )
 from officials.models import Official
 from officials.service.association_resolution import UnknownAssociationError
@@ -235,30 +240,7 @@ class OfficialsTeamListView(View):
 
 
 GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 60 * 24
-# The public list's cache is versioned: a GameOfficial write bumps the version
-# (R4-3), so only this page's cached copies go stale, not the whole cache. The
-# version lives in the shared file-backed cache (the default cache is per
-# worker, and production runs several), so every worker sees the bump.
-GAME_OFFICIALS_LIST_CACHE_VERSION = "officials_game_officials_list_cache_version"
 LEAGUE_ID_C = "gameinfo__gameday__league_id"
-
-
-def _officials_list_version_cache():
-    return caches["snapshot"]
-
-
-def _game_officials_list_cache_prefix() -> str:
-    version = _officials_list_version_cache().get(GAME_OFFICIALS_LIST_CACHE_VERSION, 0)
-    return f"game-officials-list-{version}"
-
-
-def invalidate_game_officials_list_cache() -> None:
-    """Drop the public officials list on every worker (R4-3)."""
-    shared = _officials_list_version_cache()
-    try:
-        shared.incr(GAME_OFFICIALS_LIST_CACHE_VERSION)
-    except ValueError:  # no version yet: any value newer than "0" will do
-        shared.set(GAME_OFFICIALS_LIST_CACHE_VERSION, 1, None)
 
 
 def _revealed_rows(actor, raw_rows, team_name, is_staff) -> dict:
@@ -336,6 +318,10 @@ class GameOfficialListView(View):
         game_officials = GameOfficial.objects.filter(
             gameinfo__gameday__date__year=year
         ).exclude(position="Scorecard Judge")
+        # a draft gameday is a 404 for this reader: do not list or link it
+        game_officials = hide_drafts(
+            game_officials, authz_actor(request), "gameinfo__gameday__"
+        )
         if team_id:
             team = get_object_or_404(Team, pk=team_id).description
             game_officials = game_officials.filter(
@@ -715,8 +701,16 @@ class MoodleReportView(OfficialsDeptMixin, View):
         course_ids = request.GET.get("ids")
         ignore_year_raw = request.GET.get("ignoreYear", "false").lower()
         ignore_year = ignore_year_raw == "true"
-        moodle_service = MoodleService()
-        result = moodle_service.update_licenses(course_ids, ignore_year)
+        from officials.urls import OFFICIALS_LIST_FOR_ALL_TEAMS
+
+        try:
+            result = MoodleService().update_licenses(course_ids, ignore_year)
+        except RequestException as error:
+            # Not configured (MissingSchema) or unreachable. Only the kind is
+            # logged: the message carries the token in its URL.
+            logger.warning("Moodle report failed: %s", type(error).__name__)
+            messages.error(request, _("officials.license_check.moodle_unavailable"))
+            return redirect(OFFICIALS_LIST_FOR_ALL_TEAMS)
         context = {"time": result[1], "result": json.dumps(result[0], indent=4)}
         return render(request, self.template_name, context)
 
@@ -779,6 +773,7 @@ class OfficialProfileGamelistView(View):
             # visitor to one Official. On their own profile they may see all
             # values unobfuscated; everybody else keeps the obfuscated view.
             is_self=acting_official_id(request) == official.pk,
+            viewer=authz_actor(request),
         ).data
         from officials.urls import OFFICIALS_PROFILE_GAMELIST
 
@@ -866,27 +861,4 @@ from officials.selfservice.views.signup import (  # noqa: E402,F401
     OfficialSignUpListView,
     OfficialSignUpView,
     OfficialSignupRemoveView,
-)
-
-
-def _invalidate_game_officials_list_cache(sender, instance, **kwargs):
-    """A crew change must not wait up to 24 h for the public list (R4-3).
-
-    ``GameOfficialListView`` caches the logged-out list for a day under a
-    versioned key prefix. Bumping the version drops exactly those cached
-    copies on the next request; this replaces the staff "Clear cache" button
-    (removed in R4-3) without clearing unrelated caches.
-    """
-    invalidate_game_officials_list_cache()
-
-
-post_save.connect(
-    _invalidate_game_officials_list_cache,
-    sender=GameOfficial,
-    dispatch_uid="officials.invalidate_game_officials_list_cache_on_save",
-)
-post_delete.connect(
-    _invalidate_game_officials_list_cache,
-    sender=GameOfficial,
-    dispatch_uid="officials.invalidate_game_officials_list_cache_on_delete",
 )
