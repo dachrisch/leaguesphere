@@ -29,6 +29,7 @@ Bootstrap classes to four looks. Pick the class by what the button does:
   same. Use a badge with text (`text-bg-success`, `text-bg-warning`, ...).
 - Below 768 px buttons and fields are at least 48 px high, the `-sm` variants
   44 px. Exempt: accordion headers and tables in the gameday designer.
+- Buttons in table rows on phones: [Tables on Phones](./phone-tables.md).
 
 ## Rule / Regel
 

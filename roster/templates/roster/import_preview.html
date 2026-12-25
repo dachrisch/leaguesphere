@@ -19,7 +19,8 @@
             </p>
             <form method="POST">
                 {% csrf_token %}
-                <table class="table table-hover align-middle">
+                <div class="table-responsive mb-3">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                     <tr>
                         <th scope="col"></th>
@@ -64,6 +65,7 @@
                     {% endfor %}
                     </tbody>
                 </table>
+                </div>
                 <div class="d-flex align-items-center gap-2 mt-3">
                     <button type="submit" class="btn btn-success flex-grow-1">
                         Ausgewählte Spieler importieren

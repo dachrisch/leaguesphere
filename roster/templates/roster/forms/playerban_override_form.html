@@ -5,7 +5,7 @@
     <form method="POST">
         {% csrf_token %}
         <fieldset class="form-group">
-            <legend class="border-bottom mb-4">Sperre anpassen</legend>
+            <legend class="border-bottom mb-4"><h1>Sperre anpassen</h1></legend>
             <p>
                 {{ object.player.person.first_name }} {{ object.player.person.last_name }}
                 {% if object.rule_reference %}({{ object.rule_reference }}){% endif %}

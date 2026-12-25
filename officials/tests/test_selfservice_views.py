@@ -334,10 +334,10 @@ class TestEinsaetzeHighlightAndFilter(SelfServiceTestBase):
         response = self.client.get(reverse(LIST_URL_NAME), {"mine": "1"})
 
         content = response.content.decode()
-        assert f'<th scope="row">{own_row.pk}</th>' in content
-        assert f'<th scope="row">{matching_open.pk}</th>' in content
-        assert f'<th scope="row">{other_row.pk}</th>' not in content
-        assert f'<th scope="row">{foreign_open.pk}</th>' not in content
+        assert f'data-label="#">{own_row.pk}</th>' in content
+        assert f'data-label="#">{matching_open.pk}</th>' in content
+        assert f'data-label="#">{other_row.pk}</th>' not in content
+        assert f'data-label="#">{foreign_open.pk}</th>' not in content
 
     # query-assertion-exempt: pre-existing test in a file touched only to pin the request caches of the mine-filter count test
     def test_null_name_row_renders_for_anonymous(self):
@@ -1288,10 +1288,10 @@ class TestOwnOpenRowHighlight(SelfServiceTestBase):
         content = self.client.get(reverse(LIST_URL_NAME)).content.decode()
 
         assert content.count("table-info") == 1
-        own_marker = f'<tr class="table-info">'
+        own_marker = '<tr role="row" class="table-info">'
         after_marker = content.split(own_marker, 1)[1]
-        assert f'<th scope="row">{matching.pk}</th>' in after_marker[:80]
-        assert f'<th scope="row">{foreign.pk}</th>' not in after_marker[:80]
+        assert f'data-label="#">{matching.pk}</th>' in after_marker[:120]
+        assert f'data-label="#">{foreign.pk}</th>' not in after_marker[:120]
 
 
 class TestRememberCookieRotationOnWriteViews(SelfServiceTestBase):

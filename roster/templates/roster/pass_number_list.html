@@ -12,30 +12,30 @@
             </li>
             {% endfor %}
         </ul>
-        <table class="table table-hover align-middle">
-            <thead>
-            <tr>
-                <th scope="col">Datum</th>
-                <th scope="col">Spieler:in</th>
-                <th scope="col">Aktuell</th>
-                <th scope="col">Beantragt</th>
-                <th scope="col">Status</th>
-                <th scope="col">Beantragt von</th>
-                <th scope="col">Entschieden von</th>
-                <th scope="col" class="text-end">Aktion</th>
+        <table class="table table-hover align-middle table-entries" role="table">
+            <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">Datum</th>
+                <th scope="col" role="columnheader">Spieler:in</th>
+                <th scope="col" role="columnheader">Aktuell</th>
+                <th scope="col" role="columnheader">Beantragt</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Beantragt von</th>
+                <th scope="col" role="columnheader">Entschieden von</th>
+                <th scope="col" role="columnheader" class="text-end">Aktion</th>
             </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
             {% for row in object_list %}
-            <tr>
-                <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
-                <td>{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
-                <td>
+            <tr role="row">
+                <td role="cell" data-label="Datum">{{ row.created_at|date:"d.m.Y H:i" }}</td>
+                <td role="rowheader" class="entry-title" data-label="Spieler:in">{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
+                <td role="cell" data-label="Aktuell">
                     {{ row.player.pass_number }}
                     {% if row.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
                     {% if row.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
                 </td>
-                <td>
+                <td role="cell" data-label="Beantragt">
                     {% if row.requested_number %}{{ row.requested_number }}{% endif %}
                     {% if row.requested_jersey_number is not None %}
                     <span class="badge bg-secondary">Trikot {{ row.requested_jersey_number }}</span>
@@ -47,18 +47,18 @@
                     <span class="badge bg-secondary">J {% if row.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>
                     {% endif %}
                 </td>
-                <td>{{ row.get_status_display }}</td>
-                <td>{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
-                <td>{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
-                <td class="text-end text-nowrap">
+                <td role="cell" data-label="Status">{{ row.get_status_display }}</td>
+                <td role="cell"{% if not row.requested_by %} class="entry-blank"{% endif %} data-label="Beantragt von">{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td role="cell"{% if not row.decided_by %} class="entry-blank"{% endif %} data-label="Entschieden von">{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td role="cell" class="entry-actions text-end text-nowrap" data-label="Aktion">
                     <a class="btn btn-secondary btn-sm" href="{% url 'roster-pass-number-decide' pk=row.pk %}">
                         {% if row.can_decide %}Entscheiden{% else %}Ansehen{% endif %}
                     </a>
                 </td>
             </tr>
             {% empty %}
-            <tr>
-                <td colspan="8">Keine Anträge in dieser Ansicht.</td>
+            <tr role="row">
+                <td role="cell" class="entry-empty" colspan="8">Keine Anträge in dieser Ansicht.</td>
             </tr>
             {% endfor %}
             </tbody>

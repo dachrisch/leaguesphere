@@ -51,6 +51,7 @@ def _row(official, name):
 
 
 class TestOfficialsMenu(TestCase):
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_my_assignments_item_is_internal_and_german(self):
         request = RequestFactory().get("/")
         request.user = AnonymousUser()
@@ -74,6 +75,7 @@ class TestMyAssignmentsNavigation(TestCase):
         )
         self.url = reverse(MY_ASSIGNMENTS_NAV)
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_anonymous_redirects_to_moodle_login_with_next(self):
         response = Client().get(self.url)
 
@@ -81,6 +83,7 @@ class TestMyAssignmentsNavigation(TestCase):
         assert response.url.startswith(reverse(MOODLE_LOGIN) + "?")
         assert f"next={quote(self.url, safe='')}" in response.url
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_logged_in_official_redirects_to_own_gamelist(self):
         client = _login(Client(), self.official)
 
@@ -109,6 +112,7 @@ class TestCanonicalMineUrl(TestCase):
     def tearDown(self):
         cache.clear()
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_canonical_url_filters_to_acting_official(self):
         own = _row(self.acting, "Chris Kämpfe")
         foreign = _row(self.other, "Jemand Anders")
@@ -118,10 +122,11 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'<th scope="row">{own.pk}</th>' in content
-        assert f'<th scope="row">{foreign.pk}</th>' not in content
+        assert f'data-label="#">{own.pk}</th>' in content
+        assert f'data-label="#">{foreign.pk}</th>' not in content
         assert response.context["mine_filter"] is True
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_legacy_query_parameter_still_filters(self):
         own = _row(self.acting, "Chris Kämpfe")
         foreign = _row(self.other, "Jemand Anders")
@@ -131,8 +136,8 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'<th scope="row">{own.pk}</th>' in content
-        assert f'<th scope="row">{foreign.pk}</th>' not in content
+        assert f'data-label="#">{own.pk}</th>' in content
+        assert f'data-label="#">{foreign.pk}</th>' not in content
 
 
 class TestBannerOnForeignProfile(TestCase):
@@ -148,6 +153,7 @@ class TestBannerOnForeignProfile(TestCase):
             PROFILE_GAMELIST, kwargs={"pk": self.owner.pk, "season": SEASON}
         )
 
+    # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
     def test_banner_names_acting_official_not_profile_owner(self):
         client = _login(Client(), self.acting)
 
