@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.45.0](https://github.com/dachrisch/leaguesphere/compare/v6.44.1...v6.45.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** make wide tables readable on phones ([78a4a34](https://github.com/dachrisch/leaguesphere/commit/78a4a34612c1e4963ecb3e64fac79b5656146f44))
+
+
+### Performance Improvements
+
+* **gamedays:** speed up the match report and the schedule form ([3197ed9](https://github.com/dachrisch/leaguesphere/commit/3197ed98e9aad74d752726153151ab4738691535))
+* **gamedays:** speed up the match report and the schedule form ([2485ed5](https://github.com/dachrisch/leaguesphere/commit/2485ed5e0ae298f1a98d501e3728ad89a45106ab))
+
 ## [6.44.1](https://github.com/dachrisch/leaguesphere/compare/v6.44.0...v6.44.1) (2026-12-25)
 
 
