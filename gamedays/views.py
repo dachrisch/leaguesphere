@@ -606,7 +606,13 @@ class GamedayGameDetailView(DetailView):
             # Every events_table shape has to_html: a DataFrame renders the
             # log, EventsTableError returns its plain-text message.
             "events_table": events_table.to_html(
-                **{**render_configs, "classes": classes + ["game-log-table"]}
+                **{
+                    **render_configs,
+                    "classes": classes + ["game-log-table"],
+                    # Only this table keeps escape=False: its cells carry <b>
+                    # and <s> markup, GamedayGameService escapes all the rest.
+                    "escape": False,
+                }
             ),
             "split_score_table": split_score_table_html,
             "game_setup_details": {},
