@@ -24,7 +24,7 @@ from gameevents.service.projector import GameEventValue, InvalidEnvelope
 from gameevents.service.result import record_result_correction
 from gameevents.tests.api.support import make_game
 from gamedays.constants import LEAGUE_GAMEDAY_GAMEINFOS_UPDATE
-from gamedays.models import Gameinfo, Gameresult
+from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.tests.setup_factories.factories import UserFactory
 from gamedays.wizard import GAMEINFO_STEP
 
@@ -116,7 +116,8 @@ def test_only_a_changed_score_records_something(
     # Warm the process-wide caches so the count is order-independent.
     cache.clear()
     client.get(url_of(v2_game))
-    with django_assert_num_queries(45):
+    # 3 of them move the gameday's status (lock, open games, update)
+    with django_assert_num_queries(48):
         client.post(url_of(v2_game), data)
 
     assert str(Gameinfo.objects.get(pk=v2_game.pk).scheduled) == "11:30:00"
@@ -285,3 +286,22 @@ def test_an_undone_half_time_keeps_a_finished_game_finished(
 
     assert v2_game.gameHalftime is None
     assert v2_game.status == Gameinfo.STATUS_COMPLETED
+
+
+@pytest.mark.parametrize(
+    "scores, after",
+    [
+        ((6, 6, 6, 12), Gameday.STATUS_COMPLETED),
+        ((None,) * 4, Gameday.STATUS_DRAFT),
+    ],
+)
+# query-assertion-exempt: outcome; the pinned edit above includes the status check
+def test_an_entered_score_moves_a_draft(client, staff, v2_game, scores, after):
+    Gameday.objects.filter(pk=v2_game.gameday_id).update(status=Gameday.STATUS_DRAFT)
+
+    response = client.post(
+        url_of(v2_game), form_data(v2_game, scores, scheduled="11:30")
+    )
+
+    assert response.status_code == 302, response.context["form"].errors
+    assert Gameday.objects.get(pk=v2_game.gameday_id).status == after

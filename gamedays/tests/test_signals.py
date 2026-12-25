@@ -51,7 +51,8 @@ class TestGameMilestones(TestCase):
         return [call for call in calls if kind is None or call["kind"] == kind]
 
     def test_kickoff_carries_kind_game_and_an_empty_ref(self):
-        with self.assertNumQueries(10):
+        # 3 of them move the gameday's status (lock, open games, update)
+        with self.assertNumQueries(13):
             GameService(self.game.pk).update_gamestart(self.user)
 
         (milestone,) = self.milestones("kickoff")
@@ -65,7 +66,7 @@ class TestGameMilestones(TestCase):
         # The signal still fires; the connected outbox receiver returns
         # before its game lookup and insert, i.e. two queries less than the
         # enabled kickoff pin above.
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             GameService(self.game.pk).update_gamestart(self.user)
 
         (milestone,) = self.milestones("kickoff")

@@ -13,8 +13,9 @@ from django.utils.translation import gettext as _
 
 from gameevents.service.projector import InvalidEnvelope
 from gameevents.service.result import NegativeResult, record_result_correction
-from gamedays.models import Gameday, Gameinfo, Gameresult
+from gamedays.models import Gameinfo, Gameresult
 from gamedays.service import designer_hooks
+from gamedays.service.gameday_status import advance_gameday_status
 from gamedays.service.score_service import ScoreInputError, split_score
 
 logger = logging.getLogger(__name__)
@@ -124,16 +125,7 @@ def update_game_result(
         # survive a reload without the client PUTting the whole state.
         designer_hooks.sync_canvas_node_scores(game, halftime_score, final_score)
 
-        # Update gameday status
-        gameday = game.gameday
-        if gameday.status == Gameday.STATUS_PUBLISHED:
-            gameday.status = Gameday.STATUS_IN_PROGRESS
-            gameday.save()
-
-        # Check if all games are completed
-        all_games = Gameinfo.objects.filter(gameday=gameday)
-        if all(g.status == Gameinfo.STATUS_COMPLETED for g in all_games):
-            gameday.status = Gameday.STATUS_COMPLETED
-            gameday.save()
+        if halftime_score is not None or final_score is not None:
+            advance_gameday_status(game.gameday_id)
 
     return game

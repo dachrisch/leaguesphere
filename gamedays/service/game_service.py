@@ -7,6 +7,7 @@ from django.db import IntegrityError, OperationalError, transaction
 from gameevents.service.vocabulary import GAME_END, GAME_START, HALF_TIME, TOUCHDOWN
 from gamedays.service.recorder import author_and_official
 from gamedays.models import Team, TeamLog, GameLogSubmission
+from gamedays.service.gameday_status import advance_gameday_status
 from gamedays.service.gamelog import GameLog, GameLogCreator
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
 from gamedays.service.wrapper.gameresult_wrapper import GameresultWrapper
@@ -57,6 +58,8 @@ class GameService(object):
         with transaction.atomic():
             self.gameinfo.set_gamestarted_to_now()
             self._create_log_entry(GAME_START, user)
+            # before the push row: see advance_gameday_status on lock order
+            advance_gameday_status(self.gameinfo.gameinfo.gameday_id, game_started=True)
             game_milestone.send(
                 sender=GameService, kind="kickoff", game_id=self.game_id, ref=""
             )
@@ -65,6 +68,7 @@ class GameService(object):
         with transaction.atomic():
             self.gameinfo.set_game_finished_to_now()
             self._create_log_entry(GAME_END, user)
+            advance_gameday_status(self.gameinfo.gameinfo.gameday_id)
             game_milestone.send(
                 sender=GameService, kind="final", game_id=self.game_id, ref=""
             )
