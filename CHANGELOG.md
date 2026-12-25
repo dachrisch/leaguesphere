@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.45.1](https://github.com/dachrisch/leaguesphere/compare/v6.45.0...v6.45.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **header:** calm the search highlights and enlarge the phone header ([4aa93c3](https://github.com/dachrisch/leaguesphere/commit/4aa93c362aa17787a9335eeb1947293dcd9216ea))
+* **header:** fit large text and open the account menu below the bar ([93b7315](https://github.com/dachrisch/leaguesphere/commit/93b73157513c887665a0c816928c7ddd374e9e09))
+* **omnisearch:** forget people, show forced-colors focus, reopen on the first hit ([5a91984](https://github.com/dachrisch/leaguesphere/commit/5a91984a90047d870099a04befb04f97f0be661e))
+
 ## [6.45.0](https://github.com/dachrisch/leaguesphere/compare/v6.44.1...v6.45.0) (2026-12-25)
 
 
