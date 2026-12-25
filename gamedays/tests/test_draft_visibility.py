@@ -185,7 +185,7 @@ class TestDraftReadRoutes(DraftVisibilityBase):
         assert {self.draft.pk, self.published.pk} <= listed_author
 
     def test_html_list_hides_the_draft(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             anonymous = self.client.get(reverse("league-gameday-list"))
         assert b"Draft day" not in anonymous.content
         assert b"Published day" in anonymous.content

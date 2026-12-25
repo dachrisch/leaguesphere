@@ -1,4 +1,5 @@
 from copy import copy
+from functools import partial
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
@@ -62,7 +63,14 @@ from .models import (
 )
 from .notice_views import GamedayNoticeFormMixin
 from .service.gameday_form_service import GamedayFormService
-from .service.gameday_list import ListRequest, build_gameday_list
+from .service.gameday_list import (
+    PAST,
+    UPCOMING,
+    ListRequest,
+    build_gameday_list,
+    default_view,
+    list_url,
+)
 from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
 from .service.gameday_service import EventsTableError, status_label
 from .permissions import (
@@ -184,7 +192,7 @@ class GamedayListView(View):
             page=request.GET.get("page", "1"),
         )
         listed = build_gameday_list(authz_actor(request), today, asked)
-        list_url = reverse(
+        path = reverse(
             (
                 LEAGUE_GAMEDAY_LIST
                 if asked.season is None
@@ -192,20 +200,29 @@ class GamedayListView(View):
             ),
             kwargs=kwargs,
         )
-        opens_on_past = asked.season is not None and asked.season < today.year
+        url = partial(list_url, path, default_view(asked.season, today))
+        # Links inside an embed stay in the embed.
+        link = partial(url, is_extern=bool(request.GET.get("isExtern")))
+        shown = listed.shown
         return render(
             request,
             self.template_name,
             {
                 "list": listed,
+                "shown": shown,
                 "today": today,
-                "gamedays": listed.gamedays,
+                "gamedays": shown.gamedays,
                 "seasons": listed.seasons,
                 "selected_season": listed.season,
                 "leagues": listed.leagues,
-                "upcoming_url": list_url + ("?view=upcoming" if opens_on_past else ""),
                 "list_is_season_bound": asked.season is not None,
-                "past_url": f"{list_url}?view=past",
+                "upcoming_url": link(UPCOMING),
+                "past_url": link(PAST),
+                "previous_url": link(listed.view, shown.page - 1),
+                "next_url": link(listed.view, shown.page + 1),
+                "canonical_url": request.build_absolute_uri(
+                    url(listed.view, shown.page)
+                ),
                 "can_create_gameday": _can_create_gameday(request),
                 "can_manage_seasons": _can_manage_seasons(request),
                 "season_year_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR,

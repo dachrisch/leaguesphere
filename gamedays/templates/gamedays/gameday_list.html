@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% load i18n static %}
 
-{% block og_title %}
-    {% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}
-{% endblock %}
+{% block og_title %}{% if list.view == "all" %}{% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}{% else %}LeagueSphere{% if list_is_season_bound %} {{ selected_season }}{% endif %}: {% if list.view == "past" %}{% translate "gamedays.dashboard.past" %}{% else %}{% translate "gamedays.dashboard.upcoming" %}{% endif %}{% endif %}{% endblock %}
+{% block og_url %}{{ canonical_url }}{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% if shown.page > 1 %}
+    <meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 
 {% block extra_css %}
 {# Embeds (?isExtern) get plain Bootstrap: the theme's tokens are missing there. #}
@@ -17,15 +18,15 @@
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3 mb-lg-4">
     <h1 class="mb-0 me-auto">{% translate "gamedays.list.heading" %}</h1>
-    {% include "gamedays/partials/season_select.html" with years=seasons selected_year=selected_season season_url_name=season_year_pattern league_name="" %}
+    {% include "gamedays/partials/season_select.html" with years=seasons selected_year=selected_season season_url_name=season_year_pattern league_name="" keep_extern=True %}
     <noscript>
         {% for year in seasons %}
-            <a class="btn btn-link" href="{% url season_year_pattern season=year %}">{{ year }}</a>
+            <a class="btn btn-link" href="{% url season_year_pattern season=year %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{{ year }}</a>
         {% endfor %}
     </noscript>
     <nav class="gameday-tabs" aria-label="{% translate 'gamedays.list.views' %}">
-        <a class="gameday-tabs__link" href="{{ upcoming_url }}"{% if list.view == "upcoming" %} aria-current="page"{% endif %}>{% translate "gamedays.list.upcoming" %}</a>
-        <a class="gameday-tabs__link" href="{{ past_url }}"{% if list.view == "past" %} aria-current="page"{% endif %}>{% translate "gamedays.list.past" %}</a>
+        <a class="gameday-tabs__link{% if request.GET.isExtern %} btn btn-outline-primary{% if list.view == "upcoming" %} active{% endif %}{% endif %}" href="{{ upcoming_url }}"{% if list.view == "upcoming" %} aria-current="page"{% endif %}>{% translate "gamedays.list.upcoming" %}</a>
+        <a class="gameday-tabs__link{% if request.GET.isExtern %} btn btn-outline-primary{% if list.view == "past" %} active{% endif %}{% endif %}" href="{{ past_url }}"{% if list.view == "past" %} aria-current="page"{% endif %}>{% translate "gamedays.list.past" %}</a>
     </nav>
     {% if can_manage_seasons or can_create_gameday %}
         <div class="gameday-list__actions d-flex flex-wrap gap-2">
@@ -62,7 +63,7 @@
     <div class="col-12{% if leagues %} col-lg-9{% endif %}">
         {% if not gamedays %}
             <p class="card card-body text-center mb-0">{% translate "gamedays.dashboard.no_gamedays" %}</p>
-        {% elif list.is_fallback %}
+        {% elif shown.is_fallback %}
             <p class="card card-body mb-3">
                 {% if list_is_season_bound %}{% translate "gamedays.dashboard.season_over" %}{% else %}{% translate "gamedays.list.none_upcoming" %}{% endif %}
             </p>
@@ -79,7 +80,7 @@
             {% else %}
                 <section class="card overflow-hidden mb-3">
                     <div class="card-header">
-                        <{% if list.is_fallback %}h3{% else %}h2{% endif %} class="h5 mb-0">{{ day.grouper|date:"l" }}, {% if day.grouper.year == selected_season %}{{ day.grouper|date:"MONTH_DAY_FORMAT" }}{% else %}{{ day.grouper|date:"DATE_FORMAT" }}{% endif %}</{% if list.is_fallback %}h3{% else %}h2{% endif %}>
+                        <{% if shown.is_fallback %}h3{% else %}h2{% endif %} class="h5 mb-0">{{ day.grouper|date:"l" }}, {% if day.grouper.year == selected_season %}{{ day.grouper|date:"MONTH_DAY_FORMAT" }}{% else %}{{ day.grouper|date:"DATE_FORMAT" }}{% endif %}</{% if shown.is_fallback %}h3{% else %}h2{% endif %}>
                     </div>
                     <div class="list-group list-group-flush">
                         {% for gameday in day.list %}
@@ -91,14 +92,14 @@
             {% endif %}
         {% endfor %}
 
-        {% if list.page_count > 1 %}
+        {% if shown.page_count > 1 %}
             <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2" aria-label="{% translate 'gamedays.list.pages' %}">
-                {% if list.page > 1 %}
-                    <a class="btn btn-outline-primary" href="{{ past_url }}&amp;page={{ list.page|add:-1 }}" rel="prev"><i class="bi bi-chevron-left" aria-hidden="true"></i> {% translate "gamedays.list.newer" %}</a>
+                {% if shown.page > 1 %}
+                    <a class="btn btn-outline-primary" href="{{ previous_url }}" rel="prev"><i class="bi bi-chevron-left" aria-hidden="true"></i> {% if list.view == "past" %}{% translate "gamedays.list.newer" %}{% else %}{% translate "gamedays.list.earlier" %}{% endif %}</a>
                 {% endif %}
-                <span class="text-body-secondary mx-auto">{% blocktranslate with page=list.page count=list.page_count %}gamedays.list.page_of {{ page }} {{ count }}{% endblocktranslate %}</span>
-                {% if list.page < list.page_count %}
-                    <a class="btn btn-outline-primary" href="{{ past_url }}&amp;page={{ list.page|add:1 }}" rel="next">{% translate "gamedays.list.older" %} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <span class="text-body-secondary mx-auto">{% blocktranslate with page=shown.page count=shown.page_count %}gamedays.list.page_of {{ page }} {{ count }}{% endblocktranslate %}</span>
+                {% if shown.page < shown.page_count %}
+                    <a class="btn btn-outline-primary" href="{{ next_url }}" rel="next">{% if list.view == "past" %}{% translate "gamedays.list.older" %}{% else %}{% translate "gamedays.list.later" %}{% endif %} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                 {% endif %}
             </nav>
         {% endif %}

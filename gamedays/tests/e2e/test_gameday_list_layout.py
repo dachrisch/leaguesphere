@@ -58,6 +58,10 @@ def _open(page: Page, live_server, width, query=""):
     page.goto(f"{live_server.url}{reverse(LEAGUE_GAMEDAY_LIST)}{query}")
 
 
+def _background(locator):
+    return locator.evaluate("tab => getComputedStyle(tab).backgroundColor")
+
+
 def _assert_fits(page: Page):
     assert page.evaluate(
         "() => document.documentElement.scrollWidth"
@@ -66,7 +70,9 @@ def _assert_fits(page: Page):
 
 
 @pytest.mark.parametrize("width", [320, 390, 490, 768, 1280])
-@pytest.mark.parametrize("query", ["", "?view=past"], ids=["upcoming", "past"])
+@pytest.mark.parametrize(
+    "query", ["", "?view=past", "?isExtern=1"], ids=["upcoming", "past", "embed"]
+)
 def test_nothing_leaves_the_screen(page, live_server, gamedays, width, query):
     _open(page, live_server, width, query)
 
@@ -138,3 +144,11 @@ def test_views_leagues_and_seasons_work_without_a_script(
         "**" + reverse(LEAGUE_GAMEDAY_LIST_AND_YEAR, kwargs={"season": year})
     )
     context.close()
+
+
+@pytest.mark.parametrize("query", ["", "?isExtern=1"], ids=["page", "embed"])
+def test_the_active_tab_stands_out(page, live_server, gamedays, query):
+    _open(page, live_server, 390, query)
+    tabs = page.locator(".gameday-tabs__link")
+
+    assert _background(tabs.nth(0)) != _background(tabs.nth(1))

@@ -1423,12 +1423,18 @@ msgstr "Seiten"
 msgid "gamedays.list.newer"
 msgstr "Neuere"
 
+msgid "gamedays.list.earlier"
+msgstr "Frühere"
+
 #, python-format
 msgid "gamedays.list.page_of %(page)s %(count)s"
 msgstr "Seite %(page)s von %(count)s"
 
 msgid "gamedays.list.older"
 msgstr "Ältere"
+
+msgid "gamedays.list.later"
+msgstr "Spätere"
 
 #, python-format
 msgid "gamedays.game_detail.og_description %(date)s"
@@ -1461,6 +1467,12 @@ msgstr "Warnung"
 #, python-format
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s Spieltage"
+
+#, python-format
+msgid "gamedays.list.league_season %(season)s %(counter)s"
+msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
+msgstr[0] "Saison %(season)s: %(counter)s Spieltag"
+msgstr[1] "Saison %(season)s: %(counter)s Spieltage"
 
 msgid "gamedays.statistics.season"
 msgstr "Saison"
