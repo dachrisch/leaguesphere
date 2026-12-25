@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.45.3](https://github.com/dachrisch/leaguesphere/compare/v6.45.2...v6.45.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **league-table:** show team names as text in the search highlight ([c252246](https://github.com/dachrisch/leaguesphere/commit/c25224637f7200ad886de21ea693d31a4f065be2))
+
 ## [6.45.2](https://github.com/dachrisch/leaguesphere/compare/v6.45.1...v6.45.2) (2026-12-25)
 
 
