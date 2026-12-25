@@ -5,7 +5,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, Union, List, Optional
 
+from django.db import transaction
+
 from gamedays.models import Team, Gameday, Gameinfo, Gameresult
+from gamedays.service.placeholder_team import get_or_create_placeholder_team
 from gamedays.service.stage_category import derive_legacy_stage_category
 
 # Phase 1 (#2537): LeagueGroup was imported here only for the annotations
@@ -14,11 +17,11 @@ from gamedays.service.stage_category import derive_legacy_stage_category
 # back-edge. `Any` keeps the annotations honest without importing a consumer.
 
 
-class TeamNotExistent(BaseException):
+class TeamNotExistent(Exception):
     pass
 
 
-class ScheduleTeamMismatchError(BaseException):
+class ScheduleTeamMismatchError(Exception):
     pass
 
 
@@ -119,10 +122,16 @@ class Schedule:
             )
         )
 
-        # Replace all matches in one pass
-        new_text = pattern.sub(lambda m: mapping[m.group(0)], text)
-
-        return json.loads(new_text)
+        # Replace all matches in one pass, in the standings only: "P2 Gruppe 1"
+        # names a placeholder team, whatever the group itself is called
+        data = json.loads(text)
+        for field_entry in data:
+            for game in field_entry["games"]:
+                if "standing" in game:
+                    game["standing"] = pattern.sub(
+                        lambda m: mapping[m.group(0)], game["standing"]
+                    )
+        return data
 
     def _init_mapping(self) -> dict[str, str]:
         mapping = {
@@ -187,8 +196,15 @@ class ScheduleCreator:
     def __init__(self, gameday: Gameday, schedule: Schedule):
         self.gameday = gameday
         self.schedule = schedule
+        self._group_teams = {
+            str(getattr(team, "name", team))
+            for group in schedule.groups
+            for team in group.teams
+        }
 
+    @transaction.atomic
     def create(self):
+        """Replace the gameday's schedule: the whole new one, or the old one."""
         Gameinfo.objects.filter(gameday_id=self.gameday.pk).delete()
         field_entry: FieldSchedule
         for field_entry in self.schedule.entries:
@@ -215,10 +231,14 @@ class ScheduleCreator:
         self._create_gameresult(game, gameinfo)
 
     def _get_team(self, team_name):
+        team_name = str(getattr(team_name, "name", team_name))
+        if team_name not in self._group_teams:
+            # a name from the schedule file ("Gewinner HF1"), not a chosen team
+            placeholder, _created = get_or_create_placeholder_team(team_name)
+            return placeholder
         try:
             return Team.objects.get(name=team_name)
         except Team.DoesNotExist:
-            Gameinfo.objects.filter(gameday_id=self.gameday.pk).delete()
             raise TeamNotExistent(team_name)
 
     def _create_gameresult(self, game: ScheduleEntry, gameinfo: Gameinfo):

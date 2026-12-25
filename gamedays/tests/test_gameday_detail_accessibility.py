@@ -184,7 +184,9 @@ class GamedayDetailAccessibilityTests(TestCase):
 
     def test_designer_schedule_controls(self):
         gameday = DBSetup().create_empty_gameday()
-        GamedayDesignerState.objects.create(gameday=gameday, state_data={})
+        GamedayDesignerState.objects.create(
+            gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
+        )
 
         url = self._prepare(gameday)
         with self.assertNumQueries(11):

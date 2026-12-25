@@ -546,7 +546,10 @@ class TestGamedayPermissions(APITestCase):
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_migration_plan_returns_400_when_already_migrated(self):
         _attach_resolvable_migration_fixture(self.gameday_author)
-        GamedayDesignerState.objects.create(gameday=self.gameday_author)
+        GamedayDesignerState.objects.create(
+            gameday=self.gameday_author,
+            state_data={"nodes": [{"id": "1", "type": "field"}]},
+        )
         self.client.force_authenticate(user=self.author)
         url = f"/api/gamedays/{self.gameday_author.id}/migration-plan/"
         response = self.client.get(url)
