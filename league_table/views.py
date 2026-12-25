@@ -4,9 +4,11 @@ from django.shortcuts import render
 from django.views import View
 
 from core.authz.menu import menu_can
+from gamedays.models import League, Season
 from gamedays.service.builders import TableContextBuilder
 from league_table.constants import LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE
 from league_table.service.league_table_service import LeagueTableService
+from league_table.service.setup_links import season_config_add_url
 
 
 class LeagueTableView(View):
@@ -40,8 +42,39 @@ class LeagueTableView(View):
                 legacy=lambda: request.user.is_staff,
             ),
         }
+        if league_table_service.league_season_config is None:
+            context["missing_config"] = self._missing_config(
+                request, league_slug, season_slug
+            )
         context["league_ld"] = self._build_league_ld(context)
         return render(request, self.template_name, context)
+
+    # noinspection PyMethodMayBeStatic
+    def _missing_config(self, request, league_slug, season_slug) -> dict | None:
+        """Why there is no table and where to fix it, for whoever may fix it.
+
+        Fans keep the plain "not created yet" text; the anonymous pay no query.
+        """
+        if not request.user.is_authenticated:
+            return None
+        league = League.objects.filter(slug=league_slug).first()
+        if league is None or not menu_can(
+            request,
+            "league.configure",
+            league=league,
+            legacy=lambda: request.user.is_staff,
+        ):
+            return None
+        season = None
+        if season_slug is not None:
+            season = Season.objects.filter(slug=season_slug).first()
+            if season is None:
+                return None
+        return {
+            "league": league,
+            "season": season,
+            "url": season_config_add_url(request, league, season),
+        }
 
     # noinspection PyMethodMayBeStatic
     def _build_league_ld(self, context: dict) -> str:
