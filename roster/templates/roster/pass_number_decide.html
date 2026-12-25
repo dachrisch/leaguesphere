@@ -2,7 +2,7 @@
 {% load crispy_forms_tags %}
 {% block content %}
 <div class="content-section">
-    <h2>Änderungsantrag entscheiden</h2>
+    <h1>Änderungsantrag entscheiden</h1>
     <p>
         {{ object.player.person.first_name }} {{ object.player.person.last_name }}
         <br>Beantragt am {{ object.created_at|date:"d.m.Y H:i" }}

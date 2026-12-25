@@ -131,7 +131,7 @@ def _association(rows):
     }
 
 
-def _candidate(pk, first_name, last_name, *errors, licence_year=2026):
+def _candidate(pk, first_name, last_name, *errors):
     return {
         "external_id": 4700 + pk,
         "id": pk,
@@ -139,7 +139,6 @@ def _candidate(pk, first_name, last_name, *errors, licence_year=2026):
         "first_name": first_name,
         "last_name": last_name,
         "license_name": "F2",
-        "license_year": licence_year,
         "license_years": "2024, 2025",
         "total_season_games": 12,
         "total_games": 1048,
@@ -279,7 +278,6 @@ CASES = {
                     "total_season_games",
                     "total_games",
                     "no_license",
-                    licence_year=2020,
                 ),
                 {"external_id": 4999, "id": None, "team": "Noch nie an einem Kurs"},
             ]

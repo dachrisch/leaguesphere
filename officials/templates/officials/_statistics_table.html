@@ -1,5 +1,18 @@
 {% load static i18n %}
 <div id="{{ table_id }}" class="statistics-table"{% if hidden %} style="display:none;"{% endif %}>
+    <details class="d-md-none d-print-none mb-2">
+        <summary>{% translate "officials.statistics_table.explanations" %}</summary>
+        <dl class="mb-0">
+            <dt>{% translate "officials.statistics_table.col_license" %}</dt>
+            <dd>{% translate "officials.statistics_table.license_tooltip" %}</dd>
+            <dt>{% translate "officials.statistics_table.col_total" %}</dt>
+            <dd>{% if combined %}{% translate "officials.statistics_table.total_tooltip_combined" %}{% else %}{% translate "officials.statistics_table.total_tooltip" %}{% endif %}</dd>
+            <dt>{% translate "officials.statistics_table.col_gamedays" %}</dt>
+            <dd>{% translate "officials.statistics_table.gamedays_tooltip" %}</dd>
+            <dt>{% translate "officials.statistics_table.col_external" %}</dt>
+            <dd>{% if combined %}{% translate "officials.statistics_table.external_tooltip_combined" %}{% else %}{% translate "officials.statistics_table.external_tooltip" %}{% endif %}</dd>
+        </dl>
+    </details>
     <table class="table table-hover table-entries" role="table">
         <thead role="rowgroup">
         <tr role="row">
@@ -41,7 +54,7 @@
                 <a class="d-md-none" href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{ official.display_name }}</a>
                 <span class="d-none d-md-inline">{{ official.display_name }}</span>
             </td>
-            <td role="cell" data-label="{% translate "officials.statistics_table.col_team" %}">{{ official.team.description }}</td>
+            <td role="cell"{% if not official.team.description %} class="entry-blank"{% endif %} data-label="{% translate "officials.statistics_table.col_team" %}">{{ official.team.description }}</td>
             <td role="cell" data-label="{% translate "officials.statistics_table.col_license" %}">{{ official.license_name|default:"-" }}</td>
             <td role="cell" class="entry-main" data-label="{% translate "officials.statistics_table.col_total" %}">
                 {% if combined %}{{ official.total_games_with_external|floatformat }}{% else %}{{ official.total_games|floatformat }}{% endif %}

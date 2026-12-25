@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 
 import pytest
-from django.conf import settings
 from django.template.loader import get_template
 
 from league_manager.tests.table_entries import CASES, render, soup
@@ -94,6 +93,41 @@ def test_statistics_drop_empty_positions_and_link_the_name_on_phones():
     assert "d-md-none" in phone["class"]
 
 
+def test_statistics_explain_on_phones_what_the_header_tooltips_say():
+    page = soup(render(CASES["statistics"].template, CASES["statistics"].filled))
+
+    tables = page.select(".statistics-table")
+    assert len(tables) == 2
+    for table in tables:
+        details = table.select_one("details")
+        assert {"d-md-none", "d-print-none"} <= set(details["class"])
+        assert _text(details.summary) == "Was bedeuten die Angaben?"
+        tooltips = table.select("thead [data-bs-title]")
+        assert [_text(text) for text in details.select("dd")] == [
+            tooltip["data-bs-title"] for tooltip in tooltips
+        ]
+        assert [_text(name) for name in details.select("dt")] == [
+            _text(tooltip) for tooltip in tooltips
+        ]
+
+
+@pytest.mark.parametrize("case", ["statistics", "association"])
+def test_a_missing_team_leaves_no_empty_line(case):
+    table = _tables(case, CASES[case].filled)[0]
+
+    teams = table.select("tbody [data-label=Team]")
+    assert ["entry-blank" in cell.get("class", []) for cell in teams] == [
+        not _text(cell) for cell in teams
+    ]
+    assert not _text(teams[-1])
+
+
+def test_licence_check_prints_the_first_name_once():
+    table = _tables("license check", CASES["license check"].filled)[0]
+
+    assert "d-print-none" in table.select_one(".entry-title span")["class"]
+
+
 SCROLLING = [
     "roster/roster_list.html",
     "roster/import_preview.html",
@@ -122,6 +156,10 @@ TITLES = {
     "roster/playerlist_transfer_list.html": "Transfers",
     "roster/forms/playerlist_form.html": "Erstellen der Rosterliste von AnonymousUser",
     "roster/forms/playerlist_transfer_form.html": "Transfer",
+    "roster/forms/playerlist_leave_form.html": "verlässt das Team",
+    "roster/forms/playerban_form.html": "Sperre verhängen",
+    "roster/forms/playerban_override_form.html": "Sperre anpassen",
+    "roster/pass_number_decide.html": "Änderungsantrag entscheiden",
     "gamedays/gameday_create_chooser.html": None,
 }
 
@@ -133,11 +171,13 @@ def test_page_has_one_h1(template):
 
     (title,) = page.select("h1")
     assert title.find_parent("main")
+    assert not title.find_parent(role="button")
     assert _text(title) and TITLES[template] in (None, _text(title))
 
 
-def test_golden_league_table_page_has_the_title():
-    body = "scripts/equivalence/public_golden/bodies/league-table-page.html"
-    page = soup((Path(settings.BASE_DIR) / body).read_text())
+@pytest.mark.parametrize("case", CASES)
+def test_converted_page_has_one_h1(case):
+    page = soup(render(CASES[case].template, CASES[case].filled))
 
-    assert [_text(title) for title in page.select("h1")] == ["Gesamttabelle"]
+    (title,) = page.select("h1")
+    assert title.find_parent("main") and _text(title)

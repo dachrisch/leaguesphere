@@ -50,7 +50,17 @@ rest below with labels. It is pure CSS (`league_manager/static/league_manager/cs
 | `entry-hide` | gone, so set it on the header, too; only for bare ids and repeated data |
 | `entry-empty` | the `colspan` cell that says there is no data |
 
-Another order of the lines: Bootstrap's `order-1` to `order-5` on the cells.
+**Order:** the lines follow the markup; only `entry-title` and `entry-main` move to the front.
+Do not reorder the other lines with CSS: tab key and screen readers follow the markup, so they
+would jump. Links in columns before the title (gameday and team in "Alle Einsätze") still come
+before the name on the tab key; only another column order on the desktop would change that.
+Keep `entry-actions` last in the markup.
+
+**Tooltips** in the header are lost on phones. Repeat their texts in a
+`<details class="d-md-none d-print-none">` right above the table, as in
+`officials/_statistics_table.html`.
+
+**Text only for phones** gets `d-md-none d-print-none`: a printed page is narrower than 768 px.
 
 **Tests:** add the page to `CASES` in `league_manager/tests/table_entries.py` with ordinary,
 long and sparse rows. `test_table_entries.py` checks labels and roles,

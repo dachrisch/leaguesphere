@@ -69,6 +69,9 @@ def test_rows_are_readable_entries_on_a_phone(page, live_server, case):
         for left, _, right, _ in sum(entry.values(), []):
             assert left >= 0 and right <= PHONE["width"], entry
         assert all(top >= first_line_ends for _, top, _, _ in entry["details"])
+        # Tab key and screen readers follow the markup, so the lines do, too.
+        tops = [top for _, top, _, _ in entry["details"]]
+        assert tops == sorted(tops)
         for main_left, *_ in entry["mains"]:
             assert entry["titles"][0][2] <= main_left
         assert all(bottom - top >= 44 for _, top, _, bottom in entry["actions"])
@@ -137,3 +140,24 @@ def test_the_profile_link_moves_to_the_name_on_a_phone(page, live_server):
 
     page.set_viewport_size(DESKTOP)
     assert [link.inner_text() for link in links.all() if link.is_visible()] == ["1"]
+
+
+def test_the_header_tooltips_can_be_read_on_a_phone(page, live_server):
+    _show(page, live_server, "statistics", PHONE)
+    details = page.locator("#statistics-table-without-external details")
+
+    assert details.locator("summary").bounding_box()["height"] >= 44
+    details.locator("summary").click()
+    assert details.locator("dd").first.is_visible()
+    assert _unreadable(page) == []
+    assert _page_overflow(page, PHONE) == 0
+
+    page.set_viewport_size(EDGE)
+    assert not details.is_visible()
+
+
+def test_a_printed_licence_check_shows_each_first_name_once(page, live_server):
+    row = _show(page, live_server, "license check", PHONE).first
+    page.emulate_media(media="print")
+
+    assert row.inner_text().count("Alex") == 1

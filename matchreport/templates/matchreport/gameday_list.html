@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
-<h2><span class="badge bg-warning text-dark me-1" style="font-size: 0.65em; vertical-align: middle;">BETA</span>{% translate "matchreport.gameday_list.title" %}</h2>
+<h1><span class="badge bg-warning text-dark me-1" style="font-size: 0.65em; vertical-align: middle;">BETA</span>{% translate "matchreport.gameday_list.title" %}</h1>
 <div class="d-flex flex-wrap flex-md-nowrap gap-2 mb-3 align-items-center">
     {% include 'utils/season_filter.html' with url_pattern=season_year_pattern  %}
     {% include 'utils/league_filter.html' with url_pattern=league_year_url_pattern  show_select_all_option=False %}

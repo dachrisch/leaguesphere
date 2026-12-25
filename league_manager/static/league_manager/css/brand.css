@@ -755,7 +755,6 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
   }
 
   .table-entries > tbody > tr > .entry-actions {
-    order: 6;
     display: flex;
     flex-wrap: wrap;
     gap: 0 8px;
@@ -768,6 +767,11 @@ h6:not(:where(#help-chat *, .site-header *, #liveticker-v2-app *)), .h6 { font-s
 
   .table-entries .entry-hide {
     display: none;
+  }
+
+  /* What the header tooltips say on wider screens. */
+  details:has(+ .table-entries) > summary {
+    padding: 10px 0;
   }
 }
 

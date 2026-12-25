@@ -59,11 +59,11 @@
             {% for official in object_list %}
             <tr role="row" class="{% if official.is_own_row or official.is_own_open_row %}table-info{% endif %}">
                 <th scope="row" role="rowheader" class="entry-hide" data-label="#">{{official.id}}</th>
-                <td role="cell" class="order-3" data-label="{% translate "officials.common.date" %}">{{official.gameday_date}}</td>
-                <td role="cell" class="order-2" data-label="{% translate "officials.common.gameday" %}">
+                <td role="cell" data-label="{% translate "officials.common.date" %}">{{official.gameday_date}}</td>
+                <td role="cell" data-label="{% translate "officials.common.gameday" %}">
                     <a href="/gamedays/gameday/{{ official.gameday_id }}/">{{official.gameday_name}}</a>
                 </td>
-                <td role="cell" class="order-5" data-label="{% translate "officials.common.team" %}">
+                <td role="cell" data-label="{% translate "officials.common.team" %}">
                     {% if team_id %}
                     <a href="{% url 'view-officials-list-for-team' pk=team_id %}">{{official.team_name}}</a>
                     {% else %}
@@ -77,9 +77,9 @@
                     {{official.name}}
                     {% endif %}
                 </td>
-                <td role="cell" class="order-1" data-label="{% translate "officials.common.position" %}">{{official.position}}</td>
-                <td role="cell" class="order-4" data-label="{% translate "officials.common.game" %}">{{official.home}} vs {{official.away}} (#{{official.gameinfo_id}})</td>
-                <td role="cell" class="order-4" data-label="{% translate "officials.list.col_standing" %}">{{official.standing}}</td>
+                <td role="cell" data-label="{% translate "officials.common.position" %}">{{official.position}}</td>
+                <td role="cell" data-label="{% translate "officials.common.game" %}">{{official.home}} vs {{official.away}} (#{{official.gameinfo_id}})</td>
+                <td role="cell" data-label="{% translate "officials.list.col_standing" %}">{{official.standing}}</td>
                 {% if moodle_official_id or is_staff %}
                 <td role="cell" class="entry-actions" data-label="{% translate "officials.common.action" %}">
                     {% if not official.official_id %}
