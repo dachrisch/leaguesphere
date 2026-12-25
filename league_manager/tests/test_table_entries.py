@@ -1,0 +1,89 @@
+"""Wide tables on phones: markup of the converted tables."""
+
+import pytest
+
+from league_manager.tests.table_entries import CASES, render, soup
+
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.query_assertion_exempt(
+        "template markup test: the only queries are those of the site header"
+    ),
+]
+
+
+def _text(element) -> str:
+    return " ".join(element.get_text(" ").split())
+
+
+def _tables(case, context):
+    tables = soup(render(CASES[case].template, context)).select("main table")
+    assert tables, case
+    assert all("table-entries" in table["class"] for table in tables), case
+    return tables
+
+
+def _columns(row):
+    """Each cell with the index of the column it starts in."""
+    start = 0
+    for cell in row.find_all(["th", "td"], recursive=False):
+        yield start, cell
+        start += int(cell.get("colspan", 1))
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_every_data_cell_carries_its_column_header_as_label(case):
+    for table in _tables(case, CASES[case].filled):
+        headers = [_text(header) for header in table.select("thead th")]
+        rows = table.select("tbody > tr")
+        assert rows
+        for row in rows:
+            for column, cell in _columns(row):
+                if "colspan" not in cell.attrs:
+                    assert cell.get("data-label", "") == headers[column], cell
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_converted_tables_keep_their_semantics_without_table_display(case):
+    for table in _tables(case, CASES[case].filled):
+        assert table["role"] == "table"
+        assert {group["role"] for group in table.select("thead, tbody")} == {"rowgroup"}
+        assert {row["role"] for row in table.select("tr")} == {"row"}
+        headers = table.select("thead th")
+        assert {header["role"] for header in headers} == {"columnheader"}
+        for row in table.select("tbody > tr"):
+            assert len(row.select(".entry-title[role=rowheader]")) == 1, row
+            assert len(row.select(".entry-main")) <= 1, row
+            for column, cell in _columns(row):
+                assert cell["role"] in {"cell", "rowheader"}, cell
+                # A column that is gone on phones takes its header with it.
+                hidden = "entry-hide" in cell.get("class", [])
+                assert hidden == ("entry-hide" in headers[column].get("class", []))
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_a_table_without_rows_says_so_in_one_full_width_cell(case):
+    for table in _tables(case, CASES[case].empty):
+        for cell in table.select("tbody td"):
+            assert "entry-empty" in cell["class"]
+            assert int(cell["colspan"]) == len(table.select("thead th"))
+
+
+def test_statistics_drop_empty_positions_and_link_the_name_on_phones():
+    table = _tables("statistics", CASES["statistics"].filled)[0]
+    first = table.select_one("tbody > tr")
+
+    blank = {
+        cell["data-label"]: "entry-blank" in cell["class"]
+        for cell in first.select(".entry-inline")
+    }
+    assert blank == {
+        "Referee": False,
+        "Down Judge": True,
+        "Field Judge": True,
+        "Side Judge": True,
+        "Extern": True,
+    }
+    desktop, phone = (first.select_one(f"{cell} a") for cell in ("th", ".entry-title"))
+    assert phone["href"] == desktop["href"]
+    assert "d-md-none" in phone["class"]

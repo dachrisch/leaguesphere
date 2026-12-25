@@ -39,49 +39,49 @@
         {% include 'utils/year_filter.html' %}
         {% include 'officials/_pagination_game_officials_list.html' %}
         <div class="table-responsive">
-        <table class="table table-hover">
-            <thead>
-            <tr>
-                <th scope="col">#</th>
-                <th scope="col">{% translate "officials.common.date" %}</th>
-                <th scope="col">{% translate "officials.common.gameday" %}</th>
-                <th scope="col">{% translate "officials.common.team" %}</th>
-                <th scope="col">{% translate "officials.common.name" %}</th>
-                <th scope="col">{% translate "officials.common.position" %}</th>
-                <th scope="col">{% translate "officials.common.game" %}</th>
-                <th scope="col">{% translate "officials.list.col_standing" %}</th>
+        <table class="table table-hover table-entries" role="table">
+            <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader" class="entry-hide">#</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.date" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.gameday" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.team" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.name" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.position" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.game" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.list.col_standing" %}</th>
                 {% if moodle_official_id or is_staff %}
-                <th scope="col">{% translate "officials.common.action" %}</th>
+                <th scope="col" role="columnheader">{% translate "officials.common.action" %}</th>
                 {% endif %}
             </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
             {% for official in object_list %}
-            <tr class="{% if official.is_own_row or official.is_own_open_row %}table-info{% endif %}">
-                <th scope="row">{{official.id}}</th>
-                <td>{{official.gameday_date}}</td>
-                <td>
+            <tr role="row" class="{% if official.is_own_row or official.is_own_open_row %}table-info{% endif %}">
+                <th scope="row" role="rowheader" class="entry-hide" data-label="#">{{official.id}}</th>
+                <td role="cell" class="order-3" data-label="{% translate "officials.common.date" %}">{{official.gameday_date}}</td>
+                <td role="cell" class="order-2" data-label="{% translate "officials.common.gameday" %}">
                     <a href="/gamedays/gameday/{{ official.gameday_id }}/">{{official.gameday_name}}</a>
                 </td>
-                <td>
+                <td role="cell" class="order-5" data-label="{% translate "officials.common.team" %}">
                     {% if team_id %}
                     <a href="{% url 'view-officials-list-for-team' pk=team_id %}">{{official.team_name}}</a>
                     {% else %}
                     <a href="{% url 'view-officials-game-officials-appearance-for-team-and-year' pk=official.team_official_id season=season %}">{{official.team_name}}</a>
                     {% endif %}
                 </td>
-                <td>
+                <td role="rowheader" class="entry-title" data-label="{% translate "officials.common.name" %}">
                     {% if official.official_id %}
                     <a href="/officials/profile/{{ official.official_id }}/gamelist/{{ season }}/">{{official.name}}</a>
                     {% else %}
                     {{official.name}}
                     {% endif %}
                 </td>
-                <td>{{official.position}}</td>
-                <td>{{official.home}} vs {{official.away}} (#{{official.gameinfo_id}})</td>
-                <td>{{official.standing}}</td>
+                <td role="cell" class="order-1" data-label="{% translate "officials.common.position" %}">{{official.position}}</td>
+                <td role="cell" class="order-4" data-label="{% translate "officials.common.game" %}">{{official.home}} vs {{official.away}} (#{{official.gameinfo_id}})</td>
+                <td role="cell" class="order-4" data-label="{% translate "officials.list.col_standing" %}">{{official.standing}}</td>
                 {% if moodle_official_id or is_staff %}
-                <td>
+                <td role="cell" class="entry-actions" data-label="{% translate "officials.common.action" %}">
                     {% if not official.official_id %}
                     {% if official.can_reclaim %}
                     <a class="btn btn-sm btn-outline-primary"

@@ -1,54 +1,57 @@
 {% load static i18n %}
 <div id="{{ table_id }}" class="statistics-table"{% if hidden %} style="display:none;"{% endif %}>
-    <table class="table table-hover">
-        <thead>
-        <tr>
-            <th scope="col">#</th>
-            <th scope="col">{% translate "officials.statistics_table.col_name" %}</th>
-            <th scope="col">{% translate "officials.statistics_table.col_team" %}</th>
-            <th scope="col">
+    <table class="table table-hover table-entries" role="table">
+        <thead role="rowgroup">
+        <tr role="row">
+            <th scope="col" role="columnheader" class="entry-hide">#</th>
+            <th scope="col" role="columnheader">{% translate "officials.statistics_table.col_name" %}</th>
+            <th scope="col" role="columnheader">{% translate "officials.statistics_table.col_team" %}</th>
+            <th scope="col" role="columnheader">
                 <div data-bs-title="{% translate 'officials.statistics_table.license_tooltip' %}" data-bs-toggle="tooltip">{% translate "officials.statistics_table.col_license" %}
                 </div>
             </th>
-            <th scope="col">
+            <th scope="col" role="columnheader">
                 <div data-bs-title="{% if combined %}{% translate 'officials.statistics_table.total_tooltip_combined' %}{% else %}{% translate 'officials.statistics_table.total_tooltip' %}{% endif %}"
                      data-bs-toggle="tooltip">{% translate "officials.statistics_table.col_total" %}
                 </div>
             </th>
-            <th scope="col">
+            <th scope="col" role="columnheader">
                 <div data-bs-title="{% translate 'officials.statistics_table.gamedays_tooltip' %}"
                      data-bs-toggle="tooltip">{% translate "officials.statistics_table.col_gamedays" %}
                 </div>
             </th>
-            <th scope="col">Referee</th>
-            <th scope="col">Down Judge</th>
-            <th scope="col">Field Judge</th>
-            <th scope="col">Side Judge</th>
-            <th scope="col">
+            <th scope="col" role="columnheader">Referee</th>
+            <th scope="col" role="columnheader">Down Judge</th>
+            <th scope="col" role="columnheader">Field Judge</th>
+            <th scope="col" role="columnheader">Side Judge</th>
+            <th scope="col" role="columnheader">
                 <div data-bs-title="{% if combined %}{% translate 'officials.statistics_table.external_tooltip_combined' %}{% else %}{% translate 'officials.statistics_table.external_tooltip' %}{% endif %}"
                      data-bs-toggle="tooltip">{% translate "officials.statistics_table.col_external" %}
                 </div>
             </th>
         </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
         {% for official in officials_list %}
-        <tr>
-            <th scope="row">
+        <tr role="row">
+            <th scope="row" role="rowheader" class="entry-hide" data-label="#">
                 <a href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{ official.id }}</a>
             </th>
-            <td>{{ official.display_name }}</td>
-            <td>{{ official.team.description }}</td>
-            <td>{{ official.license_name|default:"-" }}</td>
-            <td>
+            <td role="rowheader" class="entry-title" data-label="{% translate "officials.statistics_table.col_name" %}">
+                <a class="d-md-none" href="{% url 'view-officials-profile-gamelist' pk=official.id season=season %}">{{ official.display_name }}</a>
+                <span class="d-none d-md-inline">{{ official.display_name }}</span>
+            </td>
+            <td role="cell" data-label="{% translate "officials.statistics_table.col_team" %}">{{ official.team.description }}</td>
+            <td role="cell" data-label="{% translate "officials.statistics_table.col_license" %}">{{ official.license_name|default:"-" }}</td>
+            <td role="cell" class="entry-main" data-label="{% translate "officials.statistics_table.col_total" %}">
                 {% if combined %}{{ official.total_games_with_external|floatformat }}{% else %}{{ official.total_games|floatformat }}{% endif %}
             </td>
-            <td>{{ official.unique_gamedays_count }}</td>
-            <td>{{ official.referee_count }}</td>
-            <td>{{ official.down_judge_count }}</td>
-            <td>{{ official.field_judge_count }}</td>
-            <td>{{ official.side_judge_count }}</td>
-            <td>{{ official.external_games_total|floatformat }}</td>
+            <td role="cell" data-label="{% translate "officials.statistics_table.col_gamedays" %}">{{ official.unique_gamedays_count }}</td>
+            <td role="cell" class="entry-inline{% if not official.referee_count %} entry-blank{% endif %}" data-label="Referee">{{ official.referee_count }}</td>
+            <td role="cell" class="entry-inline{% if not official.down_judge_count %} entry-blank{% endif %}" data-label="Down Judge">{{ official.down_judge_count }}</td>
+            <td role="cell" class="entry-inline{% if not official.field_judge_count %} entry-blank{% endif %}" data-label="Field Judge">{{ official.field_judge_count }}</td>
+            <td role="cell" class="entry-inline{% if not official.side_judge_count %} entry-blank{% endif %}" data-label="Side Judge">{{ official.side_judge_count }}</td>
+            <td role="cell" class="entry-inline{% if not official.external_games_total %} entry-blank{% endif %}" data-label="{% translate "officials.statistics_table.col_external" %}">{{ official.external_games_total|floatformat }}</td>
         </tr>
         {% endfor %}
         </tbody>

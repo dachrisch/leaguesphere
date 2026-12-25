@@ -257,7 +257,7 @@ class TestOfficialAssociationListView(WebTest):
 
     @staticmethod
     def _rendered_rows(response) -> int:
-        return response.text.count('<th scope="row">')
+        return response.text.count('<th scope="row"')
 
     @patch.object(MoodleService, "get_user_info_by")
     @patch.object(MoodleService, "get_user_emails_by_external_ids")

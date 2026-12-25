@@ -118,8 +118,8 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'<th scope="row">{own.pk}</th>' in content
-        assert f'<th scope="row">{foreign.pk}</th>' not in content
+        assert f'data-label="#">{own.pk}</th>' in content
+        assert f'data-label="#">{foreign.pk}</th>' not in content
         assert response.context["mine_filter"] is True
 
     def test_legacy_query_parameter_still_filters(self):
@@ -131,8 +131,8 @@ class TestCanonicalMineUrl(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         content = response.content.decode()
-        assert f'<th scope="row">{own.pk}</th>' in content
-        assert f'<th scope="row">{foreign.pk}</th>' not in content
+        assert f'data-label="#">{own.pk}</th>' in content
+        assert f'data-label="#">{foreign.pk}</th>' not in content
 
 
 class TestBannerOnForeignProfile(TestCase):
