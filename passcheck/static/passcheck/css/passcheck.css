@@ -432,17 +432,19 @@ tr {
   }
 
   .ls-app-brand {
-    flex: 0 1 calc(var(--ls-ball) + 6px + var(--ls-word));
+    flex: 0 1000 calc(var(--ls-ball) + 6px + var(--ls-word));
     flex-wrap: wrap;
     align-content: flex-start;
     gap: 0 6px;
-    min-width: var(--ls-ball);
+    min-width: 0;
     height: 48px;
     overflow: hidden;
   }
 
   .ls-app-brand__mark {
     flex-shrink: 0;
+    max-width: 100%;
+    object-fit: contain;
     height: var(--ls-ball);
     margin: calc((48px - var(--ls-ball)) / 2) 0;
   }
@@ -465,7 +467,8 @@ tr {
   }
 
   .ls-app-live {
-    min-width: 48px;
+    flex-shrink: 1;
+    min-width: min(48px, 13.4vw);
     min-height: 48px;
   }
 
@@ -475,6 +478,8 @@ tr {
   }
 
   .ls-app-signin {
+    flex-shrink: 1;
+    min-width: 5em;
     min-height: 48px;
     padding: 0 11px;
     font-size: 16px;

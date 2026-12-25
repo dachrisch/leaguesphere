@@ -97,7 +97,7 @@ html.ls-sheet-open body {
 /* Keep the legacy Bootstrap utility class on the ticker wrapper for the
    live-status tests, but let the mobile flex gap place it. */
 .ls-bar--mobile .ls-ticker-bar {
-  flex-shrink: 0;
+  min-width: 0;
   margin-right: 0 !important;
 }
 
@@ -124,21 +124,24 @@ html.ls-sheet-open body {
   width: auto;
 }
 
-/* The brand is the only part of the mobile bar that shrinks. The wordmark first
+/* The brand shrinks first (large text needs the rest, see .ls-signin--mobile).
+   The wordmark first
    gets narrower; below 96 px it wraps to a second line, which is clipped, so it
    disappears as a whole and the ball stays. */
 .ls-bar--mobile .ls-brand {
-  flex: 0 1 calc(var(--ls-ball) + 6px + var(--ls-word));
+  flex: 0 1000 calc(var(--ls-ball) + 6px + var(--ls-word));
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 0 6px;
-  min-width: var(--ls-ball);
+  min-width: 0;
   height: 48px;
   overflow: hidden;
 }
 
 .ls-bar--mobile .ls-brand__mark {
   flex-shrink: 0;
+  max-width: 100%;
+  object-fit: contain;
   height: var(--ls-ball);
   margin: calc((48px - var(--ls-ball)) / 2) 0;
 }
@@ -254,6 +257,14 @@ html.ls-sheet-open body {
   border-color: var(--ls-orange, #ff8a00);
 }
 
+/* Forced colours paint every border alike, so the frame needs an outline. */
+@media (forced-colors: active) {
+  .ls-omnisearch-fallback:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .ls-omnisearch-fallback > i {
   flex-shrink: 0;
   color: #4b5b70;
@@ -349,7 +360,8 @@ html.ls-sheet-open body {
 }
 
 .ls-bar--mobile .ls-ticker {
-  min-width: 48px;
+  min-width: min(48px, 13.4vw);
+  max-width: calc(100% - 4px);
   min-height: 48px;
   margin-right: 4px;
   padding: 0 10px;
@@ -404,6 +416,9 @@ html.ls-sheet-open body {
 }
 
 .ls-signin--mobile {
+  /* With enlarged text the padding gives way, but never the word (5em). */
+  flex-shrink: 1;
+  min-width: 5em;
   min-height: 48px;
   padding: 0 11px;
   font-size: 16px;
@@ -804,8 +819,7 @@ html.ls-sheet-open body {
 
 @media (max-width: 1199.98px) {
   .ls-account {
-    position: fixed;
-    top: calc(var(--ls-header-height) + 4px);
+    top: calc(100% + 4px);
     right: 12px;
     left: 12px;
     width: auto;

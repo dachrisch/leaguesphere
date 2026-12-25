@@ -214,18 +214,79 @@ MOBILE_BAR_JS = """() => {
 }"""
 
 
+DOUBLE_TEXT_JS = """() => {
+  const all = [...document.querySelectorAll(".ls-bar--mobile *")];
+  const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize));
+  all.forEach((el, i) =>
+    el.style.setProperty("font-size", `${2 * sizes[i]}px`, "important"));
+}"""
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+def test_mobile_bar_does_not_scroll_with_double_text_size(page, live_server, width):
+    page = _open_help(page, live_server, (width, 844))
+    page.evaluate(PAINT_PILL_JS, True)
+    page.evaluate(DOUBLE_TEXT_JS)
+    _assert_no_horizontal_scroll(page)
+    button = page.locator(".ls-bar--mobile .ls-signin")
+    text = button.evaluate("""el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const { left, right } = range.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return [left - box.left, box.right - right];
+        }""")
+    assert min(text) >= -0.5, "the text leaves the button"
+
+
+def _sign_in(page, live_server):
+    User.objects.create_user(username="appbar", password="password123")
+    page.goto(f"{live_server.url}/login/")
+    page.fill('input[name="username"]', "appbar")
+    page.fill('input[name="password"]', "password123")
+    page.locator('form button[type="submit"]').click()
+    page.wait_for_url(lambda url: "/login" not in url, timeout=10000)
+
+
+@pytest.mark.query_assertion_exempt("browser test: layout only")
+@pytest.mark.parametrize("demo", [False, True], ids=["plain", "demo"])
+def test_phone_account_menu_opens_below_the_bar(page, live_server, settings, demo):
+    settings.DEMO_MODE = demo
+    _sign_in(page, live_server)
+    page = _open_help(page, live_server, PHONE)
+    page.locator(".ls-bar--mobile [data-account-toggle]").click()
+    bar = page.locator(".ls-bar--mobile").bounding_box()
+    menu = page.locator("#account-nav").bounding_box()
+    assert (bar["y"] > 0) == demo
+    assert menu["y"] - (bar["y"] + bar["height"]) == pytest.approx(4, abs=1)
+    assert menu["x"] == 12 and menu["width"] == PHONE[0] - 24
+    page.screenshot(path=f"{SCREENSHOT_DIR}/account-{'demo' if demo else 'plain'}.png")
+
+
+@pytest.mark.query_assertion_exempt("browser test: logout writes the session")
+def test_logout_clears_the_recent_pages(page, live_server):
+    _sign_in(page, live_server)
+    page = _open_help(page, live_server, DESKTOP)
+    read = "() => localStorage.getItem('leaguesphere.omnisearch.recent')"
+    page.locator("#ls-omnisearch [role=combobox]").wait_for()
+    page.evaluate("""() => localStorage.setItem('leaguesphere.omnisearch.recent',
+      '[{"id":"a","label":"Teams","url":"/teammanager/","lang":"de"}]')""")
+    page.reload()
+    page.locator("#ls-omnisearch [role=combobox]").wait_for()
+    assert "Teams" in page.evaluate(read)
+    page.locator(".ls-bar--desktop [data-account-toggle]").click()
+    with page.expect_navigation():
+        page.locator("#logout-form button").click()
+    assert page.evaluate(read) == "[]"
+
+
 @pytest.mark.query_assertion_exempt("browser test: layout only")
 @pytest.mark.parametrize("signed_in", [False, True], ids=["guest", "user"])
 def test_mobile_bar_fits_at_every_width_with_and_without_the_live_pill(
     page, live_server, signed_in
 ):
     if signed_in:
-        User.objects.create_user(username="appbar", password="password123")
-        page.goto(f"{live_server.url}/login/")
-        page.fill('input[name="username"]', "appbar")
-        page.fill('input[name="password"]', "password123")
-        page.locator('form button[type="submit"]').click()
-        page.wait_for_url(lambda url: "/login" not in url, timeout=10000)
+        _sign_in(page, live_server)
     page = _open_help(page, live_server, PHONE)
     last = "ls-avatar" if signed_in else "ls-signin"
 
@@ -268,6 +329,32 @@ def test_mobile_bar_fits_at_every_width_with_and_without_the_live_pill(
             ball, word = (32, 140) if width == 390 else (36, 165)
             assert bar["mark"]["height"] == pytest.approx(ball, abs=0.5)
             assert bar["word"]["width"] == pytest.approx(word, abs=6)
+
+
+@pytest.mark.parametrize(
+    ("scripts", "field"),
+    [(True, ".ls-omni__field"), (False, ".ls-omnisearch-fallback")],
+    ids=["widget", "no-js"],
+)
+def test_search_focus_shows_in_forced_colors(browser, live_server, scripts, field):
+    context = browser.new_context(
+        forced_colors="active",
+        java_script_enabled=scripts,
+        viewport={"width": DESKTOP[0], "height": DESKTOP[1]},
+    )
+    page = context.new_page()
+    page.goto(f"{live_server.url}/help/")
+    frame = page.locator(f"[data-search-desktop] {field}")
+    expect(frame).to_be_visible()
+    outline = """el => {
+      const style = getComputedStyle(el);
+      return [style.outlineStyle, style.outlineWidth, style.outlineOffset];
+    }"""
+    assert frame.evaluate(outline)[0] == "none"
+    frame.locator("input").focus()
+    assert frame.evaluate(outline) == ["solid", "2px", "2px"]
+    assert frame.locator("input").evaluate(outline)[0] == "none"
+    context.close()
 
 
 def test_no_js_search_field_shows_one_focus_frame(browser, live_server):
