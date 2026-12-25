@@ -33,12 +33,15 @@ _STATUS_LABEL_KEYS = {
     FINISHED: gettext_noop("beendet"),
 }
 
-# Bootstrap ``text-bg-*`` names. Every other status is a running game.
-_STATUS_BADGES = {
-    Gameinfo.STATUS_DRAFT: "primary",
-    Gameinfo.STATUS_PUBLISHED: "primary",
-    FINISHED: "secondary",
-}
+# Every status that is neither of these nor FINISHED is a running game.
+_NOT_STARTED = {Gameinfo.STATUS_DRAFT, Gameinfo.STATUS_PUBLISHED, "", None}
+
+
+def _badge(status):
+    """The Bootstrap ``text-bg-*`` name of a stored status."""
+    if status in _NOT_STARTED:
+        return "primary"
+    return "secondary" if status == FINISHED else "warning"
 
 
 def status_label(status):
@@ -61,8 +64,8 @@ def _row(game: dict) -> dict:
         "officials": game[OFFICIALS_NAME],
         "round": " · ".join(filter(None, (game[STAGE], game[STANDING]))),
         "status": status_label(status),
-        "badge": _STATUS_BADGES.get(status, "warning"),
-        "is_finished": status == FINISHED,
+        "badge": _badge(status),
+        "has_started": status not in _NOT_STARTED,
     }
 
 

@@ -53,7 +53,7 @@ class TestScheduleRows(SimpleTestCase):
             "round": "Finalrunde · HF",
             "status": "beendet",
             "badge": "secondary",
-            "is_finished": True,
+            "has_started": True,
         }
 
     def test_missing_values_are_none_and_never_nan(self):
@@ -78,12 +78,13 @@ class TestScheduleRows(SimpleTestCase):
             "Gestartet": ("Gestartet", "warning"),
             "1. Halbzeit": ("1. Halbzeit", "warning"),
             "beendet": ("beendet", "secondary"),
+            "": ("", "primary"),
         }
         with translation.override("de"):
             for status, (label, badge) in expected.items():
                 [row] = schedule_rows(_schedule(status=status))
                 assert (row["status"], row["badge"]) == (label, badge)
-                assert row["is_finished"] is (status == "beendet")
+                assert row["has_started"] is (badge != "primary")
 
     def test_a_schedule_without_games_has_no_rows(self):
         assert EmptyGamedayService().get_schedule_rows() == []

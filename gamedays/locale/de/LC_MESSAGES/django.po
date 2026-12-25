@@ -1199,8 +1199,14 @@ msgstr "Bereiche des Spieltags"
 msgid "gamedays.detail.schedule"
 msgstr "Spielplan"
 
+msgid "gamedays.detail.preliminary_tab"
+msgstr "Vorrunde"
+
 msgid "gamedays.detail.preliminary_table"
 msgstr "Vorrunden-Tabelle"
+
+msgid "gamedays.detail.final_tab"
+msgstr "Abschluss"
 
 msgid "gamedays.detail.final_table"
 msgstr "Abschlusstabelle"
@@ -1211,46 +1217,8 @@ msgstr "Statistik"
 msgid "gamedays.common.links"
 msgstr "Links"
 
-msgid "gamedays.detail.signed_up_officials"
-msgstr "Gemeldete Offizielle"
-
-msgid "gamedays.detail.no_officials"
-msgstr "Bisher hat sich niemand gemeldet."
-
-msgid "gamedays.detail.to_signup"
-msgstr "Zur Anmeldung"
-
-msgid "gamedays.detail.preliminary_empty"
-msgstr "Die Tabelle erscheint, sobald Vorrundenspiele im Spielplan stehen."
-
-msgid "gamedays.detail.overall_table"
-msgstr "Gesamttabelle"
-
 msgid "gamedays.detail.statistics"
 msgstr "Spieltagsstatistiken"
-
-msgid "gamedays.detail.scoring_plays"
-msgstr "Scoring Plays"
-
-msgid "gamedays.detail.stats_after_first_games"
-msgstr "Statistiken sind nach den ersten Spielen verfügbar."
-
-msgid "gamedays.detail.defense_plays"
-msgstr "Defense Plays"
-
-msgid "gamedays.detail.player_stats_prefix"
-msgstr ""
-"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
-"aufgeführten"
-
-msgid "gamedays.detail.player_stats_names"
-msgstr "Namen"
-
-msgid "gamedays.detail.player_stats_suffix"
-msgstr "entsprechen den Spielern aus dem Passcheck."
-
-msgid "gamedays.detail.links_empty"
-msgstr "Streams und weitere Links stehen hier, sobald sie eingetragen sind."
 
 msgid "gamedays.form.links"
 msgstr "Links"
@@ -1373,6 +1341,12 @@ msgstr "Warnung"
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s Spieltage"
 
+msgid "gamedays.detail.overall_table"
+msgstr "Gesamttabelle"
+
+msgid "gamedays.detail.links_empty"
+msgstr "Streams und weitere Links stehen hier, sobald sie eingetragen sind."
+
 msgid "gamedays.detail.manage_title"
 msgstr "Spieltag verwalten"
 
@@ -1433,6 +1407,9 @@ msgstr ""
 "Entfernt den Spieltag mit Spielplan und allen Ergebnissen. Vorher wirst du "
 "noch einmal gefragt."
 
+msgid "gamedays.detail.preliminary_empty"
+msgstr "Die Tabelle erscheint, sobald Vorrundenspiele im Spielplan stehen."
+
 msgid "gamedays.common.search_team"
 msgstr "Suche nach Teamname"
 
@@ -1459,6 +1436,35 @@ msgstr "Zum Spiel"
 
 msgid "gamedays.detail.schedule_missing"
 msgstr "Spielplan wurde noch nicht erstellt."
+
+msgid "gamedays.detail.signed_up_officials"
+msgstr "Gemeldete Offizielle"
+
+msgid "gamedays.detail.no_officials"
+msgstr "Bisher hat sich niemand gemeldet."
+
+msgid "gamedays.detail.to_signup"
+msgstr "Zur Anmeldung"
+
+msgid "gamedays.detail.scoring_plays"
+msgstr "Scoring Plays"
+
+msgid "gamedays.detail.stats_after_first_games"
+msgstr "Statistiken sind nach den ersten Spielen verfügbar."
+
+msgid "gamedays.detail.defense_plays"
+msgstr "Defense Plays"
+
+msgid "gamedays.detail.player_stats_prefix"
+msgstr ""
+"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
+"aufgeführten"
+
+msgid "gamedays.detail.player_stats_names"
+msgstr "Namen"
+
+msgid "gamedays.detail.player_stats_suffix"
+msgstr "entsprechen den Spielern aus dem Passcheck."
 
 #, python-format
 msgid "gamedays.list.league_season %(season)s %(counter)s"

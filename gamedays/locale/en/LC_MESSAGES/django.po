@@ -1168,8 +1168,14 @@ msgstr "Gameday sections"
 msgid "gamedays.detail.schedule"
 msgstr "Schedule"
 
+msgid "gamedays.detail.preliminary_tab"
+msgstr "Preliminary"
+
 msgid "gamedays.detail.preliminary_table"
 msgstr "Preliminary table"
+
+msgid "gamedays.detail.final_tab"
+msgstr "Final"
 
 msgid "gamedays.detail.final_table"
 msgstr "Final table"
@@ -1180,44 +1186,8 @@ msgstr "Statistics"
 msgid "gamedays.common.links"
 msgstr "Links"
 
-msgid "gamedays.detail.signed_up_officials"
-msgstr "Signed-up officials"
-
-msgid "gamedays.detail.no_officials"
-msgstr "Nobody has signed up yet."
-
-msgid "gamedays.detail.to_signup"
-msgstr "To signup"
-
-msgid "gamedays.detail.preliminary_empty"
-msgstr "The table appears once the schedule has preliminary games."
-
-msgid "gamedays.detail.overall_table"
-msgstr "Overall table"
-
 msgid "gamedays.detail.statistics"
 msgstr "Gameday statistics"
-
-msgid "gamedays.detail.scoring_plays"
-msgstr "Scoring plays"
-
-msgid "gamedays.detail.stats_after_first_games"
-msgstr "Statistics are available after the first games."
-
-msgid "gamedays.detail.defense_plays"
-msgstr "Defense plays"
-
-msgid "gamedays.detail.player_stats_prefix"
-msgstr "The player statistics sum all events of a player. The listed"
-
-msgid "gamedays.detail.player_stats_names"
-msgstr "names"
-
-msgid "gamedays.detail.player_stats_suffix"
-msgstr "correspond to the players from the passcheck."
-
-msgid "gamedays.detail.links_empty"
-msgstr "Streams and other links appear here once they have been added."
 
 msgid "gamedays.form.links"
 msgstr "Links"
@@ -1340,6 +1310,12 @@ msgstr "Warning"
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s gamedays"
 
+msgid "gamedays.detail.overall_table"
+msgstr "Overall table"
+
+msgid "gamedays.detail.links_empty"
+msgstr "Streams and other links appear here once they have been added."
+
 msgid "gamedays.detail.manage_title"
 msgstr "Manage gameday"
 
@@ -1398,6 +1374,9 @@ msgstr ""
 "Removes the gameday with its schedule and all results. You will be asked to "
 "confirm first."
 
+msgid "gamedays.detail.preliminary_empty"
+msgstr "The table appears once the schedule has preliminary games."
+
 msgid "gamedays.common.search_team"
 msgstr "Search by team name"
 
@@ -1424,6 +1403,33 @@ msgstr "To the game"
 
 msgid "gamedays.detail.schedule_missing"
 msgstr "The schedule has not been created yet."
+
+msgid "gamedays.detail.signed_up_officials"
+msgstr "Signed-up officials"
+
+msgid "gamedays.detail.no_officials"
+msgstr "Nobody has signed up yet."
+
+msgid "gamedays.detail.to_signup"
+msgstr "To signup"
+
+msgid "gamedays.detail.scoring_plays"
+msgstr "Scoring plays"
+
+msgid "gamedays.detail.stats_after_first_games"
+msgstr "Statistics are available after the first games."
+
+msgid "gamedays.detail.defense_plays"
+msgstr "Defense plays"
+
+msgid "gamedays.detail.player_stats_prefix"
+msgstr "The player statistics sum all events of a player. The listed"
+
+msgid "gamedays.detail.player_stats_names"
+msgstr "names"
+
+msgid "gamedays.detail.player_stats_suffix"
+msgstr "correspond to the players from the passcheck."
 
 #, python-format
 msgid "gamedays.list.league_season %(season)s %(counter)s"

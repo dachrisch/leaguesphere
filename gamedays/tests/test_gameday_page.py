@@ -210,11 +210,27 @@ class TestSchedule(GamedayPageBase):
             assert row.a["href"].endswith(f"/game/{pk}")
             assert row.a["target"] == "_top"
 
-    def test_only_finished_games_are_linked_for_visitors(self):
-        gameday = DBSetup().g62_status_empty()
+    def test_started_and_finished_games_are_linked(self):
+        gameday = DBSetup().g62_qualify_finished()
+        started, *planned = gameday.gameinfo_set.exclude(status="beendet")
+        Gameinfo.objects.filter(pk=started.pk).update(status="1. Halbzeit")
         with self.assertNumQueries(13):
             soup = self.page(gameday)
+        assert soup.select_one(f"#game-{started.pk} a")
+        assert soup.select_one("#schedule tbody tr a")
+        for game in planned:
+            assert text(soup.select_one(f"#game-{game.pk} .schedule-link")) == ""
+
+    @patch(BUILD_PLAN, return_value={})
+    def test_staff_read_the_id_of_planned_games(self, _):
+        gameday = DBSetup().g62_status_empty()
+        self.staff()
+        with self.assertNumQueries(19):
+            soup = self.page(gameday)
         assert soup.select("#schedule a") == []
+        for game in gameday.gameinfo_set.all():
+            cell = soup.select_one(f"#game-{game.pk} .schedule-link")
+            assert text(cell) == f"ID {game.pk}"
 
     def test_a_game_without_points_shows_dashes(self):
         gameday = DBSetup().g62_status_empty()
@@ -227,8 +243,8 @@ class TestSchedule(GamedayPageBase):
             assert text(cell) == "– : –"
 
     @patch(BUILD_PLAN, return_value={})
-    def test_staff_reach_the_id_of_every_game(self, _):
-        gameday = DBSetup().g62_status_empty()
+    def test_staff_read_the_id_of_played_games_in_the_link(self, _):
+        gameday = DBSetup().g62_finished()
         self.staff()
         with self.assertNumQueries(19):
             soup = self.page(gameday)
@@ -314,6 +330,9 @@ class TestSections(GamedayPageBase):
             soup = self.page(gameday)
         links = [a["href"] for a in soup.select("[data-gameday-tabs] a")]
         assert links == [f"#{name}" for name in SECTIONS]
+        # phones show a shorter word, the accessible name stays the full one
+        short = soup.select_one("[data-gameday-tabs] .gameday-tab-short")
+        assert (text(short), short["aria-hidden"]) == ("Vorrunde", "true")
         sections = soup.select("main section.gameday-section")
         assert [section["id"] for section in sections] == SECTIONS
         for section in sections:
@@ -396,11 +415,21 @@ class TestSections(GamedayPageBase):
 
 
 class TestEmbedded(GamedayPageBase):
-    def test_embeds_show_everything_without_header_tabs_or_admin_panel(self):
+    def test_embeds_fold_the_tables_and_have_no_header_tabs_or_panel(self):
         gameday = DBSetup().g62_finished()
         with self.assertNumQueries(13):
             soup = self.page(gameday, "?isExtern=1")
         assert soup.select("header, nav, #gameday-manage") == []
         [h1] = soup.find_all("h1")
         assert "visually-hidden" in h1["class"]
-        assert [s["id"] for s in soup.select("section.gameday-section")] == SECTIONS
+        sections = soup.select(".gameday-section")
+        assert [(s["id"], s.name) for s in sections] == [
+            ("spielplan", "section"),
+            ("links", "section"),
+            ("vorrunden-tabelle", "details"),
+            ("abschlusstabelle", "details"),
+            ("statistik", "details"),
+        ]
+        for section in soup.select("details"):
+            assert not section.has_attr("open")
+            assert text(section.summary.h2)

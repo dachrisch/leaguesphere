@@ -1,4 +1,4 @@
-{% load i18n l10n %}
+{% load i18n l10n team_applications %}
 {% if info.schedule %}
 {# revealed by gameday_detail.js, which does the filtering #}
 <div class="schedule-search" data-schedule-search hidden>
@@ -35,10 +35,12 @@
                 <td role="cell" class="schedule-officials" data-label="{% translate 'gamedays.common.officials' %}">{{ game.officials|default:"–" }}</td>
                 <td role="cell" class="schedule-status">{% if game.status %}<span class="badge text-bg-{{ game.badge }}">{{ game.status }}</span>{% endif %}</td>
                 <td role="cell" class="schedule-link">
-                    {# staff need the id of every game, it is in the address and the tooltip #}
-                    {% if game.is_finished or request.user.is_staff %}
+                    {# staff need the id of every game; the page of a planned one is empty #}
+                    {% if game.has_started %}
                     <a href="{% url 'league-gameday-game-detail' gameday_pk=object.pk pk=game.id %}" target="_top" class="btn btn-sm btn-outline-primary"{% if request.user.is_staff %} title="ID {{ game.id|unlocalize }}"{% endif %}
                        aria-label="{% translate 'Zum Spiel' %}: {{ game.home|default:'–' }} – {{ game.away|default:'–' }}">{% translate "Zum Spiel" %} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                    {% elif request.user.is_staff %}
+                    <small>ID {{ game.id|unlocalize }}</small>
                     {% endif %}
                 </td>
             </tr>
@@ -54,3 +56,23 @@
 </a>
 {% endif %}
 {% endif %}
+
+{% if info.url_pattern_official_signup or info.officials %}
+<div class="gameday-officials">
+    <h3 class="h5">{% translate "gamedays.detail.signed_up_officials" %}</h3>
+    {% if info.officials %}
+    <ul>
+        {% for official in info.officials %}
+        <li><a href="{% url info.url_pattern_official pk=official.id %}"><span class="badge text-bg-primary">{{ official.first_name }} {{ official.last_name }}</span></a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{% translate "gamedays.detail.no_officials" %}</p>
+    {% endif %}
+    {% if info.url_pattern_official_signup %}
+    <a href="{{ info.url_pattern_official_signup }}" target="_blank" class="btn btn-secondary">{% translate "gamedays.detail.to_signup" %}</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% team_application_panel object %}

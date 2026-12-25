@@ -119,9 +119,11 @@ endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints 
 `gamedays/` and `gamedays/<year>/` (gameday list), `gamedays/<year>/<league>/` (league dashboard) and `.../statistics`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
 The gameday page (`gameday/<pk>/`, `gameday_detail.html` + `partials/gameday_*.html`, `gameday_detail.css`/`.js`)
 is one section per topic (`#spielplan`, `#vorrunden-tabelle`, `#abschlusstabelle`, `#statistik`, `#links`): the script
-turns the jump links into tabs, without it and with `?isExtern` every section is visible. Embeds load neither
+turns the jump links into tabs, without it every section is visible. `?isExtern` embeds keep the tables and statistics
+in closed `<details>` (sites give the iframe a fixed height). Embeds load neither
 `brand.css` nor `main.css`, so its CSS needs a Bootstrap fallback for every `--ls-*` token. All staff actions
-live in the "Verwalten" panel (`partials/gameday_manage.html`), each behind its own permission. The schedule is one
+live in the "Verwalten" panel (`partials/gameday_manage.html`), each behind the decision of the page it opens
+(`service/detail_permissions.py`). The schedule is one
 table (`#schedule`, rows `#game-<id>`) whose rows become entries on phones; it does not use `table-entries`
 because each team's points stand beside its name.
 The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;

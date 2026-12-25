@@ -116,7 +116,8 @@ def test_the_search_filters_games(open_page, size):
     page.get_by_label("Suche nach Teamname").fill("falk")
     expect(rows.nth(0)).to_be_hidden()
     expect(rows.nth(1)).to_be_visible()
-    page.get_by_label("Suche nach Teamname").fill("niemand")
+    # the status and the round are no team names
+    page.get_by_label("Suche nach Teamname").fill("vorrunde")
     expect(page.get_by_role("status")).to_have_text("Kein Spiel passt zu deiner Suche.")
     page.get_by_label("Suche nach Teamname").fill("")
     expect(rows.nth(0)).to_be_visible()
@@ -175,20 +176,86 @@ def test_the_admin_panel_and_its_delete_dialog(open_page, size):
 
 
 @VIEWPORTS
-def test_embeds_show_every_section(open_page, size):
+@pytest.mark.parametrize("opened_by", ["mouse", "keyboard"])
+@pytest.mark.parametrize("key", ["Escape", "Enter"])
+def test_keys_right_after_opening_reach_the_delete_dialog(
+    open_page, gameday, size, opened_by, key
+):
+    page = open_page(size, staff=True)
+    page.get_by_role("button", name="Verwalten").click()
+    panel = page.locator("#gameday-manage")
+    expect(page.locator("#gameday-manage.show:not(.showing)")).to_be_visible()
+    delete = page.get_by_role("button", name="Spieltag löschen")
+    if opened_by == "mouse":
+        delete.click()
+    else:
+        delete.focus()
+        page.keyboard.press("Enter")
+    # no waiting: the dialog has the focus at once
+    focused = page.evaluate("document.activeElement.id")
+    page.keyboard.press(key)
+
+    assert focused == "cancelDelete"
+    expect(page.locator("#deleteModal")).to_be_hidden()
+    expect(panel).to_be_visible()
+    expect(delete).to_be_focused()
+    assert type(gameday).objects.filter(pk=gameday.pk).exists()
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+
+
+@pytest.mark.parametrize("section", SECTIONS)
+@VIEWPORTS
+def test_the_header_covers_nothing_after_a_jump(open_page, gameday, size, section):
+    page = open_page(size, f"#{section}")
+    page.wait_for_load_state("networkidle")
+    header = page.locator(".site-header").bounding_box()
+    title = page.locator("h1").bounding_box()
+    assert title["y"] >= header["y"] + header["height"]
+
+    game = gameday.gameinfo_set.last()
+    page.evaluate(f"location.hash = 'game-{game.pk}'")
+    row = page.locator(f"#game-{game.pk}")
+    expect(row).to_be_in_viewport()
+    header = page.locator(".site-header").bounding_box()
+    assert row.bounding_box()["y"] >= header["y"] + header["height"]
+
+
+@VIEWPORTS
+def test_all_tabs_fit_beside_each_other(open_page, size):
+    page = open_page(size)
+    assert page.locator("[data-gameday-tabs]").evaluate(
+        "bar => bar.scrollWidth <= bar.clientWidth"
+    )
+    expect(page.get_by_role("link", name="Vorrunden-Tabelle")).to_be_visible()
+
+
+@VIEWPORTS
+def test_embeds_fold_the_tables(open_page, size):
     page = open_page(size, "?isExtern=1")
-    for name in SECTIONS:
+    for name in ("spielplan", "links"):
         expect(page.locator(f"#{name} > h2")).to_be_visible()
+    for name in ("vorrunden-tabelle", "abschlusstabelle", "statistik"):
+        section = page.locator(f"#{name}")
+        content = section.locator("> :not(summary)").first
+        expect(content).to_be_hidden()
+        section.locator("summary").click()
+        expect(content).to_be_visible()
     _assert_no_sideways_scroll(page)
 
 
 # query-assertion-exempt: browser test, the requests run in the live server thread
+@VIEWPORTS
 def test_without_javascript_everything_is_reachable(
-    browser, live_server, gameday, client
+    browser, live_server, gameday, client, size
 ):
     client.force_login(UserFactory(is_staff=True))
     name = django_settings.SESSION_COOKIE_NAME
-    context = browser.new_context(java_script_enabled=False, locale="de-DE")
+    context = browser.new_context(
+        java_script_enabled=False,
+        locale="de-DE",
+        viewport={"width": size[0], "height": size[1]},
+    )
     context.add_cookies(
         [{"name": name, "value": client.cookies[name].value, "url": live_server.url}]
     )
@@ -197,6 +264,15 @@ def test_without_javascript_everything_is_reachable(
     page.goto(f"{live_server.url}{path}")
     for section in SECTIONS:
         expect(page.locator(f"#{section} > h2")).to_be_visible()
-    expect(page.get_by_role("link", name="Spieltag bearbeiten")).to_be_visible()
-    expect(page.locator("#search")).to_be_hidden()
+    page.get_by_role("link", name="Spieltag bearbeiten").click(trial=True)
+    for dead in (".gameday-manage-toggle", "#search", "#gameday-manage button"):
+        for control in page.locator(dead).all():
+            expect(control).to_be_hidden()
+    # the panel is a block of its own between the header and the tabs
+    panel, actions, tabs = (
+        page.locator(part).bounding_box()
+        for part in ("#gameday-manage", ".gameday-actions", "[data-gameday-tabs]")
+    )
+    assert actions["y"] + actions["height"] <= panel["y"]
+    assert panel["y"] + panel["height"] <= tabs["y"]
     context.close()

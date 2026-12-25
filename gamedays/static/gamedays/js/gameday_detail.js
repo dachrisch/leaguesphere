@@ -9,10 +9,12 @@
     const status = search.querySelector("[data-schedule-empty]");
     const emptyText = search.querySelector("template").innerHTML;
     const rows = [...page.querySelectorAll("#schedule tbody tr")];
+    const teams = (row) =>
+      [...row.querySelectorAll(".schedule-home, .schedule-away")].map((cell) => cell.textContent.toLowerCase());
     const filter = () => {
       const term = input.value.trim().toLowerCase();
       rows.forEach((row) => {
-        row.hidden = !row.textContent.toLowerCase().includes(term);
+        row.hidden = !teams(row).some((name) => name.includes(term));
       });
       status.innerHTML = rows.every((row) => row.hidden) ? emptyText : "";
     };
@@ -50,9 +52,20 @@
     show();
   }
 
+  const panel = page.querySelector("[data-gameday-manage]");
+  const dialog = page.querySelector("#deleteModal");
+  if (dialog) {
+    // While the dialog fades in, the focus is still in the panel below and
+    // Escape would close that. Without the fade it is shown at once, and with
+    // the focus inside, keys reach the dialog. Bootstrap returns the focus.
+    dialog.classList.remove("fade");
+    dialog.addEventListener("shown.bs.modal", () => {
+      dialog.querySelector("#cancelDelete").focus();
+    });
+  }
+
   // Opening the delete dialog switches off Bootstrap's focus trap of the panel
   // below it (5.3 has one listener for all traps), so Tab is kept inside here.
-  const panel = page.querySelector("[data-gameday-manage]");
   panel?.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
     const controls = panel.querySelectorAll("a[href], button");
