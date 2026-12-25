@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if info.external_urls %}
+<ul class="gameday-links">
+    {% for url_item in info.external_urls %}
+    <li><a href="{{ url_item.url }}" target="_blank" rel="noopener">{{ url_item.description|default:url_item.url }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{% translate "gamedays.detail.links_empty" %}</p>
+{% endif %}

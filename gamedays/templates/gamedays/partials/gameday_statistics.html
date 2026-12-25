@@ -1,0 +1,12 @@
+{% load i18n %}
+<h3>{% translate "gamedays.detail.scoring_plays" %}</h3>
+<div class="gameday-wide">
+    {% if info.offense_table %}{{ info.offense_table|safe }}{% else %}<p>{% translate "gamedays.detail.stats_after_first_games" %}</p>{% endif %}
+</div>
+<h3>{% translate "gamedays.detail.defense_plays" %}</h3>
+<div class="gameday-wide">
+    {% if info.defense_table %}{{ info.defense_table|safe }}{% else %}<p>{% translate "gamedays.detail.stats_after_first_games" %}</p>{% endif %}
+</div>
+{% if info.extended_info %}
+<p class="small"><i class="bi bi-info-circle" aria-hidden="true"></i> {% translate "gamedays.detail.player_stats_prefix" %} <b>{% translate "gamedays.detail.player_stats_names" %}</b> {% translate "gamedays.detail.player_stats_suffix" %}</p>
+{% endif %}

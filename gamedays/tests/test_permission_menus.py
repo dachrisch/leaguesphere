@@ -23,6 +23,7 @@ from journey.menu import JourneyMenu
 from matchreport.menu import MatchreportMenuAdmin
 from officials.menu import OfficialsMenu
 from officials.selfservice.policy import is_officials_staff
+from gamedays.models import Gameday
 from passcheck.menu import PasscheckMenu, PasscheckMenuAddEntryToOrgaGameday
 
 
@@ -271,6 +272,47 @@ class TestGamedayPageEntryPoints(MenuBase):
         )
         assert b"Spieltag bearbeiten" not in response.content
         assert self.gameinfos not in response.content
+
+    def _panel(self, user, status=Gameday.STATUS_PUBLISHED):
+        """The switch-dependent entries of the page, and what they open answers."""
+        Gameday.objects.filter(pk=self.w.gd.pk).update(status=status)
+        self._login(user)
+        kwargs = {"pk": self.w.gd.pk}
+        page = self.client.get(reverse("league-gameday-detail", kwargs=kwargs))
+        shown = {}
+        for name in (
+            "matchreport-gameday-detail",
+            "matchreport-gameday-passcheck-download",
+            "league-gameday-delete",
+        ):
+            url = reverse(name, kwargs=kwargs)
+            shown[name] = f'"{url}"'.encode() in page.content
+            if name == "league-gameday-delete":
+                answer = self.client.post(url).status_code == 302
+            else:
+                answer = self.client.get(url).status_code == 200
+            assert shown[name] is answer, name
+        return list(shown.values())
+
+    # query-assertion-exempt: page behavior; the menu adapter's query budget is pinned in core/tests/test_authz_menu.py.
+    def test_the_author_sees_no_panel_entry_that_would_refuse(self):
+        assert self._panel(self.w.author) == [False, False, False]
+
+    # query-assertion-exempt: page behavior; the menu adapter's query budget is pinned in core/tests/test_authz_menu.py.
+    def test_the_author_may_delete_a_draft(self):
+        # not self.w.author: the account with pk 1 never owns a draft
+        Gameday.objects.filter(pk=self.w.gd.pk).update(author=self.plain)
+        assert self._panel(self.plain, Gameday.STATUS_DRAFT) == [False, False, True]
+
+    # query-assertion-exempt: page behavior; the menu adapter's query budget is pinned in core/tests/test_authz_menu.py.
+    def test_a_league_admin_sees_what_each_switch_allows(self):
+        # the reports' own switches are off: staff only
+        assert self._panel(self.la.user) == [False, False, True]
+
+    # query-assertion-exempt: page behavior; the menu adapter's query budget is pinned in core/tests/test_authz_menu.py.
+    def test_a_league_admin_reads_the_passcheck_list_with_the_rosters_switch(self):
+        set_rollout(league=self.w.a, area="rosters", mode="on")
+        assert self._panel(self.la.user) == [False, True, True]
 
 
 @override_settings(AUTHZ_CONTEXT=True)

@@ -229,10 +229,8 @@ def test_published_gameday_shows_games_in_spielplan(live_server, page: Page):
     # Navigate to the Django-rendered gameday detail page
     page.goto(f"{live_server.url}/gamedays/gameday/{gameday_id}/")
 
-    # The "Spielplan" card is expanded by default (class="collapse show")
-    # Scope to the Spielplan collapse section to avoid strict-mode violations
-    # when multiple tables share id="schedule" across different page sections.
-    spielplan = page.locator("#collapseSchedule")
+    # The "Spielplan" section is the one the page opens with
+    spielplan = page.locator("#spielplan")
     schedule_table = spielplan.locator("#schedule")
     expect(schedule_table).to_be_visible(timeout=10000)
 

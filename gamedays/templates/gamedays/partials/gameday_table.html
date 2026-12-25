@@ -1,0 +1,13 @@
+{% comment %}
+A table of the gameday page. ``info`` is what TableContextBuilder builds, or
+ready HTML when no league_table contributor is registered (detail_context.build).
+{% endcomment %}
+{% if info.table %}
+<div class="gameday-wide">
+    {% include "leaguetable/league_table.html" %}
+</div>
+{% elif info and info.columns is None %}
+<div class="gameday-wide">{{ info|safe }}</div>
+{% else %}
+<p>{{ empty_text }}</p>
+{% endif %}
