@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.45.2](https://github.com/dachrisch/leaguesphere/compare/v6.45.1...v6.45.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update fontsource monorepo to v6 ([#3413](https://github.com/dachrisch/leaguesphere/issues/3413)) ([925ebd9](https://github.com/dachrisch/leaguesphere/commit/925ebd92d20037f84c73d5f419df0db9e950be04))
+
 ## [6.45.1](https://github.com/dachrisch/leaguesphere/compare/v6.45.0...v6.45.1) (2026-12-25)
 
 
