@@ -1,6 +1,6 @@
-{# One entry of ``season_select.html``. Context: year, selected_year, season_url_name, league_name #}
+{# One entry of ``season_select.html``. Context: year, selected_year, season_url_name, league_name, optional keep_extern (stay in the ``?isExtern`` embed) #}
 <li>
     <a class="dropdown-item{% if year == selected_year %} active{% endif %}"
-       href="{% if league_name %}{% url season_url_name season=year league=league_name %}{% else %}{% url season_url_name season=year %}{% endif %}"{% if year == selected_year %}
+       href="{% if league_name %}{% url season_url_name season=year league=league_name %}{% else %}{% url season_url_name season=year %}{% endif %}{% if keep_extern and request.GET.isExtern %}?isExtern=1{% endif %}"{% if year == selected_year %}
        aria-current="page"{% endif %}>{{ year }}</a>
 </li>

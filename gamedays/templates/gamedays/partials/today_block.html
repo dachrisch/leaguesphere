@@ -1,0 +1,29 @@
+{% load i18n %}
+{# Today's gamedays on top of the list. Context: gamedays (with today_status and game_count), today #}
+<section class="gameday-today card p-3 mb-3" aria-labelledby="gameday-list-today">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <h2 class="mb-0" id="gameday-list-today">{% blocktranslate with date=today|date:"MONTH_DAY_FORMAT" %}gamedays.list.today {{ date }}{% endblocktranslate %}</h2>
+        <span class="small">{% blocktranslate count counter=gamedays|length %}gamedays.dashboard.gameday_count {{ counter }}{% plural %}gamedays.dashboard.gameday_count_plural {{ counter }}{% endblocktranslate %}</span>
+    </div>
+    <ul class="gameday-today__grid list-unstyled">
+        {% for gameday in gamedays %}
+            <li class="gameday-today__card card p-3">
+                {# The ticker chip is a link of its own; the title's link covers the rest of the card. #}
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h3 class="gameday-today__title h5 mb-0"><a class="stretched-link text-break" href="{% url 'league-gameday-detail' gameday.id %}">{{ gameday.name }}</a></h3>
+                    {% if gameday.today_status %}
+                        <a class="gb gb--{{ gameday.today_status.badge }} position-relative z-2"
+                           href="{{ gameday.today_status.href }}"
+                           aria-label="{% blocktranslate with league=gameday.league.name name=gameday.name label=gameday.today_status.label %}gamedays.list.ticker_aria {{ league }} {{ name }} {{ label }}{% endblocktranslate %}">
+                            <span class="gb__dot" aria-hidden="true"></span>{{ gameday.today_status.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="small text-body-secondary text-break">{{ gameday.league.name }}</div>
+                <div class="small fw-semibold mt-2">{% blocktranslate with time=gameday.start|time:"H:i" %}gamedays.list.start {{ time }}{% endblocktranslate %}</div>
+                {% if gameday.address %}<div class="small text-body-secondary text-break">{{ gameday.address }}</div>{% endif %}
+                <div class="small text-body-secondary">{% blocktranslate count counter=gameday.game_count %}gamedays.dashboard.game_count {{ counter }}{% plural %}gamedays.dashboard.game_count_plural {{ counter }}{% endblocktranslate %}</div>
+            </li>
+        {% endfor %}
+    </ul>
+</section>
