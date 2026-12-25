@@ -88,6 +88,18 @@ export function rejectedReason(count: number): string {
 }
 
 /**
+ * A knockout game without a winner. The games that wait for "Gewinner …" stay
+ * empty after it, so the official has to confirm the tie once more. An older
+ * snapshot carries no category; the screen then stays quiet.
+ */
+export function isTiedKnockout(game: Game, log: GameLog): boolean {
+  return (
+    (game.stage_category === "final" || game.stage_category === "placement") &&
+    log.home.score === log.away.score
+  );
+}
+
+/**
  * Finalise: confirm both captains, add an optional note, send the result.
  *
  * The confirmation is the official's statement that the captain was present —
@@ -98,6 +110,9 @@ export function rejectedReason(count: number): string {
  * The submit is blocked while the outbox is non-empty. A result sent with
  * events still on the device would be the final word on a game whose log is
  * incomplete, and nothing would ever reconcile it.
+ *
+ * A tied knockout game is a warning, not a block: one extra confirmation sends
+ * it anyway.
  */
 export default function FinalizeScreen({
   game,
@@ -119,6 +134,7 @@ export default function FinalizeScreen({
     home: false,
     away: false,
   });
+  const [tieAccepted, setTieAccepted] = useState(false);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,8 +174,14 @@ export default function FinalizeScreen({
     failedWrites > 0 ? rejectedReason(failedWrites) : null,
     offline ? t("ui:finalize.offline") : null,
   ].filter((reason): reason is string => reason !== null);
-  const submitDisabled = saving || !bothConfirmed || writeReasons.length > 0;
+  const tied = isTiedKnockout(game, log);
+  const submitDisabled =
+    saving ||
+    !bothConfirmed ||
+    writeReasons.length > 0 ||
+    (tied && !tieAccepted);
   const describedBy = [
+    tied ? "finalize-tie" : null,
     writeReasons.length > 0 ? "finalize-writes" : null,
     bothConfirmed ? null : "finalize-confirm",
   ]
@@ -330,6 +352,22 @@ export default function FinalizeScreen({
             value={note}
           />
         </section>
+
+        {tied ? (
+          <div className="setupwarn" id="finalize-tie" role="alert">
+            <b>{t("ui:finalize.tieTitle")}</b>
+            <span>{t("ui:finalize.tieText")}</span>
+            <button
+              aria-pressed={tieAccepted}
+              className="captainconfirm tieaccept"
+              disabled={saving}
+              onClick={() => setTieAccepted((current) => !current)}
+              type="button"
+            >
+              {t("ui:finalize.tieAccept")}
+            </button>
+          </div>
+        ) : null}
 
         {writeReasons.length > 0 ? (
           <div className="setupwarn" id="finalize-writes" role="status">

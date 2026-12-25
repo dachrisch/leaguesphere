@@ -3563,6 +3563,12 @@ button.game-row:active {
   cursor: not-allowed;
 }
 
+/* The extra confirmation of a tied knockout game, inside its warning. */
+.tieaccept {
+  margin-top: var(--space-2);
+  white-space: normal;
+}
+
 .finalnote {
   min-height: 76px;
   padding: var(--space-3);
