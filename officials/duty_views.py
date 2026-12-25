@@ -4,7 +4,7 @@ The grouping, order and search are in ``officials.service.duty_list``.
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
@@ -45,7 +45,7 @@ from officials.service.duty_list import (
     SCHEDULED,
     SEARCH_MAX_LENGTH,
     SEARCH_MIN_LENGTH,
-    duties_named,
+    duties_by_person,
     gameday_entries,
     group_duties,
     search_duties,
@@ -53,7 +53,9 @@ from officials.service.duty_list import (
 )
 from officials.service.name_masking import GameRef, reveal_rows
 
-GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 60 * 24
+# Short, because only crew and gameday saves drop the stored page: kick-off
+# times, fields and pairings change without either.
+GAME_OFFICIALS_LIST_CACHE_SECONDS = 60 * 5
 LEAGUE_ID_C = "gameinfo__gameday__league_id"
 # The public list is stored per address, so only a bounded set of them is:
 # anything else (a search, an invented page or parameter) is rendered anew.
@@ -67,6 +69,17 @@ def _may_cache_list(query) -> bool:
         and re.fullmatch(_STORED_PARAMETERS[name], values[0])
         for name, values in query.lists()
     )
+
+
+def _cache_seconds() -> int:
+    """The page's lifetime here and in browsers: over at midnight, because the
+    page tells today and later from the past."""
+    now = timezone.localtime()
+    midnight = datetime.combine(
+        now.date() + timedelta(days=1), time.min, tzinfo=now.tzinfo
+    )
+    left = int((midnight - now).total_seconds())
+    return min(GAME_OFFICIALS_LIST_CACHE_SECONDS, max(left, 1))
 
 
 def _revealed_rows(actor, raw_rows, team_name, is_staff) -> dict:
@@ -124,8 +137,7 @@ class GameOfficialListView(View):
         ):
             return self._render(request, **kwargs)
         return cache_page(
-            GAME_OFFICIALS_LIST_CACHE_SECONDS,
-            # the page tells today and later from the past
+            _cache_seconds(),
             key_prefix=f"{_game_officials_list_cache_prefix()}-{timezone.localdate()}",
         )(self._render)(request, **kwargs)
 
@@ -175,7 +187,7 @@ class GameOfficialListView(View):
             duties = search_duties(
                 duties,
                 query,
-                self._readable_names(request, duties, query, acting_official),
+                self._readable_people(request, duties, query, acting_official),
             )
 
         entries = gameday_entries(duties, timezone.localdate())
@@ -198,6 +210,8 @@ class GameOfficialListView(View):
             acting_official=acting_official,
             actor=authz_actor(request),
         )
+        # A narrowed list is all unfolded, and a claim may take the line out of it.
+        narrowed = bool(team_id or mine or open_filter or searched)
         context = {
             "season": year,
             "team": team,
@@ -208,8 +222,9 @@ class GameOfficialListView(View):
             "sections": group_duties(
                 page,
                 rows,
-                expand_all=bool(team_id or mine or open_filter or searched),
+                expand_all=narrowed,
             ),
+            "narrowed": narrowed,
             "open_count": open_count,
             "duty_count": duty_count,
             "query": query,
@@ -304,13 +319,13 @@ class GameOfficialListView(View):
         }
 
     @staticmethod
-    def _readable_names(request, duties, term, acting_official) -> list:
-        """The rows found by a name this visitor reads unmasked."""
+    def _readable_people(request, duties, term, acting_official) -> list:
+        """The rows found by a person whose name this visitor reads unmasked."""
         if not request.user.is_authenticated and acting_official is None:
             return []
         S = GameOfficialAllInfoSerializer
         raw_rows = list(
-            duties_named(duties, term).values(
+            duties_by_person(duties, term).values(
                 S.ID_C,
                 S.OFFICIAL_ID_C,
                 S.GAMEINFO_ID_C,
@@ -354,9 +369,10 @@ class GameOfficialListView(View):
                 LEAGUE_ID_C,
             )
         )
+        revealed = _revealed_rows(actor, raw_rows, team_name, is_staff)
         rows = GameOfficialAllInfoSerializer(
             instance=raw_rows,
-            revealed=_revealed_rows(actor, raw_rows, team_name, is_staff),
+            revealed=revealed,
             many=True,
         ).data
         for raw, row in zip(raw_rows, rows):
@@ -364,11 +380,14 @@ class GameOfficialListView(View):
             row["scheduled"] = raw[SCHEDULED]
             row["field"] = raw[FIELD]
             row["league"] = raw[LEAGUE_NAME]
-            row["official_team"] = raw[OFFICIAL_TEAM]
             row["is_vacant"] = not (row["official_id"] or (raw["name"] or "").strip())
             row_official_id = int(row["official_id"]) if row["official_id"] else None
             row["is_own_row"] = (
                 acting_official is not None and row_official_id == acting_official.pk
+            )
+            # The person's team would help to guess a masked name.
+            row["official_team"] = (
+                raw[OFFICIAL_TEAM] if revealed[raw["id"]] or row["is_own_row"] else None
             )
             # The typed name, not the obfuscated display name: matching the
             # obfuscated one ("M****M****") could never equal a real name.

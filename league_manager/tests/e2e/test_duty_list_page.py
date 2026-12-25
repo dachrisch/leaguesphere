@@ -92,6 +92,36 @@ def test_targets_are_large_enough_on_a_phone(page, live_server, clients, who):
     assert controls.evaluate_all(SMALL) == []
 
 
+def test_a_long_team_has_a_line_of_its_own_on_a_phone(page, live_server, clients):
+    _show(page, live_server, clients["staff"], "?q=Spieltag")
+    line = page.locator(".duty:has(.duty__team)").first
+    team = line.locator(".duty__team").bounding_box()
+    position = line.locator(".duty__position").bounding_box()
+    button = line.locator(".btn").last.bounding_box()
+
+    assert team["x"] == position["x"]
+    assert team["x"] + team["width"] == button["x"] + button["width"]
+    assert team["y"] >= button["y"] + button["height"]
+
+
+def test_a_gameday_anchor_clears_the_header(page, live_server, clients):
+    _show(page, live_server, clients["staff"], "?open=1")
+    title = page.locator("h3").nth(5)
+
+    page.evaluate("(id) => { location.hash = id; }", title.get_attribute("id"))
+
+    # Bootstrap scrolls smoothly: wait for the title to arrive below the header.
+    page.wait_for_function(
+        """(id) => {
+          const top = document.getElementById(id).getBoundingClientRect().top;
+          const header = document.querySelector("header.site-header");
+          return header.getBoundingClientRect().bottom <= top && top < innerHeight / 2;
+        }""",
+        arg=title.get_attribute("id"),
+        timeout=5000,
+    )
+
+
 def test_a_gameday_unfolds_and_a_link_to_its_line_opens_it(page, live_server, clients):
     _show(page, live_server, clients["staff"])
     second = page.locator(".duty-gameday").nth(1)

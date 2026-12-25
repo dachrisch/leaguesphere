@@ -38,8 +38,8 @@ Context: gameday (see officials.service.duty_list.group_duties) and the page's.
                         {% else %}
                         <b>{{ official.name }}</b>
                         {% endif %}
-                        {% if official.official_team %}<span class="duty__team">{{ official.official_team }}</span>{% endif %}
                     </span>
+                    {% if official.official_team %}<span class="duty__team">{{ official.official_team }}</span>{% endif %}
                     {% if official.is_own_row %}
                     <span class="badge text-bg-primary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{% translate "officials.game_list.own_duty" %}</span>
                     {% elif official.is_own_open_row %}

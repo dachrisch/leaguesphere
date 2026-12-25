@@ -5,6 +5,7 @@ rows (duties) in order: a page holds whole gamedays, so one light query lists
 the gamedays with their counts and only the rows of the current page are loaded.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from itertools import groupby
@@ -129,27 +130,35 @@ def search_term(raw: str | None) -> str:
     return " ".join((raw or "").split())[:SEARCH_MAX_LENGTH].strip()
 
 
-def duties_named(duties: QuerySet, term: str) -> QuerySet:
-    """The rows whose shown name holds ``term``: the official's name, or the
-    typed one while nobody is assigned.
+def duties_by_person(duties: QuerySet, term: str) -> QuerySet:
+    """The rows found by their person: every word of ``term``, in any order, is
+    in the shown name (the official's, or the typed one while nobody is
+    assigned), or the official's team holds ``term``.
 
     Not every visitor reads every name. Pass only the rows whose name the
     visitor sees on to ``search_duties``, or a hit gives a masked name away.
     """
+    words = [word for word in re.split(r"[\s,;]+", term) if word]
+    if not words:
+        return duties.none()
+    official, typed = Q(), Q(official=None)
+    for word in words:
+        official &= Q(official_name__icontains=word)
+        typed &= Q(name__icontains=word)
     return duties.annotate(
         official_name=Concat(
             F("official__first_name"), Value(" "), F("official__last_name")
         )
-    ).filter(Q(official_name__icontains=term) | Q(official=None, name__icontains=term))
+    ).filter(official | typed | Q(official__team__description__icontains=term))
 
 
-def search_duties(duties: QuerySet, term: str, named_ids: Iterable[int]) -> QuerySet:
-    """The rows whose gameday or a shown team holds ``term``, plus ``named_ids``."""
+def search_duties(duties: QuerySet, term: str, person_ids: Iterable[int]) -> QuerySet:
+    """The rows whose gameday, crew or playing team holds ``term``, plus
+    ``person_ids``: the readable ones of ``duties_by_person``."""
     games = Gameresult.objects.filter(team__description__icontains=term)
     return duties.filter(
         Q(gameinfo__gameday__name__icontains=term)
         | Q(gameinfo__officials__description__icontains=term)
-        | Q(official__team__description__icontains=term)
         | Q(gameinfo__in=games.values("gameinfo"))
-        | Q(pk__in=named_ids)
+        | Q(pk__in=person_ids)
     )

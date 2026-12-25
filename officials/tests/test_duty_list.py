@@ -1,7 +1,7 @@
 """ "Alle Einsätze": grouping by gameday, order, pages, filters and search."""
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from unittest import mock
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.http import QueryDict
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from access.service.rollout import set_rollout
 from access.tests.world import World
@@ -180,11 +181,9 @@ class TestGrouping(DutyListBase):
         assert self.text(crew) == "Crew Team"
         assert crew["href"] == f"/officials/team/{self.crew.pk}/gamelist/{YEAR}/"
         people = [self.text(row) for row in section.select(".duty__person")]
-        assert people == [
-            "Alex Berger Walldorf Falcons",
-            "Kim Lange ?",
-            "Nicht besetzt",
-        ]
+        assert people == ["Alex Berger", "Kim Lange ?", "Nicht besetzt"]
+        teams = [self.text(team) for team in section.select(".duty__team")]
+        assert teams == ["Walldorf Falcons"]
         profile = section.select_one(".duty__person a")
         assert profile["href"] == (
             f"/officials/profile/{self.alex.pk}/gamelist/{YEAR}/"
@@ -389,16 +388,20 @@ class TestFilters(DutyListBase):
         }
 
     # query-assertion-exempt: links; the query counts are in TestPages
-    def test_claiming_leads_back_to_the_same_page_and_row(self):
+    def test_claiming_leads_back_to_the_same_page_and_gameday(self):
         row = GameOfficial.objects.get(name="Kim Lange")
         address = f"{URL}?open=1&q=Final"
         client = self.staff_client()
 
-        (link,) = self.soup(client.get(address)).select(f"#einsatz-{row.pk} a.btn")
+        page = self.soup(client.get(address))
+        (link,) = page.select(f"#einsatz-{row.pk} a.btn")
 
         parts = urlsplit(link["href"])
         assert parts.path == reverse(CLAIM, args=[row.pk])
-        target = f"{address}#einsatz-{row.pk}"
+        # the line leaves this list with the claim, its gameday stays
+        anchor = f"spieltag-{row.gameinfo.gameday_id}"
+        assert page.select_one(f"#{anchor}")
+        target = f"{address}#{anchor}"
         assert parse_qs(parts.query) == {"next": [target]}
         form = self.soup(client.get(link["href"]))
         assert form.select_one("input[name=next]")["value"] == target
@@ -416,6 +419,22 @@ class TestFilters(DutyListBase):
         assert self.text(clear) == "Zuordnung aufheben : Referee, Alex Berger"
         for link in (change, clear):
             assert unquote(link["href"]).endswith(f"?next={URL}#einsatz-{row.pk}")
+
+    # query-assertion-exempt: links; the query counts are in TestPages
+    def test_a_narrowed_list_leads_back_to_the_gameday(self):
+        row = GameOfficial.objects.get(official=self.alex)
+        staff, official = self.staff_client(), self.moodle_client(self.alex)
+        team = f"/officials/team/{self.falcons.pk}/gamelist/{YEAR}/"
+        open_row = GameOfficial.objects.get(name="Alex Berger")
+
+        for client, url, pk in (
+            (staff, f"{URL}?q=Alex", row.pk),
+            (staff, team, row.pk),
+            (official, f"{URL}?mine=1", open_row.pk),
+        ):
+            link = self.soup(client.get(url)).select(f"#einsatz-{pk} a.btn")[-1]
+            target = parse_qs(urlsplit(link["href"]).query)["next"][0]
+            assert target == f"{url}#spieltag-{row.gameinfo.gameday_id}"
 
     # query-assertion-exempt: markup; the query counts are in TestPages
     def test_ones_own_rows_say_so_in_words(self):
@@ -459,6 +478,11 @@ class TestSearch(DutyListBase):
             "alex": ["Referee"],
             "Alex Berger": ["Referee"],
             "  alex   berger ": ["Referee"],
+            "Berger, Alex": ["Referee"],
+            "berg al": ["Referee"],
+            "Vogel Robin": ["Down Judge"],
+            "Alex Vogel": [],  # two people
+            ", ,": [],
             "vogel": ["Down Judge"],
             "halle": ["Side Judge"],
             "100%": final,
@@ -546,6 +570,26 @@ class TestSearchKeepsNamesMasked(DutyListBase):
         assert self.shown(client, q="Alex") == []
 
     # query-assertion-exempt: which rows match; the query counts are in TestPages
+    def test_a_masked_name_keeps_its_team_to_itself(self):
+        # nobody from here plays or officiates: only the person carries the team
+        self.alex.team = TeamFactory(name="rhinos", description="Köln Rhinos")
+        self.alex.save()
+
+        def seen(client):
+            page = self.soup(client.get(URL))
+            teams = [self.text(name) for name in page.select(".duty__team")]
+            assert self.text(page.select_one(".duty-game__meta a")) == "Crew Team"
+            return teams, self.shown(client, q="Rhinos")
+
+        assert seen(Client()) == ([], [])
+        assert seen(self.moodle_client(self.kim)) == (["Bonn Eagles"], [])
+        assert seen(self.moodle_client(self.alex)) == (["Köln Rhinos"], ["Referee"])
+        assert seen(self.staff_client()) == (
+            ["Köln Rhinos", "Bonn Eagles"],
+            ["Referee"],
+        )
+
+    # query-assertion-exempt: which rows match; the query counts are in TestPages
     def test_a_team_account_finds_the_names_it_reads(self):
         client = Client()
         client.force_login(User.objects.create_user("falcons"))
@@ -584,6 +628,18 @@ class TestPublicCache(DutyListBase):
     def test_plain_pages_come_from_the_cache(self):
         self.queries("?page=1", 5)
         self.queries("?page=1", 0)
+
+    def test_a_page_is_stored_for_five_minutes_and_not_past_midnight(self):
+        zone = timezone.get_current_timezone()
+        for number, (hour, minute, seconds) in enumerate(
+            ((12, 0, 300), (23, 54, 300), (23, 59, 60)), start=1
+        ):
+            now = datetime(YEAR, 6, 15, hour, minute, tzinfo=zone)
+            with mock.patch(
+                "officials.duty_views.timezone.localtime", return_value=now
+            ):
+                response = self.queries(f"?page={number}", 5)
+            assert response["Cache-Control"] == f"max-age={seconds}", now
 
     def test_a_search_is_never_stored(self):
         with mock.patch("officials.duty_views.cache_page") as cache_page:
