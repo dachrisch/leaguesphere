@@ -88,6 +88,30 @@ class TestProgressionBranches:
             },
         )
 
+    def test_a_tie_leaves_the_games_waiting_for_a_winner_open(
+        self, django_assert_num_queries
+    ):
+        g1 = self._completed_g1()
+        g1.gameresult_set.update(fh=6, sh=6)
+        final = self._final()
+        ref = {"matchName": "G1"}
+        self._state(
+            _game_node(
+                "game-fin",
+                "stage-2",
+                "Finale",
+                "FIN",
+                homeTeamDynamic={"type": "winner", **ref},
+                awayTeamDynamic={"type": "loser", **ref},
+            )
+        )
+
+        with django_assert_num_queries(5):
+            CanvasBracketProgressionService(g1).apply()
+
+        teams = set(final.gameresult_set.values_list("team__name", flat=True))
+        assert teams == {"PH"}
+
     def test_official_winner_ref_updates_target_gameinfo_officials(
         self, django_assert_num_queries
     ):
@@ -129,6 +153,7 @@ class TestProgressionBranches:
         g1.refresh_from_db()
         assert g1.officials == self.placeholder
 
+    # query-assertion-exempt: pre-existing test in a file touched for the tie rule
     def test_node_without_id_falls_back_to_standing_lookup(self):
         g1 = self._completed_g1()
         final = self._final()

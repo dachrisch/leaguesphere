@@ -143,6 +143,9 @@
     "sending": "Sending …",
     "sub": "{{home}} – {{away}} · Confirmation",
     "submit": "Submit result",
+    "tieAccept": "End without a winner anyway",
+    "tieText": "Games waiting for the winner stay empty until there is one. Go back with “Edit score” and record the overtime.",
+    "tieTitle": "Tied knockout game",
     "title": "End of game",
     "transferFirst": "Transfer first, then submit – otherwise the entry is missing from the result."
   },

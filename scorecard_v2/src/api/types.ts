@@ -63,6 +63,11 @@ export interface Game {
   officialsId: number;
   stage: string;
   standing: string;
+  /**
+   * Structured kind of the stage (`Gameinfo.stage_category`), independent of
+   * its free-text name. Optional: an older snapshot or server carries none.
+   */
+  stage_category?: StageCategory;
   /** Team descriptions; `null` while a bracket placeholder is unresolved. */
   home: string | null;
   away: string | null;
@@ -87,6 +92,9 @@ export interface Game {
    */
   passcheck?: boolean;
 }
+
+/** `StageCategory` on the server; `final` and `placement` are knockout games. */
+export type StageCategory = "preliminary" | "final" | "placement" | "custom";
 
 /**
  * `Gameinfo.status` values the app reads. The start flow writes `Geplant` →

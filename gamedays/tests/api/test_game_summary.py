@@ -39,6 +39,7 @@ class TestGameSummary(WebTest):
         assert body["game"]["id"] == self.game.pk
         assert body["game"]["field"] == self.game.field
         assert body["game"]["stage"] == self.game.stage
+        assert body["game"]["stage_category"] == "preliminary"
         assert body["gameday"]["id"] == self.gameday.pk
         assert body["gameday"]["name"] == self.gameday.name
         assert body["gameday"]["league_display"] == self.gameday.league.name

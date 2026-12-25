@@ -672,6 +672,7 @@ class GameSummaryAPIView(ActorDependentMixin, APIView):
             "officials": game.officials.name if game.officials else "",
             "officialsId": game.officials_id,
             "stage": game.stage,
+            "stage_category": game.stage_category,
             "standing": game.standing,
             "home": team_name(home),
             "away": team_name(away),
