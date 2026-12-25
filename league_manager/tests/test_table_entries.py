@@ -1,9 +1,10 @@
-"""Wide tables on phones: markup of the converted tables, scroll wrappers."""
+"""Wide tables on phones: markup of the converted tables, scroll wrappers, titles."""
 
 import re
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.template.loader import get_template
 
 from league_manager.tests.table_entries import CASES, render, soup
@@ -114,3 +115,29 @@ def test_wide_tables_scroll_on_their_own(template):
 
     wrapped = re.findall(r'<div class="table-responsive[^"]*">\s*<table', source)
     assert len(wrapped) == source.count("<table") > 0
+
+
+TITLES = {
+    "leaguetable/overview_table.html": "Gesamttabelle",
+    "roster/playerlist_transfer_list.html": "Transfers",
+    "roster/forms/playerlist_form.html": "Erstellen der Rosterliste von AnonymousUser",
+    "roster/forms/playerlist_transfer_form.html": "Transfer",
+    "gamedays/gameday_create_chooser.html": None,
+}
+
+
+@pytest.mark.parametrize("template", TITLES)
+def test_page_has_one_h1(template):
+    # The site header is outside of <main> and brings no h1 of its own.
+    page = soup(render(template, {"form": ""}))
+
+    (title,) = page.select("h1")
+    assert title.find_parent("main")
+    assert _text(title) and TITLES[template] in (None, _text(title))
+
+
+def test_golden_league_table_page_has_the_title():
+    body = "scripts/equivalence/public_golden/bodies/league-table-page.html"
+    page = soup((Path(settings.BASE_DIR) / body).read_text())
+
+    assert [_text(title) for title in page.select("h1")] == ["Gesamttabelle"]
