@@ -26,6 +26,8 @@ from gamedays.constants import (
     API_GAMEDAY_WHISTLEGAMES,
 )
 from gamedays.models import Gameinfo, Gameresult, GameOfficial, GameSetup, TeamLog, Team
+from gamedays.service.fan_display_games import annotate_games_fan_display
+from gamedays.service.placeholder_team import get_or_create_placeholder_team
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
@@ -1757,10 +1759,26 @@ class TestGamesToWhistlePasscheck(WebTest):
             assert row["home_display"] == "Lichtenberg Lions"
             assert row["away_display"] == "Nürnberg Renegades"
 
+    def test_games_to_whistle_names_open_playoff_slots(self):
+        for result, name in (
+            (Gameresult.objects.get(gameinfo=self.game, isHome=True), "Gewinner SF1"),
+            (Gameresult.objects.get(gameinfo=self.game, isHome=False), "Gewinner SF2"),
+        ):
+            result.team, _created = get_or_create_placeholder_team(name)
+            result.save()
+
+        rows = [{"id": self.game.pk, "home": "x", "away": "y"}]
+        with self.assertNumQueries(1):
+            annotate_games_fan_display(rows)
+        assert rows[0]["home_display"] == "Gewinner SF1"
+        assert rows[0]["away_display"] == "Gewinner SF2"
+
+        row = {row["id"]: row for row in self._whistle_rows()}[self.game.pk]
+        assert row["home_display"] == "Gewinner SF1"
+        assert row["away_display"] == "Gewinner SF2"
+
     # query-assertion-exempt: additive display no-op contract, not a query budget
     def test_annotate_fan_display_on_an_empty_list_is_a_noop(self):
-        from gamedays.service.fan_display_games import annotate_games_fan_display
-
         games = []
 
         annotate_games_fan_display(games)

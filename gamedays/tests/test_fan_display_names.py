@@ -24,6 +24,7 @@ from gamedays.service.fan_display import (
     team_display_label,
 )
 from gamedays.service.fan_display_service import update_team_display_name
+from gamedays.service.placeholder_team import get_or_create_placeholder_team
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import (
     ClubFactory,
@@ -365,6 +366,29 @@ class TestFanDisplayResolution(TestCase):
             displays = resolve_fan_displays([first, second])
             assert displays[first.pk].full_name == "Lions Erwachsene"
             assert displays[second.pk].full_name == "Lions U13"
+
+    def test_placeholder_teams_show_their_own_name_not_the_dummy_club(self):
+        first, _created = get_or_create_placeholder_team("Gewinner SF1")
+        second, _created = get_or_create_placeholder_team("Gewinner SF2")
+        assert first.club_id == second.club_id
+
+        with self.assertNumQueries(0):
+            displays = resolve_fan_displays([first, second])
+
+        assert displays[first.pk] == FanDisplay(name="Gewinner SF1")
+        assert displays[second.pk].full_name == "Gewinner SF2"
+        assert first.fan_display_name == "Gewinner SF1"
+
+    # query-assertion-exempt: resolver truth table over DB fixtures, not a query budget
+    def test_placeholder_keeps_an_explicit_name_and_never_shows_a_category(self):
+        team, _created = get_or_create_placeholder_team("Gewinner HF1")
+        team.category = TeamCategory.ADULTS
+        team.save()
+        assert team.fan_display_name == "Gewinner HF1"
+
+        team.display_name = "Winner HF1"
+        team.save()
+        assert team.fan_display_name == "Winner HF1"
 
 
 class TestTeamDisplayNameService(TestCase):
