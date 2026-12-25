@@ -19,11 +19,18 @@
                         return i === pattern.length;
                     },
 
+                    /* x-html target: every part is escaped, only our mark tags are HTML. */
+                    escapeHtml(text) {
+                        return text.replace(/[&amp;<>\u0022']/g, c => `&amp;#${c.charCodeAt(0)};`);
+                    },
+
                     highlightMultiple(text) {
-                        if (!this.search) return text;
+                        if (!this.search) return this.escapeHtml(text);
                         const escaped = this.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                        const pattern = new RegExp(escaped, 'gi');
-                        return text.replace(pattern, m => `<mark>${m}</mark>`);
+                        return text
+                            .split(new RegExp(`(${escaped})`, 'gi'))
+                            .map((part, i) => i % 2 ? `<mark>${this.escapeHtml(part)}</mark>` : this.escapeHtml(part))
+                            .join('');
                     }
                 }"
 >
@@ -142,14 +149,14 @@
         <tbody>
         {% for row in info.table %}
         <tr class="{{ row.bg_class }}"
-            x-show="fuzzyMatch(search, `{{ row.team__search_text|default:row.team__description|escapejs }}`)">
+            x-show="fuzzyMatch(search, '{{ row.team__search_text|default:row.team__description|escapejs }}')">
             {% if show_team_ids %}
             <td>{{ row.team_id }}</td>
             {% endif %}
 
             <td>{{ row.rank }}</td>
             <td>
-                <span x-html="highlightMultiple(`{{ row.team__description|escapejs }}`)"></span>
+                <span x-html="highlightMultiple('{{ row.team__description|escapejs }}')"></span>
                 {% if row.team__formerly %}
                     <small class="text-muted d-block">
                         {% translate "league_table.table.formerly" %} {{ row.team__formerly }}
