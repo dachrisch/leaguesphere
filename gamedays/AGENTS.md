@@ -76,7 +76,8 @@ This is where the real logic lives — read it before changing behavior:
 - `club_visibility.py` — the shared `dummy` placeholder visibility rule: hides
   the `dummy` club, teams with `location="dummy"` and teams whose club is
   `dummy` from public lists and aggregates (venue map, club directory, club
-  page, referee queries).
+  page, referee queries). `fan_display.py` applies the same club rule: a
+  placeholder team shows its own name ("Gewinner SF1"), never "dummy".
 - `venue_geocoding.py` — Nominatim geocoding on `Club.save()`: identifying
   User-Agent, cache-locked ≤1 req/s rate limit, one lookup per changed address,
   manual override, failures leave coordinates blank (coverage list surfaces
