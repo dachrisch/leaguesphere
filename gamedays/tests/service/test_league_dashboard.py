@@ -386,7 +386,7 @@ class LeagueDashboardTest(TestCase):
         config.ruleset = LeagueRulesetFactory()
         config.save()
         self._tie_break(config.ruleset)
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(17):
             assert self._build().standings == []
 
     def test_ruleset_without_tie_break_steps_leaves_standings_empty(self):
@@ -395,13 +395,12 @@ class LeagueDashboardTest(TestCase):
         LeagueRulesetTieBreak.objects.filter(ruleset=config.ruleset).delete()
         self._game(self._gameday(month=5, day=1))
 
-        with self.assertLogs("gamedays.service.league_dashboard", "ERROR") as logs:
+        with self.assertNoLogs("gamedays.service.league_dashboard", "ERROR"):
             with self.assertNumQueries(17):
                 dashboard = self._build()
 
         assert dashboard.standings == []
         assert dashboard.gameday_count == 1
-        assert "ValueError" in logs.output[0]
 
     def test_unexpected_ranking_errors_leave_the_page(self):
         self._roster(self.home, self.away)

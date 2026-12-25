@@ -34,6 +34,9 @@ msgstr ""
 "Überschreibt die abgeleitete aktuelle Saison (die neueste Saison mit einer "
 "Teamzuordnung). Nur vorwärts, nie auf eine ältere Saison."
 
+msgid "league_table.config.leagues_for_league_points_help"
+msgstr "Ligen, deren Teams in dieser Tabelle stehen. Leer = nur diese Liga."
+
 msgid ""
 "Diese Zeile setzt die aktuelle Saison vor die abgeleitete Saison; das "
 "Häkchen kann nicht entfernt werden (D10: nur vorwärts)."
@@ -319,3 +322,19 @@ msgstr "Gesamttabelle"
 
 msgid "league_table.overview.not_created"
 msgstr "Tabelle wurde noch nicht erstellt."
+
+#, python-format
+msgid "league_table.overview.missing_config %(league)s %(season)s"
+msgstr ""
+"Für %(league)s, Saison %(season)s, fehlt die Liga-Saison-Konfiguration. Ohne "
+"sie wird keine Tabelle berechnet. Diesen Hinweis sehen nur Verantwortliche "
+"der Liga."
+
+#, python-format
+msgid "league_table.overview.missing_config_any_season %(league)s"
+msgstr ""
+"Für %(league)s fehlt die Liga-Saison-Konfiguration. Ohne sie wird keine "
+"Tabelle berechnet. Diesen Hinweis sehen nur Verantwortliche der Liga."
+
+msgid "league_table.overview.create_config"
+msgstr "Konfiguration anlegen"

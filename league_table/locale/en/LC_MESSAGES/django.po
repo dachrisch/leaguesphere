@@ -34,6 +34,10 @@ msgstr ""
 "Overrides the derived current season (the newest season with a team "
 "assignment). Forward only, never to an older season."
 
+msgid "league_table.config.leagues_for_league_points_help"
+msgstr ""
+"Leagues whose teams are ranked in this table. Empty = this league only."
+
 msgid ""
 "Diese Zeile setzt die aktuelle Saison vor die abgeleitete Saison; das "
 "Häkchen kann nicht entfernt werden (D10: nur vorwärts)."
@@ -310,3 +314,18 @@ msgstr "Overall table"
 
 msgid "league_table.overview.not_created"
 msgstr "The table has not been created yet."
+
+#, python-format
+msgid "league_table.overview.missing_config %(league)s %(season)s"
+msgstr ""
+"%(league)s has no league season configuration for season %(season)s. Without "
+"it no table is calculated. Only people who manage the league see this note."
+
+#, python-format
+msgid "league_table.overview.missing_config_any_season %(league)s"
+msgstr ""
+"%(league)s has no league season configuration. Without it no table is "
+"calculated. Only people who manage the league see this note."
+
+msgid "league_table.overview.create_config"
+msgstr "Create configuration"
