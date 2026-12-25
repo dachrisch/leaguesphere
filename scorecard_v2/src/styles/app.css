@@ -100,12 +100,22 @@ button,
 
 /* ---------------------------------------------------------------- shell -- */
 
+/* The frame fills the window: the app bar across its whole width, the shell
+   with the screen centred below it. */
+.app-frame {
+  --frame-width: var(--shell-width);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh / var(--ui-scale));
+}
+
 .app-shell {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   width: 100%;
   max-width: var(--shell-width);
-  height: calc(100dvh / var(--ui-scale));
+  min-height: 0;
   margin: 0 auto;
   overflow: clip;
 }
@@ -116,14 +126,17 @@ button,
   max-width: var(--shell-width-prep);
 }
 
-/* Option D brand chrome: navy bar with the screen title in the toolbar below
-   (on phones the back button and title move into the focus bar). Brand colours
-   arrive as --ls-* custom properties from src/brand.ts. */
+.app-frame:has(> .app-shell-wide) {
+  --frame-width: var(--shell-width-prep);
+}
+
+/* The site's app bar. Its look comes from the shared stylesheet
+   (league_manager/css/site_header.css, linked before this one); the rules for
+   it here are under "app bar". */
 .app-header {
+  position: relative;
+  z-index: 40;
   flex: 0 0 auto;
-  padding-top: env(safe-area-inset-top);
-  color: var(--ls-cream, #f3eee2);
-  background: var(--ls-navy, #16294b);
 }
 
 .appbar-title {
@@ -1457,7 +1470,6 @@ button.game-row:active {
   display: none;
 }
 
-.tracking > .app-header,
 .tracking .board,
 .tracking .possswitch,
 .tracking .actions,
@@ -3670,64 +3682,98 @@ button.game-row:active {
 
 }
 
-/* --------------------------------------------------------- flow chrome -- */
+/* ------------------------------------------------------------- app bar -- */
 
-/* The navigation bar is LeagueSphere's navy brand bar. The screen title lives
-   in the toolbar below on wider screens; phones fold back, title and the
-   right block into one focus bar. */
-.appbar {
+/* The shared bar with this app's fonts and themes. The bar is navy in every
+   theme; the menus that open from it follow light, dark and "Sonne". */
+.app-header .site-header {
+  --ls-font-body: var(--font-body);
+  --ls-font-display: var(--font-display);
+  --ls-menu-bg: var(--panel);
+  --ls-menu-fg: var(--fg);
+  --ls-menu-muted: var(--muted);
+  --ls-menu-line: var(--line);
+  --ls-menu-hover: var(--fill-soft);
+  position: relative;
+  z-index: 1;
+  padding-top: env(safe-area-inset-top);
+}
+
+/* One bar is rendered per width; without matchMedia it must still show. */
+.app-header .ls-bar {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  min-height: 60px;
-  padding: 0 var(--page-gutter);
-  color: inherit;
-  background: transparent;
 }
 
-.app-header--focus .appbar {
-  min-height: 56px;
+/* `.site-header button` hands down the bar's cream, which is unreadable on
+   the orange disc. */
+.app-header .ls-avatar {
+  color: var(--ls-navy, #16294b);
 }
 
-/* Every control in the header takes its colour from the bar or toolbar; the
-   focus ring is the brand orange so it stays visible on navy. */
-.app-header :focus-visible {
-  outline: 3px solid var(--ls-orange, #ff8a00);
-  outline-offset: 2px;
+/* Phones: back or menu, title, search, account. */
+.app-header--focus .site-header {
+  --ls-header-height: 56px;
 }
 
-.appbar-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.app-header--focus .ls-bar {
+  gap: 2px;
+  padding: 0 8px 0 4px;
+}
+
+.app-header--focus .ls-bar .ls-icon-btn,
+.app-header--focus .ls-bar .ls-avatar {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+
+.app-header--focus .ls-bar .ls-avatar {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+
+/* A phone on its side: every pixel of height belongs to the game. */
+@media (max-height: 520px) {
+  .app-header .site-header {
+    --ls-header-height: 56px;
+  }
+}
+
+/* The search field of the site is a link to the site search here. */
+.app-header a.ls-omnisearch-fallback {
+  color: #4b5b70;
+  font-size: 14px;
+}
+
+.app-header a.ls-omnisearch-fallback span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.areas-icon {
   flex: 0 0 auto;
-  min-height: var(--touch);
-  color: var(--ls-cream, #f3eee2);
-  text-decoration: none;
-  border-radius: 8px;
+  color: var(--ls-orange, #ff8a00);
 }
 
-.appbar-brand-mark {
-  display: block;
-  width: 32px;
-  height: 32px;
+.areas-note {
+  padding: var(--space-3) 10px var(--space-5);
+  font-size: var(--fs-base);
 }
 
-.appbar-brand-word {
-  display: block;
-  width: auto;
-  height: 20px;
-}
-
-/* The app's own toolbar below the brand bar (title, context and back). */
+/* The app's own toolbar below the brand bar (back, title and context), in
+   line with the shell under it. */
 .appbar-context {
+  --toolbar-inset: max(0px, calc((100% - var(--frame-width)) / 2));
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
   min-height: 44px;
-  padding: var(--space-1) var(--page-gutter) 6px;
+  padding: var(--space-1) calc(var(--toolbar-inset) + var(--page-gutter)) 6px;
   color: var(--heading);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -3743,234 +3789,80 @@ button.game-row:active {
   opacity: 1;
 }
 
-.appbar-context .appbar-btn,
-.appbar-context .appbar-btn:hover {
-  color: var(--ls-navy, #16294b);
+.appbar-context .ls-icon-btn {
+  color: var(--heading);
 }
 
-.appbar-context .appbar-iconbtn:hover {
-  background: color-mix(in srgb, var(--ls-navy, #16294b) 8%, transparent);
-}
-
-.appbar-left,
-.appbar-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.appbar-right {
-  flex: 0 0 auto;
-  margin-left: auto;
-}
-
-.appbar-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--touch);
-  padding: 0 var(--space-2) 0 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--ls-cream, #f3eee2);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.appbar-btn:hover {
-  color: var(--ls-cream, #f3eee2);
-}
-
-/* Back, search and help: the icon alone keeps the bar inside 320px. */
-.appbar-iconbtn {
-  flex: 0 0 auto;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  border-radius: 10px;
-}
-
-.appbar-iconbtn:hover {
-  background: color-mix(in srgb, var(--ls-cream, #f3eee2) 12%, transparent);
-}
-
-.appbar-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
+.appbar-context .ls-icon-btn:hover {
+  background: var(--fill-soft);
 }
 
 .appbar-badge {
   display: flex;
+  flex: 0 1 auto;
   min-width: 0;
+  margin-inline: 6px;
   overflow: hidden;
-}
-
-/* Live pill: "Live · N" on the brand bar, dot plus count in focus mode. */
-.appbar-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 0 10px;
-  color: var(--ls-cream, #f3eee2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--ls-orange, #ff8a00) 16%, transparent);
-  border: 1px solid
-    color-mix(in srgb, var(--ls-orange, #ff8a00) 55%, transparent);
-  border-radius: var(--radius-pill);
-}
-
-.appbar-live:hover {
-  background: color-mix(in srgb, var(--ls-orange, #ff8a00) 26%, transparent);
-}
-
-.appbar-live-dot {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  background: var(--ls-orange, #ff8a00);
-  border-radius: 50%;
-}
-
-.app-header--focus .appbar-live {
-  min-width: 36px;
-  padding: 0 8px;
-  justify-content: center;
-}
-
-.app-header--focus .appbar-live-word {
-  display: none;
-}
-
-/* Guests see Anmelden instead of the avatar. */
-.appbar-signin {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 0 12px;
-  color: var(--ls-navy, #16294b);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  background: var(--ls-orange, #ff8a00);
-  border-radius: 8px;
-}
-
-.appbar-signin:hover {
-  background: #ff9c2b;
-}
-
-/* The signed-in official: initials, not a photo — there is no avatar model.
-   Orange disc with navy initials, the brand's account mark on the navy bar. */
-.avatar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--ls-navy, #16294b);
-  background: var(--ls-orange, #ff8a00);
-  border-radius: 50%;
-  user-select: none;
-}
-
-.avatar-icon {
-  display: block;
 }
 
 /* --------------------------------------------------------- account menu -- */
 
+/* Not a positioning parent: the menu hangs from the bar, as on the site. */
 .account {
-  position: relative;
   display: flex;
   flex: 0 0 auto;
 }
 
-.account-trigger {
-  flex: 0 0 auto;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.account-trigger:hover {
-  background: color-mix(in srgb, var(--ls-cream, #f3eee2) 12%, transparent);
-}
-
-/* Anchored under the avatar and clamped to the viewport, so the menu never
-   pushes a 320px phone sideways. */
-.accountmenu {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  right: calc(-1 * var(--space-2));
-  z-index: 30;
-  width: min(280px, calc(100vw / var(--ui-scale) - 2 * var(--space-4)));
-  max-height: min(calc(70dvh / var(--ui-scale)), 420px);
-  padding: var(--space-3);
-  overflow-y: auto;
+/* The site's menu spans the phone; here it stays one compact card, because
+   the four theme buttons would stretch with it. */
+.app-header .ls-account {
+  right: 8px;
+  left: auto;
+  width: min(320px, calc(100% - 16px));
+  max-height: calc((100dvh / var(--ui-scale)) - 80px);
   overscroll-behavior: contain;
-  color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
-/* The LeagueSphere small print closes the menu instead of a screen footer. */
-.accountmenu .app-footer {
-  margin-top: var(--space-4);
-  padding: var(--space-3) 0 0;
+.app-header .ls-panel {
+  max-height: calc((100dvh / var(--ui-scale)) - 60px);
 }
 
-.accountmenu:focus-visible {
+/* The bar's orange ring is for navy; on a menu the theme's own ring holds. */
+.app-header .ls-account:focus-visible,
+.app-header .ls-account :focus-visible,
+.app-header .ls-panel :focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
 
-.accounthead {
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
+.app-header .ls-account__heading {
+  padding: 0;
 }
 
-.accountname {
-  margin-top: 2px;
-  font-size: var(--fs-base);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--heading);
-  overflow-wrap: anywhere;
+.account-language {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.accountlabel {
-  margin-top: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+.account-language .ls-account__heading {
+  margin: 0;
+}
+
+.account-language select {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* The LeagueSphere small print closes the menu instead of a screen footer. */
+.ls-account .app-footer {
+  padding: var(--space-3) 0 var(--space-1);
+  border-top: 0;
 }
 
 .themegroup {
@@ -4006,39 +3898,22 @@ button.game-row:active {
   flex: 0 0 auto;
 }
 
-.accountlogout {
-  width: 100%;
-  min-height: var(--touch);
-  margin-top: var(--space-2);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  color: var(--home-text);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.accountlogout:hover {
-  background: var(--home-wash);
-}
-
 /* The chip on the navy bar: cream label, light state dots in every theme. */
-.appbar .syncbadge,
-.appbar .syncbadge-ok,
-.appbar .syncbadge-wait,
-.appbar .syncbadge-off {
+.site-header .syncbadge,
+.site-header .syncbadge-ok,
+.site-header .syncbadge-wait,
+.site-header .syncbadge-off {
   color: var(--ls-cream, #f3eee2);
 }
 
-.appbar .syncdot {
+.site-header .syncdot {
   background: #a8ecbb;
 }
 
 /* In the bar, "Synchron" is the dot alone: the title needs the width, and the
    word only matters when something is waiting or offline. The label stays for
    assistive tech (and in the badge's title). */
-.appbar .syncbadge-ok .syncbadge-label {
+.site-header .syncbadge-ok .syncbadge-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -4050,11 +3925,11 @@ button.game-row:active {
   clip: rect(0 0 0 0);
 }
 
-.appbar .syncbadge-wait .syncdot {
+.site-header .syncbadge-wait .syncdot {
   background: #ffd98a;
 }
 
-.appbar .syncbadge-off .syncdot {
+.site-header .syncbadge-off .syncdot {
   background: #ffc9c4;
 }
 
@@ -4935,7 +4810,7 @@ button.syncbadge {
 
 /* On tracking the strip under the bar says what the chip would: the chip is
    the coloured dot alone, so the title keeps its width. */
-.tracking .appbar .syncbadge-label {
+.app-header--game .syncbadge-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -4999,6 +4874,10 @@ button.syncbadge {
 @media (min-width: 900px), (min-width: 640px) and (max-height: 520px) and (orientation: landscape) {
   .app-shell.tracking {
     max-width: var(--shell-width-track);
+  }
+
+  .app-frame:has(> .tracking) {
+    --frame-width: var(--shell-width-track);
   }
 
   .tracking-layout {
@@ -5428,6 +5307,10 @@ button.syncbadge {
 @media (min-width: 1040px) {
   .app-shell-games {
     max-width: var(--shell-width-wide);
+  }
+
+  .app-frame:has(> .app-shell-games) {
+    --frame-width: var(--shell-width-wide);
   }
 
   .app-shell-games .vscroll {

@@ -7,7 +7,7 @@ Project plans, tracks, and roadmap documentation.
 ### Active Plans
 See [current/](./current/) for active planning work.
 
-- [2026-12-25 Scorecard v2 — Shared App Bar](./current/2026-12-25-scorecard-v2-shared-app-bar-plan.md): v2 adopts the site header's stylesheet and menu catalogue while keeping its own theme choice, offline shell and logout; the account menu gains username, email and "Mein Bereich" on the site and in v2. Proposed.
+- [2026-12-25 Scorecard v2 — Shared App Bar](./current/2026-12-25-scorecard-v2-shared-app-bar-plan.md): v2 adopts the site header's stylesheet and menu catalogue while keeping its own theme choice, offline shell and logout; the account menu gains username, email and "Mein Bereich" on the site and in v2. Implemented; stage check open.
 - [2026-12-22 League Dashboard — Design](./current/2026-12-22-league-dashboard-design.md): the league page becomes a dashboard and the statistics page is rebuilt.
 - [2026-12-22 League Dashboard — Implementation Plan](./current/2026-12-22-league-dashboard-plan.md): eight tasks, one issue and one stacked PR each.
 - [2026-12-18 Association List Links, Summary and Search](./current/2026-12-18-association-list-links.md): feedback on #3085 — link officials and teams on the Landesverband list, explain licence level F4, add summary numbers and a table search.

@@ -36,6 +36,11 @@ PRECACHE_ASSETS = (
     "scorecard_v2/icons/icon-192.png",
     "scorecard_v2/icons/icon-512.png",
     "scorecard_v2/icons/icon-512-maskable.png",
+    # The shared app bar: its stylesheet and logos belong to league_manager. The
+    # worker answers for exactly these files, not for that app's other statics.
+    "league_manager/css/site_header.css",
+    "league_manager/brand/logo-ball-swoosh-on-dark.svg",
+    "league_manager/brand/logo-wordmark-light.svg",
 )
 
 # Build output is discovered, not hard-coded: vite.config.ts may rename or add

@@ -1,6 +1,6 @@
 # Scorecard v2: use the shared app bar, keep the theme choice
 
-**Status:** proposed, nothing implemented. **Scope:** the bar
+**Status:** implemented 2026-12-25 in one pull request; the check on stage is open. **Scope:** the bar
 changes `scorecard_v2` only; the account menu additions (step 3) also change the
 site header on every Django page. `scorecard` (v1, being sunset) and `passcheck` keep their headers.
 
@@ -191,9 +191,16 @@ overview (still describes a steel bar) and `scorecard_v2/AGENTS.md`.
 - `npm run verify`, `pytest scorecard_v2 league_manager` and
   `scripts/run_scorecard_scenarios.sh` pass, then a check on stage with a phone.
 
-## Decision needed
+## Decision
 
-**Should tracking hide "Alle Bereiche"?** The plan says yes, to avoid leaving a
-running game by accident. If it should look the same everywhere, step 6 shows the
-button there too, at ≥ 600 px only, because the phone bar has no room beside back,
-title and sync badge.
+**Tracking hides "Alle Bereiche"**, to avoid leaving a running game by accident.
+It is one prop (`inGame` in `TrackingPanels.tsx`) if that should change.
+
+## As built
+
+- On a phone the live pill appears only for running games, and not at all while a
+  game is recorded: the title needs the width.
+- The header no longer scrolls away on short phones, where the tracking screen
+  scrolls as a whole; back and the sync state stay in view.
+- Class names and menu colours are checked by
+  `scorecard_v2/tests/test_shared_app_bar.py`.

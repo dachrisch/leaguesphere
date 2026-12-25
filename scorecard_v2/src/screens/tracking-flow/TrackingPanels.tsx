@@ -326,8 +326,9 @@ export function TrackingPanels(props: TrackingPanelsProps) {
     onScore,
   } = props.dialogs;
   return (
-    <div className="app-shell tracking">
+    <div className="app-frame">
       <AppHeader
+        inGame
         badge={
           <SyncBadge gameId={game.id} status={status} variant="inline" />
         }
@@ -336,6 +337,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
         sub={trackingSubtitle(gamedayName, leagueLabel)}
         title={trackingTitle(game)}
       />
+      <div className="app-shell tracking">
       <SyncDetails gameId={game.id} status={status} withReason={false} />
       <SnapshotHint updatedAt={staleSince} />
       <SyncStrip
@@ -727,6 +729,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
       </main>
 
       <TrackingSheets {...props} />
+      </div>
     </div>
   );
 }

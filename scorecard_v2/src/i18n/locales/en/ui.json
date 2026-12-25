@@ -2,10 +2,12 @@
   "account": {
     "heading": "Account",
     "logout": "Log out",
-    "signedInAs": "Signed in as {{username}}",
+    "myAccesses": "My access",
+    "requests": "Requests",
     "signedOut": "Not signed in",
     "themeLabel": "Theme",
-    "trigger": "Account"
+    "trigger": "Account",
+    "triggerRequests": "Account, open requests: {{requests}}"
   },
   "api": {
     "genericError": "The request failed.",
@@ -203,11 +205,17 @@
     "tossWonBy": "Coin toss won by"
   },
   "header": {
+    "allAreas": "All areas",
+    "areasLoading": "Loading the menu …",
+    "areasOffline": "The menu is not available without a connection.",
     "brandHome": "LeagueSphere home",
+    "closeMenu": "Close menu",
     "help": "Help",
-    "liveLabel": "Live ticker: {{count}} live",
     "liveWord": "Live · ",
+    "myArea": "My area",
+    "openMenu": "Open menu",
     "search": "Search",
+    "searchPlaceholder": "Search: pages, teams, gamedays, actions",
     "signIn": "Sign in"
   },
   "info": {
