@@ -73,6 +73,7 @@ from gamedays.service.recorder import official_id_of
 from gamedays.models import Gameresult, Gameinfo, TeamLog
 from gamedays.service.game_service import GameService
 from gamedays.service.wrapper.gameinfo_wrapper import (
+    STATUS_FINISHED,
     STATUS_FIRST_HALF,
     STATUS_HALFTIME,
 )
@@ -448,7 +449,8 @@ def _sync_halftime(game, state: GameStateValue, *, undo_half: bool = False) -> N
     """
 
     if state.period >= 2:
-        if game.gameHalftime is not None:
+        if game.gameHalftime is not None or game.status == STATUS_FINISHED:
+            # a correction of a finished game does not restart its second half
             return
         game.gameHalftime = timezone.now()
         game.status = STATUS_HALFTIME

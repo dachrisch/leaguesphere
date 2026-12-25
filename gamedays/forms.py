@@ -481,6 +481,14 @@ class ModelSelect2(autocomplete.ModelSelect2):
 MAX_HALF_SCORE = 999
 
 
+def time_with_seconds() -> forms.TimeInput:
+    """A time input for a stored time with microseconds, which a browser
+    refuses to show: it sent the field back empty and the save cleared it."""
+    return forms.TimeInput(
+        format="%H:%M:%S", attrs={**FORM_CONTROL, "type": "time", "step": "1"}
+    )
+
+
 class GameinfoForm(forms.ModelForm):
     home = forms.ModelChoiceField(
         label="",
@@ -602,9 +610,9 @@ class GameinfoForm(forms.ModelForm):
                 ),
                 attrs=FORM_CONTROL_AUTO,
             ),
-            "gameStarted": forms.TextInput(attrs={**FORM_CONTROL, "type": "time"}),
-            "gameHalftime": forms.TextInput(attrs={**FORM_CONTROL, "type": "time"}),
-            "gameFinished": forms.TextInput(attrs={**FORM_CONTROL, "type": "time"}),
+            "gameStarted": time_with_seconds(),
+            "gameHalftime": time_with_seconds(),
+            "gameFinished": time_with_seconds(),
         }
 
     def __init__(
