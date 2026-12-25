@@ -214,6 +214,7 @@ MOBILE_BAR_JS = """() => {
 }"""
 
 
+@pytest.mark.query_assertion_exempt("browser test: layout only")
 @pytest.mark.parametrize("signed_in", [False, True], ids=["guest", "user"])
 def test_mobile_bar_fits_at_every_width_with_and_without_the_live_pill(
     page, live_server, signed_in
