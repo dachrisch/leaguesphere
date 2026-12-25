@@ -81,7 +81,11 @@ from .permissions import (
 )
 from .service.draft_visibility import hide_drafts
 from core.authz.menu import menu_can
-from .service.detail_permissions import detail_permissions
+from .service.detail_permissions import (
+    detail_permissions,
+    may_delete_gameday,
+    panel_permissions,
+)
 from .service.league_dashboard import build_dashboard
 from .service.league_season import league_names, season_years
 from .service.league_statistics import (
@@ -341,6 +345,8 @@ class GamedayDetailView(DetailView):
         )
         context["can_edit_schedule"] = user_could_see_button
         context.update(detail_permissions(self.request, gameday, user))
+        if context["show_admin_options"]:
+            context.update(panel_permissions(self.request, gameday))
         # only the schedule's own buttons ask: no query for everyone else
         context["has_canvas"] = user_could_see_button and has_canvas(gameday)
         if user_could_see_button and not context["has_canvas"]:
@@ -393,6 +399,12 @@ class GamedayDetailView(DetailView):
             "url_pattern_liveticker": draft.url_pattern_liveticker,
             "extended_info": draft.config.get("show_player_names", False),
         }
+        context["can_delete_schedule"] = (
+            context["show_admin_options"]
+            and user_could_see_button
+            and not context["has_canvas"]
+            and bool(context["info"]["schedule"])
+        )
 
         return context
 
@@ -810,13 +822,7 @@ class GamedayDeleteView(StaffDeleteView):
     model = Gameday
 
     def form_valid(self, form):
-        gameday = self.object
-        if gameday.status != Gameday.STATUS_DRAFT and not decide(
-            authz_actor(self.request),
-            "league.configure",
-            gameday,
-            legacy=lambda: True,  # the page's own check applied the old rule
-        ):
+        if not may_delete_gameday(self.request, self.object):
             raise PermissionDenied(REFUSED_DETAIL)
         return super().form_valid(form)
 
