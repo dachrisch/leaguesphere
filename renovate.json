@@ -34,10 +34,10 @@
       "semanticCommitType": "fix"
     },
     {
-      "description": "JS runtime deps as one PR per run",
+      "description": "JS runtime and peer deps as one PR per run",
       "groupName": "js deps",
       "matchManagers": ["npm"],
-      "matchDepTypes": ["dependencies"],
+      "matchDepTypes": ["dependencies", "peerDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
       "matchCurrentVersion": "!/^0/",
       "automerge": true,
