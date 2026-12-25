@@ -393,9 +393,11 @@ class Gameinfo(BumpUpdatedAtOnSaveMixin, models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
+        # a form that leaves the team empty still names the game in its errors
+        officials = self.officials if self.officials_id else "-"
         return (
-            f"{self.gameday.pk}__{self.pk}__{self.field} - {self.scheduled}: {self.stage} / {self.standing} "
-            f"- {self.officials} [{self.status}]"
+            f"{self.gameday_id}__{self.pk}__{self.field} - {self.scheduled}: {self.stage} / {self.standing} "
+            f"- {officials} [{self.status}]"
         )
 
 
@@ -418,12 +420,14 @@ class Gameresult(BumpUpdatedAtOnSaveMixin, models.Model):
         ]
 
     def __str__(self):
-        if self.fh is None:
-            self.fh = ""
-        if self.sh is None:
-            self.sh = ""
-
-        return f"{self.gameinfo.pk}__{self.gameinfo.field} {self.gameinfo.scheduled}: {self.team} ({"Home" if self.isHome else "Away"}) -> {self.fh + self.sh} / {self.pa}"
+        # a game without a score yet, or with only its first half
+        halves = [half for half in (self.fh, self.sh) if half is not None]
+        score = sum(halves) if halves else "-"
+        side = "Home" if self.isHome else "Away"
+        return (
+            f"{self.gameinfo.pk}__{self.gameinfo.field} {self.gameinfo.scheduled}: "
+            f"{self.team} ({side}) -> {score} / {self.pa}"
+        )
 
 
 class GameOfficial(models.Model):

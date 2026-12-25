@@ -26,6 +26,8 @@ class PlayerAdmin(admin.ModelAdmin):
 @admin.register(Playerlist)
 class PlayerlistAdmin(admin.ModelAdmin):
     list_display = ("id", "team", "player", "jersey_number", "season", "left_on")
+    list_select_related = ("team", "player__person", "season")
+    autocomplete_fields = ["player"]
     list_filter = ("season", "left_on")
     search_fields = ("player__pass_number", "player__person__last_name")
 
@@ -33,17 +35,27 @@ class PlayerlistAdmin(admin.ModelAdmin):
 @admin.register(PlayerlistGameday)
 class PlayerlistGamedayAdmin(admin.ModelAdmin):
     list_display = ("id", "playerlist", "gameday", "gameday_jersey")
+    list_select_related = ("playerlist__team", "playerlist__player__person", "gameday")
+    autocomplete_fields = ["playerlist"]
 
 
 @admin.register(PlayerlistTransfer)
 class PlayerlistTransferAdmin(admin.ModelAdmin):
     list_display = ("id", "current_team", "new_team", "status", "created_at")
+    list_select_related = (
+        "current_team__team",
+        "current_team__player__person",
+        "new_team",
+    )
+    autocomplete_fields = ["current_team"]
     list_filter = ("status",)
 
 
 @admin.register(PlayerBan)
 class PlayerBanAdmin(admin.ModelAdmin):
     list_display = ("id", "player", "ban_type", "start_date", "end_date", "lifted_at")
+    list_select_related = ("player__person",)
+    autocomplete_fields = ["player"]
     list_filter = ("ban_type", "lifted_at")
     search_fields = ("player__pass_number", "player__person__last_name", "note")
 
@@ -60,10 +72,14 @@ class PassNumberChangeRequestAdmin(admin.ModelAdmin):
         "decided_by",
     )
     list_filter = ("status",)
+    list_select_related = ("player__person", "requested_by", "decided_by")
+    autocomplete_fields = ["player", "playerlist"]
     search_fields = ("player__pass_number", "player__person__last_name", "note")
 
 
 @admin.register(PlayerHistoryEntry)
 class PlayerHistoryEntryAdmin(admin.ModelAdmin):
     list_display = ("id", "player", "action", "actor", "created_at")
+    list_select_related = ("player__person", "actor")
+    autocomplete_fields = ["player", "playerlist"]
     list_filter = ("action",)

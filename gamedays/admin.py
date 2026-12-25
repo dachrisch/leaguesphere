@@ -25,12 +25,22 @@ from gamedays.service.device_lock import release_device_lock
 
 admin.site.register(Club)
 admin.site.register(Gameday)
-admin.site.register(GameOfficial)
 admin.site.register(League)
 admin.site.register(Person)
 admin.site.register(Season)
-admin.site.register(TeamLog)
 admin.site.register(ResourceUrl)
+
+
+# A select of every game is one query per option (``Gameinfo.__str__``): the
+# add forms below took 9,000 queries with four seasons of games.
+@admin.register(GameOfficial)
+class GameOfficialAdmin(admin.ModelAdmin):
+    autocomplete_fields = ["gameinfo"]
+
+
+@admin.register(TeamLog)
+class TeamLogAdmin(admin.ModelAdmin):
+    autocomplete_fields = ["gameinfo"]
 
 
 @admin.register(Team)
@@ -56,7 +66,8 @@ class GameresultAdmin(admin.ModelAdmin):
         "sh",
         "pa",
     )
-    list_select_related = ("gameinfo", "gameinfo__gameday", "team")
+    list_select_related = ("gameinfo__gameday", "gameinfo__officials", "team")
+    autocomplete_fields = ["gameinfo"]
     search_fields = (
         "gameinfo__gameday__name",
         "gameinfo__standing",
@@ -145,10 +156,16 @@ class GameinfoAdmin(admin.ModelAdmin):
         "standing",
         "status",
     )
-    list_select_related = ("gameday",)
+    list_select_related = ("gameday", "officials")
     search_fields = ("id", "gameday__name", "stage", "standing")
     list_filter = ("status", "stage")
     actions = ["resave_to_repropagate"]
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "officials":
+            # ``blank=True`` on the model, but the column is NOT NULL
+            kwargs["required"] = True
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def save_model(self, request, obj, form, change):
         """A game put back to ``Geplant`` is nobody's game.
@@ -212,6 +229,7 @@ class GameSetupAdmin(admin.ModelAdmin):
         "device",
     )
     list_select_related = ("gameinfo", "gameinfo__gameday")
+    autocomplete_fields = ["gameinfo"]
     search_fields = (
         "gameinfo__id",
         "gameinfo__gameday__name",
@@ -331,15 +349,17 @@ class TournamentColumnGameAdmin(admin.ModelAdmin):
 class SeasonLeagueTeamAdmin(admin.ModelAdmin):
     form = SeasonLeagueTeamForm
     list_display = ("season", "league", "team_count", "team_list")
+    list_select_related = ("season", "league")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("teams")
 
     def team_count(self, obj):
-        return obj.teams.count()
+        return len(obj.teams.all())
 
     team_count.short_description = "Team Anzahl"
 
     def team_list(self, obj):
-        return ", ".join(
-            [team.description for team in obj.teams.all().order_by("description")]
-        )
+        return ", ".join(sorted(team.description for team in obj.teams.all()))
 
     team_list.short_description = "Teams"
