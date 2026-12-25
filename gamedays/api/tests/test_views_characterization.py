@@ -17,9 +17,9 @@ from gamedays.models import Gameday, Gameinfo, Gameresult
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from league_manager.constants import MAINTENANCE_CONFIG_CACHE_KEY
 
-Q_RESULT_HALFTIME = 22
-Q_RESULT_FINAL = 29
-Q_RESULT_NONE = 19
+Q_RESULT_HALFTIME = 23  # + the gameday row lock (#3423)
+Q_RESULT_FINAL = 30  # + the gameday row lock (#3423)
+Q_RESULT_NONE = 18
 Q_RESULT_FORBIDDEN = 4
 Q_PUBLISH = 8
 Q_PUBLISH_RESULTS = 3
