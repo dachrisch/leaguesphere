@@ -12,6 +12,7 @@ class CanvasBracketProgressionService:
 
     def __init__(self, completed_game: Gameinfo):
         self.game = completed_game
+        self.node_id = completed_game.designer_node_id
 
     def apply(self) -> None:
         try:
@@ -23,6 +24,7 @@ class CanvasBracketProgressionService:
         nodes = state_data.get("nodes", [])
         edges = state_data.get("edges", [])
         game_nodes = [n for n in nodes if n.get("type") == "game"]
+        self.node_id = self._completed_node_id(game_nodes)
 
         winner_team, loser_team = self._resolve_winner_loser()
         if winner_team is not None or loser_team is not None:
@@ -34,6 +36,23 @@ class CanvasBracketProgressionService:
             )
 
         self._resolve_stage_ranks(game_nodes)
+
+    def _completed_node_id(self, game_nodes) -> str:
+        """The canvas node of the completed game, or ``""``.
+
+        Games published before ``designer_node_id`` existed carry none. Their
+        node is the one with their ``standing``, if only one has it; the edges
+        then work for them too.
+        """
+        if self.game.designer_node_id:
+            return self.game.designer_node_id
+        matches = [
+            node.get("id")
+            for node in game_nodes
+            if self.game.standing
+            and node.get("data", {}).get("standing") == self.game.standing
+        ]
+        return (matches[0] or "") if len(matches) == 1 else ""
 
     def _resolve_winner_loser(self):
         results = list(
@@ -64,7 +83,7 @@ class CanvasBracketProgressionService:
         if not ref or ref.get("type") not in ("winner", "loser"):
             return None
 
-        if slot in ("home", "away") and self.game.designer_node_id:
+        if slot in ("home", "away") and self.node_id:
             edge = self._find_edge(edges, node.get("id"), slot)
             if edge is not None:
                 # An edge is authoritative: never silently fall back to the
@@ -82,7 +101,7 @@ class CanvasBracketProgressionService:
                 edge.get("type") == "gameToGame"
                 and edge.get("target") == target_id
                 and edge.get("targetHandle") == slot
-                and edge.get("source") == self.game.designer_node_id
+                and edge.get("source") == self.node_id
             ):
                 return edge
         return None
