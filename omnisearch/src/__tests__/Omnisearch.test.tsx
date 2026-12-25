@@ -238,9 +238,9 @@ describe('Omnisearch shell and states', () => {
     expect(screen.getByText('Zuletzt besucht')).toBeInTheDocument();
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(2);
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(options[0]).toHaveAttribute('aria-selected', 'false');
     expect(options[0]).toHaveTextContent('Alte Seite');
-    expect(combobox()).toHaveAttribute('aria-activedescendant', options[0].id);
+    expect(combobox()).not.toHaveAttribute('aria-activedescendant');
     expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(options[1]);
@@ -254,6 +254,55 @@ describe('Omnisearch shell and states', () => {
       url: '/second/',
     });
     expect(Object.keys(stored[0]).sort()).toEqual(['id', 'label', 'url']);
+  });
+
+  it('selects nothing for an empty query until an arrow key is pressed', () => {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([
+        { id: 'old-1', label: 'Alte Seite', url: '/old/' },
+        { id: 'old-2', label: 'Zweite Seite', url: '/second/' },
+        { id: 'old-3', label: 'Dritte Seite', url: '/third/' },
+      ])
+    );
+    renderWidget();
+    const selected = () =>
+      screen
+        .getAllByRole('option')
+        .filter((option) => option.getAttribute('aria-selected') === 'true')
+        .map((option) => option.textContent);
+
+    fireEvent.focus(combobox());
+    expect(selected()).toEqual([]);
+    fireEvent.keyDown(combobox(), { key: 'Enter' });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(combobox()).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' });
+    expect(selected()).toEqual(['Alte Seite']);
+    expect(combobox()).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getAllByRole('option')[0].id
+    );
+
+    // Closing forgets the choice, so reopening starts calm again.
+    fireEvent.keyDown(combobox(), { key: 'Escape' });
+    fireEvent.click(combobox());
+    expect(selected()).toEqual([]);
+
+    fireEvent.keyDown(combobox(), { key: 'ArrowUp' });
+    expect(selected()).toEqual(['Dritte Seite']);
+    fireEvent.mouseDown(document.body);
+    fireEvent.click(combobox());
+    expect(selected()).toEqual([]);
+
+    fireEvent.mouseEnter(screen.getAllByRole('option')[1]);
+    expect(selected()).toEqual([]);
+
+    fireEvent.keyDown(combobox(), { key: 'ArrowUp' });
+    fireEvent.keyDown(combobox(), { key: 'ArrowUp' });
+    fireEvent.keyDown(combobox(), { key: 'Enter' });
+    expect(navigate).toHaveBeenCalledWith('/second/');
   });
 
   it('handles missing storage for recents without crashing', () => {
@@ -516,11 +565,13 @@ describe('Omnisearch keyboard, selection and recents', () => {
       'true'
     );
 
+    // Hover is only a background: it never moves the keyboard selection.
     fireEvent.mouseEnter(screen.getAllByRole('option')[1]);
-    expect(screen.getAllByRole('option')[1]).toHaveAttribute(
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute(
       'aria-selected',
       'true'
     );
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' });
     const mouseDown = createEvent.mouseDown(screen.getAllByRole('option')[1]);
     fireEvent(screen.getAllByRole('option')[1], mouseDown);
     expect(mouseDown.defaultPrevented).toBe(true);

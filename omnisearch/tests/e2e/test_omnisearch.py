@@ -18,10 +18,12 @@ import socket
 import subprocess
 import time
 import urllib.request
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 if shutil.which("node"):
@@ -395,6 +397,82 @@ def test_open_search_shows_exactly_one_orange_frame(page, vite_url, size):
     assert style == ["2px", "none"]
     assert field.bounding_box() == before
     assert page.get_by_role("combobox").bounding_box() == input_before
+
+
+RECENT_KEY = "leaguesphere.omnisearch.recent"
+RECENTS = [
+    {"id": "a", "label": "Teams", "url": "/teammanager/", "lang": "de"},
+    {"id": "b", "label": "Vereinskarte", "url": "/venues/map/", "lang": "de"},
+    {"id": "c", "label": "Hilfe", "url": "/help/", "lang": "de"},
+]
+
+
+def _luminance(rgb):
+    channels = [value / 255 for value in rgb]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first, second):
+    high, low = sorted((_luminance(first), _luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("size", [PHONE, WIDE_PHONE, DESKTOP])
+def test_recents_open_calm_and_arrow_keys_mark_without_a_frame(page, vite_url, size):
+    page.add_init_script(
+        f"localStorage.setItem('{RECENT_KEY}', {json.dumps(json.dumps(RECENTS))})"
+    )
+    _open_in_site_header(page, vite_url, size)
+    search = page.get_by_role("combobox")
+    search.click()
+    options = page.get_by_role("option")
+    assert options.count() == 3
+    assert page.get_by_role("option", selected=True).count() == 0
+    assert page.evaluate(ORANGE_FRAMES_JS) == ["ls-omni__field"]
+
+    options.nth(1).hover()
+    assert page.get_by_role("option", selected=True).count() == 0
+
+    search.press("ArrowUp")
+    assert options.nth(2).get_attribute("aria-selected") == "true"
+    assert page.evaluate(ORANGE_FRAMES_JS) == ["ls-omni__field"]
+
+    # The bar must stand out from the row: compare the painted pixels.
+    row = options.nth(2).bounding_box()
+    shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
+    middle = round(row["y"] + row["height"] / 2)
+    bar = shot.getpixel((round(row["x"] + 3), middle))
+    background = shot.getpixel((round(row["x"] + 8), middle))
+    assert _contrast(bar, background) >= 3
+
+
+def test_tapping_leaves_no_hover_highlight(browser, vite_url):
+    context = browser.new_context(
+        locale="de-DE",
+        has_touch=True,
+        is_mobile=True,
+        viewport={"width": 390, "height": 844},
+    )
+    page = context.new_page()
+    page.add_init_script(
+        f"localStorage.setItem('{RECENT_KEY}', {json.dumps(json.dumps(RECENTS))})"
+    )
+    _open_in_site_header(page, vite_url, PHONE)
+    page.get_by_role("combobox").tap()
+    option = page.get_by_role("option").nth(1)
+    option.evaluate(
+        "el => el.addEventListener('click', (event) => event.stopPropagation())"
+    )
+    option.tap()
+    assert option.evaluate("el => getComputedStyle(el).backgroundColor") == (
+        "rgba(0, 0, 0, 0)"
+    )
+    assert option.get_attribute("aria-selected") == "false"
+    context.close()
 
 
 def test_abbrechen_has_its_own_keyboard_focus_ring(page, vite_url):

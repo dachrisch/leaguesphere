@@ -126,6 +126,8 @@ reads the API URL from `data-endpoint="/api/nav/search/"`.
   (`leaguesphere.omnisearch.recent`, last five pages, ids/labels/urls only).
 - No hits renders `Keine Treffer für „q“` with the hint to use
   "Alle Bereiche"; API errors render `Suche gerade nicht verfügbar`.
+- A typed query preselects its first hit; an empty query preselects nothing, so
+  `Enter` does nothing until an arrow key picks an entry (`↓` first, `↑` last).
 - Keyboard: `↑`/`↓` move (wrapping), `Enter` opens, `Esc` closes, and
   `Ctrl/Cmd+K` or `/` focus/select the field from anywhere (except while typing
   in another input/textarea/contenteditable). On mobile, `Ctrl/Cmd+K` opens the

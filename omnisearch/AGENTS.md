@@ -27,6 +27,11 @@ lives in `league_manager/navigation_api.py` and the navigation catalogue in
 - Typing debounces 150 ms, aborts stale requests, and shows a quiet loading
   state; errors read `Suche gerade nicht verfügbar`; no hits read
   `Keine Treffer für „q“` with a pointer to `Alle Bereiche`.
+- Active option: a background plus a 3 px bar at the left edge, never a frame.
+  A typed query preselects its first hit; with an empty query nothing is active
+  (and `Enter` does nothing) until `↓` picks the first or `↑` the last entry.
+  Closing forgets the choice. Mouse hover is a background only (`hover: hover`)
+  and never moves the choice.
 - Keyboard: `↑`/`↓` move (wrapping), `Enter` opens, `Esc` closes; `Ctrl/Cmd+K`
   and `/` focus and select the field from anywhere (ignored while typing in
   another input, textarea or contenteditable).

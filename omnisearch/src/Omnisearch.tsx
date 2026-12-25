@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Fetcher } from 'ls-client';
@@ -10,6 +10,9 @@ import { readRecent, rememberRecent } from './recent';
 import type { RecentItem } from './recent';
 
 export const DEFAULT_DEBOUNCE_MS = 150;
+
+/** No arrow key pressed yet: a query preselects its first hit, recents nothing. */
+const NO_CHOICE = -1;
 
 export interface OmnisearchProps {
   endpoint: string;
@@ -72,13 +75,18 @@ export function Omnisearch({
 
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(NO_CHOICE);
   const [search, setSearch] = useState<SearchState>(IDLE_SEARCH);
   const [recents, setRecents] = useState<RecentItem[]>(() =>
     readRecent(storage)
   );
 
   const trimmed = query.trim();
+
+  const closePanel = useCallback((): void => {
+    setOpen(false);
+    setActiveIndex(NO_CHOICE);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -177,12 +185,12 @@ export function Omnisearch({
   useEffect(() => {
     function handlePointerDown(event: MouseEvent): void {
       if (!rootRef.current!.contains(event.target as Node)) {
-        setOpen(false);
+        closePanel();
       }
     }
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, []);
+  }, [closePanel]);
 
   useEffect(() => {
     function handleDocumentKeyDown(event: KeyboardEvent): void {
@@ -251,8 +259,11 @@ export function Omnisearch({
       .slice(0, groupIndex)
       .reduce((sum, previous) => sum + previous.items.length, 0),
   }));
-  const active =
-    flatItems.length > 0 ? Math.min(activeIndex, flatItems.length - 1) : -1;
+  const firstChoice = trimmed === '' ? NO_CHOICE : 0;
+  const active = Math.min(
+    activeIndex === NO_CHOICE ? firstChoice : activeIndex,
+    flatItems.length - 1
+  );
   const activeItem = active >= 0 ? flatItems[active] : null;
   const showPanel =
     open && (trimmed !== '' || recents.length > 0);
@@ -260,7 +271,7 @@ export function Omnisearch({
     `${listboxId}-option-${index}`;
 
   function selectItem(item: NavSearchItem): void {
-    setOpen(false);
+    closePanel();
     if (item.method === 'post') {
       submitPost(item.url);
       return;
@@ -285,10 +296,12 @@ export function Omnisearch({
       }
       event.preventDefault();
       setOpen(true);
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex(
-        (active + step + flatItems.length) % flatItems.length
-      );
+      const last = flatItems.length - 1;
+      if (event.key === 'ArrowDown') {
+        setActiveIndex(active === last ? 0 : active + 1);
+      } else {
+        setActiveIndex(active <= 0 ? last : active - 1);
+      }
       return;
     }
     if (event.key === 'Enter') {
@@ -303,14 +316,12 @@ export function Omnisearch({
       // A type="search" input clears itself on Escape unless the default is
       // prevented; closing the panel must keep the typed query.
       event.preventDefault();
-      if (open) {
-        setOpen(false);
-      }
+      closePanel();
     }
   }
 
   function handleCancel(): void {
-    setOpen(false);
+    closePanel();
     const close = document.querySelector<HTMLElement>('[data-search-close]');
     if (close) {
       close.click();
@@ -354,7 +365,7 @@ export function Omnisearch({
           onChange={(event) => {
             const value = event.target.value;
             setQuery(value);
-            setActiveIndex(0);
+            setActiveIndex(NO_CHOICE);
             setOpen(true);
             if (value.trim() === '') {
               setSearch(IDLE_SEARCH);
@@ -442,7 +453,6 @@ export function Omnisearch({
                         key={item.id}
                         onClick={() => selectItem(item)}
                         onMouseDown={(event) => event.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
                         role="option"
                       >
                         <span className="ls-omni__option-label">
