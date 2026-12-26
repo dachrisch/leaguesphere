@@ -69,6 +69,38 @@
   tags:
     - ls.app.deploy.db
 
+- name: Repair ownership of the media volume for the non-root app user
+  # MEDIA_ROOT is a Docker named volume. Volumes created before the image
+  # shipped an owned /app/league_manager/media are root-owned, which makes
+  # logo uploads fail with PermissionError; the app container (uid 1000) cannot
+  # repair them itself, so a one-off root helper chowns the volume before the
+  # app starts. Only run when the volume already exists: a fresh volume is
+  # initialised by Docker from the image directory's ownership.
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      volume="{{ app.name }}_media"
+      if ! docker volume inspect "$volume" >/dev/null 2>&1; then
+        exit 0
+      fi
+      result=$(docker run --rm --user 0:0 \
+        --volume "$volume:/media" \
+        --entrypoint sh \
+        "{{ 'leaguesphere/backend:staging' if app.name == 'leaguesphere_stage' else 'leaguesphere/backend:latest' }}" \
+        -c '
+          if find /media \( ! -user django -o ! -group django \) -print -quit | grep -q .; then
+            chown -R django:django /media
+            echo repaired
+          else
+            echo unchanged
+          fi
+        ')
+      echo "$result"
+  register: ls_media_repair
+  changed_when: "'repaired' in ls_media_repair.stdout"
+  tags:
+    - ls.app.deploy.media
+
 - name: Start/restart {{ app.name }} containers
   community.docker.docker_compose_v2:
     project_src: "{{ (container_dir, app.container_dir) | path_join }}"

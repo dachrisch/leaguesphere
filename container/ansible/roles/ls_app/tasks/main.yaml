@@ -12,6 +12,7 @@
     - ls.app.deploy
     - ls.app.deploy.compose
     - ls.app.deploy.db
+    - ls.app.deploy.media
     - ls.app.deploy.network
     - ls.app.deploy.pull
     - ls.app.deploy.verify
