@@ -95,8 +95,8 @@ are also keyed by the directory `fan_name`.
 - `components/sheets/StartConfirmation.tsx` restates each crew slot's
   `licence`, built by `useCrewSetup.ts` from the preparation screen's
   `licenceOf(slot)` verdict and labels (no second licence logic). In the popup
-  a valid licence is green (`--away-text`), expired and linked `keine Lizenz`
-  are red (`--home-text`), unknown and free-text `keine Lizenz` stay neutral
+  a valid licence is green (`--away-text`), expired, not yet valid (`gültig ab`,
+  from the API's `valid_from`) and linked `keine Lizenz` are red (`--home-text`), unknown and free-text `keine Lizenz` stay neutral
   (`--muted`), and empty slots show no status. The preparation screen's chip
   colours (`LICENCE_TONE` / `.lic-*`) stay unchanged. Licence problems still
   appear in the summary and never block starting.

@@ -92,6 +92,43 @@ describe("useCrewSetup (Phase 3 characterization)", () => {
     ).toEqual({ state: "expired", label: "F4 abgelaufen" });
   });
 
+  it("does not call a licence expired that has not started yet", () => {
+    const future = {
+      license: "F4",
+      validFrom: "2099-01-01",
+      validUntil: "2100-01-01",
+      isValid: false,
+    };
+    const { result } = renderHook(() =>
+      useHarness(
+        [slot({ official: 7, label: "Referee", licence: future })],
+        [person()],
+      ),
+    );
+    const { licenceOf } = result.current;
+    expect(result.current.crewLines[0].licence).toEqual({
+      state: "notYetValid",
+      label: "F4 gültig ab 01.01.2099",
+    });
+    // It still counts as not valid.
+    expect(result.current.licenceWarns(slot({ official: 7, licence: future }))).toBe(true);
+    expect(result.current.licenceIssues).toEqual([
+      { name: "Ada Lovelace", role: "Referee" },
+    ]);
+    // A start in the past is an expired licence, a valid one stays valid.
+    expect(
+      licenceOf(
+        slot({
+          official: 7,
+          licence: { ...future, validFrom: "2025-01-02", validUntil: "2026-01-02" },
+        }),
+      ),
+    ).toEqual({ state: "expired", label: "F4 abgelaufen seit 02.01.2026" });
+    expect(
+      licenceOf(slot({ official: 7, licence: { ...future, isValid: true } })).state,
+    ).toBe("valid");
+  });
+
   it("reports issues and warnings only for linked expired or missing licences", () => {
     const { result } = renderHook(() =>
       useHarness(

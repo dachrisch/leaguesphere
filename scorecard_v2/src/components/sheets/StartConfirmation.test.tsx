@@ -229,6 +229,11 @@ describe("StartConfirmation — what it restates", () => {
             },
           }),
           crewLine({
+            label: "Später",
+            name: "Lea Kurz",
+            licence: { state: "notYetValid", label: "F4 gültig ab 01.01.2027" },
+          }),
+          crewLine({
             label: "Ohne Lizenz",
             name: "Nina Wolf",
             licence: { state: "missing", label: "keine Lizenz" },
@@ -259,6 +264,7 @@ describe("StartConfirmation — what it restates", () => {
       "startlic",
       "startlic-ok",
     );
+    expect(status("Später", "F4 gültig ab 01.01.2027")).toHaveClass("startlic-bad");
     expect(status("Abgelaufen", "F2 abgelaufen seit 04.03.2025")).toHaveClass(
       "startlic",
       "startlic-bad",
