@@ -56,7 +56,10 @@ def publish_canvas(gameday):
 
 
 def auto_assign_officials(gameday_id):
-    """Assignments made; raises ``AutoAssignOfficialsError``."""
+    """``(assignments made, games still open)``.
+
+    Raises ``AutoAssignOfficialsError``.
+    """
     return get("auto_assign_officials")(gameday_id)
 
 

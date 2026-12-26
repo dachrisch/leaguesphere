@@ -7,6 +7,7 @@
   "incomplete_game_inputs": "Bei Spiel \"{{game}}\" fehlt die Team-Verbindung ($t(validation:slot.{{missing}}))",
   "circular_dependency": "Zirkuläre Abhängigkeit erkannt: {{path}}",
   "official_playing": "Spiel \"{{game}}\": Team \"{{team}}\" kann kein Spiel leiten, in dem es selbst spielt",
+  "official_busy": "Spiel \"{{game}}\": Schiedsrichter-Team \"{{team}}\" spielt oder pfeift gleichzeitig bei \"{{other}}\"",
   "duplicate_standing": "Platzierung \"{{standing}}\" wird von {{count}} Spielen verwendet",
   "orphaned_team": "Team \"{{team}}\" ist mit keinem Spiel verbunden",
   "unassigned_field": "Spiel \"{{game}}\" ist keinem Feld zugewiesen",

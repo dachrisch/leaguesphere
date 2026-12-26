@@ -14,6 +14,7 @@ import LoadingOverlay from './ui/LoadingOverlay';
 import TemplateLibraryModal from './modals/TemplateLibraryModal';
 import SwissRoundAdjustModal, { SwissAdjustTeamOption, buildSwissAdjustTeamOptions } from './modals/SwissRoundAdjustModal';
 import type { SwissRoundPreview, SwissGenerateOverrides } from '../hooks/api/useDesignerActions';
+import { useAutoAssignOfficials } from '../hooks/useAutoAssignOfficials';
 import { useDesignerActions } from '../hooks/api/useDesignerActions';
 import { useDesignerListGroups } from './list/context/useDesignerListGroups';
 import { useGamedayContext } from '../context/GamedayContext';
@@ -89,7 +90,6 @@ const ListDesignerApp: React.FC = () => {
   const [selectedGameForResult, setSelectedGameForResult] = useState<GameNode | null>(null);
   const [showTeamSelectionModal, setShowTeamSelectionModal] = useState(false);
   const [isRowCollapsed, setIsRowCollapsed] = useState(false);
-  const [isAutoAssigning, setIsAutoAssigning] = useState(false);
   const [teamSelectionContext, setTeamSelectionModalContext] = useState<TeamSelectionContext | null>(null);
 
   const flowState = useFlowState();
@@ -655,23 +655,21 @@ const ListDesignerApp: React.FC = () => {
     handleAddOfficialsGroup();
   }, [handleAddOfficialsGroup]);
 
-  const handleAutoAssignOfficials = useCallback(async () => {
-    if (!id) return;
-    setIsAutoAssigning(true);
+  const saveCanvas = useCallback(async () => {
+    const state = flowState.exportState();
+    // Replaces the pending auto-save: sent later, it would undo the assignment.
+    if (pendingSaveRef.current.timer) clearTimeout(pendingSaveRef.current.timer);
+    lastSavedStateRef.current = JSON.stringify(state);
     try {
-      const result = await designerActions.autoAssignOfficials(parseInt(id));
-      addNotification(
-        t('ui:notification.officialsAssigned', { count: result.assigned_count }),
-        'success',
-        t('ui:notification.title.success')
-      );
-      loadData();
-    } catch {
-      addNotification(t('ui:notification.officialsAssignFailed'), 'danger', t('ui:notification.title.error'));
-    } finally {
-      setIsAutoAssigning(false);
+      await saveData(state);
+    } catch (error) {
+      lastSavedStateRef.current = '';
+      throw error;
     }
-  }, [id, addNotification, t, loadData, designerActions]);
+  }, [saveData, flowState]);
+  const { isAutoAssigning, handleAutoAssignOfficials } = useAutoAssignOfficials({
+    id, designerActions, save: saveCanvas, load: loadData, addNotification,
+  });
 
   const handleGetTeamUsage = useCallback((teamId: string) => {
     return flowState.nodes

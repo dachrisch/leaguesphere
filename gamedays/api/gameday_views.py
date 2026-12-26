@@ -609,9 +609,13 @@ class AutoAssignOfficialsView(APIView):
             )
         try:
             with audited_write(request, "gameday.edit", gameday):
-                assignments = designer_hooks.auto_assign_officials(pk)
+                assignments, open_count = designer_hooks.auto_assign_officials(pk)
             return Response(
-                {"assigned_count": len(assignments), "assignments": assignments}
+                {
+                    "assigned_count": len(assignments),
+                    "assignments": assignments,
+                    "open_count": open_count,
+                }
             )
         except AutoAssignOfficialsError as e:
             logger.warning("Auto-assign officials failed for gameday %s: %s", pk, e)
