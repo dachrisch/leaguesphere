@@ -376,19 +376,13 @@ msgstr "Keine Teams"
 msgid "league_manager.team_directory.no_clubs"
 msgstr "Keine Vereine vorhanden."
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.brand"
-msgid "teammanager.team_dashboard.club_navigation"
-msgstr "Vereinsnavigation"
+msgid "league_manager.team_navigation.brand"
+msgstr "Vereins-Navigation"
 
-#, fuzzy
-#| msgid "league_manager.team_directory.no_teams"
-msgid "teammanager.team_dashboard.club_nav_teams"
-msgstr "Keine Teams"
+msgid "league_manager.team_navigation.teams"
+msgstr "Teams"
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.officials"
-msgid "teammanager.team_dashboard.club_nav_officials"
+msgid "league_manager.team_navigation.officials"
 msgstr "Offizielle"
 
 msgid "league_manager.team_navigation.overview"
@@ -397,9 +391,7 @@ msgstr "Übersicht"
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "Alle Einsätze"
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.gamedays"
-msgid "teammanager.team_dashboard.club_nav_gamedays"
+msgid "league_manager.team_navigation.gamedays"
 msgstr "Spieltage"
 
 msgid "league_manager.filter.league"

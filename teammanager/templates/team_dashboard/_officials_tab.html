@@ -3,33 +3,33 @@
      aria-labelledby="roster-officials-tab">
     <p class="text-muted small td-tab-hint">
         {{ officials.officials_season }} ·
-        {% translate "officials.list.legend_hint" %}<br>
-        {% translate "officials.list.scorecard_judge_note" %}
+        {% translate "teammanager.team_dashboard.officials.list.legend_hint" %}<br>
+        {% translate "teammanager.team_dashboard.officials.list.scorecard_judge_note" %}
     </p>
     <div class="table-responsive">
         <table class="table table-hover align-middle td-table">
             <thead>
             <tr>
                 <th scope="col">#</th>
-                <th scope="col">{% translate "officials.list.col_last_name" %}</th>
-                <th scope="col">{% translate "officials.list.col_first_name" %}</th>
+                <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_last_name" %}</th>
+                <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_first_name" %}</th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_license' %}" data-bs-toggle="tooltip">{% translate "officials.list.col_license_level" %}</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_license' %}" data-bs-toggle="tooltip">{% translate "teammanager.team_dashboard.officials.list.col_license_level" %}</div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_games' %}" data-bs-toggle="tooltip">{% translate "officials.list.col_games_count" %}</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_games' %}" data-bs-toggle="tooltip">{% translate "teammanager.team_dashboard.officials.list.col_games_count" %}</div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_referee' %}" data-bs-toggle="tooltip">#Referee</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_referee' %}" data-bs-toggle="tooltip">#Referee</div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_down_judge' %}" data-bs-toggle="tooltip">#Down Judge</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_down_judge' %}" data-bs-toggle="tooltip">#Down Judge</div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_field_judge' %}" data-bs-toggle="tooltip">#Field Judge</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_field_judge' %}" data-bs-toggle="tooltip">#Field Judge</div>
                 </th>
                 <th scope="col">
-                    <div data-bs-title="{% translate 'officials.list.tooltip_side_judge' %}" data-bs-toggle="tooltip">#Side Judge</div>
+                    <div data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_side_judge' %}" data-bs-toggle="tooltip">#Side Judge</div>
                 </th>
             </tr>
             </thead>
@@ -43,29 +43,29 @@
                 <td>{{ official.first_name }}</td>
                 <td>{{ official.license }}</td>
                 <td>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.overall|floatformat }}</span>
-                    (<span data-bs-title="{% translate 'officials.list.tooltip_scorecard_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.scorecard.overall }}</span>
-                    / <span data-bs-title="{% translate 'officials.list.tooltip_external_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.external.overall|floatformat }}</span>)
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.overall|floatformat }}</span>
+                    (<span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_scorecard_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.scorecard.overall }}</span>
+                    / <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_external_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.external.overall|floatformat }}</span>)
                 </td>
                 <td>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_referee_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.referee|floatformat }}</span>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_referee_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.referee }}</span>
-                    / <span data-bs-title="{% translate 'officials.list.tooltip_referee_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.referee|floatformat }}</span>)
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_referee_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.referee|floatformat }}</span>
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_referee_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.referee }}</span>
+                    / <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_referee_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.referee|floatformat }}</span>)
                 </td>
                 <td>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_down_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.down_judge|floatformat }}</span>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_down_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.down_judge }}</span>
-                    / <span data-bs-title="{% translate 'officials.list.tooltip_down_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.down_judge|floatformat }}</span>)
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_down_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.down_judge|floatformat }}</span>
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_down_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.down_judge }}</span>
+                    / <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_down_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.down_judge|floatformat }}</span>)
                 </td>
                 <td>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_field_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.field_judge|floatformat }}</span>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_field_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.field_judge }}</span>
-                    / <span data-bs-title="{% translate 'officials.list.tooltip_field_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.field_judge|floatformat }}</span>)
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_field_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.field_judge|floatformat }}</span>
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_field_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.field_judge }}</span>
+                    / <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_field_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.field_judge|floatformat }}</span>)
                 </td>
                 <td>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_side_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.side_judge|floatformat }}</span>
-                    <span data-bs-title="{% translate 'officials.list.tooltip_side_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.side_judge }}</span>
-                    / <span data-bs-title="{% translate 'officials.list.tooltip_side_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.side_judge|floatformat }}</span>)
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_side_judge_sum' %}" data-bs-toggle="tooltip">{{ official.position_count.sum.side_judge|floatformat }}</span>
+                    <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_side_judge_scorecard' %}" data-bs-toggle="tooltip">({{ official.position_count.scorecard.side_judge }}</span>
+                    / <span data-bs-title="{% translate 'teammanager.team_dashboard.officials.list.tooltip_side_judge_external' %}" data-bs-toggle="tooltip">{{ official.position_count.external.side_judge|floatformat }}</span>)
                 </td>
             </tr>
             {% empty %}
@@ -77,17 +77,17 @@
 
     {% if officials.show_officiated_games %}
         <h3 class="h6 td-subtitle mt-4">
-            {% with count=officials.officiated_games|length %}{% blocktranslate %}officials.list.officiated_games {{ count }}{% endblocktranslate %}{% endwith %}
+            {% with count=officials.officiated_games|length %}{% blocktranslate %}teammanager.team_dashboard.officials.list.officiated_games {{ count }}{% endblocktranslate %}{% endwith %}
         </h3>
         <div class="table-responsive">
             <table class="table table-hover align-middle td-table">
                 <thead>
                 <tr>
-                    <th scope="col">{% translate "officials.common.date" %}</th>
-                    <th scope="col">{% translate "officials.common.gameday" %}</th>
-                    <th scope="col">{% translate "officials.list.col_home" %}</th>
-                    <th scope="col">{% translate "officials.list.col_away" %}</th>
-                    <th scope="col">{% translate "officials.list.col_violations" %}</th>
+                    <th scope="col">{% translate "teammanager.team_dashboard.officials.common.date" %}</th>
+                    <th scope="col">{% translate "teammanager.team_dashboard.officials.common.gameday" %}</th>
+                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_home" %}</th>
+                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_away" %}</th>
+                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_violations" %}</th>
                     <th scope="col"></th>
                 </tr>
                 </thead>
@@ -122,7 +122,7 @@
                         <div class="p-3 bg-light">
                             {% if game.officials_violations %}
                             <div class="alert alert-danger py-2 mb-2">
-                                <strong>{% translate "officials.list.violations_title" %}</strong>
+                                <strong>{% translate "teammanager.team_dashboard.officials.list.violations_title" %}</strong>
                                 <ul class="mb-0">
                                     {% for violation in game.officials_violations %}
                                     <li>{{ violation }}</li>
@@ -136,7 +136,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="6" class="text-center text-muted py-4">{% translate "officials.list.no_officiated_games" %}</td>
+                    <td colspan="6" class="text-center text-muted py-4">{% translate "teammanager.team_dashboard.officials.list.no_officiated_games" %}</td>
                 </tr>
                 {% endfor %}
                 </tbody>

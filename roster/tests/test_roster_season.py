@@ -549,6 +549,16 @@ class TestLegacyYearUrlRedirects(TestCase):
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # query-assertion-exempt: redirect outcome for the bare legacy team URL, not a budget
+    def test_the_bare_legacy_team_url_redirects_to_the_dashboard(self):
+        season = _season("Saison 2026", slug="2026")
+        team, _ = _team_in(season)
+
+        response = self.client.get(f"/roster/team/{team.pk}/list/")
+
+        assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
+        assert response.url == team_page(team, season)
+
     # query-assertion-exempt: redirect outcome for a team without a club, not a budget
     def test_a_team_without_a_club_has_no_dashboard_redirect(self):
         sg = TeamFactory(name="SG ohne Verein", is_sg=True)

@@ -616,114 +616,120 @@ msgstr "Unentschieden"
 msgid "teammanager.team_dashboard.no_past"
 msgstr "Noch keine gespielten Spieltage."
 
-msgid "officials.list.legend_hint"
+msgid "teammanager.team_dashboard.officials.list.legend_hint"
 msgstr ""
+"Eine Beschreibung der Zahlen findest du, wenn du mit der Maus über die Zahl "
+"fährst."
 
-msgid "officials.list.scorecard_judge_note"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.scorecard_judge_note"
+msgstr "Ein Einsatz als Scorecard Judge wird NICHT gewertet."
 
-msgid "officials.list.col_last_name"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_last_name"
+msgstr "Nachname"
 
-msgid "officials.list.col_first_name"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_first_name"
+msgstr "Vorname"
 
-msgid "officials.list.tooltip_license"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_license"
+msgstr "Lizenzstufe in der ausgewählten Saison"
 
-msgid "officials.list.col_license_level"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_license_level"
+msgstr "Lizenzstufe"
 
-msgid "officials.list.tooltip_games"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_games"
+msgstr "Summe aller Spiele (DFFL Spiele / Spiele außerhalb der DFFL)"
 
-msgid "officials.list.col_games_count"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_games_count"
+msgstr "Anzahl Spiele"
 
-msgid "officials.list.tooltip_referee"
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee"
 msgstr ""
+"Summe aller Spiele als Referee (DFFL Spiele / Spiele außerhalb der DFFL)"
 
-msgid "officials.list.tooltip_down_judge"
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge"
 msgstr ""
+"Summe aller Spiele als Down Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
 
-msgid "officials.list.tooltip_field_judge"
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge"
 msgstr ""
+"Summe aller Spiele als Field Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
 
-msgid "officials.list.tooltip_side_judge"
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge"
 msgstr ""
+"Summe aller Spiele als Side Judge (DFFL Spiele / Spiele außerhalb der DFFL)"
 
-msgid "officials.list.tooltip_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_sum"
+msgstr "Summe aller Spiele"
 
-msgid "officials.list.tooltip_scorecard_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_scorecard_sum"
+msgstr "Summe aller DFFL Spiele"
 
-msgid "officials.list.tooltip_external_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_external_sum"
+msgstr "Summe aller externen Spiele"
 
-msgid "officials.list.tooltip_referee_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_sum"
+msgstr "Summe aller Spiele als Referee"
 
-msgid "officials.list.tooltip_referee_scorecard"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_scorecard"
+msgstr "DFFL Spiele als Referee"
 
-msgid "officials.list.tooltip_referee_external"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_external"
+msgstr "Externe Spiele als Referee"
 
-msgid "officials.list.tooltip_down_judge_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_sum"
+msgstr "Summe aller Spiele als Down Judge"
 
-msgid "officials.list.tooltip_down_judge_scorecard"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_scorecard"
+msgstr "DFFL Spiele als Down Judge"
 
-msgid "officials.list.tooltip_down_judge_external"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_external"
+msgstr "Externe Spiele als Down Judge"
 
-msgid "officials.list.tooltip_field_judge_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_sum"
+msgstr "Summe aller Spiele als Field Judge"
 
-msgid "officials.list.tooltip_field_judge_scorecard"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_scorecard"
+msgstr "DFFL Spiele als Field Judge"
 
-msgid "officials.list.tooltip_field_judge_external"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_external"
+msgstr "Externe Spiele als Field Judge"
 
-msgid "officials.list.tooltip_side_judge_sum"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_sum"
+msgstr "Summe aller Spiele als Side Judge"
 
-msgid "officials.list.tooltip_side_judge_scorecard"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_scorecard"
+msgstr "DFFL Spiele als Side Judge"
 
-msgid "officials.list.tooltip_side_judge_external"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_external"
+msgstr "Externe Spiele als Side Judge"
 
 msgid "teammanager.team_dashboard.no_officials"
 msgstr "Keine Offiziellen in dieser Saison."
 
 #, python-format
-msgid "officials.list.officiated_games %(count)s"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.officiated_games %(count)s"
+msgstr "Geleitete Spiele (%(count)s)"
 
-msgid "officials.common.date"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.common.date"
+msgstr "Datum"
 
-msgid "officials.common.gameday"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.common.gameday"
+msgstr "Spieltag"
 
-msgid "officials.list.col_home"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_home"
+msgstr "Heim"
 
-msgid "officials.list.col_away"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_away"
+msgstr "Auswärts"
 
-msgid "officials.list.col_violations"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.col_violations"
+msgstr "Verstöße"
 
-msgid "officials.list.violations_title"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.violations_title"
+msgstr "Offizielle unvollständig:"
 
-msgid "officials.list.no_officiated_games"
-msgstr ""
+msgid "teammanager.team_dashboard.officials.list.no_officiated_games"
+msgstr "Keine geleiteten Spiele in dieser Saison gefunden."
 
 msgid "teammanager.team_dashboard.empty_season"
 msgstr "Diese Saison hat noch keine Spieler."
@@ -831,44 +837,38 @@ msgstr "Tabelle"
 msgid "teammanager.team_dashboard.full_table"
 msgstr "Tabelle öffnen"
 
-msgid "gamedays.dashboard.team"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.team"
+msgstr "Team"
 
-#, fuzzy
-#| msgid "teammanager.team_dashboard.gamedays_title"
-msgid "gamedays.dashboard.games_played"
-msgstr "Spieltage"
+msgid "teammanager.team_dashboard.standings.games_played"
+msgstr "Spiele"
 
-msgid "gamedays.dashboard.games_played_short"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.games_played_short"
+msgstr "Sp"
 
-#, fuzzy
-#| msgid "teammanager.team_dashboard.win"
-msgid "gamedays.dashboard.wins"
-msgstr "Sieg"
+msgid "teammanager.team_dashboard.standings.wins"
+msgstr "Siege"
 
-msgid "gamedays.dashboard.wins_short"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.wins_short"
+msgstr "S"
 
-#, fuzzy
-#| msgid "teammanager.team_dashboard.loss"
-msgid "gamedays.dashboard.losses"
-msgstr "Niederlage"
+msgid "teammanager.team_dashboard.standings.losses"
+msgstr "Niederlagen"
 
-msgid "gamedays.dashboard.losses_short"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.losses_short"
+msgstr "N"
 
-msgid "gamedays.dashboard.point_diff"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.point_diff"
+msgstr "Punktdifferenz"
 
-msgid "gamedays.dashboard.point_diff_short"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.point_diff_short"
+msgstr "PD"
 
-msgid "gamedays.dashboard.quotient"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.quotient"
+msgstr "Siegquotient"
 
-msgid "gamedays.dashboard.quotient_short"
-msgstr ""
+msgid "teammanager.team_dashboard.standings.quotient_short"
+msgstr "SQ"
 
 #, python-format
 msgid "teammanager.team_leave_rename.detail_title %(name)s"

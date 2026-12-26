@@ -1,6 +1,6 @@
 {% load i18n %}
 {% if nav_club or team_id %}
-<nav class="td-clubnav" aria-label="{% translate 'teammanager.team_dashboard.club_navigation' %}">
+<nav class="td-clubnav" aria-label="{% translate 'league_manager.team_navigation.brand' %}">
     {% if nav_club %}
     <a class="td-clubnav__link" href="{% url 'club-detail' slug=nav_club.slug %}">
         <i class="bi bi-house-door" aria-hidden="true"></i> {{ nav_club.name }}
@@ -12,7 +12,7 @@
         <button class="td-clubnav__link td-clubnav__toggle" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-people" aria-hidden="true"></i>
-            {% translate "teammanager.team_dashboard.club_nav_teams" %}
+            {% translate "league_manager.team_navigation.teams" %}
             <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
         </button>
         <ul class="dropdown-menu td-clubnav__menu">
@@ -34,7 +34,7 @@
         <button class="td-clubnav__link td-clubnav__toggle" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-badge" aria-hidden="true"></i>
-            {% translate "teammanager.team_dashboard.club_nav_officials" %}
+            {% translate "league_manager.team_navigation.officials" %}
             <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
         </button>
         <ul class="dropdown-menu td-clubnav__menu">
@@ -55,7 +55,7 @@
         <button class="td-clubnav__link td-clubnav__toggle" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-badge" aria-hidden="true"></i>
-            {% translate "teammanager.team_dashboard.club_nav_officials" %}
+            {% translate "league_manager.team_navigation.officials" %}
             <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
         </button>
         <ul class="dropdown-menu td-clubnav__menu">
@@ -72,7 +72,7 @@
     {% if nav_club_games_url %}
     <a class="td-clubnav__link" href="{{ nav_club_games_url }}">
         <i class="bi bi-calendar3" aria-hidden="true"></i>
-        {% translate "teammanager.team_dashboard.club_nav_gamedays" %}
+        {% translate "league_manager.team_navigation.gamedays" %}
     </a>
     {% endif %}
 </nav>
