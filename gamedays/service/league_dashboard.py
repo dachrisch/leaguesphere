@@ -138,7 +138,7 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         last_date=gamedays[-1].date if gamedays else None,
         team_count=len(teams),
         gameday_count=len(gamedays),
-        gamedays_played=sum(1 for g in counted_gamedays if g.date < today),
+        gamedays_played=sum(1 for g in counted_gamedays if _is_played(g, today)),
         gamedays_counted=len(counted_gamedays),
         games_finished=sum(g.finished_count for g in counted_gamedays),
         games_total=sum(g.game_count for g in counted_gamedays),
@@ -158,6 +158,11 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         # ``webcal`` makes the calendar app subscribe instead of importing once.
         webcal_url=re.sub(r"^https?:", "webcal:", calendar_url),
     )
+
+
+def _is_played(gameday, today: datetime.date) -> bool:
+    """Its date is past, or (on the day itself) all of its games are finished."""
+    return gameday.date < today or 0 < gameday.game_count == gameday.finished_count
 
 
 def _config(league_ids: list[int], season: Season | None):

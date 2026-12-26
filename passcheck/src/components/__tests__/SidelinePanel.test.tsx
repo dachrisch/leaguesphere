@@ -62,6 +62,18 @@ describe('SidelinePanel', () => {
     expect(onToggle).toHaveBeenCalledWith(7);
   });
 
+  it.each([
+    [false, 'Person bestätigen'],
+    [true, 'Person entfernen']
+  ])('names the icon-only buttons (present: %s)', (present, action) => {
+    render(<SidelinePanel entries={[entry({ present })]} onToggle={vi.fn()} />);
+    fireEvent.click(screen.getByText('Petra Physio'));
+
+    for (const name of ['Vorherige Person', action, 'Nächste Person']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
   it('skips a person with the next arrow', () => {
     const entries = [
       entry({ id: 1, first_name: 'Petra', last_name: 'Physio' }),

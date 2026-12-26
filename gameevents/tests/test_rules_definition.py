@@ -177,6 +177,15 @@ def test_scoring_matches_rule_8_1_1():
     assert scoring["try_safety"] == 1
 
 
+def test_the_disqualifications_are_labelled_in_correct_german():
+    subtexts = {
+        row["subtext"]
+        for row in load_rules()["penalties"]
+        if row.get("disqualification")
+    }
+    assert subtexts == {"Disqualifikation"}
+
+
 def test_periods_timeouts_and_overtime_come_from_the_book():
     rules = load_rules()
 

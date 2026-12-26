@@ -49,6 +49,10 @@ function SidelineModal({
     }
   };
 
+  const middleLabel = entry.present
+    ? t('ui:personNav.remove')
+    : t('ui:personNav.confirm');
+
   return (
     <Modal
       show={modalVisible}
@@ -123,27 +127,30 @@ function SidelineModal({
         <Button
           variant="secondary"
           className="modal-button-left me-auto"
+          aria-label={t('ui:personNav.previous')}
           disabled={showSuccessMessage}
           onClick={() => nextEntry(-1)}
         >
-          <i className="bi bi-arrow-left"></i>
+          <i className="bi bi-arrow-left" aria-hidden="true"></i>
         </Button>
         <Button
           variant={entry.present ? "danger" : "success"}
           className="modal-button-middle"
+          aria-label={middleLabel}
           disabled={showSuccessMessage || entry.isBanned}
           onClick={toggle}
         >
-          {!entry.present && <i className="bi bi-check2"></i>}
-          {entry.present && <i className="bi bi-x-lg"></i>}
+          {!entry.present && <i className="bi bi-check2" aria-hidden="true"></i>}
+          {entry.present && <i className="bi bi-x-lg" aria-hidden="true"></i>}
         </Button>
         <Button
           variant="secondary"
           className="modal-button-right ms-auto"
+          aria-label={t('ui:personNav.next')}
           disabled={showSuccessMessage}
           onClick={() => nextEntry(1)}
         >
-          <i className="bi bi-arrow-right"></i>
+          <i className="bi bi-arrow-right" aria-hidden="true"></i>
         </Button>
       </Modal.Footer>
     </Modal>
