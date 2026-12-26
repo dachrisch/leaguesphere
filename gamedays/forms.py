@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from dal import autocomplete
 from django import forms
 from django.contrib.auth.models import User
+from django.db.models import Q
 from django.forms import (
     modelformset_factory,
     BaseFormSet,
@@ -25,6 +26,7 @@ from gamedays.models import (
     SeasonLeagueTeam,
     ResourceUrl,
 )
+from gamedays.service.club_visibility import dummy_club_q
 
 SCHEDULE_CUSTOM_CHOICE_C = "CUSTOM"
 SCHEDULE_MAP_GROUPS_C = "groups"
@@ -281,6 +283,10 @@ class GamedayForm(forms.ModelForm):
     def __init__(self, *args, context: GamedayFormContext | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.context = context or GamedayFormContext(init_format=False, author=None)
+        # the dummy club is no venue; a stored one stays valid, so editing works
+        self.fields["venue"].queryset = Club.objects.filter(
+            ~dummy_club_q() | Q(pk=self.instance.venue_id)
+        )
         last_season = Season.objects.last()
         if last_season:
             self.fields["season"].initial = last_season.id

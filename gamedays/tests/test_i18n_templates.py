@@ -79,7 +79,6 @@ class LeagueSetupTemplateTest(SimpleTestCase):
                     "previous_season": previous,
                     "source_seasons": [previous],
                     "rows": [],
-                    "all_teams": [],
                     "designer_url": "/designer/",
                     "gameday_create_url": "/gamedays/new/",
                 },
