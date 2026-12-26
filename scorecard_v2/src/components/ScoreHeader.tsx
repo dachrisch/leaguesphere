@@ -113,12 +113,12 @@ function Team({
   return (
     <div className={possessing ? `team ${side} hasball` : `team ${side}`}>
       {onPossession === undefined ? (
-        <div className="teampick">{content}</div>
+        <div className="teamball">{content}</div>
       ) : (
         <button
           aria-label={label}
           aria-pressed={possessing}
-          className="teampick"
+          className="teamball"
           disabled={disabled || team.name === null}
           onClick={() => {
             if (team.name !== null) {
