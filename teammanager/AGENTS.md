@@ -29,7 +29,7 @@ primary human-facing entry point for team data that scheduling and scoring then 
 - `team_dashboard.py` + `team_dashboard_data.py` — the public team dashboard (#3370)
   at `/club/<slug>/team/<pk>/list/season/<season>/`: header, live ticker, key
   figures, roster tabs (Spieler:innen, Sideline-Personal, Officials), upcoming
-  and past gamedays, compact league standings and the club contact strip. Public
+  and past gamedays and compact league standings. Public
   read with the roster guest masking rule; edit controls follow `roster.edit`.
   The data helpers reuse the roster/officials/league-table services and keep
   one flat query count; the old `/roster/team/...` roster URLs redirect here.

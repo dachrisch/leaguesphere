@@ -348,13 +348,3 @@ def team_league_badges(memberships) -> list[dict]:
         }
         for membership in memberships
     ]
-
-
-def team_club_contact(club) -> dict:
-    return {
-        "homepage": club.homepage,
-        "email": club.email,
-        "facebook": club.facebook,
-        "instagram": club.instagram,
-        "youtube": club.youtube,
-    }

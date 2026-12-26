@@ -60,60 +60,6 @@
         {% endif %}
     </header>
 
-    {% if live_games %}
-        <section class="td-section" aria-labelledby="td-club-live-title">
-            <div class="td-section__head">
-                <h2 class="td-section__title" id="td-club-live-title">
-                    <span class="td-live-dot" aria-hidden="true"></span>
-                    {% translate "teammanager.club_detail.live_ticker" %}
-                </h2>
-            </div>
-            <div class="td-live-grid">
-                {% for game in live_games %}
-                    <a href="{{ game.url }}" class="td-live-card">
-                        <div class="td-live-card__score">
-                            <span class="td-live-card__team">{{ game.home_name }}</span>
-                            <span class="td-live-card__numbers">{{ game.home_score }} : {{ game.away_score }}</span>
-                            <span class="td-live-card__team">{{ game.away_name }}</span>
-                        </div>
-                        <div class="td-live-card__meta">
-                            <span>{{ game.gameday_name }}</span>
-                            <span><i class="bi bi-broadcast" aria-hidden="true"></i> {% translate "teammanager.club_detail.live_ticker_open" %}</span>
-                        </div>
-                    </a>
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
-
-    <section class="td-section" aria-labelledby="td-club-figures-title">
-        <div class="td-section__head">
-            <h2 class="td-section__title" id="td-club-figures-title">{% translate "teammanager.team_dashboard.key_figures" %}</h2>
-        </div>
-        <div class="td-metrics">
-            <div class="td-metric">
-                <span class="td-metric__value">{{ metrics.referees }}</span>
-                <span class="td-metric__label">{% translate "teammanager.club_detail.referees" %}</span>
-            </div>
-            <div class="td-metric">
-                <span class="td-metric__value">{{ metrics.players }}</span>
-                <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
-            </div>
-            <a class="td-metric td-metric--link" href="{% url 'club-venue-gamedays' slug=club.slug %}">
-                <span class="td-metric__value">{{ metrics.gamedays_hosted }}</span>
-                <span class="td-metric__label">{% translate "teammanager.club_detail.gamedays_hosted" %}</span>
-                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
-            </a>
-            <a class="td-metric td-metric--link" href="{% url 'club-season-games' slug=club.slug %}">
-                <span class="td-metric__value">{{ metrics.games_played }}</span>
-                <span class="td-metric__label">{% translate "teammanager.club_detail.games_played" %}</span>
-                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
-            </a>
-        </div>
-    </section>
-
-    {% include "team_dashboard/_gamedays.html" %}
-
     {% if club.homepage or club.email or club.facebook or club.instagram or club.youtube or club_address or venue_address or venue_map %}
     <article class="td-section td-section--card td-club-profile">
         {% if club.homepage or club.email or club.facebook or club.instagram or club.youtube %}
@@ -171,7 +117,6 @@
                 <div class="card-body p-2">
                     <iframe class="w-100 border-0 rounded"
                             src="{{ venue_map.embed_url }}"
-                            style="height: 240px;"
                             title="{% translate 'teammanager.club_detail.venue_map_title' %}"
                             loading="lazy"
                             referrerpolicy="no-referrer"></iframe>
@@ -184,6 +129,61 @@
         {% endif %}
     </article>
     {% endif %}
+
+    {% if live_games %}
+        <section class="td-section" aria-labelledby="td-club-live-title">
+            <div class="td-section__head">
+                <h2 class="td-section__title" id="td-club-live-title">
+                    <span class="td-live-dot" aria-hidden="true"></span>
+                    {% translate "teammanager.club_detail.live_ticker" %}
+                </h2>
+            </div>
+            <div class="td-live-grid">
+                {% for game in live_games %}
+                    <a href="{{ game.url }}" class="td-live-card">
+                        <div class="td-live-card__score">
+                            <span class="td-live-card__team">{{ game.home_name }}</span>
+                            <span class="td-live-card__numbers">{{ game.home_score }} : {{ game.away_score }}</span>
+                            <span class="td-live-card__team">{{ game.away_name }}</span>
+                        </div>
+                        <div class="td-live-card__meta">
+                            <span>{{ game.gameday_name }}</span>
+                            <span><i class="bi bi-broadcast" aria-hidden="true"></i> {% translate "teammanager.club_detail.live_ticker_open" %}</span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="td-section" aria-labelledby="td-club-figures-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-club-figures-title">{% translate "teammanager.team_dashboard.key_figures" %}</h2>
+        </div>
+        <div class="td-metrics">
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.referees }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.referees" %}</span>
+            </div>
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.players }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
+            </div>
+            <a class="td-metric td-metric--link" href="{% url 'club-venue-gamedays' slug=club.slug %}">
+                <span class="td-metric__value">{{ metrics.gamedays_hosted }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.gamedays_hosted" %}</span>
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
+            <a class="td-metric td-metric--link" href="{% url 'club-season-games' slug=club.slug %}">
+                <span class="td-metric__value">{{ metrics.games_played }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.games_played" %}</span>
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
+        </div>
+    </section>
+
+    {% include "team_dashboard/_gamedays.html" %}
+
 
     <section class="td-section td-section--card" aria-labelledby="td-club-categories-title">
         <div class="table-responsive">

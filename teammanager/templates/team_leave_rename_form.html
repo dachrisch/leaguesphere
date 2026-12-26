@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n static crispy_forms_tags %}
 
 {% block title %}{% if is_create %}{% translate "teammanager.team_create.title" %}{% else %}{% blocktranslate with name=team.description %}teammanager.team_leave_rename.title {{ name }}{% endblocktranslate %}{% endif %}{% endblock %}
 
@@ -71,6 +71,8 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ form.media }}
+<link href='{% static "league_manager/css/dal.css" %}' rel="stylesheet" type="text/css">
 <script>
     (function () {
         const select = document.getElementById("id_destination_club");

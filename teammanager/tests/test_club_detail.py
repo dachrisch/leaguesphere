@@ -1022,6 +1022,7 @@ class ClubDetailRound2FeedbackTest(TestCase):
         content = response.content.decode()
 
         assert content.index("td-clubnav") < content.index("td-hero")
+        assert content.index("td-club-profile") < content.index("td-club-figures-title")
         assert "td-hero" in content
         assert "td-hero--plain" in content
         assert "bi-diagram-3" in content

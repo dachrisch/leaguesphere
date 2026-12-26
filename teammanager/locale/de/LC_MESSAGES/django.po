@@ -946,3 +946,9 @@ msgstr "Offizielle"
 
 msgid "teammanager.team_dashboard.club_nav_gamedays"
 msgstr "Spieltage"
+
+msgid "teammanager.menu.open_team_transfers"
+msgstr "offene Teamwechsel"
+
+msgid "teammanager.team_leave_rename.form_destination_club_placeholder"
+msgstr "Verein suchen …"

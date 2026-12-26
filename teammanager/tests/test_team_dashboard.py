@@ -2,7 +2,7 @@
 
 Public read with the roster guest masking rule; the roster tabs stay the
 management surface for people allowed to edit. Every section (live ticker,
-key figures, Officials tab, gamedays, standings, contact) is filled for the
+key figures, Officials tab, gamedays, standings) is filled for the
 selected season.
 """
 
@@ -412,13 +412,14 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert "Olaf" in staff_response.content.decode()
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
-    def test_club_contact_strip_uses_the_club_links(self):
+    def test_club_contact_section_is_not_rendered(self):
         response = self.client.get(self.url)
         content = response.content.decode()
-        assert "mailto:info@spatzen.example" in content
-        assert "https://spatzen.example" in content
-        club_url = reverse("club-detail", kwargs={"slug": self.club.slug})
-        assert club_url in content
+        assert "Verein &amp; Kontakt" not in content
+        assert "mailto:info@spatzen.example" not in content
+        assert "https://spatzen.example" not in content
+        assert "contact" not in response.context
+        assert reverse("club-detail", kwargs={"slug": self.club.slug}) in content
 
     def test_page_query_count_is_flat(self):
         self.client.get(self.url)
@@ -508,15 +509,10 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert context["past_count"] == 2
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
-    def test_contact_section_is_hidden_without_contact_data(self):
-        self.club.email = ""
-        self.club.homepage = ""
-        self.club.facebook = ""
-        self.club.instagram = ""
-        self.club.youtube = ""
-        self.club.save()
+    def test_removed_contact_section_stays_absent_with_contact_data(self):
         response = self.client.get(self.url)
         assert "Verein &amp; Kontakt" not in response.content.decode()
+        assert "td-contact" not in response.content.decode()
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_english_translation_renders_key_labels(self):

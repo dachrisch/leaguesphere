@@ -469,3 +469,6 @@ msgstr "Home"
 
 msgid "matchreport.sides.away"
 msgstr "Away"
+
+msgid "matchreport.menu.spielberichtsbogen"
+msgstr "Match report"

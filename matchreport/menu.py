@@ -1,4 +1,4 @@
-from gamedays.constants import LEAGUE_GAMEDAY_CREATE
+from django.utils.translation import gettext as _
 from gamedays.menu import GamedaysMenuAdmin
 from core.authz.menu import menu_can
 from core.base_menu import BaseMenu, MenuItem
@@ -18,8 +18,8 @@ class MatchreportMenuAdmin(BaseMenu):
             return []
         return [
             MenuItem.create(
-                name='<span class="badge bg-warning text-dark me-1" style="font-size: 0.65em; vertical-align: middle;">BETA</span> Spielberichtsbogen Lite',
+                name=_("matchreport.menu.spielberichtsbogen"),
                 url=MATCHREPORT_GAMEDAY_LIST,  # Reverses to /gamedays/gameday/design/
-                key="matchreport.menu.spielberichtsbogen_lite",
+                key="matchreport.menu.spielberichtsbogen",
             ),
         ]

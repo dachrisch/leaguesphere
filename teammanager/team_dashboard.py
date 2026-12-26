@@ -1,8 +1,8 @@
 """The public team dashboard at ``/club/<slug>/team/<pk>/list/season/<id>/`` (#3370).
 
 One public page per team: header, live ticker, key figures, the roster tabs
-(players, sideline, Officials), upcoming and past gamedays, the league table
-and the club contact strip. Public read with the roster guest masking rule;
+(players, sideline, Officials), upcoming and past gamedays and the league table.
+Public read with the roster guest masking rule;
 roster edit controls stay behind ``roster.edit``.
 """
 
@@ -31,7 +31,6 @@ from teammanager.team_dashboard_data import (
     build_officials_context,
     build_standings,
     season_year,
-    team_club_contact,
     team_league_badges,
 )
 
@@ -158,7 +157,6 @@ def team_dashboard(request, slug, pk, season_id=None):
         "gamedays": gamedays,
         "next_gameday": gamedays["upcoming"][0] if gamedays["upcoming"] else None,
         "standings": build_standings(team, memberships),
-        "contact": team_club_contact(club),
     }
     return render(request, "team_dashboard.html", context)
 

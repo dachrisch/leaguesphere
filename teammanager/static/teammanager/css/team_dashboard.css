@@ -708,6 +708,21 @@ a.td-hero__meta-item:hover {
     background: var(--ls-cream, #F3EEE2);
 }
 
+.venue-osm-card {
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: var(--td-radius-sm);
+}
+
+.venue-osm-card iframe {
+    display: block;
+    width: 100% !important;
+    min-width: 100%;
+    height: 260px;
+    border: 0;
+    border-radius: var(--td-radius-sm);
+}
+
 .td-team-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -824,5 +839,9 @@ a.td-hero__meta-item:hover {
 
     .td-section--card {
         padding: 1rem;
+    }
+
+    .venue-osm-card iframe {
+        height: 320px;
     }
 }

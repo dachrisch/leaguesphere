@@ -937,3 +937,9 @@ msgstr "Officials"
 
 msgid "teammanager.team_dashboard.club_nav_gamedays"
 msgstr "Gamedays"
+
+msgid "teammanager.menu.open_team_transfers"
+msgstr "Open team transfers"
+
+msgid "teammanager.team_leave_rename.form_destination_club_placeholder"
+msgstr "Search club …"
