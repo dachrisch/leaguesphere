@@ -14,6 +14,7 @@ per kind of data, however many teams or roster rows the club has.
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Dict, Optional, Tuple
 from urllib.parse import quote_plus
 
@@ -108,6 +109,8 @@ class ClubReferee:
     license: Optional[str] = None
     valid_until: Optional[object] = None
     is_valid: bool = False
+    # Set only while the license has not started yet.
+    starts_on: Optional[date] = None
     profile_url: str = ""
     sort_rank: int = 99
     license_key: str = "no_license"
@@ -383,6 +386,7 @@ def _club_referees(
             official.pk,
             {"license": None, "valid_until": None, "is_valid": False},
         )
+        valid_from = license_info.get("valid_from")
         license_name = license_info.get("license")
         rank = (
             LICENSE_LEVELS.index(license_name)
@@ -401,6 +405,9 @@ def _club_referees(
                 license=license_name,
                 valid_until=license_info.get("valid_until"),
                 is_valid=bool(license_info.get("is_valid")),
+                starts_on=(
+                    valid_from if valid_from and valid_from > date.today() else None
+                ),
                 profile_url=official_profile_gamelist_url(official.pk, season_year),
                 sort_rank=rank,
                 license_key=(

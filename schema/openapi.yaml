@@ -5794,6 +5794,10 @@ components:
         license:
           type: string
           nullable: true
+        valid_from:
+          type: string
+          format: date
+          nullable: true
         valid_until:
           type: string
           format: date
@@ -5807,6 +5811,7 @@ components:
       - last_name
       - license
       - team
+      - valid_from
       - valid_until
     PaginatedGamedayListList:
       type: object

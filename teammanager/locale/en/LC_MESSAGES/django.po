@@ -346,6 +346,10 @@ msgid "teammanager.club_detail.license_valid %(license)s %(date)s"
 msgstr "%(license)s · valid until %(date)s"
 
 #, python-format
+msgid "teammanager.club_detail.license_starts_on %(license)s %(date)s"
+msgstr "%(license)s · valid from %(date)s"
+
+#, python-format
 msgid "teammanager.club_detail.license_invalid %(license)s %(date)s"
 msgstr "%(license)s · expired on %(date)s"
 

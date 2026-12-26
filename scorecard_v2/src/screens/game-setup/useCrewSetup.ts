@@ -10,7 +10,9 @@ import { t } from "../../i18n/translate";
 import type { StartCrewLine } from "../../components/sheets/StartConfirmation";
 import {
   formatLicenceDate,
+  isInvalidLicence,
   licenceOfPerson,
+  licenceStartsOn,
   personName,
   rowDisplayName,
   slotHasValue,
@@ -80,6 +82,16 @@ export function useCrewSetup({
           label: t("ui:setup.licence.valid", { license: licence.license }),
         };
       }
+      const startsOn = licenceStartsOn(licence);
+      if (startsOn !== null) {
+        return {
+          state: "notYetValid",
+          label: t("ui:setup.licence.validFrom", {
+            license: licence.license,
+            date: formatLicenceDate(startsOn),
+          }),
+        };
+      }
       return {
         state: "expired",
         label:
@@ -106,8 +118,7 @@ export function useCrewSetup({
           if (slot.official === null) {
             return false;
           }
-          const state = licenceOf(slot).state;
-          return state === "expired" || state === "missing";
+          return isInvalidLicence(licenceOf(slot).state);
         })
         .map((slot) => ({
           name: displayName(slot) ?? t("ui:setup.unknownPerson"),
@@ -126,8 +137,7 @@ export function useCrewSetup({
       if (slot.official === null) {
         return false;
       }
-      const state = licenceOf(slot).state;
-      return state === "expired" || state === "missing";
+      return isInvalidLicence(licenceOf(slot).state);
     },
     [licenceOf],
   );

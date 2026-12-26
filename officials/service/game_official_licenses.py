@@ -85,17 +85,23 @@ def resolve_game_official_licenses(
     return result
 
 
-NO_LICENSE = {"license": None, "valid_until": None, "is_valid": False}
+NO_LICENSE = {
+    "license": None,
+    "valid_from": None,
+    "valid_until": None,
+    "is_valid": False,
+}
 
 
 def resolve_current_licenses(
     official_ids: Iterable[int], on_date: Optional[date] = None
 ) -> Dict[int, dict]:
     """For each official id, resolves the license level to display on
-    `on_date` (default today) as {"license", "valid_until", "is_valid"}.
+    `on_date` (default today) as {"license", "valid_from", "valid_until",
+    "is_valid"}.
     The best currently valid level wins; if none is valid the most recently
     started one is reported with is_valid=False, so callers can show when it
-    expired. valid_until is created_at + 365 days (see license_validity).
+    expired, or from when it is valid if valid_from is still ahead. valid_until is created_at + 365 days (see license_validity).
     Officials without any recognized F1-F4 history map to NO_LICENSE. Bulk -
     one query regardless of how many ids are passed in."""
     on_date = on_date or date.today()
@@ -111,6 +117,7 @@ def resolve_current_licenses(
             created_at, rank = max(history, key=lambda entry: entry[0])
         result[official_id] = {
             "license": LICENSE_LEVELS[rank],
+            "valid_from": created_at,
             "valid_until": created_at + timedelta(days=365),
             "is_valid": is_valid_on(created_at, on_date),
         }
