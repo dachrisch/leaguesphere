@@ -48,6 +48,11 @@ are also keyed by the directory `fan_name`.
   tiles and puts Halbzeit beside Spiel beenden. Below `900px` the log never
   shrinks under two entries (`--log-min`); if the controls need the rest, the
   shell scrolls instead of clipping them.
+- The score board follows its own width, not the window's (`@container board`):
+  below 480px the ball badge is only its icon, below 400px the name moves under
+  the crest. The timeout circles stay beside the team button, never on top of
+  it. `.teamball` is the board's team button; `.teampick` belongs to the
+  penalty sheet.
 - A log row is one touch target high: time, edit and undo sit on one line
   (the time moves above the buttons below `360px`). The saved strip sits below
   the log in the flow, never over its rows.
