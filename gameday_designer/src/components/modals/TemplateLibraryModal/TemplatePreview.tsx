@@ -18,6 +18,8 @@ interface TemplatePreviewProps {
   currentUserId: number;
   permissions: DesignerPermissions;
   isLocked?: boolean;
+  /** The gameday's own start (HH:MM or HH:MM:SS), the default for the first game. */
+  dayStartTime?: string;
   onApply: (selected: SelectedTemplate, config?: TournamentConfig) => void;
   onClone: (selected: SelectedTemplate) => void;
   onDelete: (template: ScheduleTemplate) => void;
@@ -25,10 +27,10 @@ interface TemplatePreviewProps {
 }
 
 const TemplatePreview: React.FC<TemplatePreviewProps> = ({
-  selected, currentUserId, permissions, isLocked = false, onApply, onClone, onDelete,
+  selected, currentUserId, permissions, isLocked = false, dayStartTime = '09:00', onApply, onClone, onDelete,
 }) => {
   const { t } = useTypedTranslation(['ui']);
-  const [startTime, setStartTime] = useState('09:00');
+  const [startTime, setStartTime] = useState(() => dayStartTime.slice(0, 5));
   const [gameDuration, setGameDuration] = useState(() => {
     if (!selected) return 15;
     if (selected.type === 'builtin') return (selected.template as TournamentTemplate).timing?.defaultGameDuration ?? 15;

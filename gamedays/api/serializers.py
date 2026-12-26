@@ -37,9 +37,15 @@ class SeasonSerializer(ModelSerializer):
 
 
 class LeagueSerializer(ModelSerializer):
+    season_ids = SerializerMethodField()
+
     class Meta:
         model = League
-        fields = ["id", "name", "slug"]
+        fields = ["id", "name", "slug", "season_ids"]
+
+    def get_season_ids(self, league) -> list[int]:
+        """The seasons this league has a team assignment for."""
+        return [entry.season_id for entry in league.seasonleagueteam_set.all()]
 
 
 class TeamFormerNameSerializer(Serializer):

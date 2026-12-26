@@ -17,6 +17,7 @@ from django.conf import settings
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.db import connection
+from django.utils import translation
 
 
 @contextmanager
@@ -87,6 +88,20 @@ def _isolate_snapshot_cache():
     location = tempfile.mkdtemp(prefix="leaguesphere-test-snapshot-")
     settings.CACHES["snapshot"]["LOCATION"] = location
     atexit.register(shutil.rmtree, location, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def independent_request_state():
+    """Start every test with the same request state, whatever ran before it.
+
+    The middleware caches expire after 10 and 30 seconds, and a request leaves
+    its language active. Query counts and German texts would otherwise depend
+    on the order and the speed of the tests.
+    """
+    from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+
+    pin_request_path_caches()
+    translation.activate(settings.LANGUAGE_CODE)
 
 
 @pytest.fixture(autouse=True)

@@ -51,6 +51,16 @@ describe('TemplatePreview', () => {
     expect(screen.getByText(/select a template/i)).toBeInTheDocument();
   });
 
+  it("starts at the gameday's own start time", () => {
+    const selected: SelectedTemplate = { type: 'builtin', template: mockBuiltinTemplate as unknown as TournamentTemplate };
+    const onApply = vi.fn();
+    render(<TemplatePreview selected={selected} currentUserId={1} permissions={STAFF_OFF} dayStartTime="10:30:00" onApply={onApply} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
+
+    expect(screen.getByTestId('configure-start-time')).toHaveValue('10:30');
+    fireEvent.click(screen.getByTestId('apply-template-button'));
+    expect(onApply).toHaveBeenCalledWith(selected, expect.objectContaining({ startTime: '10:30', breakDuration: 5 }));
+  });
+
   it('shows the description of a saved template', () => {
     const selected: SelectedTemplate = { type: 'saved', template: { ...mockSavedTemplate, description: 'Two groups, then finals' } };
     render(<TemplatePreview selected={selected} currentUserId={1} permissions={STAFF_OFF} onApply={vi.fn()} onClone={vi.fn()} onDelete={vi.fn()} onSave={noop} />);
