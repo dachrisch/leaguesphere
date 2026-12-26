@@ -14,6 +14,11 @@ CI test execution is path-scoped — see **[Scoped CI](../deployment/scoped-ci.m
 - [i18n stage QA matrix (Phase 5.3)](./i18n-stage-qa.md) – the de/en checklist
   for every app, prepared for the language rollout; stage run pending.
 
+## Simulations
+
+- [Matchday simulation 2026-12-25](./matchday-simulation-2026-12-25.md) – three
+  matchdays on demo from season setup to the fan pages, with 20 bugs.
+
 ## Hardening tracks
 
 - [Hardening 2026-09-25: findings (designer → scorecard → liveticker)](./hardening-2026-09-25-findings.md)
