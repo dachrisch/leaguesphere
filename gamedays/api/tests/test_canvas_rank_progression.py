@@ -192,7 +192,7 @@ class TestCanvasRankProgression:
         self._finalize("Spiel 1", 21, 7)  # Alpha beats Beta
         self._finalize("Spiel 2", 14, 10)  # Alpha beats Gamma
 
-        assert self._final_participants() == ("Rank 1 Vorrunde", "Rank 2 Vorrunde")
+        assert self._final_participants() == ("Platz 1 Vorrunde", "Platz 2 Vorrunde")
 
     def test_rank_ref_resolves_once_stage_finishes(self):
         # Alpha: 2-0 -> rank 1. Beta beats Gamma -> Beta rank 2, Gamma rank 3.
@@ -202,6 +202,7 @@ class TestCanvasRankProgression:
 
         assert self._final_participants() == ("Alpha", "Beta")
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_downstream_game_progresses_normally_after_rank_resolution(self):
         """Once the feeding stage's rank refs resolve to real teams, the
         downstream game must be playable and its own winner must still
@@ -217,6 +218,7 @@ class TestCanvasRankProgression:
         home = Gameresult.objects.get(gameinfo=final, isHome=True)
         assert home.team.name == "Alpha"
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_rank_ref_resolves_officials_once_stage_finishes(self):
         """gd919 regression: the officiating team must resolve just like
         home/away — Gamma (3rd place) should end up refereeing the final."""
@@ -266,6 +268,7 @@ class TestCanvasWinnerOfficialProgression:
             format="json",
         )
 
+    # query-assertion-exempt: pre-existing test; file touched only for translated wording
     def test_winner_ref_resolves_official_after_game_completes(self):
         self._finalize("Game A1", 21, 7)  # Alpha beats Beta
 

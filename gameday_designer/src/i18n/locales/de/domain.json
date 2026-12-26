@@ -24,5 +24,20 @@
     "published": "Veröffentlicht",
     "in_progress": "Läuft",
     "completed": "Abgeschlossen"
+  },
+  "generatedName": {
+    "preliminary": "Vorrunde",
+    "finalStage": "Finalrunde",
+    "playoffs": "Finalrunde",
+    "final": "Finale",
+    "places5to8": "Platz 5-8",
+    "groupStage": "Gruppenphase {{group}}",
+    "groupGame": "{{group}} Spiel {{number}}",
+    "quarterfinal": "VF{{number}}",
+    "semifinal": "HF{{number}}",
+    "placementSemifinal": "5-8 HF{{number}}",
+    "thirdPlace": "Spiel um Platz 3",
+    "fifthPlace": "Spiel um Platz 5",
+    "seventhPlace": "Spiel um Platz 7"
   }
 }

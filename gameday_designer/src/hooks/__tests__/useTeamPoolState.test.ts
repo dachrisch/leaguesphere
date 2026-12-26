@@ -94,9 +94,10 @@ describe('useTeamPoolState', () => {
 
       // Add
       act(() => {
-        result.current.addGlobalTeamGroup('Group 1');
+        result.current.addGlobalTeamGroup(); // named after its position
       });
       rerender({ groups });
+      expect(groups[0].name).toBe('Group 1');
       expect(groups).toHaveLength(1);
       const groupId = groups[0].id;
 
