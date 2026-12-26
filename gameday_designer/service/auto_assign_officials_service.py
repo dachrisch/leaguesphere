@@ -1,248 +1,173 @@
-from collections import defaultdict
+from django.db.models import Prefetch
 
-from gamedays.models import Gameday, GamedayDesignerState, Gameinfo
+from gamedays.models import Gameday, GamedayDesignerState, Gameinfo, Gameresult
+from gamedays.models.club import is_dummy_club
 
 # The error type is part of the gamedays hook contract, so the gamedays view
 # can catch it without importing this app.
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
+from gameday_designer.service.canvas_publish_service import CanvasPublishService
+from gameday_designer.service.officials_planner import (
+    DEFAULT_GAME_DURATION,
+    OfficialsPlanner,
+    PlannedGame,
+    static_ref,
+)
+
+
+def _minutes(value: str | None) -> int | None:
+    try:
+        hours, minutes = str(value).split(":")[:2]
+        return int(hours) * 60 + int(minutes)
+    except ValueError:
+        return None
 
 
 class AutoAssignOfficialsService:
+    """Fill missing or clashing officials of a draft gameday.
+
+    ``assign`` returns the new assignments; ``open_count`` then says for how
+    many games no suitable referee was found.
+    """
+
     def __init__(self, gameday_id: int):
         self.gameday_id = gameday_id
+        self.open_count = 0
 
     def assign(self) -> dict:
         gameday = Gameday.objects.get(pk=self.gameday_id)
         if gameday.status != "DRAFT":
             raise AutoAssignOfficialsError("Gameday must be in DRAFT status")
 
-        gameinfos = list(
-            Gameinfo.objects.filter(gameday_id=self.gameday_id).prefetch_related(
-                "gameresult_set"
-            )
-        )
-        if gameinfos:
-            return self._assign_from_gameinfos(gameinfos)
+        # The canvas is what the user sees and what publishing materialises, so
+        # it wins over Gameinfo rows left behind by unlocking a gameday.
+        state = GamedayDesignerState.objects.filter(gameday=gameday).first()
+        nodes = ((state.state_data if state else None) or {}).get("nodes", [])
+        if any(node.get("type") == "game" for node in nodes):
+            return self._assign_from_designer_state(state, gameday)
+        return self._assign_from_gameinfos()
 
-        # A DRAFT gameday that has never been published (or whose Gameinfo
-        # rows were cleared) has its games only as JSON nodes in
-        # GamedayDesignerState.state_data -- Gameinfo/Gameresult rows are
-        # only materialized by CanvasPublishService at publish time.
-        return self._assign_from_designer_state()
-
-    def _assign_from_gameinfos(self, gameinfos: list[Gameinfo]) -> dict[int, int]:
-        all_teams_in_standing: dict[str, set[int]] = defaultdict(set)
-        for gi in gameinfos:
-            for gr in gi.gameresult_set.all():
-                if gr.team_id:
-                    all_teams_in_standing[gi.standing].add(gr.team_id)
-
-        time_groups: dict[str, list[Gameinfo]] = defaultdict(list)
-        for gi in gameinfos:
-            time_groups[gi.scheduled.isoformat()].append(gi)
-
-        referee_count: dict[int, int] = defaultdict(int)
-        assignments: dict[int, int] = {}
-
-        scheduled_times = sorted(time_groups.keys())
-
-        for scheduled in scheduled_times:
-            games_at_time = time_groups[scheduled]
-
-            busy_teams: set[int] = set()
-            for gi in games_at_time:
-                for gr in gi.gameresult_set.all():
-                    if gr.team_id:
-                        busy_teams.add(gr.team_id)
-
-            # How many distinct *real* fields are in play at this exact
-            # timeslot. If it's just one, games sharing this timeslot can't
-            # truly be concurrent (a field only hosts one game at a time),
-            # so a team playing in another game here is safe to referee.
-            # Scoped per-timeslot (not gameday-wide) so an unrelated later
-            # game on a second field doesn't block an earlier single-field
-            # slot.
-            num_fields_at_time = len({gi.field for gi in games_at_time})
-
-            groups: dict[str, list[Gameinfo]] = defaultdict(list)
-            for gi in games_at_time:
-                groups[gi.standing].append(gi)
-
-            slot_assigned: set[int] = set()
-
-            for standing, gis in groups.items():
-                donor_pool: set[int] = set()
-                for other_standing, teams in all_teams_in_standing.items():
-                    if other_standing != standing:
-                        donor_pool |= teams
-
-                if not donor_pool:
-                    donor_pool = all_teams_in_standing[standing].copy()
-
-                eligible = [
-                    t
-                    for t in donor_pool
-                    if t not in busy_teams and t not in slot_assigned
-                ]
-
-                if not eligible:
-                    if num_fields_at_time > 1:
-                        continue
-                    for gi in gis:
-                        game_busy = {
-                            gr.team_id for gr in gi.gameresult_set.all() if gr.team_id
-                        }
-                        per_game_eligible = [
-                            t for t in donor_pool if t not in game_busy
-                        ]
-                        if not per_game_eligible:
-                            continue
-                        per_game_eligible.sort(key=lambda t: referee_count[t])
-                        chosen = per_game_eligible.pop(0)
-                        gi.officials_id = chosen
-                        gi.save(update_fields=["officials"])
-                        referee_count[chosen] += 1
-                        assignments[gi.pk] = chosen
-                    continue
-
-                for gi in gis:
-                    if not eligible:
-                        break
-                    eligible.sort(key=lambda t: referee_count[t])
-                    chosen = eligible.pop(0)
-                    gi.officials_id = chosen
-                    gi.save(update_fields=["officials"])
-                    referee_count[chosen] += 1
-                    assignments[gi.pk] = chosen
-                    slot_assigned.add(chosen)
-
+    def _plan(self, games: list[PlannedGame], team_ids: list) -> dict:
+        planner = OfficialsPlanner(games, team_ids)
+        assignments = planner.plan()
+        self.open_count = planner.open_count
         return assignments
 
-    def _get_num_fields(self) -> int:
+    def _assign_from_gameinfos(self) -> dict[int, int]:
+        gameinfos = {
+            gi.pk: gi
+            for gi in Gameinfo.objects.filter(
+                gameday_id=self.gameday_id
+            ).prefetch_related(
+                Prefetch(
+                    "gameresult_set",
+                    queryset=Gameresult.objects.select_related("team__club"),
+                )
+            )
+        }
+        games = []
+        team_ids: dict[int, None] = {}
+        for gi in gameinfos.values():
+            participants = []
+            for result in gi.gameresult_set.all():
+                if result.team is None:
+                    continue
+                if result.team.club and is_dummy_club(result.team.club):
+                    # "Gewinner HF1": could still become any team
+                    participants.append({"type": "placeholder", "name": result.team_id})
+                else:
+                    participants.append(static_ref(result.team_id))
+                    team_ids[result.team_id] = None
+            games.append(
+                PlannedGame(
+                    id=gi.pk,
+                    standing=gi.standing,
+                    stage=f"{gi.stage}/{gi.standing}",
+                    group="",
+                    field=str(gi.field),
+                    start=_minutes(gi.scheduled),
+                    duration=DEFAULT_GAME_DURATION,
+                    participants=participants,
+                )
+            )
+        for game in games:
+            # The column is NOT NULL, so "no official yet" is a filler team.
+            # Only a team of this gameday counts as an assignment worth keeping.
+            officials_id = gameinfos[game.id].officials_id
+            if officials_id in team_ids:
+                game.official = static_ref(officials_id)
+
+        assignments = {}
+        for pk, official in self._plan(games, list(team_ids)).items():
+            gameinfos[pk].officials_id = assignments[pk] = official["name"]
+            gameinfos[pk].save(update_fields=["officials"])
+        return assignments
+
+    @staticmethod
+    def _format_num_fields(gameday: Gameday) -> int:
         try:
-            gameday = Gameday.objects.get(pk=self.gameday_id)
-            parts = gameday.format.split("_")
-            return int(parts[1]) if len(parts) == 2 else 1
-        except (Gameday.DoesNotExist, ValueError, IndexError):
+            _teams, fields = gameday.format.split("_")
+            return int(fields)
+        except ValueError:
             return 1
 
-    def _assign_from_designer_state(self) -> dict[str, str]:
-        try:
-            state = GamedayDesignerState.objects.get(gameday_id=self.gameday_id)
-        except GamedayDesignerState.DoesNotExist:
-            return {}
+    def _assign_from_designer_state(self, state, gameday) -> dict[str, str]:
+        state_data = state.state_data
+        nodes = {n["id"]: n for n in state_data["nodes"]}
+        teams = [t for t in state_data.get("globalTeams", []) if t.get("id")]
+        id_by_label = {t.get("label"): t["id"] for t in teams}
+        team_ids = [t["id"] for t in teams]
 
-        state_data = state.state_data or {}
-        nodes = state_data.get("nodes", [])
-        game_nodes = [n for n in nodes if n.get("type") == "game"]
-        if not game_nodes:
-            return {}
+        # The gameday's format string goes stale when fields are added or
+        # removed on the canvas, so it only helps when there are no field nodes.
+        num_fields = sum(1 for n in nodes.values() if n.get("type") == "field")
+        single_field = (num_fields or self._format_num_fields(gameday)) <= 1
 
-        all_team_ids: set[str] = {
-            t["id"] for t in state_data.get("globalTeams", []) if t.get("id")
-        }
+        games = []
+        for node in nodes.values():
+            if node.get("type") != "game":
+                continue
+            data = node["data"]
+            stage = nodes.get(node.get("parentId"), {})
+            participants = [
+                data.get(f"{slot}TeamDynamic")
+                or (data.get(f"{slot}TeamId") and static_ref(data[f"{slot}TeamId"]))
+                for slot in ("home", "away")
+            ]
+            official = data.get("official") or None
+            if isinstance(official, str):  # older canvases store the bare id
+                official = static_ref(official)
+            if official and official["type"] == "static":
+                name = official["name"]
+                official = static_ref(
+                    name if name in team_ids else id_by_label.get(name, name)
+                )
+            games.append(
+                PlannedGame(
+                    id=node["id"],
+                    standing=data.get("standing", ""),
+                    stage=node.get("parentId") or "",
+                    group=data.get("group") or "",
+                    field=(
+                        "only"
+                        if single_field
+                        else data.get("fieldId") or stage.get("parentId")
+                    ),
+                    start=_minutes(data.get("startTime")),
+                    duration=data.get("duration")
+                    or stage.get("data", {}).get("defaultGameDuration")
+                    or DEFAULT_GAME_DURATION,
+                    participants=[p for p in participants if p],
+                    official=official,
+                )
+            )
 
-        # Prefer the number of field nodes actually present on the current
-        # canvas over the gameday's template format string, which goes
-        # stale as soon as a user adds/removes a field in the designer
-        # without recreating the gameday (e.g. a "6_2" template reduced to
-        # a single field still reports 2 fields via format alone).
-        field_node_count = sum(1 for n in nodes if n.get("type") == "field")
-        num_fields = field_node_count if field_node_count else self._get_num_fields()
-
-        all_teams_in_standing: dict[str, set[str]] = defaultdict(set)
-        for node in game_nodes:
-            data = node.get("data", {})
-            standing = data.get("standing", "")
-            for key in ("homeTeamId", "awayTeamId"):
-                team_id = data.get(key)
-                if team_id:
-                    all_teams_in_standing[standing].add(team_id)
-
-        def time_key(node: dict) -> str:
-            data = node.get("data", {})
-            if data.get("manualTime") and data.get("startTime"):
-                return f"time:{data['startTime']}"
-            # Auto-scheduled games are computed client-side from cumulative
-            # durations and never persisted with an absolute time, so real
-            # concurrency can't be detected here. Treat every game in the
-            # same stage as a shared time window rather than risk assigning
-            # a referee who is also playing elsewhere at the same time.
-            return f"stage:{node.get('parentId', '')}"
-
-        time_groups: dict[str, list[dict]] = defaultdict(list)
-        for node in game_nodes:
-            time_groups[time_key(node)].append(node)
-
-        referee_count: dict[str, int] = defaultdict(int)
-        assignments: dict[str, str] = {}
-
-        for key in sorted(time_groups.keys()):
-            games_at_time = time_groups[key]
-
-            busy_teams: set[str] = set()
-            for node in games_at_time:
-                data = node.get("data", {})
-                for tkey in ("homeTeamId", "awayTeamId"):
-                    if data.get(tkey):
-                        busy_teams.add(data[tkey])
-
-            groups: dict[str, list[dict]] = defaultdict(list)
-            for node in games_at_time:
-                groups[node.get("data", {}).get("standing", "")].append(node)
-
-            slot_assigned: set[str] = set()
-
-            for standing, group_nodes in groups.items():
-                donor_pool: set[str] = set()
-                for other_standing, teams in all_teams_in_standing.items():
-                    if other_standing != standing:
-                        donor_pool |= teams
-
-                if not donor_pool:
-                    # No other game to draw a referee from -- widen to the
-                    # full registered team pool, since a team that hasn't
-                    # been placed into any game slot yet is free to referee.
-                    donor_pool = all_team_ids.copy()
-
-                eligible = [
-                    t
-                    for t in donor_pool
-                    if t not in busy_teams and t not in slot_assigned
-                ]
-
-                if not eligible:
-                    if num_fields > 1:
-                        continue
-                    for node in group_nodes:
-                        data = node.get("data", {})
-                        game_busy: set[str] = set()
-                        for tkey in ("homeTeamId", "awayTeamId"):
-                            if data.get(tkey):
-                                game_busy.add(data[tkey])
-                        per_game_eligible = [
-                            t for t in donor_pool if t not in game_busy
-                        ]
-                        if not per_game_eligible:
-                            continue
-                        per_game_eligible.sort(key=lambda t: referee_count[t])
-                        chosen = per_game_eligible.pop(0)
-                        node["data"]["official"] = {"type": "static", "name": chosen}
-                        referee_count[chosen] += 1
-                        assignments[node["id"]] = chosen
-                    continue
-
-                for node in group_nodes:
-                    if not eligible:
-                        break
-                    eligible.sort(key=lambda t: referee_count[t])
-                    chosen = eligible.pop(0)
-                    node["data"]["official"] = {"type": "static", "name": chosen}
-                    referee_count[chosen] += 1
-                    assignments[node["id"]] = chosen
-                    slot_assigned.add(chosen)
-
-        state.state_data = state_data
+        assignments = self._plan(games, team_ids)
+        for node_id, official in assignments.items():
+            nodes[node_id]["data"]["official"] = official
         state.save(update_fields=["state_data"])
-
-        return assignments
+        return {
+            node_id: official.get("name")
+            or CanvasPublishService._format_dynamic_ref(official)
+            for node_id, official in assignments.items()
+        }

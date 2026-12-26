@@ -5,7 +5,7 @@
  * in the Gameday Designer application.
  */
 
-import type { StageNode, GameNode, FieldNode } from '../types/flowchart';
+import type { StageNode, GameNode, GameNodeData, FieldNode } from '../types/flowchart';
 import { DEFAULT_START_TIME, DEFAULT_GAME_DURATION } from './tournamentConstants';
 
 /**
@@ -137,6 +137,20 @@ export function getGameEndTime(startTime: string, duration: number): string {
  */
 export function getTimeDifference(startTime: string, endTime: string): number {
   return parseTime(endTime) - parseTime(startTime);
+}
+
+/**
+ * Whether two games are played at the same time (a kick-off exactly at the
+ * other game's end is fine). Also right for games running past midnight.
+ * False when a kick-off is missing or malformed.
+ */
+export function gamesOverlap(a: GameNodeData, b: GameNodeData): boolean {
+  if (!isValidTimeFormat(a.startTime ?? '') || !isValidTimeFormat(b.startTime ?? '')) return false;
+  const aToB = (getTimeDifference(a.startTime!, b.startTime!) + 1440) % 1440;
+  return (
+    aToB < (a.duration || DEFAULT_GAME_DURATION) ||
+    (1440 - aToB) % 1440 < (b.duration || DEFAULT_GAME_DURATION)
+  );
 }
 
 /**

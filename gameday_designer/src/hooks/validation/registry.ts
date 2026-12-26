@@ -12,7 +12,7 @@ import type { ErrorRule, ValidationContext, WarningRule } from './types';
 import { checkMandatoryMetadata } from './metadata';
 import { checkIncompleteInputs } from './gameInputs';
 import { checkCircularDependencies } from './dependencies';
-import { checkOfficialPlaying } from './officials';
+import { checkOfficialBusy, checkOfficialPlaying } from './officials';
 import { checkStagesOutsideFields } from './hierarchy';
 import { checkGamesOutsideContainers } from './hierarchy';
 import { checkTeamsOutsideContainers } from './hierarchy';
@@ -150,6 +150,11 @@ export const WARNING_RULES: readonly WarningRule[] = [
   {
     id: 'unused_fields',
     run: (context: ValidationContext) => checkUnusedFields(context.nodes),
+  },
+  {
+    id: 'official_busy',
+    run: (context: ValidationContext) =>
+      checkOfficialBusy(context.nodes, context.globalTeams),
   },
 ];
 

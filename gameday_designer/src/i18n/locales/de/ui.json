@@ -315,6 +315,7 @@
     "swissRoundTimeFailed": "Die Rundenstartzeit konnte nicht aktualisiert werden",
     "title": {
       "success": "Erfolg",
+      "warning": "Achtung",
       "error": "Fehler",
       "autoSave": "Auto-Speichern",
       "importError": "Import-Fehler",
@@ -330,6 +331,9 @@
     "resultsSaveFailed": "Fehler beim Speichern der Ergebnisse",
     "officialsAssigned_one": "Schiedsrichter für {{count}} Spiel zugewiesen",
     "officialsAssigned_other": "Schiedsrichter für {{count}} Spiele zugewiesen",
+    "officialsUnchanged": "Alle Spiele haben bereits passende Schiedsrichter",
+    "officialsOpen_one": "Für {{count}} Spiel wurde kein freies Schiedsrichter-Team gefunden",
+    "officialsOpen_other": "Für {{count}} Spiele wurde kein freies Schiedsrichter-Team gefunden",
     "officialsAssignFailed": "Schiedsrichter-Zuweisung fehlgeschlagen",
     "designer": {
       "tournamentApplied": "Turnierstruktur aus eigener Vorlage angewendet",
