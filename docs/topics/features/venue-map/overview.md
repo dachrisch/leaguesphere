@@ -66,10 +66,12 @@ to locate the venue address server-side through the same Nominatim service
 
 ## Public page and endpoint
 
-- `GET /venues/map/` — anonymous server-rendered Django page (Leaflet +
-  `leaflet.markercluster` from CDN, OpenStreetMap tiles and attribution).
-  Filters are server-rendered options; markers and coverage load from the
-  JSON endpoint on page load and refresh whenever a filter changes.
+- `GET /venues/map/` — anonymous server-rendered Django page (Leaflet from
+  CDN, OpenStreetMap tiles and attribution). Markers are rendered
+  individually in a plain `L.layerGroup` (no clustering), so the whole picture
+  stays visible without zooming in. Filters are server-rendered options; markers
+  and coverage load from the JSON endpoint on page load and refresh whenever a
+  filter changes.
 - `GET /api/venues/map/` — read-only, query-flat JSON with `markers` and
   `coverage`. Query parameters: `league` (id or slug), `season` (id or slug),
   `association` (id or abbr) and `category` (`adults`, `women`, `youth`).

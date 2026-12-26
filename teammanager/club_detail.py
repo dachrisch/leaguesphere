@@ -81,13 +81,14 @@ class ClubTeam:
 
 @dataclass(frozen=True)
 class CategoryRow:
-    """Teams, players and sideline personnel of one category bucket."""
+    """Teams, players, sideline personnel and officials of one category bucket."""
 
     key: str
     label: str
     teams: int
     players: int
     sideline: int
+    officials: int = 0
 
 
 @dataclass(frozen=True)
@@ -139,8 +140,12 @@ class LiveGameCard:
 
 
 def _category_rows(
-    teams_per_bucket: Dict[str, int], counts: Dict[str, Tuple[int, int]]
+    teams_per_bucket: Dict[str, int],
+    counts: Dict[str, Tuple[int, int]],
+    officials_per_bucket: Optional[Dict[str, int]] = None,
 ) -> list[CategoryRow]:
+    officials = officials_per_bucket or {}
+
     def row(key, label):
         players, sideline = counts.get(key, (0, 0))
         return CategoryRow(
@@ -149,6 +154,7 @@ def _category_rows(
             teams=teams_per_bucket.get(key, 0),
             players=players,
             sideline=sideline,
+            officials=officials.get(key, 0),
         )
 
     rows = [
@@ -157,7 +163,7 @@ def _category_rows(
         row(YOUTH, _("teammanager.club_detail.category_youth")),
     ]
     unknown = row(UNKNOWN, _("teammanager.club_detail.category_unknown"))
-    if unknown.teams or unknown.players or unknown.sideline:
+    if unknown.teams or unknown.players or unknown.sideline or unknown.officials:
         rows.append(unknown)
     return rows
 
@@ -331,7 +337,7 @@ def _license_stats(referees) -> Tuple[int, list[LicenseStat]]:
 
 def _club_referees(
     club, teams, request, season_year: int, can_manage_club: bool = False
-) -> Tuple[list[RefereeGroup], int, bool]:
+) -> Tuple[list[RefereeGroup], int, bool, Dict[str, int]]:
     """The club's referees grouped by assigned team, with license details.
 
     Names follow ``officials.read_unmasked`` per team through
@@ -345,6 +351,11 @@ def _club_referees(
         .select_related("team")
         .order_by("team__description", "last_name", "first_name", "pk")
     )
+    team_buckets = {team.pk: category_bucket(team.category) for team in teams}
+    officials_per_bucket: Dict[str, int] = {}
+    for official in officials:
+        bucket = team_buckets.get(official.team_id, UNKNOWN)
+        officials_per_bucket[bucket] = officials_per_bucket.get(bucket, 0) + 1
     actor = actor_for(request)[0] if request is not None else Actor()
     user = getattr(request, "user", None)
 
@@ -373,7 +384,7 @@ def _club_referees(
         1 for official in officials if licenses.get(official.pk, {}).get("is_valid")
     )
     if not can_view_referees:
-        return [], valid_count, False
+        return [], valid_count, False, officials_per_bucket
 
     by_team: Dict[int, list[ClubReferee]] = {}
     for official in officials:
@@ -422,7 +433,7 @@ def _club_referees(
         groups.append(
             RefereeGroup(team=team, referees=team_referees, stats=stats, total=total)
         )
-    return groups, valid_count, True
+    return groups, valid_count, True, officials_per_bucket
 
 
 def _live_game_cards(team_ids) -> list[LiveGameCard]:
@@ -497,11 +508,13 @@ def club_detail_context(
     for team in teams:
         key = category_bucket(team.category)
         teams_per_bucket[key] = teams_per_bucket.get(key, 0) + 1
-    category_rows = _category_rows(teams_per_bucket, counts)
     season_year = _profile_season_year(club_season)
-    referee_groups, referee_count, can_view_referees = _club_referees(
-        club, teams, request, season_year, can_manage_club=can_view_history
+    referee_groups, referee_count, can_view_referees, officials_per_bucket = (
+        _club_referees(
+            club, teams, request, season_year, can_manage_club=can_view_history
+        )
     )
+    category_rows = _category_rows(teams_per_bucket, counts, officials_per_bucket)
     club_address = _one_line_address(
         _address_lines(club.street, club.postal_code, club.city, club.country)
     )

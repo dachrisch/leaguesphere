@@ -274,11 +274,8 @@
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
-    var cluster =
-      typeof L.markerClusterGroup === "function"
-        ? L.markerClusterGroup()
-        : L.layerGroup();
-    map.addLayer(cluster);
+    var markersLayer = L.layerGroup();
+    map.addLayer(markersLayer);
     var coverageList = document.getElementById("venue-coverage-list");
     var coverageEmpty = document.getElementById("venue-coverage-empty");
     var legendNode = document.getElementById("venue-map-legend");
@@ -345,7 +342,7 @@
     }
 
     function render(payload) {
-      cluster.clearLayers();
+      markersLayer.clearLayers();
       renderedMarkers = [];
       var markers = payload.markers || [];
       colorMaps.league = buildColorMap(markers, "league");
@@ -358,7 +355,7 @@
           icon: markerIcon(markerColor(marker, colorMode, colorMaps))
         });
         pin.bindPopup(popupContent(marker, labels));
-        cluster.addLayer(pin);
+        markersLayer.addLayer(pin);
         renderedMarkers.push({ layer: pin, data: marker });
       });
       if (bounds.length) {

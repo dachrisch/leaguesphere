@@ -292,11 +292,16 @@ class ClubDetailTest(TestCase):
         assert rows["adults"].teams == 2
         assert rows["adults"].players == 2
         assert rows["adults"].sideline == 1
+        assert rows["adults"].officials == 1
         assert rows["youth"].teams == 1
         assert rows["youth"].players == 1
         assert rows["youth"].sideline == 0
+        assert rows["youth"].officials == 1
         assert rows["women"].teams == 0
+        assert rows["women"].officials == 0
         assert "unknown" not in rows
+        content = response.content.decode()
+        assert "Offizielle" in content
 
     def test_a_club_without_a_category_gets_an_extra_row(self):
         TeamFactory(
