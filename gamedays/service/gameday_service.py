@@ -632,6 +632,10 @@ class GamedayGameService:
 
         row_input = "" if pd.isna(row.input) else row.input
 
+        if row.event == TIMEOUT and not row_input.strip():
+            # The scorecard's remaining time is optional.
+            return event_label(row.event).strip()
+
         if row.event == TIMEOUT:
             time = GamedayGameService._format_time_string(row.input)
             return escape(f"{event_label(row.event).strip()} @ {time}")
@@ -640,6 +644,9 @@ class GamedayGameService:
 
     @staticmethod
     def _format_event(row: pd.Series) -> str:
+        if row.event == CLOCK and not _text_or_empty(row.input).strip():
+            return event_label(row.event)
+
         if row.event == CLOCK:
             time = GamedayGameService._format_time_string(row.input)
             return escape(f"{event_label(row.event)}: {time}")
