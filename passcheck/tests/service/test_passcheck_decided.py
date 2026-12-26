@@ -12,7 +12,8 @@ from django.test import TestCase, override_settings
 from rest_framework.exceptions import NotAuthenticated
 
 from access.tests.world import World
-from gamedays.models import Gameinfo, Team
+from gamedays.models import Gameinfo, Gameresult, Team
+from gamedays.service.placeholder_team import get_or_create_placeholder_team
 from gamedays.service.team_permission import UserRequestPermission
 from passcheck.api.authz import pick_game, related_team_ids, require_user
 from passcheck.models import PasscheckVerification, TeamRelationship
@@ -92,6 +93,18 @@ class TestGames(TestCase):
             )
         assert game_ids(data) == [self.w.g2.pk]
 
+    def test_a_placeholder_side_is_listed_but_not_checkable(self):
+        winner, _ = get_or_create_placeholder_team("Gewinner HF1")
+        Gameresult.objects.filter(gameinfo=self.w.g2, isHome=False).update(team=winner)
+        with self.assertNumQueries(3):
+            data = self.service().get_passcheck_games(
+                "", decide_game=KERNEL({self.w.g2.pk})
+            )
+        [game] = data["games"]
+        assert game["home"]["isCheckable"] is True
+        assert game["away"]["name"] == "Gewinner HF1"
+        assert game["away"]["isCheckable"] is False
+
     def test_mixed_modes_combine_kernel_and_todays_answers(self):
         w = self.w
 
@@ -167,6 +180,35 @@ class TestStatus(TestCase):
             gameday=self.w.gd, scheduled=datetime.time(9), field=2, officials=self.w.x
         )
         assert self.status("", KERNEL({game.pk}), queries=2) == {"completed": False}
+
+    def _early_game(self, home, away):
+        """A game before all others whose sides are ``home`` and ``away``."""
+        game = Gameinfo.objects.create(
+            gameday=self.w.gd, scheduled=datetime.time(8), field=2, officials=self.w.x
+        )
+        for team in (home, away):
+            Gameresult.objects.create(gameinfo=game, team=team, isHome=team is home)
+        return game
+
+    # query-assertion-exempt: the call's count is asserted in status()
+    def test_a_placeholder_side_is_not_waited_for(self):
+        winner, _ = get_or_create_placeholder_team("Gewinner HF1")
+        game = self._early_game(self.w.y, winner)
+        assert self.status("", KERNEL({game.pk}), queries=3) == {"completed": False}
+        assert self.status("X", queries=5) == {"completed": False}
+        PasscheckVerification.objects.create(
+            team=self.w.y, gameday=self.w.gd, user=self.x_account, official_name="R"
+        )
+        assert self.status("", KERNEL({game.pk}), queries=3) == {"completed": True}
+        assert self.status("X", queries=5) == {"completed": True}
+
+    # query-assertion-exempt: the call's count is asserted in status()
+    def test_a_game_of_two_placeholders_is_not_complete(self):
+        winner, _ = get_or_create_placeholder_team("Gewinner HF1")
+        loser, _ = get_or_create_placeholder_team("Verlierer HF1")
+        game = self._early_game(winner, loser)
+        assert self.status("", KERNEL({game.pk}), queries=2) == {"completed": False}
+        assert self.status("X", queries=4) == {"completed": False}
 
     # query-assertion-exempt: the call's count is asserted in status()
     def test_on_without_an_allowed_game_is_not_complete(self):

@@ -18,7 +18,8 @@
   "gameCard": {
     "checked": "Geprüft",
     "header": "{{time}} Uhr: Feld {{field}}",
-    "open": "Offen"
+    "open": "Offen",
+    "undecided": "Team steht noch nicht fest"
   },
   "gameOverview": {
     "loading": "Lade Spielübersicht ...",
