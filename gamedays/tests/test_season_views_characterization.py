@@ -87,7 +87,7 @@ class SeasonRolloverCharacterization(TestCase):
             league=second_league,
             teams=[TeamFactory(name="falcons")],
         )
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(15):
             response = self.client.get(
                 reverse(LEAGUE_SEASON_LEAGUE_SETUP, args=[self.season.pk])
             )

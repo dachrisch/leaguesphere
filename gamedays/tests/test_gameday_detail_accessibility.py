@@ -139,7 +139,7 @@ class GamedayDetailAccessibilityTests(TestCase):
         gameday = DBSetup().g62_qualify_finished()
 
         url = self._prepare(gameday)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(23):
             response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 
@@ -155,7 +155,7 @@ class GamedayDetailAccessibilityTests(TestCase):
         gameday = DBSetup().g62_qualify_finished()
 
         url = self._prepare(gameday)
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(23):
             response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 
@@ -166,7 +166,7 @@ class GamedayDetailAccessibilityTests(TestCase):
         gameday = DBSetup().create_empty_gameday()
 
         url = self._prepare(gameday)
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(19):
             response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 
@@ -180,7 +180,7 @@ class GamedayDetailAccessibilityTests(TestCase):
         )
 
         url = self._prepare(gameday)
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(15):
             response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="de")
         parser = self._parse(response)
 

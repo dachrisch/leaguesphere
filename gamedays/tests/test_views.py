@@ -267,7 +267,7 @@ class TestGamedayDetailViewCanMigrate(TestCase):
         gameday = DBSetup().create_empty_gameday()
 
         cache.clear()
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(19):
             resp = self.client.get(
                 reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )
@@ -287,7 +287,7 @@ class TestGamedayDetailViewCanMigrate(TestCase):
         gameday = DBSetup().create_empty_gameday()
 
         cache.clear()
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(19):
             resp = self.client.get(
                 reverse(LEAGUE_GAMEDAY_DETAIL, kwargs={"pk": gameday.pk})
             )

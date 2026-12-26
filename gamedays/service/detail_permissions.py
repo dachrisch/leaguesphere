@@ -8,6 +8,7 @@ from core.authz import ON, can, decide, mode_for
 from core.authz.menu import menu_can
 from core.authz.views import actor_for
 from gamedays.models import Gameday
+from gamedays.service.league_readiness import missing_setup
 
 
 def _decide_quietly(actor, action, obj=None, league=None, *, legacy) -> bool:
@@ -46,6 +47,10 @@ def panel_permissions(request, gameday) -> dict:
         ),
         "can_read_passcheck": _decide_quietly(
             actor, "passcheck.read", gameday, league, legacy=staff
+        ),
+        # what the league lacks for a matchday; each link has its own permission
+        "missing_setup": missing_setup(request, [gameday.league], gameday.season).get(
+            gameday.league_id, []
         ),
         "can_delete_gameday": may_delete_gameday(request, gameday, _decide_quietly),
     }
