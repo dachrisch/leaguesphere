@@ -31,7 +31,7 @@ from liveticker.api.serializers import LivetickerSerializer, TeamlogSerializer
     ("serializer", "expected"),
     [
         (SeasonSerializer, ["id", "name"]),
-        (LeagueSerializer, ["id", "name", "slug"]),
+        (LeagueSerializer, ["id", "name", "slug", "season_ids"]),
         (
             TeamSerializer,
             [

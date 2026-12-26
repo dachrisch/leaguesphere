@@ -530,7 +530,7 @@ class SeasonViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class LeagueViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = League.objects.all().order_by("name")
+    queryset = League.objects.prefetch_related("seasonleagueteam_set").order_by("name")
     serializer_class = LeagueSerializer
     pagination_class = None
 

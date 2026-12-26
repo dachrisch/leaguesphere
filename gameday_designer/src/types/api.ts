@@ -149,6 +149,8 @@ export interface Season {
 export interface League {
   id: number;
   name: string;
+  /** Seasons with a team assignment for this league. */
+  season_ids?: number[];
 }
 
 /** Nested in {@link Gameday} (`ResourceUrlSerializer`). */
