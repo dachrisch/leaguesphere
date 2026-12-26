@@ -1,4 +1,5 @@
 from datetime import time
+from unittest.mock import patch
 
 from django.test import TestCase
 
@@ -23,6 +24,8 @@ class TestPasscheckGamesListSerializer:
                 "away_id": 102,
                 "is_checked_home": True,
                 "is_checked_away": False,
+                "is_placeholder_home": False,
+                "is_placeholder_away": True,
                 "gameday_id": 1,
                 "field": 2,
                 "scheduled": time(14, 30),
@@ -39,13 +42,43 @@ class TestPasscheckGamesListSerializer:
                 "id": 101,
                 "name": "TeamA",
                 "isChecked": True,
+                "isCheckable": True,
             },
             "away": {
                 "id": 102,
                 "name": "TeamB",
                 "isChecked": False,
+                "isCheckable": False,
             },
         }
+
+    def test_a_side_without_a_team_is_named_but_not_checkable(self):
+        row = {
+            "home": None,
+            "home_id": None,
+            "away": None,
+            "away_id": None,
+            "is_checked_home": False,
+            "is_checked_away": False,
+            "is_placeholder_home": False,
+            "is_placeholder_away": False,
+            "gameday_id": 1,
+            "field": 2,
+            "scheduled": time(14, 30),
+        }
+        with patch(
+            "passcheck.api.serializers.GamedayPlaceholderService.resolve_placeholder",
+            return_value="Gewinner HF1",
+        ):
+            data = PasscheckGamesListSerializer([row, {**row, "id": 7}], many=True).data
+        for game, name in zip(data, ("TBD", "Gewinner HF1")):
+            for side in ("home", "away"):
+                assert game[side] == {
+                    "id": None,
+                    "name": name,
+                    "isChecked": False,
+                    "isCheckable": False,
+                }
 
 
 class TestRosterValidationSerializer(TestCase):

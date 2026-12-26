@@ -24,6 +24,7 @@ from gamedays.models import (
     Team,
     TeamCategory,
 )
+from gamedays.models.club import get_or_create_dummy_club
 from gamedays.service.sg_service import set_sg_clubs
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
@@ -155,6 +156,15 @@ class ClubListAndResolutionTests(ClubMetricsTestBase):
         ]
         assert payload["window"]["start"] == str(self.today - timedelta(days=7))
         assert payload["window"]["end"] == str(self.today + timedelta(days=14))
+
+    def test_the_dummy_club_is_not_offered(self):
+        get_or_create_dummy_club()
+        with self.assertNumQueries(2):
+            payload = self.get().json()
+        assert [row["slug"] for row in payload["clubs"]] == [
+            "augsburg-centurions",
+            "other-club",
+        ]
 
     def test_club_can_be_selected_by_slug_or_id(self):
         by_slug = self.metrics(self.club)

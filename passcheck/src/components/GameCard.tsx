@@ -22,6 +22,17 @@ function GameCard({game}: Props) {
           <div className='d-grid gap-2'>
             {(['home', 'away'] as const).map((side) => {
               const team = game[side];
+              if (team.isCheckable === false) {
+                return (
+                  <div
+                    key={side}
+                    className='d-flex justify-content-between align-items-center gap-2 border rounded px-3 py-2 text-muted'
+                  >
+                    <span className='text-break'>{team.name}</span>{' '}
+                    <small>{t('ui:gameCard.undecided')}</small>
+                  </div>
+                );
+              }
               return (
                 <Button
                   key={side}

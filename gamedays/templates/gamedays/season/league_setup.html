@@ -74,7 +74,7 @@
                             {% csrf_token %}
                             <select class="form-select" name="teams" multiple size="6"
                                     aria-label="{% blocktranslate with league=row.league.name %}gamedays.season.teams_aria {{ league }}{% endblocktranslate %}">
-                                {% for team in all_teams %}
+                                {% for team in row.team_options %}
                                 <option value="{{ team.pk }}"
                                         {% if team.pk in row.team_ids %}selected{% endif %}>
                                     {{ team.description }}

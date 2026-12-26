@@ -170,6 +170,8 @@ class PasscheckGamesListSerializer(Serializer):
     HOME_C = "home"
     CHECKED_HOME = "is_checked_home"
     CHECKED_AWAY = "is_checked_away"
+    PLACEHOLDER_HOME = "is_placeholder_home"
+    PLACEHOLDER_AWAY = "is_placeholder_away"
 
     ALL_FIELD_VALUES = [
         "id",
@@ -182,6 +184,8 @@ class PasscheckGamesListSerializer(Serializer):
         AWAY_ID_C,
         CHECKED_HOME,
         CHECKED_AWAY,
+        PLACEHOLDER_HOME,
+        PLACEHOLDER_AWAY,
     ]
     id = IntegerField(required=False)
     gameday_id = IntegerField()
@@ -200,7 +204,12 @@ class PasscheckGamesListSerializer(Serializer):
                 )
             else:
                 name = "TBD"
-        return self._get_team_values(name, obj[self.HOME_ID_C], obj[self.CHECKED_HOME])
+        return self._get_team_values(
+            name,
+            obj[self.HOME_ID_C],
+            obj[self.CHECKED_HOME],
+            obj[self.PLACEHOLDER_HOME],
+        )
 
     def get_away(self, obj: dict):
         name = obj[self.AWAY_C]
@@ -212,14 +221,21 @@ class PasscheckGamesListSerializer(Serializer):
                 )
             else:
                 name = "TBD"
-        return self._get_team_values(name, obj[self.AWAY_ID_C], obj[self.CHECKED_AWAY])
+        return self._get_team_values(
+            name,
+            obj[self.AWAY_ID_C],
+            obj[self.CHECKED_AWAY],
+            obj[self.PLACEHOLDER_AWAY],
+        )
 
     # noinspection PyMethodMayBeStatic
-    def _get_team_values(self, name, team_id, is_checked):
+    def _get_team_values(self, name, team_id, is_checked, is_placeholder):
         return {
             "id": team_id,
             "name": name,
             "isChecked": is_checked,
+            # nobody to check until the team is known
+            "isCheckable": team_id is not None and not is_placeholder,
         }
 
 
