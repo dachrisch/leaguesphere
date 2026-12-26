@@ -193,8 +193,8 @@ const GamedayDashboard: React.FC = () => {
 
       // Pages that send staff here (the personal home's season rollover) open
       // the designer for a specific season and league. Honour that context so
-      // the new gameday does not silently land in another league; fall back to
-      // the first entry when the link is stale.
+      // the new gameday does not silently land in another league. Without a
+      // (valid) league take the first one of the season, else the first entry.
       const requestedParams = new URLSearchParams(location.search);
       const requestedSeason = seasons.find(
         (entry) => `${entry.id}` === requestedParams.get('season')
@@ -213,6 +213,12 @@ const GamedayDashboard: React.FC = () => {
         );
       }
 
+      const season = requestedSeason ?? seasons[0];
+      const league =
+        requestedLeague ??
+        leagues.find((entry) => entry.season_ids?.includes(season.id)) ??
+        leagues[0];
+
       const today = new Date();
       const dd = String(today.getDate()).padStart(2, '0');
       const mm = String(today.getMonth() + 1).padStart(2, '0');
@@ -226,8 +232,8 @@ const GamedayDashboard: React.FC = () => {
         format: '6_2',
         author: 1, // TODO: Use actual user ID
         address: '',
-        season: requestedSeason?.id ?? seasons[0].id,
-        league: requestedLeague?.id ?? leagues[0].id,
+        season: season.id,
+        league: league.id,
       });
 
       if (showCreateTour && !tourASeen) {

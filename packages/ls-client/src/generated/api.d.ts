@@ -2880,6 +2880,8 @@ export interface components {
             readonly id: number;
             name: string;
             slug?: string;
+            /** @description The seasons this league has a team assignment for. */
+            readonly season_ids: number[];
         };
         Login: {
             username: string;
