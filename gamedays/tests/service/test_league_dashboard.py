@@ -206,6 +206,22 @@ class LeagueDashboardTest(TestCase):
         assert (dashboard.games_finished, dashboard.games_total) == (1, 2)
         assert dashboard.gameday_count == 5
 
+    def test_todays_gameday_counts_as_played_once_all_its_games_are_finished(self):
+        today = self._gameday(name="Today")
+        self._game(today)
+        last = self._game(today, status=Gameinfo.STATUS_PUBLISHED)
+
+        with self.assertNumQueries(10):
+            assert self._build().gamedays_played == 0
+
+        Gameinfo.objects.filter(pk=last.pk).update(status=Gameinfo.STATUS_COMPLETED)
+        caches["snapshot"].clear()
+        with self.assertNumQueries(10):
+            dashboard = self._build()
+
+        assert (dashboard.gamedays_played, dashboard.gamedays_counted) == (1, 1)
+        assert (dashboard.games_finished, dashboard.games_total) == (2, 2)
+
     def test_draft_gameday_is_hidden_from_anonymous(self):
         self._game(self._gameday(month=5, day=1))
         hidden = TeamFactory(name="X", description="Hidden Team")
