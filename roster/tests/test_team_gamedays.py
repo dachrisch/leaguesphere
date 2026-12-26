@@ -16,6 +16,7 @@ from gamedays.tests.setup_factories.factories import (
     SeasonLeagueTeamFactory,
     TeamFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from roster.constants import (
     ROSTER_TEAM_GAMEDAYS,
     ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
@@ -82,6 +83,7 @@ class TeamGamedaysViewTest(TestCase):
     def test_current_season_lists_the_team_games(self):
         url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk})
         self.client.get(url)  # warm the process-wide caches
+        pin_request_path_caches()
         with self.assertNumQueries(7):
             response = self.client.get(url)
 
@@ -114,6 +116,7 @@ class TeamGamedaysViewTest(TestCase):
     def test_page_renders_in_english(self):
         url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk})
         self.client.get(url)  # warm the process-wide caches
+        pin_request_path_caches()
         with self.assertNumQueries(7):
             response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="en")
 
@@ -255,6 +258,7 @@ class TeamGamedaysViewTest(TestCase):
             kwargs={"pk": self.team.pk, "season_id": self.old_season.pk},
         )
         self.client.get(url)  # warm the process-wide caches
+        pin_request_path_caches()
         with self.assertNumQueries(8):
             response = self.client.get(url)
 
