@@ -297,7 +297,7 @@ describe('gameday injected dev-mock back', () => {
     expect(await api.updateGameResultDetail(6, { fh: 1 })).toBeUndefined();
     expect(await api.getGamedayGames(6)).toEqual([]);
     expect(await api.updateBulkGameResults(6, 7, [1])).toBeUndefined();
-    expect(await api.autoAssignOfficials(6)).toEqual({ assigned_count: 0, assignments: {} });
+    expect(await api.autoAssignOfficials(6)).toEqual({ assigned_count: 0, open_count: 0, assignments: {} });
     expect(await api.searchTeams('lions')).toEqual([{ id: 101, text: 'Augsburg Lions' }]);
     expect(fetchMock).not.toHaveBeenCalled();
   });

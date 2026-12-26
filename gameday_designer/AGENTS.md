@@ -26,6 +26,10 @@ resolution). Applying a template is the write path into the core scheduling mode
 - `template_application_service.py` — applies a template to create a gameday (the write path).
 - `template_validation_service.py` — validates a template before application.
 - `time_service.py` — slot/time calculations.
+- `officials_planner.py` — referee assignment rules (no double-booking, unambiguous references in
+  playoffs, valid officials are kept); `auto_assign_officials_service.py` feeds it the canvas.
+  `src/utils/refAssignment.ts` is its browser twin for new templates, where an official named in the
+  template's `progressionMapping` wins: change both together.
 
 ### API & routes (`urls.py` / `app_urls.py`)
 `''`, `config/`, `teams/`, `teams/bulk/`, `gamedays/<int:gameday_id>/league-teams/`.

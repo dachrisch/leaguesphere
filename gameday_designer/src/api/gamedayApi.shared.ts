@@ -65,6 +65,7 @@ export interface GamedayApi {
   ): Promise<void>;
   autoAssignOfficials(gamedayId: number): Promise<{
     assigned_count: number;
+    open_count: number;
     assignments: Record<string, number>;
   }>;
   searchTeams(query: string): Promise<{ id: number; text: string }[]>;
@@ -215,6 +216,7 @@ export function createRealBackend(options: GamedayApiOptions = {}): GamedayApi {
     },
     autoAssignOfficials(gamedayId): Promise<{
       assigned_count: number;
+      open_count: number;
       assignments: Record<string, number>;
     }> {
       return request('POST', `/gameday/${gamedayId}/auto-assign-officials/`);
@@ -307,9 +309,10 @@ export function createMockBackend(
     },
     autoAssignOfficials(): Promise<{
       assigned_count: number;
+      open_count: number;
       assignments: Record<string, number>;
     }> {
-      return Promise.resolve({ assigned_count: 0, assignments: {} });
+      return Promise.resolve({ assigned_count: 0, open_count: 0, assignments: {} });
     },
     searchTeams(query) {
       const mockTeams = [
