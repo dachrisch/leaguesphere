@@ -693,7 +693,8 @@
       "expiredSince": "{{license}} expired on {{date}}",
       "none": "no license",
       "unknown": "License unknown",
-      "valid": "{{license}} valid"
+      "valid": "{{license}} valid",
+      "validFrom": "{{license}} valid from {{date}}"
     },
     "loadError": "The preparation could not be loaded.",
     "loading": "Loading preparation …",

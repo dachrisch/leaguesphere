@@ -28,12 +28,19 @@ from officials.tests.setup_factories.factories_officials import (
 from officials.urls import OFFICIALS_ASSOCIATION_LIST
 
 
+def _valid_from(official: Official) -> str:
+    return official.officiallicensehistory_set.latest(
+        "created_at"
+    ).created_at.isoformat()
+
+
 def _valid_until(official: Official) -> str:
     latest = official.officiallicensehistory_set.latest("created_at").created_at
     return (latest + timedelta(days=365)).isoformat()
 
 
 class TestOfficialsTeamListAPIView(WebTest):
+    _valid_from = staticmethod(_valid_from)
     _valid_until = staticmethod(_valid_until)
 
     # query-assertion-exempt: pre-existing test in a file touched only for the table markup (phone tables)
@@ -54,6 +61,7 @@ class TestOfficialsTeamListAPIView(WebTest):
             "last_name": "Fedora",
             "license": "F1",
             "is_valid": True,
+            "valid_from": self._valid_from(official),
             "valid_until": self._valid_until(official),
         }
 
@@ -87,6 +95,7 @@ class TestOfficialsTeamListAPIView(WebTest):
 
 
 class TestOfficialsSearchName(WebTest):
+    _valid_from = staticmethod(_valid_from)
     _valid_until = staticmethod(_valid_until)
 
     def test_search_for_empty_name(self):
@@ -126,6 +135,7 @@ class TestOfficialsSearchName(WebTest):
             "last_name": "Fedora",
             "license": "F1",
             "is_valid": True,
+            "valid_from": self._valid_from(official),
             "valid_until": self._valid_until(official),
         }
 
@@ -340,6 +350,7 @@ class TestOfficialsSearchList(WebTest):
     cannot be built on it, so this endpoint is separate on purpose.
     """
 
+    _valid_from = staticmethod(_valid_from)
     _valid_until = staticmethod(_valid_until)
 
     def setUp(self):
@@ -383,6 +394,7 @@ class TestOfficialsSearchList(WebTest):
                 "last_name": "Fedora",
                 "license": "F1",
                 "is_valid": True,
+                "valid_from": self._valid_from(official),
                 "valid_until": self._valid_until(official),
             }
         ]

@@ -783,7 +783,9 @@ class Command(BaseCommand):
             "Reuter",
         ]
 
-        license_year = gameinfos[0].gameday.date.year
+        # Valid from the seed day, like the finals gamedays above: a date taken
+        # from the first gameday can lie in the next year.
+        licensed_on = date.today()
         officials = []
         for i in range(len(first_names)):
             official, created = Official.objects.get_or_create(
@@ -795,11 +797,10 @@ class Command(BaseCommand):
                     "association": officials_team.association,
                 },
             )
-            OfficialLicenseHistory.objects.get_or_create(
+            OfficialLicenseHistory.objects.update_or_create(
                 official=official,
                 license=licenses[i % len(licenses)],
-                created_at=date(license_year, 1, 1),
-                defaults={"result": 100},
+                defaults={"created_at": licensed_on, "result": 100},
             )
             officials.append(official)
 

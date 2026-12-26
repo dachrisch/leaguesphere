@@ -2979,6 +2979,8 @@ export interface components {
             id: number;
             license: string | null;
             /** Format: date */
+            valid_from: string | null;
+            /** Format: date */
             valid_until: string | null;
             is_valid: boolean;
         };
