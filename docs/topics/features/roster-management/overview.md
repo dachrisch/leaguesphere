@@ -132,7 +132,7 @@ Two practical consequences of the split, worth knowing before touching a consume
   for anonymous visitors).
 - **Pass-number changes (Phase 9)**: the pass number belongs to the player. A team asks for a
   new one from the roster's pass-number button (mandatory reason, one pending request per
-  player); the league decides in the inbox (`/roster/pass-number/list/`), and only an approval
+  player); the league decides in the inbox (`/roster/player-change-request/list/`), and only an approval
   writes the number. A Liga-Admin edits it directly instead - no request. Every step is a
   history entry (`pass_number_requested/approved/rejected`, a direct edit as `updated`) and a
   request records a notification for the league. The player edit form and pass-number page let a team request

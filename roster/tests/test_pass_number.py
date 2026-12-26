@@ -325,6 +325,14 @@ class TestPassNumberService(PassNumberFixture):
 
 
 class TestPassNumberViews(PassNumberFixture):
+    # query-assertion-exempt: asserts the inbox path and heading, not a budget
+    def test_the_inbox_lives_at_the_player_change_request_path(self):
+        assert self.list_url == "/roster/player-change-request/list/"
+        self.login(self.staff)
+        response = self.client.get(self.list_url)
+        assert response.status_code == 200
+        assert "Spieleränderung-Anträge" in response.content.decode()
+
     def test_the_team_requests_from_the_player_page(self):
         self.login(self.team_user)
         with self.assertNumQueries(16):

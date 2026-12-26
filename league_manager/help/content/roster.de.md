@@ -176,7 +176,7 @@ Die Spalte **A** auf dem Spielberichtsbogen wird aus Daten gefüllt:
 Beim Anlegen setzt das Team die Kennzeichnungen selbst. Später kann das Team
 Änderungen an **Passnummer**, **A** und **J** im Spielerformular oder über die
 Passnummer-Schaltfläche beantragen;
-die Ligaorganisation genehmigt oder lehnt sie im Menü **Passnummern-Anträge**
+die Ligaorganisation genehmigt oder lehnt sie im Menü **offene Spieleränderungen**
 ab (dort sieht das Team auch, wer entschieden hat). Die Ligaorganisation kann
 die Felder direkt bearbeiten. Mehrere Kennzeichnungen stehen zusammen in
 fester Reihenfolge (z. B. AJ2).

@@ -1104,6 +1104,8 @@ class ClubDetailRound2FeedbackTest(TestCase):
         )
         assert "openstreetmap.org/export/embed.html" in content
         assert 'class="card venue-osm-card' in content
+        assert 'height="320"' in content
+        assert 'loading="lazy"' not in content
         assert content.index('class="card venue-osm-card') > content.index(venue_line)
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in ClubDetailTest
