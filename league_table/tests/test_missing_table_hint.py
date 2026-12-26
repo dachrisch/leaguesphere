@@ -15,6 +15,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
     UserFactory,
 )
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from league_table.api.etag import standing_state_parts
 from league_table.constants import (
     LEAGUE_TABLE_OVERALL_TABLE_BY_LEAGUE,
@@ -133,7 +134,8 @@ class TestMissingConfigHint(TestCase):
             kwargs={"league": self.league.slug, "season": self.season.slug},
         )
         self.add_url = reverse("admin:league_table_leagueseasonconfig_add")
-        self.client.get(self.url)  # warms the cached site configuration
+        self.client.get(self.url)  # warms the page's own caches
+        pin_request_path_caches()
 
     def login(self, *permissions, **kwargs):
         user = UserFactory(**kwargs)

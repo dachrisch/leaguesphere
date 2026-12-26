@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 from django.contrib.auth.models import User
-from django.test import Client, TestCase, override_settings
+from django.test import TestCase, override_settings
 from knox.models import AuthToken
 
 from access import actions as catalogue
@@ -13,6 +13,7 @@ from access.policy import TEAM_OBJECT_ACTIONS, can
 from core.authz import Actor
 from access.tests.world import World
 from gamedays.models import League, Season, SeasonLeagueTeam
+from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials.constants import MOODLE_LOGGED_IN_USER
 
 LEAGUES = "/api/me/leagues/"
@@ -31,9 +32,6 @@ class MeBase(TestCase):
     def setUpTestData(cls):
         cls.w = World()
 
-    def setUp(self):
-        Client().get(LEAGUES)  # warm the db-guard and maintenance caches
-
     def login(self, name, *grants):
         user = User.objects.create_user(name)
         for grant in grants:
@@ -42,6 +40,7 @@ class MeBase(TestCase):
         return user
 
     def get(self, url, queries, **extra):
+        pin_request_path_caches()
         with self.assertNumQueries(queries):
             response = self.client.get(url, **extra)
         assert response.status_code == 200, response.content

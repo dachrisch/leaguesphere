@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from access.audit import record_denial
 from access.models import SYSTEM, AuditEvent, DenialAudit, Grant, RoleAudit
@@ -104,9 +104,11 @@ class RouteDisplayTest(SimpleTestCase):
             def __init__(self, label):
                 self.actor_label = label
 
-        assert _actor(Row("user:9")) == "gelöschter Benutzer #9"
-        assert _actor(Row("official:5")) == "Offizielle:r #5"
-        assert _actor(Row("")) == "System"
+        # an earlier test's request may have left another language active
+        with translation.override("de"):
+            assert _actor(Row("user:9")) == "gelöschter Benutzer #9"
+            assert _actor(Row("official:5")) == "Offizielle:r #5"
+            assert _actor(Row("")) == "System"
 
 
 @override_settings(AUTHZ_CONTEXT=True)
