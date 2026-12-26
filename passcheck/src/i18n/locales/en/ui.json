@@ -18,7 +18,8 @@
   "gameCard": {
     "checked": "Checked",
     "header": "{{time}}: Field {{field}}",
-    "open": "Open"
+    "open": "Open",
+    "undecided": "Team not decided yet"
   },
   "gameOverview": {
     "loading": "Loading game overview …",

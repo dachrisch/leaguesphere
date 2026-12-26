@@ -87,6 +87,8 @@ export type apiTeam = {
   id: number;
   name: string;
   isChecked: boolean;
+  /** False while the team is not known yet ("Gewinner HF1"). */
+  isCheckable?: boolean;
 };
 
 export type apiTokens = {

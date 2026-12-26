@@ -41,6 +41,7 @@ from gamedays.service.club_metrics import (
     select_club,
     venue_gameday_q,
 )
+from gamedays.service.club_visibility import public_clubs
 from gamedays.service.draft_visibility import hide_drafts
 from officials.models import CrewPosition
 from officials.service.club_referees import club_referee_count
@@ -295,7 +296,7 @@ class ClubMetricsView(APIView):
     permission_classes = [CanPermission("analytics.read", legacy=IsAuthenticated)]
 
     def get(self, request):
-        clubs = list(Club.objects.order_by("name"))
+        clubs = list(public_clubs(Club.objects.order_by("name")))
         raw_club = request.query_params.get("club")
         selected = None
         if raw_club not in (None, ""):

@@ -38,6 +38,22 @@ describe('GameCard', () => {
     expect(homeButton).toHaveAttribute('href', '#/team/102/gameday/1');
   });
 
+  it('shows a side that is not decided yet without a way to check it', () => {
+    render(
+      <GameCard
+        game={{
+          ...mockGame,
+          home: { id: 7, name: 'Gewinner HF1', isChecked: false, isCheckable: false },
+        }}
+      />
+    );
+
+    const placeholder = screen.getByText('Gewinner HF1');
+    expect(placeholder.closest('a, button')).toBeNull();
+    expect(screen.getByText('Team steht noch nicht fest')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Away Team/ })).toBeInTheDocument();
+  });
+
   afterEach(async () => {
     await act(() => i18n.changeLanguage('de'));
   });
