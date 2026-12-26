@@ -15,6 +15,7 @@ from gamedays.tests.setup_factories.factories import (
     TeamFactory,
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from gamedays.tests.setup_factories.urls import team_page
 from roster.constants import ROSTER_IMPORT, ROSTER_LIST_FOR_SEASON
 from roster.models import Player, PlayerHistoryEntry, Playerlist
 from roster.service.import_service import ImportRow
@@ -115,10 +116,7 @@ class TransferImportViewTests(TestCase):
         ):
             response = self.client.post(self.url, {"selected": ["901", "902", "903"]})
         assert response.status_code == HTTPStatus.FOUND
-        assert response.url == reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-        )
+        assert response.url == team_page(self.team, self.season)
         assert Player.objects.filter(pass_number__in=["901", "902", "903"]).count() == 3
         assert PlayerHistoryEntry.objects.filter(action="imported").count() == 3
 
@@ -169,12 +167,7 @@ class TransferImportViewTests(TestCase):
     # query-assertion-exempt: renders the roster import link, not a query budget
     def test_the_roster_page_links_to_the_import(self):
         self.client.force_login(self.staff)
-        response = self.client.get(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-            )
-        )
+        response = self.client.get(team_page(self.team, self.season))
         assert response.status_code == HTTPStatus.OK
         body = response.content.decode()
         assert "Spieler importieren" in body

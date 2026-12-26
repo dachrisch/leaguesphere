@@ -77,7 +77,7 @@ class TestSGClubDetail(TestCase):
     def test_sg_appears_on_every_member_club_with_marker_members_and_roster_link(self):
         for club in (self.club_a, self.club_b):
             self.client.get(club_url(club))  # warm the process-wide caches
-            with self.assertNumQueries(12):
+            with self.assertNumQueries(13):
                 response = self.client.get(club_url(club))
             content = response.content.decode()
             assert response.status_code == 200
@@ -92,10 +92,7 @@ class TestSGClubDetail(TestCase):
                 team.pk for team in response.context["destination_teams"]
             ]
             assert (
-                reverse(
-                    "roster-list-for-season",
-                    kwargs={"pk": self.sg.pk, "season_id": self.season.pk},
-                )
+                f"/club/{club.slug}/team/{self.sg.pk}/list/season/{self.season.pk}/"
                 in content
             )
             assert "SG Club Shared" in content
@@ -122,7 +119,7 @@ class TestSGClubDetail(TestCase):
         )
         extra.sg_clubs.add(self.club_a, self.club_b)
         self.client.get(club_url(self.club_a))  # warm process-wide caches
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(13):
             response = self.client.get(club_url(self.club_a))
         assert {entry.team.pk for entry in response.context["team_entries"]} >= {
             self.sg.pk,

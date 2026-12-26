@@ -168,7 +168,7 @@ The **A** column on the game sheet is filled from data:
 When creating an entry the team sets the markers itself. Later the team can
 request changes to **pass number**, **A** and **J** in the player form or via
 the pass-number button; the league organization approves or rejects them in
-the **Pass number requests** menu (where the team also sees who decided). The
+the **Open player changes** menu (where the team also sees who decided). The
 league organization can edit the fields directly. Several markers appear
 together in a fixed order (e.g. AJ2).
 

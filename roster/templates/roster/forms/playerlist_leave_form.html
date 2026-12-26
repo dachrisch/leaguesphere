@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 {% block content %}
+<div class="ls-page">
+{% load team_navigation %}{% team_navigation %}
 <div class="content-section">
-    {% load team_navigation %}{% team_navigation %}
     <form method="POST">
         {% csrf_token %}
         <fieldset class="form-group">
@@ -29,5 +30,6 @@
             </div>
         </div>
     </form>
+</div>
 </div>
 {% endblock content %}

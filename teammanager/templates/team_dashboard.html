@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block og_title %}{{ team_display_name }}{% endblock %}
+{% block og_description %}{% blocktranslate with team=team_display_name %}teammanager.team_dashboard.og_description {{ team }}{% endblocktranslate %}{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ canonical_url }}">{% endblock %}
+
+{% block content %}
+<div class="td-page" data-team-dashboard>
+    {% include "team/club_navigation.html" with nav_club=club club_teams=club_nav_teams nav_club_games_url=team_gamedays_url team_id=team_id %}
+
+    <header class="td-hero">
+        <div class="td-hero__identity">
+            {% if team_logo %}
+                <img class="td-hero__logo" src="{{ team_logo.url }}" alt="{{ team_display_name }}" width="72" height="72">
+            {% else %}
+                <span class="td-hero__logo td-hero__logo--fallback" aria-hidden="true">
+                    <i class="bi bi-shield-fill"></i>
+                </span>
+            {% endif %}
+            <div class="td-hero__text">
+                <div class="td-hero__eyebrow">
+                    {% if category_badge %}<span class="td-badge">{{ category_badge }}</span>{% endif %}
+                    {% for league in league_badges %}
+                        <a class="td-badge td-badge--muted" href="{{ league.url }}">{{ league.name }}</a>
+                    {% endfor %}
+                </div>
+                <h1 class="td-hero__title">{{ team_display_name }}</h1>
+                <div class="td-hero__meta">
+                    <a class="td-hero__meta-item" href="{{ club_url }}">
+                        <i class="bi bi-house-door" aria-hidden="true"></i> {{ club.name }}
+                    </a>
+                    {% if association %}
+                        <span class="td-hero__meta-item">
+                            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                            {{ association.abbr }}{% if association.name %} · {{ association.name }}{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="td-hero__side">
+            {% if next_gameday %}
+                <a class="td-next" href="{{ next_gameday.gameday_url }}">
+                    <span class="td-next__label">{% translate "teammanager.team_dashboard.next_game" %}</span>
+                    <span class="td-next__date">{{ next_gameday.date|date:"D, d.m.Y" }} · {{ next_gameday.scheduled|time:"H:i" }}</span>
+                    <span class="td-next__opp">
+                        {% if next_gameday.is_home %}
+                            {% blocktranslate with opponent=next_gameday.opponent %}teammanager.team_dashboard.home_vs {{ opponent }}{% endblocktranslate %}
+                        {% else %}
+                            {% blocktranslate with opponent=next_gameday.opponent %}teammanager.team_dashboard.away_at {{ opponent }}{% endblocktranslate %}
+                        {% endif %}
+                    </span>
+                </a>
+            {% endif %}
+            {% if season_links %}
+                <nav class="td-seasons td-season-picker" aria-label="{% translate 'teammanager.team_dashboard.seasons' %}">
+                    <div class="dropdown">
+                        <button class="td-season-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+                            <span>{% if season %}{{ season.name }}{% else %}{% translate "teammanager.team_dashboard.seasons" %}{% endif %}</span>
+                            <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end td-season-menu">
+                            {% for item in season_links %}
+                                <li>
+                                    <a class="dropdown-item td-season-item{% if item.active %} active{% endif %}"
+                                       href="{{ item.url }}"
+                                       {% if item.active %}aria-current="page"{% endif %}>{{ item.season.name }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </nav>
+            {% elif season_year %}
+                <p class="td-hero__sub">{% blocktranslate with year=season_year %}teammanager.team_dashboard.season_year_only {{ year }}{% endblocktranslate %}</p>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if live_games %}
+        <section class="td-section" aria-labelledby="td-live-title" data-live-games>
+            <div class="td-section__head">
+                <h2 class="td-section__title" id="td-live-title">
+                    <span class="td-live-dot" aria-hidden="true"></span>
+                    {% translate "teammanager.team_dashboard.live_ticker" %}
+                </h2>
+            </div>
+            <div class="td-live-grid">
+                {% for game in live_games %}
+                    <a href="{{ game.url }}" class="td-live-card">
+                        <div class="td-live-card__score">
+                            <span class="td-live-card__team">{{ game.home_name }}</span>
+                            <span class="td-live-card__numbers">{{ game.home_score }} : {{ game.away_score }}</span>
+                            <span class="td-live-card__team">{{ game.away_name }}</span>
+                        </div>
+                        <div class="td-live-card__meta">
+                            <span>{{ game.gameday_name }}</span>
+                            <span><i class="bi bi-broadcast" aria-hidden="true"></i> {% translate "teammanager.club_detail.live_ticker_open" %}</span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="td-section" aria-labelledby="td-figures-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-figures-title">{% translate "teammanager.team_dashboard.key_figures" %}</h2>
+        </div>
+        <div class="td-metrics">
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.officials }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.referees" %}</span>
+            </div>
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.players }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
+            </div>
+            <a class="td-metric td-metric--link" href="{{ team_gamedays_url }}">
+                <span class="td-metric__value">{{ metrics.gamedays }}</span>
+                <span class="td-metric__label">{% translate "teammanager.team_dashboard.gamedays" %}</span>
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
+            <a class="td-metric td-metric--link" href="{{ team_gamedays_url }}">
+                <span class="td-metric__value">{{ metrics.games_played }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.games_played" %}</span>
+                <span class="td-metric__hint"><i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i></span>
+            </a>
+        </div>
+    </section>
+
+    {% include "team_dashboard/_gamedays.html" %}
+    {% include "team_dashboard/_roster_tabs.html" %}
+    {% include "team_dashboard/_standings.html" %}
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+{% include 'utils/tooltip_init.html' %}
+<script>
+(function () {
+    // Keep a live score strip readable while a game is running: reload the
+    // page every 30 seconds only while a live game is on screen.
+    if (!document.querySelector('[data-live-games]')) return;
+    window.setTimeout(function () { window.location.reload(); }, 30000);
+})();
+</script>
+{% endblock %}

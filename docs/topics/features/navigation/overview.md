@@ -152,7 +152,7 @@ mobile sheet.
 
 - **Public read**, `GET`/`HEAD`/`OPTIONS` only; optional session or Knox
   authentication. Guests receive public navigation entries and published
-  gamedays/teams. Authenticated callers get their permission-filtered menu
+  gamedays/teams/clubs. Authenticated callers get their permission-filtered menu
   entries (via the catalogue) and the gamedays the gameday list shows them,
   including drafts they may see. It never returns player data.
 - Query parameters: `q` (case-insensitive substring, trimmed) and `limit`
@@ -172,11 +172,11 @@ mobile sheet.
   }
   ```
   Each item is `{id, kind, label, sublabel, url, method}` with `kind` one of
-  `page|action|team|gameday|account` and `method` `get|post`. Group keys are
+  `page|action|club|team|gameday|account` and `method` `get|post`. Group keys are
   always returned in `pages, actions, entities, account` order (empty groups
   may be present; the widget hides them). Labels are localized in the active
   language.
-- Cost: catalogue groups reuse the memoized menu build; team and gameday
+- Cost: catalogue groups reuse the memoized menu build; club, team and gameday
   entities add one query per type and no query at all under the 2-character
   minimum.
 - Throttling: DRF scoped rate `nav_search` (`60/min`) independent of the

@@ -782,6 +782,41 @@ describe('Omnisearch keyboard, selection and recents', () => {
     ).toEqual(['gameday-1', 'team-1', 'page-1']);
   });
 
+  it('remembers club results like pages and teams', async () => {
+    const search = deferred<NavSearchResponse>();
+    fetchMock.mockReturnValue(search.promise);
+    renderWidget();
+    await typeQuery('munich spatzen');
+    await advance(150);
+    await resolveSearch(
+      search,
+      response([
+        group('entities', 'Spieltage & Teams', [
+          item({
+            id: 'club-7',
+            kind: 'club',
+            label: 'Munich Spatzen e.V.',
+            sublabel: 'Club',
+            url: '/club/munich-spatzen/',
+          }),
+        ]),
+      ])
+    );
+
+    fireEvent.click(screen.getByRole('option'));
+    expect(navigate).toHaveBeenCalledWith('/club/munich-spatzen/');
+    expect(
+      JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]')
+    ).toEqual([
+      {
+        id: 'club-7',
+        label: 'Munich Spatzen e.V.',
+        url: '/club/munich-spatzen/',
+        lang: 'de',
+      },
+    ]);
+  });
+
   it('records internal navigation links and ignores external/empty/non-HTML ones', async () => {
     renderWidget();
     const clickLink = (href: string, text: string) => {

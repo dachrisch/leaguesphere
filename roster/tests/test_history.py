@@ -70,7 +70,7 @@ class TestPlayerlistHistoryView(TestCase):
         self._record(playerlist, user)
         self.client.force_login(user)
         url = reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
         # a list now (the view attaches the display rows per entry)
@@ -85,7 +85,7 @@ class TestPlayerlistHistoryView(TestCase):
         self._record(playerlist, user)
         self.client.force_login(user)
         url = reverse(ROSTER_PLAYER_HISTORY, kwargs={"pk": playerlist.pk})
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(8):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.OK
 
@@ -167,7 +167,7 @@ class TestHistoryIsRecordedByViews(TestCase):
         playerlist = Playerlist.objects.filter(team=team).first()
         self.client.force_login(user)
         # +1: the marker permission decision on the update form
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(26):
             response = self.client.post(
                 reverse(ROSTER_PLAYER_UPDATE, kwargs={"pk": playerlist.pk}),
                 {

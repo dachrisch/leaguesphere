@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n team_urls %}
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% translate "league_manager.team_directory.title" %}</h1>
@@ -13,12 +14,15 @@
             {% for card in club_cards %}
                 <div class="col club-card" data-club-name="{{ card.club.name|lower }}">
                     <div class="card h-100">
-                        <div class="card-header fw-bold">{{ card.club.name }}</div>
+                        <div class="card-header fw-bold">
+                            <a class="text-reset text-decoration-none d-block"
+                               href="{% url 'club-detail' slug=card.club.slug %}">{{ card.club.name }}</a>
+                        </div>
                         <ul class="list-group list-group-flush">
                             {% for entry in card.teams %}
-                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2"
+                                <li class="list-group-item team-card d-flex flex-wrap align-items-center gap-2"
                                     data-team-name="{{ entry.display_name|lower }}">
-                                    <a href="{% url 'roster-list' pk=entry.team.pk %}">{{ entry.display_name }}</a>
+                                    <a href="{% team_dashboard_url entry.team as team_url %}{{ team_url }}">{{ entry.display_name }}</a>
                                     {% for league in entry.leagues %}
                                         <span class="badge bg-secondary">{{ league }}</span>
                                     {% endfor %}
@@ -37,5 +41,6 @@
         </div>
     </div>
 </article>
+</div>
 <script src="{% static 'officials/js/all_teams_search.js' %}"></script>
 {% endblock content %}

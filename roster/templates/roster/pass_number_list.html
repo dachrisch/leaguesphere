@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
-        <h1>Passnummern-Anträge</h1>
+        <h1>{% translate "roster.player_change_request.title" %}</h1>
         <ul class="nav nav-pills mb-3">
             {% for tab in status_tabs %}
             <li class="nav-item">
                 <a class="nav-link{% if tab == status %} active{% endif %}" href="{% url status_url_name status=tab %}">
-                    {% if tab == "pending" %}Offen{% elif tab == "approved" %}Genehmigt{% elif tab == "rejected" %}Abgelehnt{% else %}Alle{% endif %}
+                    {% if tab == "pending" %}{% translate "roster.player_change_request.tab_pending" %}{% elif tab == "approved" %}{% translate "roster.player_change_request.tab_approved" %}{% elif tab == "rejected" %}{% translate "roster.player_change_request.tab_rejected" %}{% else %}{% translate "roster.player_change_request.tab_all" %}{% endif %}
                 </a>
             </li>
             {% endfor %}
@@ -15,54 +17,55 @@
         <table class="table table-hover align-middle table-entries" role="table">
             <thead role="rowgroup">
             <tr role="row">
-                <th scope="col" role="columnheader">Datum</th>
-                <th scope="col" role="columnheader">Spieler:in</th>
-                <th scope="col" role="columnheader">Aktuell</th>
-                <th scope="col" role="columnheader">Beantragt</th>
-                <th scope="col" role="columnheader">Status</th>
-                <th scope="col" role="columnheader">Beantragt von</th>
-                <th scope="col" role="columnheader">Entschieden von</th>
-                <th scope="col" role="columnheader" class="text-end">Aktion</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_date" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_player" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_current" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_requested" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_status" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_requested_by" %}</th>
+                <th scope="col" role="columnheader">{% translate "roster.player_change_request.column_decided_by" %}</th>
+                <th scope="col" role="columnheader" class="text-end">{% translate "roster.player_change_request.column_action" %}</th>
             </tr>
             </thead>
             <tbody role="rowgroup">
             {% for row in object_list %}
             <tr role="row">
-                <td role="cell" data-label="Datum">{{ row.created_at|date:"d.m.Y H:i" }}</td>
-                <td role="rowheader" class="entry-title" data-label="Spieler:in">{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
-                <td role="cell" data-label="Aktuell">
+                <td role="cell" data-label="{% translate 'roster.player_change_request.column_date' %}">{{ row.created_at|date:"d.m.Y H:i" }}</td>
+                <td role="rowheader" class="entry-title" data-label="{% translate 'roster.player_change_request.column_player' %}">{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
+                <td role="cell" data-label="{% translate 'roster.player_change_request.column_current' %}">
                     {{ row.player.pass_number }}
                     {% if row.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
                     {% if row.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
                 </td>
-                <td role="cell" data-label="Beantragt">
+                <td role="cell" data-label="{% translate 'roster.player_change_request.column_requested' %}">
                     {% if row.requested_number %}{{ row.requested_number }}{% endif %}
                     {% if row.requested_jersey_number is not None %}
-                    <span class="badge bg-secondary">Trikot {{ row.requested_jersey_number }}</span>
+                    <span class="badge bg-secondary">{% blocktranslate with number=row.requested_jersey_number %}roster.player_change_request.badge_jersey {{ number }}{% endblocktranslate %}</span>
                     {% endif %}
                     {% if row.requested_foreigner_marker is not None %}
-                    <span class="badge bg-secondary">A {% if row.requested_foreigner_marker %}ja{% else %}nein{% endif %}</span>
+                    <span class="badge bg-secondary">A {% if row.requested_foreigner_marker %}{% translate "roster.player_change_request.yes" %}{% else %}{% translate "roster.player_change_request.no" %}{% endif %}</span>
                     {% endif %}
                     {% if row.requested_has_youth_pass is not None %}
-                    <span class="badge bg-secondary">J {% if row.requested_has_youth_pass %}ja{% else %}nein{% endif %}</span>
+                    <span class="badge bg-secondary">J {% if row.requested_has_youth_pass %}{% translate "roster.player_change_request.yes" %}{% else %}{% translate "roster.player_change_request.no" %}{% endif %}</span>
                     {% endif %}
                 </td>
-                <td role="cell" data-label="Status">{{ row.get_status_display }}</td>
-                <td role="cell"{% if not row.requested_by %} class="entry-blank"{% endif %} data-label="Beantragt von">{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
-                <td role="cell"{% if not row.decided_by %} class="entry-blank"{% endif %} data-label="Entschieden von">{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
-                <td role="cell" class="entry-actions text-end text-nowrap" data-label="Aktion">
+                <td role="cell" data-label="{% translate 'roster.player_change_request.column_status' %}">{% if row.status == "pending" %}{% translate "roster.player_change_request.status_pending" %}{% elif row.status == "approved" %}{% translate "roster.player_change_request.status_approved" %}{% elif row.status == "rejected" %}{% translate "roster.player_change_request.status_rejected" %}{% else %}{{ row.status }}{% endif %}</td>
+                <td role="cell"{% if not row.requested_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_requested_by' %}">{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td role="cell"{% if not row.decided_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_decided_by' %}">{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td role="cell" class="entry-actions text-end text-nowrap" data-label="{% translate 'roster.player_change_request.column_action' %}">
                     <a class="btn btn-secondary btn-sm" href="{% url 'roster-pass-number-decide' pk=row.pk %}">
-                        {% if row.can_decide %}Entscheiden{% else %}Ansehen{% endif %}
+                        {% if row.can_decide %}{% translate "roster.player_change_request.action_decide" %}{% else %}{% translate "roster.player_change_request.action_view" %}{% endif %}
                     </a>
                 </td>
             </tr>
             {% empty %}
             <tr role="row">
-                <td role="cell" class="entry-empty" colspan="8">Keine Anträge in dieser Ansicht.</td>
+                <td role="cell" class="entry-empty" colspan="8">{% translate "roster.player_change_request.empty" %}</td>
             </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
 </article>
+</div>
 {% endblock content %}

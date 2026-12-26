@@ -97,8 +97,8 @@ _LABEL_KEYS = {
     ("team", "Team Map"): "gamedays.menu.team_map",
     ("team", "Übersicht"): "passcheck.menu.overview",
     ("team", "Overview"): "passcheck.menu.overview",
-    ("team", "offene Transfers"): "passcheck.menu.open_transfers",
-    ("team", "Open transfers"): "passcheck.menu.open_transfers",
+    ("team", "offene Spielerwechsel"): "passcheck.menu.open_transfers",
+    ("team", "Open player transfers"): "passcheck.menu.open_transfers",
     ("team", "Player erstellen"): "passcheck.menu.create_player",
     ("team", "Spieler erstellen"): "passcheck.menu.create_player",
     ("team", "Create player"): "passcheck.menu.create_player",
@@ -116,14 +116,12 @@ _LABEL_KEYS = {
     ("orga", "Backend"): "gamedays.menu.backend",
     ("orga", "🎨 Spieltag Designer"): "gameday_designer.menu.designer",
     ("orga", "📊 Live Status"): "gameday_designer.menu.live_status",
-    ("orga", "offene Transfers"): "passcheck.menu.open_transfers",
-    ("orga", "Open transfers"): "passcheck.menu.open_transfers",
-    ("orga", "Passnummern-Anträge"): "passcheck.menu.pass_number_requests",
-    ("orga", "Pass number requests"): "passcheck.menu.pass_number_requests",
-    (
-        "orga",
-        "BETA Spielberichtsbogen Lite",
-    ): "matchreport.menu.spielberichtsbogen_lite",
+    ("orga", "offene Spielerwechsel"): "passcheck.menu.open_transfers",
+    ("orga", "Open player transfers"): "passcheck.menu.open_transfers",
+    ("orga", "offene Spieleränderungen"): "passcheck.menu.pass_number_requests",
+    ("orga", "Open player changes"): "passcheck.menu.pass_number_requests",
+    ("orga", "Spielberichtsbogen"): "matchreport.menu.spielberichtsbogen",
+    ("orga", "Match report"): "matchreport.menu.spielberichtsbogen",
     ("auswertungen", "Journey Dashboard"): "journey.menu.dashboard",
 }
 
@@ -252,6 +250,7 @@ def build_nav_catalogue(request) -> NavCatalogue:
         section = grouped[section_key]
         if not section["items"]:
             continue
+        section["items"].sort(key=lambda item: str(item["label"]).casefold())
         sections.append(
             {
                 "key": section["key"],

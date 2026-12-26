@@ -153,7 +153,7 @@ class TestMenusOn(MenuBase):
         with self.active(self.tm.user, self.w.a) as request:
             assert "Spieler erstellen" in self.names(PasscheckMenu, request)
             assert self.names(PasscheckMenuAddEntryToOrgaGameday, request) == [
-                "offene Transfers"
+                "offene Spielerwechsel"
             ]
 
     def test_officials_coordinator_gets_the_department_entries(self):

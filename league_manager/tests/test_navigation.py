@@ -126,6 +126,29 @@ class SectionOrderTests(SimpleTestCase):
             "orga-access-menu-rollen-verwalten",
         ]
 
+    def test_entries_within_each_section_are_sorted_alphabetically(self):
+        menus = {
+            "Orga": _menu(
+                "Orga",
+                [
+                    _item("Team anlegen", "/team/new/"),
+                    _item("Backend", "/admin/"),
+                    _item("offene Spielerwechsel", "/transfers/"),
+                    _item("Liga-Verwaltung", "/league-admin/"),
+                ],
+            )
+        }
+
+        with mock.patch("league_manager.navigation.get_menu_items", return_value=menus):
+            catalogue = build_nav_catalogue(_request())
+
+        assert [item["label"] for item in catalogue.sections[0]["items"]] == [
+            "Backend",
+            "Liga-Verwaltung",
+            "offene Spielerwechsel",
+            "Team anlegen",
+        ]
+
     def test_labels_without_a_slug_fall_back_to_item(self):
         menus = {"🎉": _menu("🎉", [_item("🎉", "/party/")])}
 
@@ -540,12 +563,15 @@ class RealMenuGuardTests(TestCase):
                             )
                     with self.assertNumQueries(0):
                         catalogue = build_nav_catalogue(request)
+                for section in catalogue.sections:
+                    labels = [item["label"] for item in section["items"]]
+                    assert labels == sorted(labels, key=str.casefold), section["name"]
                 page_entries = [
                     entry for entry in catalogue.entries if entry["kind"] == "page"
                 ]
                 assert page_entries
                 ids_by_language[language] = [entry["id"] for entry in page_entries]
-            assert ids_by_language["de"] == ids_by_language["en"], label
+            assert sorted(ids_by_language["de"]) == sorted(ids_by_language["en"]), label
             ids_by_user[label] = ids_by_language["de"]
 
         assert (

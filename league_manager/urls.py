@@ -90,8 +90,13 @@ from journey.progress_view import GameProgressPageView
 from league_manager.navigation_api import NavCatalogueView, NavSearchView
 from gamedays.venue_map import venue_map_page
 from liveticker.stream.views import liveticker_stream_health
+from gamedays.service.team_urls import (
+    TEAM_DASHBOARD_SEASON_URL,
+    TEAM_DASHBOARD_URL,
+)
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
+from teammanager.team_dashboard import team_dashboard
 from teammanager.club_lists import club_season_games, club_venue_gamedays
 from teammanager.club_referees import ClubRefereeReassignView
 from teammanager.views import ClubEditView, ClubVenueGeocodeView
@@ -263,6 +268,16 @@ urlpatterns = [
         "club/<slug:slug>/referees/reassign/",
         ClubRefereeReassignView.as_view(),
         name="club-referee-reassign",
+    ),
+    path(
+        "club/<slug:slug>/team/<int:pk>/list/season/<int:season_id>/",
+        team_dashboard,
+        name=TEAM_DASHBOARD_SEASON_URL,
+    ),
+    path(
+        "club/<slug:slug>/team/<int:pk>/list/",
+        team_dashboard,
+        name=TEAM_DASHBOARD_URL,
     ),
     path("club/<slug:slug>/", clubdetail, name="club-detail"),
     path("scorecard/v2/", include("scorecard_v2.urls")),

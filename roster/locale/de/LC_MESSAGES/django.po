@@ -364,6 +364,73 @@ msgstr ""
 "Der Wechselschluss war am {deadline}: ein Transfer ist nur als Härtefall "
 "möglich (§60b)."
 
+msgid "roster.player_change_request.title"
+msgstr "Spieleränderung-Anträge"
+
+msgid "roster.player_change_request.tab_pending"
+msgstr "Offen"
+
+msgid "roster.player_change_request.tab_approved"
+msgstr "Genehmigt"
+
+msgid "roster.player_change_request.tab_rejected"
+msgstr "Abgelehnt"
+
+msgid "roster.player_change_request.tab_all"
+msgstr "Alle"
+
+msgid "roster.player_change_request.column_date"
+msgstr "Datum"
+
+msgid "roster.player_change_request.column_player"
+msgstr "Spieler:in"
+
+msgid "roster.player_change_request.column_current"
+msgstr "Aktuell"
+
+msgid "roster.player_change_request.column_requested"
+msgstr "Beantragt"
+
+msgid "roster.player_change_request.column_status"
+msgstr "Status"
+
+msgid "roster.player_change_request.column_requested_by"
+msgstr "Beantragt von"
+
+msgid "roster.player_change_request.column_decided_by"
+msgstr "Entschieden von"
+
+msgid "roster.player_change_request.column_action"
+msgstr "Aktion"
+
+#, python-format
+msgid "roster.player_change_request.badge_jersey %(number)s"
+msgstr "Trikot %(number)s"
+
+msgid "roster.player_change_request.yes"
+msgstr "ja"
+
+msgid "roster.player_change_request.no"
+msgstr "nein"
+
+msgid "roster.player_change_request.status_pending"
+msgstr "Offen"
+
+msgid "roster.player_change_request.status_approved"
+msgstr "Genehmigt"
+
+msgid "roster.player_change_request.status_rejected"
+msgstr "Abgelehnt"
+
+msgid "roster.player_change_request.action_decide"
+msgstr "Entscheiden"
+
+msgid "roster.player_change_request.action_view"
+msgstr "Ansehen"
+
+msgid "roster.player_change_request.empty"
+msgstr "Keine Anträge in dieser Ansicht."
+
 msgid "roster.player_detail.team"
 msgstr "Team"
 
@@ -446,3 +513,41 @@ msgstr "keine Ereignisse"
 
 msgid "roster.player_detail.status_no_game"
 msgstr "kein Spiel"
+
+#, python-format
+msgid "roster.team_gamedays.title %(team)s"
+msgstr "Spieltage %(team)s"
+
+#, python-format
+msgid "roster.team_gamedays.heading %(team)s"
+msgstr "Spieltage %(team)s"
+
+msgid "roster.team_gamedays.season"
+msgstr "Saison"
+
+msgid "roster.team_gamedays.back_to_team"
+msgstr "Zurück zum Team"
+
+msgid "roster.team_gamedays.column_date"
+msgstr "Datum"
+
+msgid "roster.team_gamedays.column_gameday"
+msgstr "Spieltag"
+
+msgid "roster.team_gamedays.column_opponent"
+msgstr "Gegner"
+
+msgid "roster.team_gamedays.column_result"
+msgstr "Ergebnis"
+
+msgid "roster.team_gamedays.outcome_win"
+msgstr "Sieg"
+
+msgid "roster.team_gamedays.outcome_loss"
+msgstr "Niederlage"
+
+msgid "roster.team_gamedays.outcome_draw"
+msgstr "Unentschieden"
+
+msgid "roster.team_gamedays.no_gamedays"
+msgstr "Keine Spieltage für diese Saison."

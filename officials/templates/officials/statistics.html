@@ -5,6 +5,7 @@
 {% block og_description %}{% translate "officials.statistics.og_title" %}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% blocktranslate with season=season %}officials.statistics.title {{ season }}{% endblocktranslate %}</h1>
@@ -24,6 +25,7 @@
         {% include 'officials/_statistics_table.html' with table_id="statistics-table-with-external" officials_list=officials_list_with_external combined=True hidden=True season=season %}
     </div>
 </article>
+</div>
 <script src="{% static 'officials/js/statistics_toggle.js' %}"></script>
 {% include 'utils/tooltip_init.html' %}
 {% endblock content %}

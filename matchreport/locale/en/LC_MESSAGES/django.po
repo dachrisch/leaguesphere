@@ -21,6 +21,9 @@ msgstr ""
 msgid "matchreport.app.verbose_name"
 msgstr "Match report"
 
+msgid "matchreport.menu.spielberichtsbogen"
+msgstr "Match report"
+
 msgid "matchreport.passcheck_csv.jersey"
 msgstr "Jersey no."
 

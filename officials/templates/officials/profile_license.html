@@ -3,8 +3,9 @@
 {% block content %}
 {% load static %}
 <link href='{% static "officials/css/main.css" %}' rel="stylesheet" type="text/css">
+<div class="ls-page">
+{% load team_navigation %}{% team_navigation %}
 <article class="media content-section">
-    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <div id="jsonOutput" class="json-container"></div>
         {% block license_status %}
@@ -48,4 +49,5 @@
         {% block gamelist %}{% endblock gamelist %}
     </div>
 </article>
+</div>
 {% endblock content %}

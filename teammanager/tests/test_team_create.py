@@ -87,8 +87,22 @@ class TeamCreateViewTest(TestCase):
         assert "Neuen Verein anlegen" in content
         assert 'id="new-club-section"' in content
         assert "teammanager." not in content
+        assert "/dal/club" in content
+        assert "select2" in content
+        assert "league_manager/css/dal.css" in content
+        assert "Verein suchen" in content
         leagues = list(response.context["form"].fields["league"].queryset)
         assert leagues == [self.w.a]
+
+    # query-assertion-exempt: searchable club picker endpoint outcome
+    def test_club_autocomplete_searches_public_clubs(self):
+        Club.objects.create(name="Adler Nord", slug="adler-nord")
+        Club.objects.create(name="dummy", slug="dummy")
+        response = self.client.get("/dal/club/", {"q": "Adler"})
+        assert response.status_code == 200
+        labels = [entry["text"] for entry in response.json()["results"]]
+        assert "Adler Nord" in labels
+        assert "dummy" not in labels
 
     # query-assertion-exempt: write outcome and audit row
     def test_creates_a_team_for_an_existing_club_and_enters_the_season(self):

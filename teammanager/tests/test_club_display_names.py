@@ -279,7 +279,7 @@ class ClubDisplayNameEditTest(TestCase):
         response = self.client.get(self.detail_url())
         assert response.status_code == 200
         content = response.content.decode()
-        assert '<h1 class="article-title mb-1">SV BVB 49 e.V.</h1>' in content
+        assert '<h1 class="td-hero__title">SV BVB 49 e.V.</h1>' in content
         assert "Lichtenberg Lions II" in content
         assert "SG Shared" in content
         entries = {entry.team.pk: entry for entry in response.context["team_entries"]}

@@ -148,6 +148,9 @@ msgstr "%(name)s is already assigned to team %(team)s."
 msgid "teammanager.menu.create_team"
 msgstr "Create team"
 
+msgid "teammanager.menu.open_team_transfers"
+msgstr "Open team transfers"
+
 msgid "teammanager.team_create.form_league"
 msgstr "League"
 
@@ -159,6 +162,9 @@ msgstr "Team created."
 
 msgid "teammanager.team_leave_rename.form_destination_club"
 msgstr "Destination club"
+
+msgid "teammanager.team_leave_rename.form_destination_club_placeholder"
+msgstr "Search club …"
 
 msgid "teammanager.team_leave_rename.form_new_club_name"
 msgstr "New club name"
@@ -295,7 +301,7 @@ msgstr "Live ticker"
 msgid "teammanager.club_detail.live_ticker_open"
 msgstr "Open live ticker"
 
-msgid "teammanager.club_detail.metrics"
+msgid "teammanager.team_dashboard.key_figures"
 msgstr "Key figures"
 
 msgid "teammanager.club_detail.referees"
@@ -329,11 +335,11 @@ msgstr "Sideline staff"
 msgid "teammanager.club_detail.season_note %(season)s"
 msgstr "Season: %(season)s"
 
-msgid "teammanager.club_detail.team_leave_rename_link"
-msgstr "Rename or move team"
-
 msgid "teammanager.club_detail.sg_badge"
 msgstr "SG"
+
+msgid "teammanager.club_detail.team_leave_rename_link"
+msgstr "Rename or move team"
 
 msgid "teammanager.club_detail.no_teams"
 msgstr "No teams yet"
@@ -540,6 +546,319 @@ msgstr "Location"
 
 msgid "teammanager.show_teams.add"
 msgstr "add +"
+
+#, python-format
+msgid "teammanager.team_dashboard.og_description %(team)s"
+msgstr "Everything about %(team)s."
+
+msgid "teammanager.team_dashboard.next_game"
+msgstr "Next game"
+
+#, python-format
+msgid "teammanager.team_dashboard.home_vs %(opponent)s"
+msgstr "Home vs %(opponent)s"
+
+#, python-format
+msgid "teammanager.team_dashboard.away_at %(opponent)s"
+msgstr "Away at %(opponent)s"
+
+msgid "teammanager.team_dashboard.seasons"
+msgstr "Seasons"
+
+#, python-format
+msgid "teammanager.team_dashboard.season_year_only %(year)s"
+msgstr "League year %(year)s (not assigned to a season yet)"
+
+msgid "teammanager.team_dashboard.live_ticker"
+msgstr "Live ticker"
+
+msgid "teammanager.team_dashboard.gamedays"
+msgstr "Gamedays"
+
+msgid "teammanager.team_dashboard.gamedays_title"
+msgstr "Gamedays"
+
+msgid "teammanager.team_dashboard.all_gamedays"
+msgstr "All gamedays"
+
+msgid "teammanager.team_dashboard.look_ahead"
+msgstr "Look ahead"
+
+msgid "teammanager.team_dashboard.home"
+msgstr "Home"
+
+msgid "teammanager.team_dashboard.away"
+msgstr "Away"
+
+msgid "teammanager.team_dashboard.vs"
+msgstr "vs"
+
+msgid "teammanager.team_dashboard.no_upcoming"
+msgstr "No upcoming gamedays."
+
+msgid "teammanager.team_dashboard.what_happened"
+msgstr "What happened"
+
+msgid "teammanager.team_dashboard.win"
+msgstr "Win"
+
+msgid "teammanager.team_dashboard.loss"
+msgstr "Loss"
+
+msgid "teammanager.team_dashboard.draw"
+msgstr "Draw"
+
+msgid "teammanager.team_dashboard.no_past"
+msgstr "No played gamedays yet."
+
+msgid "teammanager.team_dashboard.officials.list.legend_hint"
+msgstr "A description of the numbers appears when you hover over them."
+
+msgid "teammanager.team_dashboard.officials.list.scorecard_judge_note"
+msgstr "An assignment as scorecard judge is NOT counted."
+
+msgid "teammanager.team_dashboard.officials.list.col_last_name"
+msgstr "Last name"
+
+msgid "teammanager.team_dashboard.officials.list.col_first_name"
+msgstr "First name"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_license"
+msgstr "License level in the selected season"
+
+msgid "teammanager.team_dashboard.officials.list.col_license_level"
+msgstr "License level"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_games"
+msgstr "Total of all games (DFFL games / games outside the DFFL)"
+
+msgid "teammanager.team_dashboard.officials.list.col_games_count"
+msgstr "Number of games"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee"
+msgstr "Total of all games as referee (DFFL games / games outside the DFFL)"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge"
+msgstr "Total of all games as down judge (DFFL games / games outside the DFFL)"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge"
+msgstr ""
+"Total of all games as field judge (DFFL games / games outside the DFFL)"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge"
+msgstr "Total of all games as side judge (DFFL games / games outside the DFFL)"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_sum"
+msgstr "Total of all games"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_scorecard_sum"
+msgstr "Total of all DFFL games"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_external_sum"
+msgstr "Total of all external games"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_sum"
+msgstr "Total of all games as referee"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_scorecard"
+msgstr "DFFL games as referee"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_referee_external"
+msgstr "External games as referee"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_sum"
+msgstr "Total of all games as down judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_scorecard"
+msgstr "DFFL games as down judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_down_judge_external"
+msgstr "External games as down judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_sum"
+msgstr "Total of all games as field judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_scorecard"
+msgstr "DFFL games as field judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_field_judge_external"
+msgstr "External games as field judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_sum"
+msgstr "Total of all games as side judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_scorecard"
+msgstr "DFFL games as side judge"
+
+msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_external"
+msgstr "External games as side judge"
+
+msgid "teammanager.team_dashboard.no_officials"
+msgstr "No officials this season."
+
+#, python-format
+msgid "teammanager.team_dashboard.officials.list.officiated_games %(count)s"
+msgstr "Officiated games (%(count)s)"
+
+msgid "teammanager.team_dashboard.officials.common.date"
+msgstr "Date"
+
+msgid "teammanager.team_dashboard.officials.common.gameday"
+msgstr "Gameday"
+
+msgid "teammanager.team_dashboard.officials.list.col_home"
+msgstr "Home"
+
+msgid "teammanager.team_dashboard.officials.list.col_away"
+msgstr "Away"
+
+msgid "teammanager.team_dashboard.officials.list.col_violations"
+msgstr "Violations"
+
+msgid "teammanager.team_dashboard.officials.list.violations_title"
+msgstr "Officials incomplete:"
+
+msgid "teammanager.team_dashboard.officials.list.no_officiated_games"
+msgstr "No officiated games found in this season."
+
+msgid "teammanager.team_dashboard.empty_season"
+msgstr "This season has no players yet."
+
+#, python-format
+msgid "teammanager.team_dashboard.carryover_from %(source)s"
+msgstr "Carry over players from %(source)s"
+
+msgid "teammanager.team_dashboard.roster"
+msgstr "Roster"
+
+msgid "teammanager.team_dashboard.players_tab"
+msgstr "Players"
+
+msgid "teammanager.team_dashboard.sideline_tab"
+msgstr "Sideline personnel"
+
+msgid "teammanager.team_dashboard.officials_tab"
+msgstr "Officials"
+
+msgid "teammanager.team_dashboard.add_person"
+msgstr "Add person"
+
+msgid "teammanager.team_dashboard.import_players"
+msgstr "Import players"
+
+msgid "teammanager.team_dashboard.actions"
+msgstr "Actions"
+
+msgid "teammanager.team_dashboard.jersey"
+msgstr "Jersey"
+
+msgid "teammanager.team_dashboard.first_name"
+msgstr "First name"
+
+msgid "teammanager.team_dashboard.last_name"
+msgstr "Last name"
+
+msgid "teammanager.team_dashboard.pass_number"
+msgstr "Pass number"
+
+msgid "teammanager.team_dashboard.joined_on"
+msgstr "Started on"
+
+msgid "teammanager.team_dashboard.left_on"
+msgstr "Left on"
+
+msgid "teammanager.team_dashboard.edit"
+msgstr "edit"
+
+msgid "teammanager.team_dashboard.reactivate"
+msgstr "Reactivate"
+
+msgid "teammanager.team_dashboard.pending_change"
+msgstr "Pending change request"
+
+msgid "teammanager.team_dashboard.change_pending"
+msgstr "Change pending"
+
+msgid "teammanager.team_dashboard.banned"
+msgstr "Banned"
+
+msgid "teammanager.team_dashboard.rule"
+msgstr "Rule"
+
+msgid "teammanager.team_dashboard.reason"
+msgstr "Reason"
+
+msgid "teammanager.team_dashboard.ban_overridden"
+msgstr "Adjusted by the league."
+
+msgid "teammanager.team_dashboard.adjust"
+msgstr "Adjust"
+
+msgid "teammanager.team_dashboard.lift"
+msgstr "Lift"
+
+msgid "teammanager.team_dashboard.marker_a"
+msgstr "Foreigner marker"
+
+msgid "teammanager.team_dashboard.marker_j"
+msgstr "Youth pass"
+
+msgid "teammanager.team_dashboard.history"
+msgstr "History"
+
+msgid "teammanager.team_dashboard.set_ban"
+msgstr "Set ban"
+
+msgid "teammanager.team_dashboard.mark_left"
+msgstr "mark as left"
+
+msgid "teammanager.team_dashboard.no_players"
+msgstr "No players this season."
+
+msgid "teammanager.team_dashboard.role"
+msgstr "Role"
+
+msgid "teammanager.team_dashboard.no_sideline"
+msgstr "No sideline personnel entries this season."
+
+msgid "teammanager.team_dashboard.standings"
+msgstr "Standings"
+
+msgid "teammanager.team_dashboard.full_table"
+msgstr "Open full table"
+
+msgid "teammanager.team_dashboard.standings.team"
+msgstr "Team"
+
+msgid "teammanager.team_dashboard.standings.games_played"
+msgstr "Games played"
+
+msgid "teammanager.team_dashboard.standings.games_played_short"
+msgstr "Pld"
+
+msgid "teammanager.team_dashboard.standings.wins"
+msgstr "Wins"
+
+msgid "teammanager.team_dashboard.standings.wins_short"
+msgstr "W"
+
+msgid "teammanager.team_dashboard.standings.losses"
+msgstr "Losses"
+
+msgid "teammanager.team_dashboard.standings.losses_short"
+msgstr "L"
+
+msgid "teammanager.team_dashboard.standings.point_diff"
+msgstr "Point difference"
+
+msgid "teammanager.team_dashboard.standings.point_diff_short"
+msgstr "Diff"
+
+msgid "teammanager.team_dashboard.standings.quotient"
+msgstr "Win quotient"
+
+msgid "teammanager.team_dashboard.standings.quotient_short"
+msgstr "Pct"
 
 #, python-format
 msgid "teammanager.team_leave_rename.detail_title %(name)s"

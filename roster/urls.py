@@ -200,17 +200,17 @@ urlpatterns = [
         name=ROSTER_PASS_NUMBER,
     ),
     path(
-        "pass-number/list/",
+        "player-change-request/list/",
         PassNumberInboxView.as_view(),
         name=ROSTER_PASS_NUMBER_LIST,
     ),
     path(
-        "pass-number/list/status/<str:status>/",
+        "player-change-request/list/status/<str:status>/",
         PassNumberInboxView.as_view(),
         name=ROSTER_PASS_NUMBER_STATUS,
     ),
     path(
-        "pass-number/<int:pk>/decide/",
+        "player-change-request/<int:pk>/decide/",
         PassNumberDecideView.as_view(),
         name=ROSTER_PASS_NUMBER_DECIDE,
     ),

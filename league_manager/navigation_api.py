@@ -30,8 +30,10 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from access.templatetags.access_header import access_header
-from gamedays.models import Gameday, Team
+from gamedays.models import Club, Gameday, Team
 from gamedays.permissions import authz_actor
+from gamedays.service.club_visibility import public_clubs
+from gamedays.service.team_urls import team_dashboard_url
 from league_manager.navigation import build_nav_catalogue
 
 THROTTLE_SCOPE = "nav_search"
@@ -40,7 +42,7 @@ MAX_LIMIT = 10
 MIN_ENTITY_QUERY_LENGTH = 2
 
 _GROUP_KEYS = ("pages", "actions", "entities", "account")
-_ITEM_KINDS = ("page", "action", "team", "gameday", "account")
+_ITEM_KINDS = ("page", "action", "club", "team", "gameday", "account")
 _ITEM_METHODS = ("get", "post")
 
 
@@ -137,12 +139,38 @@ def _catalogue_item(entry: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _club_items(needle: str, limit: int) -> List[Dict[str, Any]]:
+    clubs = (
+        public_clubs(
+            Club.objects.filter(
+                Q(name__icontains=needle)
+                | Q(display_name__icontains=needle)
+                | Q(slug__icontains=needle)
+            )
+        )
+        .only("id", "name", "slug")
+        .order_by("name")[:limit]
+    )
+    return [
+        {
+            "id": f"club-{club.pk}",
+            "kind": "club",
+            "label": club.name,
+            "sublabel": _("league_manager.nav.search.club"),
+            "url": reverse("club-detail", kwargs={"slug": club.slug}),
+            "method": "get",
+        }
+        for club in clubs
+    ]
+
+
 def _team_items(needle: str, limit: int) -> List[Dict[str, Any]]:
     teams = (
         Team.objects.filter(
             Q(name__icontains=needle) | Q(description__icontains=needle)
         )
-        .only("id", "name", "description")
+        .select_related("club")
+        .only("id", "name", "description", "club_id", "is_sg", "club__slug")
         .order_by("description")[:limit]
     )
     return [
@@ -151,7 +179,7 @@ def _team_items(needle: str, limit: int) -> List[Dict[str, Any]]:
             "kind": "team",
             "label": team.description,
             "sublabel": _("league_manager.nav.search.team"),
-            "url": reverse("roster-list", kwargs={"pk": team.pk}),
+            "url": team_dashboard_url(team),
             "method": "get",
         }
         for team in teams
@@ -207,7 +235,11 @@ def _groups(request, query: str, limit: int) -> List[Dict[str, Any]]:
 
     entities: List[Dict[str, Any]] = []
     if len(query) >= MIN_ENTITY_QUERY_LENGTH:
-        entities = _team_items(query, limit) + _gameday_items(request, query, limit)
+        entities = (
+            _club_items(query, limit)
+            + _team_items(query, limit)
+            + _gameday_items(request, query, limit)
+        )
     return [
         {
             "key": "pages",
@@ -236,7 +268,7 @@ class NavSearchView(APIView):
     """Omnisearch across navigation pages, actions, teams and gamedays.
 
     Public read contract: GET only; a guest receives only public navigation
-    entries and published gamedays/teams, while session or Knox
+    entries and published gamedays/teams/clubs, while session or Knox
     authentication yields the caller's permission-filtered entries and drafts.
     """
 

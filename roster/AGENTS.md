@@ -50,6 +50,8 @@ keeps it that way (the former models must not resolve, and no production module 
 - `urls.py` — mounts `/roster/…`. A player action scoped to a season carries it as a path
   segment (`/roster/player/<id>/leave/season/<season>/`), and that segment is the **only** form:
   Phase C removed the `?season=` fallback. The bare route stays for a row without a season.
+  The legacy roster list routes (`/roster/team/<pk>/list/…`) permanently redirect to the public
+  team dashboard in `teammanager` (`/club/<slug>/team/<pk>/list/season/<season>/`, #3370).
 
 ## Domain rules the UI depends on
 
@@ -125,7 +127,7 @@ keeps it that way (the former models must not resolve, and no production module 
 - **Pass numbers change only through the pass-number workflow.** `Player.pass_number` belongs
   to the player. A team requests a change from the roster's pass-number button
   (`PassNumberChangeRequest`, one pending request per player, mandatory reason); the league
-  inbox `/roster/pass-number/list/` decides, and only an approval writes the number. A
+  inbox `/roster/player-change-request/list/` decides, and only an approval writes the number. A
   Liga-Admin edits directly instead (no request). A request records a notification for the
   league and the history (`pass_number_requested/approved/rejected`); a direct edit is an
   `updated` entry with the old and new number. The same request model also carries jersey
@@ -134,7 +136,7 @@ keeps it that way (the former models must not resolve, and no production module 
   `requested_foreigner_marker`/`requested_has_youth_pass`); a request stores its
   `playerlist` row, the roster list renders A/J columns and a pending-change badge on a player
   with an open request, and the decision page shows one row per change with the old and the
-  requested value. The inbox status tabs are path URLs (`/roster/pass-number/list/status/<status>/`),
+  requested value. The inbox status tabs are path URLs (`/roster/player-change-request/list/status/<status>/`),
   show the deciding user (masked anonymously), and decisions record a
   `pass_number_decided`/`jersey_number_decided`/`markers_decided` notification for the team
   account.

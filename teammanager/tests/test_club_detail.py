@@ -44,7 +44,7 @@ from roster.tests.setup_factories.factories_roster import PlayerlistFactory
 # One club page load: club, teams, season rows, season, officials, gamedays at
 # the venue, games, roster aggregate, plus the site menu. Every test that
 # renders a full club pins the same number: the page's cost is flat.
-CLUB_PAGE_QUERIES = 12
+CLUB_PAGE_QUERIES = 14
 
 
 def club_url(club):
@@ -53,11 +53,8 @@ def club_url(club):
 
 def roster_url(team, season=None):
     if season is None:
-        return reverse("roster-list", kwargs={"pk": team.pk})
-    return reverse(
-        "roster-list-for-season",
-        kwargs={"pk": team.pk, "season_id": season.pk},
-    )
+        return f"/club/{team.club.slug}/team/{team.pk}/list/"
+    return f"/club/{team.club.slug}/team/{team.pk}/list/season/{season.pk}/"
 
 
 class _LinkCollector(HTMLParser):
@@ -295,11 +292,16 @@ class ClubDetailTest(TestCase):
         assert rows["adults"].teams == 2
         assert rows["adults"].players == 2
         assert rows["adults"].sideline == 1
+        assert rows["adults"].officials == 1
         assert rows["youth"].teams == 1
         assert rows["youth"].players == 1
         assert rows["youth"].sideline == 0
+        assert rows["youth"].officials == 1
         assert rows["women"].teams == 0
+        assert rows["women"].officials == 0
         assert "unknown" not in rows
+        content = response.content.decode()
+        assert "Offizielle" in content
 
     def test_a_club_without_a_category_gets_an_extra_row(self):
         TeamFactory(
@@ -507,7 +509,7 @@ class ClubRefereeListTest(TestCase):
     # query-assertion-exempt: masking outcome per actor; the page budget is pinned below
     def test_anonymous_sees_no_referee_section(self):
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(13):
             response = self.client.get(self.url())
 
         assert response.status_code == 200
@@ -576,7 +578,7 @@ class ClubRefereeListTest(TestCase):
         self.client.force_login(self.manager)
         pin_request_path_caches()
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(18):
             self.client.get(self.url())
 
         extra_team = TeamFactory(
@@ -594,7 +596,7 @@ class ClubRefereeListTest(TestCase):
         self.client.force_login(self.manager)
         pin_request_path_caches()
         self.client.get(self.url())  # warm the process-wide caches
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(18):
             self.client.get(self.url())
 
     # query-assertion-exempt: template shape; the page budget is pinned above
@@ -890,8 +892,10 @@ class ClubDetailRound2FeedbackTest(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        cls.association = AssociationFactory(abbr="BHV", name="Bayerischer Verband")
         cls.club = ClubFactory(
             name="Runde Zwei Verein",
+            association=cls.association,
             homepage="https://runde-zwei.example",
             email="info@runde-zwei.example",
             facebook="https://facebook.example/rzv",
@@ -1018,14 +1022,45 @@ class ClubDetailRound2FeedbackTest(TestCase):
         return self.client.get(club_url(self.club))
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in ClubDetailTest
+    def test_club_page_uses_dashboard_layout_team_cards_and_gameday_section(self):
+        response = self.get_club()
+        content = response.content.decode()
+
+        assert content.index("td-clubnav") < content.index("td-hero")
+        assert content.index("td-club-profile") < content.index("td-club-figures-title")
+        assert "td-hero" in content
+        assert "td-hero--plain" in content
+        assert "bi-diagram-3" in content
+        assert "bi-house-door" in content
+        assert '<span class="td-badge">BHV</span>' not in content
+        assert "td-metrics" in content
+        assert "td-metric--link" in content
+        assert "td-metric__hint" in content
+        assert "td-team-grid" in content
+        assert "td-team-card" in content
+        assert "td-gameday-grid" in content
+        assert "td-badge--muted" in content
+        gamedays = response.context["gamedays"]
+        assert gamedays["gameday_count"] == 3
+        assert gamedays["last"]["gameday_name"] in content
+        assert gamedays["all_url"] == reverse(
+            "club-season-games", kwargs={"slug": self.club.slug}
+        )
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in ClubDetailTest
     def test_navigation_and_linked_profile_addresses_and_metric_cards(self):
         self.get_club()  # warm the process-wide caches
         response = self.get_club()
         content = response.content.decode()
 
         assert "Vereinsnavigation" in content
+        assert "td-clubnav" in content
+        assert "bi-house-door" in content
         assert club_url(self.club) in content
-        assert reverse("roster-list", kwargs={"pk": self.other_team.pk}) in content
+        assert (
+            f"/club/{self.other_team.club.slug}/team/{self.other_team.pk}/list/"
+            in content
+        )
         assert "rounded-pill" in content
         assert_linked(content, "https://runde-zwei.example")
         assert "mailto:info@runde-zwei.example" in content
@@ -1074,6 +1109,10 @@ class ClubDetailRound2FeedbackTest(TestCase):
         )
         assert "openstreetmap.org/export/embed.html" in content
         assert 'class="card venue-osm-card' in content
+        assert "data-venue-map-frame" in content
+        assert "data-src=" in content
+        assert 'height="320"' in content
+        assert 'loading="lazy"' not in content
         assert content.index('class="card venue-osm-card') > content.index(venue_line)
 
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in ClubDetailTest

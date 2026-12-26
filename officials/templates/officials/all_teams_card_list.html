@@ -5,6 +5,7 @@
 {% block og_description %}{% translate "officials.teams.og_description" %}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
 <article class="media content-section">
     <div class="media-body">
         <h1>{% translate "officials.teams.title" %}</h1>
@@ -20,8 +21,9 @@
             {% for card in club_cards %}
                 <div class="col club-card" data-club-name="{{ card.club.name|lower }}">
                     <div class="card h-100">
-                        <div class="card-header">
-                            <h2 class="h5 mb-0">{{ card.club.name }}</h2>
+                        <div class="card-header fw-bold">
+                            <a class="text-reset text-decoration-none d-block"
+                               href="{% url 'club-detail' slug=card.club.slug %}">{{ card.club.name }}</a>
                         </div>
                         <ul class="list-group list-group-flush">
                             {% for entry in card.teams %}
@@ -42,5 +44,6 @@
         </div>
     </div>
 </article>
+</div>
 <script src="{% static 'officials/js/all_teams_search.js' %}"></script>
 {% endblock content %}

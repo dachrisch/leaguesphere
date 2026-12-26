@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +26,7 @@ from gamedays.models import Season, SeasonLeagueTeam, Team
 from gamedays.service.season import current_league_ids
 from gamedays.service.team_name_history import find_team_by_short_name
 from gamedays.service.team_permission_decorators import get_user_request_permission
+from gamedays.service.team_urls import team_dashboard_url
 from gamedays.service.team_repository_service import TeamRepositoryService
 from roster.forms import (
     PlayerlistCreateForm,
@@ -73,100 +74,54 @@ from roster.constants import (
 )
 
 
-class RosterView(RosterReadGate, View):
-    """The roster of a team's current season.
+def roster_dashboard_redirect(team_id, season_id=None):
+    """Permanent redirect from a legacy roster URL to the team dashboard."""
+    team = Team.objects.select_related("club").filter(pk=team_id).first()
+    if team is None:
+        raise Http404(f"Team {team_id} not found")
+    season = None
+    if season_id is not None:
+        season = get_object_or_404(Season, pk=season_id)
+    else:
+        season = RosterSeasonService.current_season(team)
+    target = team_dashboard_url(team, season.pk if season is not None else None)
+    if not target:
+        raise Http404(f"Team {team_id} not found")
+    return HttpResponsePermanentRedirect(target)
 
-    A team without any season keeps the legacy "current calendar year" roster
-    and renders without a season selector, so old data never disappears.
-    """
 
-    template_name = "roster/roster_list.html"
+class RosterView(View):
+    """Legacy ``/roster/team/<pk>/list/`` -> the public team dashboard (#3370)."""
 
-    def get_can_object(self):
-        return lazy_team(self.kwargs.get("pk"))
+    public_read = True
 
-    @get_user_request_permission
     def get(self, request, **kwargs):
-        return self.render_roster(request, kwargs, self.get_season(request, **kwargs))
-
-    def get_season(self, request, **kwargs):
-        return None
-
-    def render_roster(self, request, kwargs, season):
-        team_id = kwargs.get("pk")
-        user_permission = kwargs.get("user_permission")
-        roster_service = RosterService(user_permission=user_permission)
-        try:
-            roster_context = roster_service.get_roster(team_id, season)
-        except ValueError:
-            raise Http404(f"Team {team_id} not found")
-        team = roster_context.pop("team_row")
-        league_ids = current_league_ids(team_id)
-        roster_context["can_manage_bans"] = roster_league_edit_allowed(
-            request, min(league_ids) if league_ids else None
-        )
-        actor, league = actor_for(request)
-        # R6-7 (D44): the roster actions follow roster.edit; while the rosters
-        # area is off this is today's answer. A hidden action offers its
-        # request instead, while the people area is on (None otherwise).
-        allow_edit = decide(
-            actor,
-            "roster.edit",
-            team,
-            league,
-            legacy=user_permission.is_user_or_staff,
-        )
-        request_access = None
-        if not allow_edit:
-            request_access = refusal(actor, "roster.edit", team, league)
-            # No offer for a right the user holds: with the rosters area off
-            # the page only shows the legacy answer, and that is today's page.
-            if request_access is not None and can(actor, "roster.edit", team, league):
-                request_access = None
-        return render(
-            request,
-            self.template_name,
-            {
-                "pk": team_id,
-                "allow_edit": allow_edit,
-                "request_access": request_access,
-                "team_logo": team.display_logo,
-                **roster_context,
-            },
-        )
+        return roster_dashboard_redirect(kwargs.get("pk"))
 
 
 class RosterSeasonView(RosterView):
-    """The roster of one explicit season: ``team/<pk>/list/season/<id>/``."""
+    """Legacy season URL -> the public team dashboard's season URL (#3370)."""
 
-    def get_season(self, request, **kwargs):
-        return get_object_or_404(Season, pk=kwargs["season_id"])
-
-
-class RosterYearRedirectView(RosterReadGate, View):
-    """Legacy ``team/<pk>/list/<year>/``: a year is no longer a roster scope.
-
-    The year resolves to a ``Season`` by ``slug``; an unknown year falls back to
-    the team's current season, and a team without any season goes to the plain
-    roster URL. A valid team never 404s here.
-    """
-
-    def get_can_object(self):
-        return lazy_team(self.kwargs.get("pk"))
+    public_read = True
 
     def get(self, request, **kwargs):
-        team = get_object_or_404(Team, pk=kwargs["pk"])
+        return roster_dashboard_redirect(kwargs.get("pk"), kwargs.get("season_id"))
+
+
+class RosterYearRedirectView(View):
+    """Legacy ``team/<pk>/list/<year>/``: a year resolves to a season."""
+
+    public_read = True
+
+    def get(self, request, **kwargs):
+        team = get_object_or_404(Team.objects.select_related("club"), pk=kwargs["pk"])
         season = Season.objects.filter(slug=str(kwargs["season"])).first()
         if season is None:
             season = RosterSeasonService.current_season(team)
-        if season is None:
-            return redirect(reverse(ROSTER_LIST, kwargs={"pk": team.pk}))
-        return redirect(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": team.pk, "season_id": season.pk},
-            )
-        )
+        target = team_dashboard_url(team, season.pk if season is not None else None)
+        if not target:
+            raise Http404(f"Team {team.pk} not found")
+        return HttpResponsePermanentRedirect(target)
 
 
 def carryover_summary(result):
@@ -201,7 +156,9 @@ class SeasonCarryoverView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, 
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            self.team = get_object_or_404(Team, pk=self.kwargs["pk"])
+            self.team = get_object_or_404(
+                Team.objects.select_related("club"), pk=self.kwargs["pk"]
+            )
             self.season = get_object_or_404(Season, pk=self.kwargs["season_id"])
             self._test_func_answer = roster_team_edit_allowed(self.request, self.team)
         return self._test_func_answer
@@ -240,12 +197,7 @@ class SeasonCarryoverView(UserPassesTestMixin, TeamObjectMixin, RosterEditGate, 
             date.today(),
         )
         messages.success(request, carryover_summary(result))
-        return redirect(
-            reverse(
-                ROSTER_LIST_FOR_SEASON,
-                kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-            )
-        )
+        return redirect(team_dashboard_url(self.team, self.season.pk))
 
 
 def build_message(action_msg, form):
@@ -269,12 +221,7 @@ def roster_url(team_id, season_id=None, action=None):
         if not season_id:
             return reverse(action, kwargs={"pk": team_id})
         return reverse(action, kwargs={"pk": team_id, "season_id": season_id})
-    if not season_id:
-        return reverse(ROSTER_LIST, kwargs={"pk": team_id})
-    return reverse(
-        ROSTER_LIST_FOR_SEASON,
-        kwargs={"pk": team_id, "season_id": season_id},
-    )
+    return team_dashboard_url(team_id, season_id)
 
 
 def roster_redirect(team_id, season_id=None):
@@ -438,14 +385,19 @@ class PlayerlistUpdateView(
 
     def get_success_url(self):
         return roster_url(
-            self.object.team_id,
+            self.object.team,
             self.kwargs.get("season_id") or self.object.season_id,
         )
+
+    def get_queryset(self):
+        return Playerlist.objects.select_related("team__club")
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             try:
-                self.playerlist = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+                self.playerlist = Playerlist.objects.select_related("team__club").get(
+                    pk=self.kwargs.get("pk")
+                )
             except Playerlist.DoesNotExist:
                 self._test_func_answer = False
             else:
@@ -493,7 +445,10 @@ class PlayerlistLeaveView(
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self.playerlist = get_object_or_404(
+                Playerlist.objects.select_related("team__club"),
+                pk=self.kwargs.get("pk"),
+            )
             self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
         return self._test_func_answer
 
@@ -507,7 +462,7 @@ class PlayerlistLeaveView(
                 "form": form,
                 "object": playerlist,
                 # The season the page was opened in: the path segment only.
-                "cancel_url": roster_url(playerlist.team_id, season_id),
+                "cancel_url": roster_url(playerlist.team, season_id),
             },
         )
 
@@ -521,7 +476,7 @@ class PlayerlistLeaveView(
             # Already left: a retried/double-clicked POST must not re-date the
             # leave or append a second "Ausgetreten" entry.
             return roster_redirect(
-                playerlist.team_id,
+                playerlist.team,
                 kwargs.get("season_id") or playerlist.season_id,
             )
         form = PlayerlistLeaveForm(request.POST)
@@ -553,7 +508,7 @@ class PlayerlistLeaveView(
                 )
             messages.success(request, f"{playerlist} hat das Team verlassen")
             return roster_redirect(
-                playerlist.team_id,
+                playerlist.team,
                 kwargs.get("season_id") or playerlist.season_id,
             )
         return self._render(request, form)
@@ -566,7 +521,10 @@ class PlayerlistReactivateView(
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+            self.playerlist = get_object_or_404(
+                Playerlist.objects.select_related("team__club"),
+                pk=self.kwargs.get("pk"),
+            )
             self._test_func_answer = roster_edit_allowed(self.request, self.playerlist)
         return self._test_func_answer
 
@@ -577,7 +535,7 @@ class PlayerlistReactivateView(
             # Already active: a retried/double-clicked POST must not append a
             # second "Zurückgekehrt" entry.
             return roster_redirect(
-                playerlist.team_id,
+                playerlist.team,
                 kwargs.get("season_id") or playerlist.season_id,
             )
         if PlayerlistTransfer.objects.filter(
@@ -593,7 +551,7 @@ class PlayerlistReactivateView(
                 f"werden. Bitte zurücktransferieren.",
             )
             return roster_redirect(
-                playerlist.team_id,
+                playerlist.team,
                 kwargs.get("season_id") or playerlist.season_id,
             )
         with transaction.atomic():
@@ -608,7 +566,7 @@ class PlayerlistReactivateView(
             )
         messages.success(request, f"{playerlist} wurde reaktiviert")
         return roster_redirect(
-            playerlist.team_id,
+            playerlist.team,
             kwargs.get("season_id") or playerlist.season_id,
         )
 
@@ -652,7 +610,10 @@ class PlayerlistHistoryView(
     def test_func(self):
         # The read gate above answers with the page's public rule, so nothing
         # else calls this: no memo needed.
-        self.playerlist = get_object_or_404(Playerlist, pk=self.kwargs.get("pk"))
+        self.playerlist = get_object_or_404(
+            Playerlist.objects.select_related("team__club"),
+            pk=self.kwargs.get("pk"),
+        )
         return roster_read_allowed(self.request, self.playerlist)
 
     def get(self, request, *args, **kwargs):
@@ -676,7 +637,7 @@ class PlayerlistHistoryView(
                 # Back to the season the history was opened from, not to the
                 # team's current one.
                 "roster_url": roster_url(
-                    playerlist.team_id,
+                    playerlist.team,
                     self.kwargs.get("season_id") or playerlist.season_id,
                 ),
             },
@@ -820,7 +781,9 @@ class PlayerlistTransferView(
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
             try:
-                self.player = Playerlist.objects.get(pk=self.kwargs.get("pk"))
+                self.player = Playerlist.objects.select_related("team__club").get(
+                    pk=self.kwargs.get("pk")
+                )
             except Playerlist.DoesNotExist:
                 self._test_func_answer = False
             else:

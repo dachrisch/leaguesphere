@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from core import roster_port
 from gamedays.tests.setup_factories.db_setup import DBSetup
+from gamedays.tests.setup_factories.urls import team_page
 from roster.constants import (
     ROSTER_BAN_CREATE,
     ROSTER_BAN_LIFT,
@@ -36,10 +37,7 @@ class ManualBanFixture(TestCase):
         self.team = self.scenario.source_team
         self.season = self.scenario.season
         self.url = reverse(ROSTER_BAN_CREATE, kwargs={"pk": self.row.pk})
-        self.roster_url = reverse(
-            ROSTER_LIST_FOR_SEASON,
-            kwargs={"pk": self.team.pk, "season_id": self.season.pk},
-        )
+        self.roster_url = team_page(self.team, self.season)
         # warm the per-process middleware caches (db guard + maintenance
         # config) so every exact query count below is independent of test order
         self.client.get(reverse(ROSTER_TRANSFER_LIST))
@@ -180,7 +178,7 @@ class TestManualBanOnRosterPage(ManualBanFixture):
         self.client.force_login(self.staff)
         self.post()
         self.client.get(self.roster_url)  # warm the per-process caches
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(26):
             response = self.client.get(self.roster_url)
         body = response.content.decode()
         assert response.status_code == 200

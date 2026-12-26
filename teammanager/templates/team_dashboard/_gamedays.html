@@ -1,0 +1,85 @@
+{% load i18n %}
+<section class="td-section td-section--card" aria-labelledby="td-gamedays-title">
+    <div class="td-section__head">
+        <h2 class="td-section__title" id="td-gamedays-title">{% translate "teammanager.team_dashboard.gamedays_title" %}</h2>
+        <a class="td-link" href="{{ gamedays.all_url }}">
+            {% translate "teammanager.team_dashboard.all_gamedays" %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+    <div class="td-gameday-grid">
+        <div class="td-gameday-col">
+            <h3 class="td-subtitle">{% translate "teammanager.team_dashboard.look_ahead" %}</h3>
+            {% if gamedays.upcoming %}
+                <ul class="td-game-list">
+                    {% for game in gamedays.upcoming %}
+                        <li class="td-game-row">
+                            <div class="td-game-row__when">
+                                <span class="td-game-row__date">{{ game.date|date:"D, d.m.Y" }}</span>
+                                <span class="td-game-row__time">{{ game.scheduled|time:"H:i" }}</span>
+                            </div>
+                            <div class="td-game-row__body">
+                                <a class="td-game-row__main" href="{{ game.gameday_url }}">{{ game.gameday_name }}</a>
+                                <span class="td-game-row__meta">
+                                    {% if game.team_name %}<span class="td-game-row__team">{{ game.team_name }}</span> · {% endif %}
+                                    {% if game.is_home %}
+                                        {% translate "teammanager.team_dashboard.home" %}
+                                    {% else %}
+                                        {% translate "teammanager.team_dashboard.away" %}
+                                    {% endif %}
+                                    · {% translate "teammanager.team_dashboard.vs" %}
+                                    {% if game.opponent_url %}
+                                        <a href="{{ game.opponent_url }}">{{ game.opponent }}</a>
+                                    {% else %}
+                                        {{ game.opponent }}
+                                    {% endif %}
+                                    {% if game.league_name %}· {{ game.league_name }}{% endif %}
+                                    {% if game.address %}· {{ game.address }}{% endif %}
+                                </span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted td-empty">{% translate "teammanager.team_dashboard.no_upcoming" %}</p>
+            {% endif %}
+        </div>
+        <div class="td-gameday-col">
+            <h3 class="td-subtitle">{% translate "teammanager.team_dashboard.what_happened" %}</h3>
+            {% if gamedays.last %}
+                <div class="td-last-gameday">
+                    <div class="td-last-gameday__head">
+                        <a class="td-game-row__main" href="{{ gamedays.last.gameday_url }}">{{ gamedays.last.gameday_name }}</a>
+                        {% if gamedays.last.team_name %}<span class="td-game-row__meta">{{ gamedays.last.team_name }}</span>{% endif %}
+                        <span class="td-game-row__date">{{ gamedays.last.date|date:"D, d.m.Y" }}</span>
+                    </div>
+                    <ul class="td-result-list">
+                        {% for game in gamedays.last.games %}
+                            <li class="td-result-row">
+                                <span class="td-result-row__opp">
+                                    {% if game.is_home %}{% translate "teammanager.team_dashboard.vs" %}{% else %}@{% endif %}
+                                    {% if game.opponent_url %}
+                                        <a href="{{ game.opponent_url }}">{{ game.opponent }}</a>
+                                    {% else %}
+                                        {{ game.opponent }}
+                                    {% endif %}
+                                </span>
+                                <span class="td-result-row__score">
+                                    {% if game.outcome == "win" %}
+                                        <span class="td-outcome td-outcome--win">{% translate "teammanager.team_dashboard.win" %}</span>
+                                    {% elif game.outcome == "loss" %}
+                                        <span class="td-outcome td-outcome--loss">{% translate "teammanager.team_dashboard.loss" %}</span>
+                                    {% else %}
+                                        <span class="td-outcome td-outcome--draw">{% translate "teammanager.team_dashboard.draw" %}</span>
+                                    {% endif %}
+                                    <strong>{{ game.own_score }} : {{ game.opponent_score }}</strong>
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <p class="text-muted td-empty">{% translate "teammanager.team_dashboard.no_past" %}</p>
+            {% endif %}
+        </div>
+    </div>
+</section>

@@ -10,6 +10,7 @@
 
 {% load static %}
 {% block content %}
+<div class="ls-page">
 <div class="card" style="overflow: auto">
     <div class="card-header">
         <h1>{% translate "league_table.overview.title" %}</h1>
@@ -27,5 +28,6 @@
         {% include 'leaguetable/league_table.html' %}
         {% endif %}
     </div>
+</div>
 </div>
 {% endblock content %}

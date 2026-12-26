@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% load team_urls %}
 
 {% block content %}
+<div class="ls-page">
+<div class="content-section">
 <h1><i class="bi bi-person-up"></i> Transfers</h1>
 <ul class="nav nav-tabs mb-3">
     {% for tab in status_tabs %}
@@ -62,7 +65,7 @@
             {% if transfer.may_decide %}
             <a class="btn btn-sm btn-outline-primary" href="{% url transfer_url pk=transfer.current_team.pk %}">Bearbeiten</a>
             {% else %}
-            <a class="btn btn-sm btn-outline-secondary" href="{% url 'roster-list' pk=transfer.new_team.pk %}">Zum Team</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% team_dashboard_url transfer.new_team %}">Zum Team</a>
             {% endif %}
         </div>
         {% if user.is_staff %}
@@ -74,5 +77,7 @@
     {% empty %}
     <div class="list-group-item">Keine Transfers vorhanden.</div>
     {% endfor %}
+</div>
+</div>
 </div>
 {% endblock %}

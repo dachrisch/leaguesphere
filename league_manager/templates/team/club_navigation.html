@@ -1,0 +1,79 @@
+{% load i18n %}
+{% if nav_club or team_id %}
+<nav class="td-clubnav" aria-label="{% translate 'league_manager.team_navigation.brand' %}">
+    {% if nav_club %}
+    <a class="td-clubnav__link" href="{% url 'club-detail' slug=nav_club.slug %}">
+        <i class="bi bi-house-door" aria-hidden="true"></i> {{ nav_club.name }}
+    </a>
+    {% endif %}
+
+    {% if club_teams %}
+    <div class="dropdown">
+        <button class="td-clubnav__link td-clubnav__toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            {% translate "league_manager.team_navigation.teams" %}
+            <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu td-clubnav__menu">
+            {% for entry in club_teams %}
+                <li>
+                    <a class="dropdown-item{% if entry.is_current %} active{% endif %}"
+                       href="{{ entry.url }}"
+                       {% if entry.is_current %}aria-current="page"{% endif %}>
+                        {{ entry.team.description }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% if team_id %}
+    {% url 'view-officials-list-for-team' pk=team_id as officials_list_for_team %}
+    <div class="dropdown">
+        <button class="td-clubnav__link td-clubnav__toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-badge" aria-hidden="true"></i>
+            {% translate "league_manager.team_navigation.officials" %}
+            <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu td-clubnav__menu">
+            <li>
+                <a class="dropdown-item" href="{{ officials_list_for_team }}">
+                    {% translate "league_manager.team_navigation.overview" %}
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" href="{% url 'view-officials-game-officials-appearance-for-team' pk=team_id %}">
+                    {% translate "league_manager.team_navigation.all_appearances" %}
+                </a>
+            </li>
+        </ul>
+    </div>
+    {% elif club_teams %}
+    <div class="dropdown">
+        <button class="td-clubnav__link td-clubnav__toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-badge" aria-hidden="true"></i>
+            {% translate "league_manager.team_navigation.officials" %}
+            <i class="bi bi-chevron-down td-caret" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu td-clubnav__menu">
+            {% for entry in club_teams %}
+                <li>
+                    <a class="dropdown-item" href="{% url 'view-officials-list-for-team' pk=entry.team.pk %}">
+                        {{ entry.team.description }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% if nav_club_games_url %}
+    <a class="td-clubnav__link" href="{{ nav_club_games_url }}">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+        {% translate "league_manager.team_navigation.gamedays" %}
+    </a>
+    {% endif %}
+</nav>
+{% endif %}

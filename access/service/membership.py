@@ -174,6 +174,8 @@ def _rows(everything: bool, league_ids, slug, team_ids, club_ids=()):
     plain_clubs = (
         Club.objects.filter(pk__in=club_ids)
         .filter(teams__isnull=True)
+        # Club.Meta orders by name, which is not allowed in a UNION subquery.
+        .order_by()
         .annotate(
             c_league=Value(None, output_field=IntegerField()),
             c_slug=Value(None, output_field=CharField()),

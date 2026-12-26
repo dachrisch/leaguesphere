@@ -129,7 +129,6 @@ def test_licence_check_prints_the_first_name_once():
 
 
 SCROLLING = [
-    "roster/roster_list.html",
     "roster/import_preview.html",
     "roster/season_carryover.html",
     "roster/player_history.html",

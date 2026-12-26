@@ -226,7 +226,7 @@ class ClubRefereeReassignTest(TestCase):
     @patch("officials.service.moodle.team_writeback.MoodleApi")
     def test_writeback_is_off_by_default_and_changes_only_locally(self, api_cls):
         self.client.force_login(self.manager)
-        with self.assertNumQueries(29):
+        with self.assertNumQueries(31):
             response = self.client.post(self.url(), self.data(), follow=True)
         assert response.status_code == 200
         api_cls.assert_not_called()
@@ -244,7 +244,7 @@ class ClubRefereeReassignTest(TestCase):
     def test_linked_official_is_written_to_moodle_with_the_new_team(self, api_cls):
         api_cls.return_value.update_user_team.return_value = []
         self.client.force_login(self.manager)
-        with self.assertNumQueries(29):
+        with self.assertNumQueries(31):
             response = self.client.post(self.url(), self.data(), follow=True)
         assert response.status_code == 200
         api_cls.return_value.update_user_team.assert_called_once_with(
@@ -262,7 +262,7 @@ class ClubRefereeReassignTest(TestCase):
     @patch("officials.service.moodle.team_writeback.MoodleApi")
     def test_unlinked_official_changes_locally_and_is_flagged(self, api_cls):
         self.client.force_login(self.manager)
-        with self.assertNumQueries(29):
+        with self.assertNumQueries(31):
             response = self.client.post(
                 self.url(), self.data(official=self.unlinked), follow=True
             )
@@ -288,7 +288,7 @@ class ClubRefereeReassignTest(TestCase):
             "invalidtoken SECRET_TOKEN https://offd.example"
         )
         self.client.force_login(self.manager)
-        with self.assertNumQueries(29):
+        with self.assertNumQueries(31):
             response = self.client.post(self.url(), self.data(), follow=True)
         assert response.status_code == 200
         self.official.refresh_from_db()

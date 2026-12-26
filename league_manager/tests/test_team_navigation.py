@@ -7,7 +7,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from gamedays.tests.setup_factories.factories import ClubFactory, TeamFactory
-from roster.constants import ROSTER_TEAM_GAMEDAYS_FOR_SEASON
+from roster.constants import (
+    ROSTER_TEAM_GAMEDAYS,
+    ROSTER_TEAM_GAMEDAYS_FOR_SEASON,
+)
 
 
 class TestTeamNavigation(TestCase):
@@ -35,18 +38,20 @@ class TestTeamNavigation(TestCase):
             html = self.render_nav(self.team.pk)
 
         assert "Spieltage" in html
-        assert reverse("roster-team-gamedays", kwargs={"pk": self.team.pk}) in html
+        assert reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk}) in html
 
     def test_navigation_shows_the_club_and_its_teams(self):
         with self.assertNumQueries(1):
             html = self.render_nav(self.team.pk)
 
         assert "Vereinsnavigation" in html
+        assert "td-clubnav" in html
+        assert "bi-house-door" in html
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
         assert "Teams" in html
-        assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
-        assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert f"/club/{self.club.slug}/team/{self.team.pk}/list/" in html
+        assert f"/club/{self.club.slug}/team/{self.other.pk}/list/" in html
         assert (
             reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html
         )
@@ -97,8 +102,8 @@ class TestTeamNavigation(TestCase):
         assert "Vereinsnavigation" in html
         assert self.club.name in html
         assert reverse("club-detail", kwargs={"slug": self.club.slug}) in html
-        assert reverse("roster-list", kwargs={"pk": self.team.pk}) in html
-        assert reverse("roster-list", kwargs={"pk": self.other.pk}) in html
+        assert f"/club/{self.club.slug}/team/{self.team.pk}/list/" in html
+        assert f"/club/{self.club.slug}/team/{self.other.pk}/list/" in html
         assert reverse("club-season-games", kwargs={"slug": self.club.slug}) in html
         assert (
             reverse("view-officials-list-for-team", kwargs={"pk": self.team.pk}) in html

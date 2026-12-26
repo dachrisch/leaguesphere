@@ -167,6 +167,7 @@ def _find_team_by_current_or_alias(value, field):
         Team.objects.filter(
             Q(**{field: value}) | Q(**{f"name_history__{field}": value})
         )
+        .select_related("club")
         .annotate(
             _exact=Case(
                 When(**{field: value}, then=Value(1)),

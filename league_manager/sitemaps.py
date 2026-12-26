@@ -170,11 +170,17 @@ class PasscheckTeamSitemap(LeagueSphereSitemap):
 
     def items(self):
         """Return all teams with roster pages."""
-        return Team.objects.all().order_by("name")
+        return (
+            Team.objects.select_related("club")
+            .prefetch_related("sg_clubs")
+            .order_by("name")
+        )
 
     def location(self, obj):
-        """Return the roster URL for the team."""
-        return f"/roster/team/{obj.pk}/list/"
+        """Return the public team dashboard URL for the team."""
+        from gamedays.service.team_urls import team_dashboard_url
+
+        return team_dashboard_url(obj)
 
 
 class OfficialsSitemap(LeagueSphereSitemap):

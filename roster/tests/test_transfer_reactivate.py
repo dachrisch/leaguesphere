@@ -16,6 +16,7 @@ from django.urls import reverse
 
 from gamedays.tests.setup_factories.db_setup import DBSetup
 from gamedays.tests.setup_factories.factories import TeamFactory
+from gamedays.tests.setup_factories.urls import team_page
 from roster.constants import (
     ROSTER_LIST,
     ROSTER_PLAYER_LEAVE,
@@ -146,9 +147,7 @@ class TestReactivateRefusesATransferredPlayer(TestCase):
             status="approved",
         )
 
-        body = self.client.get(
-            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
-        ).content.decode()
+        body = self.client.get(team_page(entry.team)).content.decode()
 
         assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) not in body
 
@@ -165,9 +164,7 @@ class TestReactivateRefusesATransferredPlayer(TestCase):
             status="approved",
         )
 
-        body = self.client.get(
-            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
-        ).content.decode()
+        body = self.client.get(team_page(entry.team)).content.decode()
 
         assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) not in body
 
@@ -175,9 +172,7 @@ class TestReactivateRefusesATransferredPlayer(TestCase):
     def test_the_roster_keeps_reactivate_for_a_team_change_without_transfer(self):
         entry = self._closed_row()
 
-        body = self.client.get(
-            reverse(ROSTER_LIST, kwargs={"pk": entry.team_id})
-        ).content.decode()
+        body = self.client.get(team_page(entry.team)).content.decode()
 
         assert reverse(ROSTER_PLAYER_REACTIVATE, kwargs={"pk": entry.pk}) in body
 

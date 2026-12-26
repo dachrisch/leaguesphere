@@ -1,0 +1,46 @@
+{% load i18n %}
+{% if standings %}
+<section class="td-section td-section--card" aria-labelledby="td-standings-title">
+    <div class="td-section__head">
+        <h2 class="td-section__title" id="td-standings-title">{% translate "teammanager.team_dashboard.standings" %}</h2>
+    </div>
+    {% for table in standings %}
+        <div class="td-standing-block">
+            <div class="td-standing-block__head">
+                <h3 class="td-subtitle">{{ table.league_name }}</h3>
+                <a class="td-link" href="{{ table.url }}">
+                    {% translate "teammanager.team_dashboard.full_table" %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle td-table td-standing-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col" class="text-start">{% translate "teammanager.team_dashboard.standings.team" %}</th>
+                        <th scope="col" class="d-none d-md-table-cell"><abbr title="{% translate 'teammanager.team_dashboard.standings.games_played' %}">{% translate "teammanager.team_dashboard.standings.games_played_short" %}</abbr></th>
+                        <th scope="col"><abbr title="{% translate 'teammanager.team_dashboard.standings.wins' %}">{% translate "teammanager.team_dashboard.standings.wins_short" %}</abbr></th>
+                        <th scope="col"><abbr title="{% translate 'teammanager.team_dashboard.standings.losses' %}">{% translate "teammanager.team_dashboard.standings.losses_short" %}</abbr></th>
+                        <th scope="col"><abbr title="{% translate 'teammanager.team_dashboard.standings.point_diff' %}">{% translate "teammanager.team_dashboard.standings.point_diff_short" %}</abbr></th>
+                        <th scope="col" class="d-none d-md-table-cell"><abbr title="{% translate 'teammanager.team_dashboard.standings.quotient' %}">{% translate "teammanager.team_dashboard.standings.quotient_short" %}</abbr></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in table.rows %}
+                        <tr{% if row.is_own %} class="td-own-row"{% endif %}>
+                            <td>{{ row.rank }}</td>
+                            <td class="text-start text-break">{{ row.team__description }}</td>
+                            <td class="d-none d-md-table-cell">{{ row.games_played }}</td>
+                            <td>{{ row.wins }}</td>
+                            <td>{{ row.losses }}</td>
+                            <td class="text-nowrap">{% if row.diff > 0 %}+{% endif %}{{ row.diff|floatformat:0 }}</td>
+                            <td class="d-none d-md-table-cell">{{ row.win_quotient|floatformat:3 }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endfor %}
+</section>
+{% endif %}

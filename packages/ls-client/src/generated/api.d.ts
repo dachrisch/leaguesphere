@@ -1822,7 +1822,7 @@ export interface paths {
          * @description Omnisearch across navigation pages, actions, teams and gamedays.
          *
          *     Public read contract: GET only; a guest receives only public navigation
-         *     entries and published gamedays/teams, while session or Knox
+         *     entries and published gamedays/teams/clubs, while session or Knox
          *     authentication yields the caller's permission-filtered entries and drafts.
          */
         get: operations["nav_search_retrieve"];
@@ -2948,12 +2948,13 @@ export interface components {
             /**
              * @description * `page` - page
              *     * `action` - action
+             *     * `club` - club
              *     * `team` - team
              *     * `gameday` - gameday
              *     * `account` - account
              * @enum {string}
              */
-            kind: "page" | "action" | "team" | "gameday" | "account";
+            kind: "page" | "action" | "club" | "team" | "gameday" | "account";
             label: string;
             sublabel: string;
             url: string;

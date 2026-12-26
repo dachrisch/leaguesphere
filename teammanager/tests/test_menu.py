@@ -34,13 +34,17 @@ class TeamCreateMenuTest(TestCase):
         set_rollout(league=self.w.b, area="gamedays", mode="on")
         launch = self.items(self.la, self.w.a)
         assert launch
-        assert launch[0]["name"] == "Team anlegen"
+        assert [item["name"] for item in launch] == [
+            "Team anlegen",
+            "offene Teamwechsel",
+        ]
         assert launch[0]["url"] == "/teammanager/team/new/"
+        assert launch[1]["url"] == "/teammanager/team-leave/"
         assert self.items(self.la, self.w.b) == []
         assert self.items(self.regular, self.w.a) == []
 
     # query-assertion-exempt: menu visibility matrix
     def test_staff_keeps_the_entry_while_the_area_is_off_only(self):
-        assert len(self.items(self.staff, self.w.a)) == 1
+        assert len(self.items(self.staff, self.w.a)) == 2
         set_rollout(league=self.w.a, area="gamedays", mode="on")
         assert self.items(self.staff, self.w.a) == []

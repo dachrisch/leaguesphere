@@ -20,6 +20,7 @@ from gamedays.tests.setup_factories.factories import (
     UserFactory,
 )
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
+from gamedays.tests.setup_factories.urls import team_page
 from roster.models import Player, Playerlist
 
 
@@ -47,7 +48,7 @@ class RosterManagementFixture(TestCase):
         self.client.force_login(self.staff)
 
     def roster_url(self, **kwargs):
-        return f"/roster/team/{self.team.pk}/list/"
+        return team_page(self.team)
 
 
 class TestRosterPageLivesAtRoster(RosterManagementFixture):
@@ -59,9 +60,7 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
 
     # query-assertion-exempt: the base page render depends on the nav league-list cache
     def test_the_season_scoped_page_renders(self):
-        response = self.client.get(
-            f"/roster/team/{self.team.pk}/list/season/{self.season.pk}/"
-        )
+        response = self.client.get(team_page(self.team, self.season))
         assert response.status_code == 200
         assert "Rita" in response.content.decode()
 
@@ -72,12 +71,10 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
         # are process-global, so without this the count is 6 in isolation but 4
         # when a neighbour has warmed them.
         pin_request_path_caches()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(f"/roster/team/{self.team.pk}/list/2026/")
-        assert response.status_code == 302
-        assert response.url == (
-            f"/roster/team/{self.team.pk}/list/season/{self.season.pk}/"
-        )
+        assert response.status_code == 301
+        assert response.url == team_page(self.team, self.season)
 
     # query-assertion-exempt: the 404 page render depends on the nav league-list cache
     def test_an_unknown_team_is_a_404(self):

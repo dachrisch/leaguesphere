@@ -115,6 +115,9 @@ msgstr "Log out"
 msgid "league_manager.nav.sign_in"
 msgstr "Sign in"
 
+msgid "league_manager.nav.search.club"
+msgstr "Club"
+
 msgid "league_manager.nav.search.team"
 msgstr "Team"
 
@@ -370,23 +373,20 @@ msgstr "No clubs available."
 msgid "league_manager.team_navigation.brand"
 msgstr "Club Navigation"
 
-msgid "league_manager.team_navigation.toggle"
-msgstr "Toggle team navigation"
-
 msgid "league_manager.team_navigation.teams"
 msgstr "Teams"
 
 msgid "league_manager.team_navigation.officials"
 msgstr "Officials"
 
-msgid "league_manager.team_navigation.gamedays"
-msgstr "Gamedays"
-
 msgid "league_manager.team_navigation.overview"
 msgstr "Overview"
 
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "All appearances"
+
+msgid "league_manager.team_navigation.gamedays"
+msgstr "Gamedays"
 
 msgid "league_manager.filter.league"
 msgstr "League"

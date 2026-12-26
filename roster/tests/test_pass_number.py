@@ -325,9 +325,22 @@ class TestPassNumberService(PassNumberFixture):
 
 
 class TestPassNumberViews(PassNumberFixture):
+    # query-assertion-exempt: asserts the inbox path and heading, not a budget
+    def test_the_inbox_lives_at_the_player_change_request_path(self):
+        assert self.list_url == "/roster/player-change-request/list/"
+        self.login(self.staff)
+        response = self.client.get(self.list_url)
+        assert response.status_code == 200
+        assert "Spieleränderung-Anträge" in response.content.decode()
+        english = self.client.get(self.list_url, HTTP_ACCEPT_LANGUAGE="en")
+        body = english.content.decode()
+        assert "Player change requests" in body
+        assert "Requested by" in body
+        assert "Spieleränderung-Anträge" not in body
+
     def test_the_team_requests_from_the_player_page(self):
         self.login(self.team_user)
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(16):
             response = self.client.post(
                 self.url, {"new_number": NUMBER, "note": "Tippfehler"}
             )
@@ -448,7 +461,7 @@ class TestPassNumberViews(PassNumberFixture):
 
     def test_an_incomplete_request_is_shown_again(self):
         self.login(self.team_user)
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(10):
             response = self.client.post(self.url, {"new_number": NUMBER})
         assert response.status_code == 200
         assert not PassNumberChangeRequest.objects.exists()

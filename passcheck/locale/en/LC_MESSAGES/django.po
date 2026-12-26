@@ -67,7 +67,7 @@ msgid "passcheck.menu.overview"
 msgstr "Overview"
 
 msgid "passcheck.menu.open_transfers"
-msgstr "Open transfers"
+msgstr "Open player transfers"
 
 msgid "passcheck.menu.create_player"
 msgstr "Create player"
@@ -82,7 +82,7 @@ msgid "passcheck.menu.liveticker_v2"
 msgstr "📡 Live ticker"
 
 msgid "passcheck.menu.pass_number_requests"
-msgstr "Pass number requests"
+msgstr "Open player changes"
 
 msgid "Team-Beziehung"
 msgstr "Team relationship"

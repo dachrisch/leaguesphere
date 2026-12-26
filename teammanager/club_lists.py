@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Club, Gameday, Gameresult, Season
 from gamedays.service.club_metrics import club_team_queryset, venue_gameday_q
+from gamedays.service.team_urls import team_dashboard_url
 from roster.constants import ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 from roster.service.club_roster_metrics import team_seasons
 
@@ -114,9 +115,14 @@ def club_season_games(request, slug):
                 if opponent is not None and opponent.team_id
                 else ""
             )
-            grouped.setdefault(row.team_id, {"team": row.team, "games": []})[
-                "games"
-            ].append(
+            grouped.setdefault(
+                row.team_id,
+                {
+                    "team": row.team,
+                    "team_url": team_dashboard_url(row.team, season.pk, club=club),
+                    "games": [],
+                },
+            )["games"].append(
                 {
                     "date": gameday.date,
                     "gameday_name": gameday.name,

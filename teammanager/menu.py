@@ -19,5 +19,10 @@ class TeammanagerMenuOrgaEntry(BaseMenu):
                 name=_("teammanager.menu.create_team"),
                 url="team-create",
                 key="teammanager.menu.create_team",
-            )
+            ),
+            MenuItem.create(
+                name=_("teammanager.menu.open_team_transfers"),
+                url="team-leave-rename-list",
+                key="teammanager.menu.open_team_transfers",
+            ),
         ]

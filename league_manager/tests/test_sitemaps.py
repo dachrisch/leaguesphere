@@ -211,7 +211,7 @@ class TestPasscheckTeamSitemap(TestCase):
         )
 
         location = self.sitemap.location(team)
-        expected_url = f"/roster/team/{team.pk}/list/"
+        expected_url = f"/club/{team.club.slug}/team/{team.pk}/list/"
         assert location == expected_url
 
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster

@@ -108,6 +108,23 @@ class TeamGamedaysViewTest(TestCase):
         assert "Spieltag Eins" in content
         assert expected_opponent_url in content
         assert "Sieg" in content
+        assert "Zurück zum Team" in content
+        assert "Zurück zum Roster" not in content
+
+    def test_page_renders_in_english(self):
+        url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk})
+        self.client.get(url)  # warm the process-wide caches
+        with self.assertNumQueries(7):
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE="en")
+
+        assert response.status_code == HTTPStatus.OK
+        content = response.content.decode()
+        assert "Gamedays Gameday Verein Eins" in content
+        assert "Back to team" in content
+        assert "Zurück zum Team" not in content
+        assert "Season" in content
+        assert "Opponent" in content
+        assert "Win" in content
 
     def test_loss_draw_and_missing_opponent_results(self):
         loss_game = GameinfoFactory(

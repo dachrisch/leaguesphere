@@ -6,6 +6,7 @@ rejected instead of trusted, and approval is a Liga-Admin (``team.manage`` at
 league scope) decision consistent with the league transfer workflow.
 """
 
+from dal import autocomplete
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -53,6 +54,14 @@ class TeamLeaveRenameForm(forms.Form):
         queryset=Club.objects.none(),
         required=False,
         label=gettext_lazy("teammanager.team_leave_rename.form_destination_club"),
+        widget=autocomplete.ModelSelect2(
+            url="/dal/club",
+            attrs={
+                "data-placeholder": gettext_lazy(
+                    "teammanager.team_leave_rename.form_destination_club_placeholder"
+                )
+            },
+        ),
     )
     new_club_name = forms.CharField(
         max_length=255,

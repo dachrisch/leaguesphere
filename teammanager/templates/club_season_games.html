@@ -4,8 +4,9 @@
 {% block title %}{% translate "teammanager.club_detail.games_played" %} - {{ club.name }}{% endblock %}
 
 {% block content %}
+<div class="ls-page">
+{% team_navigation club=club club_teams=destination_teams %}
 <article class="media content-section">
-    {% team_navigation club=club club_teams=destination_teams %}
     <div class="media-body">
         <h1>{{ club.name }}</h1>
         <p class="mb-2">
@@ -22,7 +23,7 @@
         {% endif %}
         {% for group in team_games %}
             <h3 class="h5 mt-4">
-                <a href="{% url 'roster-list' pk=group.team.pk %}">{{ group.team.description }}</a>
+                <a href="{{ group.team_url }}">{{ group.team.description }}</a>
             </h3>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
@@ -73,4 +74,5 @@
         </p>
     </div>
 </article>
+</div>
 {% endblock %}

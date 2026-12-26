@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% load team_urls %}
 
 {% block og_title %}Saison übernehmen: {{ team.description }}{% endblock %}
 {% block og_description %}Spieler aus der Vorsaison in die {{ season.name }} übernehmen{% endblock %}
 
 {% block content %}
+<div class="ls-page">
+{% load team_navigation %}{% team_navigation %}
 <article class="media content-section">
-    {% load team_navigation %}{% team_navigation %}
     <div class="media-body">
         <h1>Saison übernehmen: {{ team.description }}</h1>
         {% if source_season %}
@@ -65,14 +67,15 @@
                     {{ carry_count }} Spieler:in{{ carry_count|pluralize:"nen" }} übernehmen
                 </button>
                 <a class="btn btn-secondary"
-                   href="{% url 'roster-list-for-season' pk=pk season_id=season.pk %}">Abbrechen</a>
+                   href="{% team_dashboard_url team season %}">Abbrechen</a>
             </div>
         </form>
         {% else %}
         <p>Keine frühere Saison mit Spielern gefunden — es gibt nichts zu übernehmen.</p>
         <a class="btn btn-secondary"
-           href="{% url 'roster-list-for-season' pk=pk season_id=season.pk %}">Zurück zum Roster</a>
+           href="{% team_dashboard_url team season %}">Zurück zum Roster</a>
         {% endif %}
     </div>
 </article>
+</div>
 {% endblock content %}
