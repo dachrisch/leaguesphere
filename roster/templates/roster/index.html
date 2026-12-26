@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 
 {% block og_title %}Roster{% endblock %}
 {% block og_description %}Rosterverwaltung der Teams: Spieler, Saisons, Transfers und Verlauf{% endblock %}
@@ -16,7 +16,7 @@
             <i class="bi bi-people-fill"></i> Team auswählen
         </a>
         <a class="btn btn-secondary" href="{% url 'roster-pass-number-list' %}" role="button">
-            <i class="bi bi-credit-card-2-front"></i> Spieleränderung-Anträge
+            <i class="bi bi-credit-card-2-front"></i> {% translate "roster.player_change_request.title" %}
         </a>
     </div>
 </article>

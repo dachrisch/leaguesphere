@@ -477,3 +477,70 @@ msgstr "Draw"
 
 msgid "roster.team_gamedays.no_gamedays"
 msgstr "No gamedays for this season."
+
+msgid "roster.player_change_request.title"
+msgstr "Player change requests"
+
+msgid "roster.player_change_request.tab_pending"
+msgstr "Open"
+
+msgid "roster.player_change_request.tab_approved"
+msgstr "Approved"
+
+msgid "roster.player_change_request.tab_rejected"
+msgstr "Rejected"
+
+msgid "roster.player_change_request.tab_all"
+msgstr "All"
+
+msgid "roster.player_change_request.column_date"
+msgstr "Date"
+
+msgid "roster.player_change_request.column_player"
+msgstr "Player"
+
+msgid "roster.player_change_request.column_current"
+msgstr "Current"
+
+msgid "roster.player_change_request.column_requested"
+msgstr "Requested"
+
+msgid "roster.player_change_request.column_status"
+msgstr "Status"
+
+msgid "roster.player_change_request.column_requested_by"
+msgstr "Requested by"
+
+msgid "roster.player_change_request.column_decided_by"
+msgstr "Decided by"
+
+msgid "roster.player_change_request.column_action"
+msgstr "Action"
+
+#, python-format
+msgid "roster.player_change_request.badge_jersey %(number)s"
+msgstr "Jersey %(number)s"
+
+msgid "roster.player_change_request.yes"
+msgstr "yes"
+
+msgid "roster.player_change_request.no"
+msgstr "no"
+
+msgid "roster.player_change_request.status_pending"
+msgstr "Open"
+
+msgid "roster.player_change_request.status_approved"
+msgstr "Approved"
+
+msgid "roster.player_change_request.status_rejected"
+msgstr "Rejected"
+
+msgid "roster.player_change_request.action_decide"
+msgstr "Decide"
+
+msgid "roster.player_change_request.action_view"
+msgstr "View"
+
+msgid "roster.player_change_request.empty"
+msgstr "No requests in this view."

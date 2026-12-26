@@ -718,6 +718,7 @@ a.td-hero__meta-item:hover {
     display: block;
     width: 100% !important;
     max-width: 100%;
+    min-height: 260px;
     height: 260px;
     border: 0;
     border-radius: var(--td-radius-sm);
@@ -848,6 +849,7 @@ a.td-hero__meta-item:hover {
     }
 
     .venue-osm-card iframe {
+        min-height: 320px;
         height: 320px;
     }
 }

@@ -332,6 +332,11 @@ class TestPassNumberViews(PassNumberFixture):
         response = self.client.get(self.list_url)
         assert response.status_code == 200
         assert "Spieleränderung-Anträge" in response.content.decode()
+        english = self.client.get(self.list_url, HTTP_ACCEPT_LANGUAGE="en")
+        body = english.content.decode()
+        assert "Player change requests" in body
+        assert "Requested by" in body
+        assert "Spieleränderung-Anträge" not in body
 
     def test_the_team_requests_from_the_player_page(self):
         self.login(self.team_user)

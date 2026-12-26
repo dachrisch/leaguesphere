@@ -116,7 +116,8 @@
             <div class="card venue-osm-card border-0 mb-0">
                 <div class="card-body p-2">
                     <iframe class="w-100 border-0 rounded"
-                            src="{{ venue_map.embed_url }}"
+                            data-venue-map-frame
+                            data-src="{{ venue_map.embed_url }}"
                             title="{% translate 'teammanager.club_detail.venue_map_title' %}"
                             height="320"
                             referrerpolicy="no-referrer"></iframe>
@@ -340,6 +341,39 @@
 
 {% block extra_js %}
 <script>
+    (function () {
+        const frame = document.querySelector("[data-venue-map-frame]");
+        if (!frame || !frame.dataset.src) return;
+
+        let lastSize = "";
+        let reloadTimer = null;
+
+        function frameSize() {
+            const rect = frame.getBoundingClientRect();
+            return Math.round(rect.width) + "x" + Math.round(rect.height);
+        }
+
+        function reloadWhenSizeChanged() {
+            const size = frameSize();
+            if (size === lastSize) return;
+            lastSize = size;
+            window.clearTimeout(reloadTimer);
+            reloadTimer = window.setTimeout(function () {
+                frame.src = frame.dataset.src;
+            }, 200);
+        }
+
+        window.requestAnimationFrame(function () {
+            lastSize = frameSize();
+            frame.src = frame.dataset.src;
+            if ("ResizeObserver" in window) {
+                new ResizeObserver(reloadWhenSizeChanged).observe(frame);
+            } else {
+                window.addEventListener("resize", reloadWhenSizeChanged);
+            }
+        });
+    })();
+
     (function () {
         const groups = document.querySelectorAll("[data-referee-group]");
         if (!groups.length) return;
