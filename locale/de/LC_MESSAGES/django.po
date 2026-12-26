@@ -377,7 +377,7 @@ msgid "league_manager.team_directory.no_clubs"
 msgstr "Keine Vereine vorhanden."
 
 msgid "league_manager.team_navigation.brand"
-msgstr "Vereins-Navigation"
+msgstr "Vereinsnavigation"
 
 msgid "league_manager.team_navigation.teams"
 msgstr "Teams"

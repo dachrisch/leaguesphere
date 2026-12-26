@@ -1053,7 +1053,7 @@ class ClubDetailRound2FeedbackTest(TestCase):
         response = self.get_club()
         content = response.content.decode()
 
-        assert "Vereins-Navigation" in content
+        assert "Vereinsnavigation" in content
         assert "td-clubnav" in content
         assert "bi-house-door" in content
         assert club_url(self.club) in content

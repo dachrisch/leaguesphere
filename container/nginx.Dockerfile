@@ -130,6 +130,13 @@ RUN npm run build
 
 FROM nginx:stable
 
+# The shared media named volume is mounted read-only at /media in the www
+# container. The base image's /media is root-owned, so Docker copies that
+# ownership when populating an empty media volume and resets the backend's
+# django-owned volume to root. Match the backend uid/gid (django 1000) so every
+# container mounting the volume agrees on its ownership.
+RUN mkdir -p /media && chown 1000:1000 /media
+
 LABEL org.opencontainers.image.title="LeagueSphere frontend" \
       org.opencontainers.image.source="https://github.com/dachrisch/leaguesphere" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
