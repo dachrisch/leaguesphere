@@ -1,0 +1,13 @@
+{% load i18n %}
+{# What the league still lacks: ``missing_setup`` from service/league_readiness.py #}
+{% for gap in missing_setup %}
+<div class="alert alert-warning p-2 my-2" data-league-readiness="{{ gap.kind }}">
+    <p class="small mb-0">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        {% if gap.kind == "eligibility_rule" %}{% translate "gamedays.readiness.eligibility_rule_missing" %}{% else %}{% translate "gamedays.readiness.season_config_missing" %}{% endif %}
+    </p>
+    {% if gap.url %}
+    <a class="small" href="{{ gap.url }}">{% if gap.kind == "eligibility_rule" %}{% translate "gamedays.readiness.create_eligibility_rule" %}{% else %}{% translate "gamedays.readiness.create_season_config" %}{% endif %}</a>
+    {% endif %}
+</div>
+{% endfor %}

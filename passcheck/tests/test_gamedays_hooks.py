@@ -51,7 +51,7 @@ def test_staff_passcheck_details_empty_and_populated():
 def test_register_registers_all_hooks():
     with patch("passcheck.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 3
+    assert register.call_count == 4
 
 
 def test_annotate_passcheck_uses_result_ids():

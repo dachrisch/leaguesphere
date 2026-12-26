@@ -41,6 +41,7 @@ from .constants import (
 from .permissions import audited_write, authz_actor
 from .forms import SeasonForm, SeasonLeagueTeamAssignForm
 from .models import Gameinfo, League, Season, SeasonLeagueTeam, Team
+from .service.league_readiness import missing_setup
 from .service.season import current_league_ids
 from .service.season_rollover_service import copy_league_teams, previous_season
 
@@ -249,6 +250,11 @@ class SeasonLeagueTeamSetupView(LeagueSetupMixin, TemplateView):
                     "team_ids": {team.pk for team in teams},
                 }
             )
+        gaps = missing_setup(
+            self.request, [row["league"] for row in rows if row["teams"]], season
+        )
+        for row in rows:
+            row["missing_setup"] = gaps.get(row["league"].pk, [])
 
         context.update(
             {
