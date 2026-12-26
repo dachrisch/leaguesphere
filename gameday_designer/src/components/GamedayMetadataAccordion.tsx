@@ -29,7 +29,7 @@ const ValidationBadges: React.FC<ValidationBadgesProps> = ({
 }) => (
   <div
     ref={validationBadgeRef}
-    className="d-flex gap-1 ms-2 validation-badges-container"
+    className="d-flex gap-1 validation-badges-container"
     data-testid="validation-badges"
     onMouseEnter={handleMouseEnter}
     onMouseLeave={handleMouseLeave}
@@ -166,12 +166,12 @@ const ValidationPopover: React.FC<ValidationPopoverProps> = ({
     >
       <button 
         type="button"
-        className={`accordion-button d-flex w-100 justify-content-between align-items-center flex-wrap gap-2 ${isCurrentEventKey ? '' : 'collapsed'}`}
+        className={`accordion-button d-flex align-items-center gap-2 ${isCurrentEventKey ? '' : 'collapsed'}`}
         onClick={decoratedOnClick}
         data-testid="gameday-metadata-toggle"
       >
-        <div className="d-flex align-items-center gap-2">
-          <span className="fw-bold me-2">{metadata.name || t('ui:placeholder.gamedayName')}</span>
+        <div className="d-flex align-items-center flex-wrap gap-2">
+          <span className="fw-bold me-2" data-testid="gameday-metadata-title">{metadata.name || t('ui:placeholder.gamedayName')}</span>
           {getStatusBadge(metadata.status)}
            
           {/* Validation Badges - Always Visible */}
@@ -183,10 +183,7 @@ const ValidationPopover: React.FC<ValidationPopoverProps> = ({
               handleMouseLeave={handleMouseLeave}
             />
           )}
-        </div>
-
-        <div className="d-flex align-items-center gap-3 pe-5">
-          <span className="text-muted small">
+          <span className="text-muted small ms-1" data-testid="gameday-metadata-date">
             {formatDate(metadata.date)}
           </span>
         </div>
