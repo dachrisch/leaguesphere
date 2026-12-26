@@ -40,7 +40,8 @@ from .constants import (
 )
 from .permissions import audited_write, authz_actor
 from .forms import SeasonForm, SeasonLeagueTeamAssignForm
-from .models import Gameinfo, League, Season, SeasonLeagueTeam, Team
+from .models import Gameinfo, League, Season, SeasonLeagueTeam
+from .service.club_visibility import exclude_dummy_teams
 from .service.league_readiness import missing_setup
 from .service.season import current_league_ids
 from .service.season_rollover_service import copy_league_teams, previous_season
@@ -238,6 +239,8 @@ class SeasonLeagueTeamSetupView(LeagueSetupMixin, TemplateView):
             .order_by("league__name")
         }
 
+        real_teams = list(exclude_dummy_teams().order_by("description"))
+        real_ids = {team.pk for team in real_teams}
         rows = []
         for league in self.configurable_leagues:
             assignment = assignments.get(league.pk)
@@ -248,6 +251,10 @@ class SeasonLeagueTeamSetupView(LeagueSetupMixin, TemplateView):
                     "assignment": assignment,
                     "teams": teams,
                     "team_ids": {team.pk for team in teams},
+                    # placeholders ("Gewinner HF1") are not offered; one that is
+                    # assigned already stays visible, or saving would drop it
+                    "team_options": [t for t in teams if t.pk not in real_ids]
+                    + real_teams,
                 }
             )
         gaps = missing_setup(
@@ -260,7 +267,6 @@ class SeasonLeagueTeamSetupView(LeagueSetupMixin, TemplateView):
             {
                 "season": season,
                 "rows": rows,
-                "all_teams": list(Team.objects.order_by("description")),
                 "previous_season": previous_season(season),
                 "source_seasons": Season.objects.exclude(pk=season.pk).order_by(
                     "-name"
