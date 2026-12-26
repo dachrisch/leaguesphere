@@ -1437,6 +1437,22 @@ msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
 msgstr[0] "Season %(season)s: %(counter)s gameday"
 msgstr[1] "Season %(season)s: %(counter)s gamedays"
 
+msgid "gamedays.readiness.eligibility_rule_missing"
+msgstr ""
+"A single eligibility rule that also covers the league itself is missing. "
+"Without it the pass check cannot be opened on the gameday."
+
+msgid "gamedays.readiness.season_config_missing"
+msgstr ""
+"The league season configuration is missing. Without it no league table is "
+"calculated."
+
+msgid "gamedays.readiness.create_eligibility_rule"
+msgstr "Create eligibility rule"
+
+msgid "gamedays.readiness.create_season_config"
+msgstr "Create configuration"
+
 msgid "gamedays.statistics.season"
 msgstr "Season"
 

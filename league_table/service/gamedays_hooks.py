@@ -20,6 +20,7 @@ from league_table.models import LeagueGroup, LeagueRuleset, LeagueSeasonConfig
 from league_table.service.datatypes import LeagueConfigRuleset
 from league_table.service.leaguetable_settings import SHOW_PLAYER_NAMES, TOP_N_PLAYER
 from league_table.service.ranking.engine import FinalRankingEngine, TieBreakerEngine
+from league_table.service.setup_links import season_config_add_url
 
 
 def season_settings(league, season):
@@ -98,6 +99,7 @@ def register():
         ("show_player_names", show_player_names),
         ("top_n_player", top_n_player),
         ("league_season_configs_for_pairs", league_season_configs_for_pairs),
+        ("season_config_gaps", season_config_gaps),
         ("standing_state_parts", standing_state_parts),
         ("build_standings", build_standings),
     ):
@@ -114,6 +116,19 @@ def league_season_configs_for_pairs(pairs):
         .select_related("league", "season")
         .order_by("season__name", "league__name", "pk")
     )
+
+
+def season_config_gaps(request, leagues, season):
+    configured = set(
+        LeagueSeasonConfig.objects.filter(
+            league__in=leagues, season=season
+        ).values_list("league_id", flat=True)
+    )
+    return {
+        league.pk: season_config_add_url(request, league, season)
+        for league in leagues
+        if league.pk not in configured
+    }
 
 
 def standing_state_parts(configs):

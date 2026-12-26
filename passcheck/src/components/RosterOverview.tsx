@@ -35,6 +35,7 @@ function RosterOverview() {
     sideline: [],
     validator: {},
   });
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const [additionalTeams, setAdditionalTeams] = useState<Team[]>([]);
   const [officialName, setOfficialName] = useState<string>("");
   const [note, setNote] = useState<string | null>(null);
@@ -53,12 +54,14 @@ function RosterOverview() {
   useEffect(() => {
     getRosterList(teamId!, gamedayId!)
       .then((result: TeamData) => {
+        setLoadFailed(false);
         setAdditionalTeams(result.additionalTeams);
         setTeam(result.team);
         setOfficialName(result.official_name);
         setNote(result.note);
       })
       .catch((error: ApiError) => {
+        setLoadFailed(true);
         setMessage({ text: error.message });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,6 +210,18 @@ function RosterOverview() {
         setApprovalUrlLoaded(false);
       });
   };
+
+  // Nothing to check: the message below the page says why.
+  if (loadFailed) {
+    return (
+      <>
+        <h2>{t('ui:rosterOverview.loadFailed')}</h2>
+        <Button onClick={handleClickEvent} className="full-width-button mb-2">
+          {t('ui:rosterOverview.backToGames')}
+        </Button>
+      </>
+    );
+  }
 
   const searchHint =
     additionalTeams.length > 0

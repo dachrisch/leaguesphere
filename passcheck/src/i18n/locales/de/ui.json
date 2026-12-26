@@ -64,9 +64,11 @@
   "rosterOverview": {
     "approvalLoading": "Genehmigung wird geladen ...",
     "approvedBy": "Abgenommen durch: {{name}}",
+    "backToGames": "Zurück zur Spielauswahl",
     "cancelSelection": "Auswahl abbrechen",
     "clickNameToSelect": "Zum Auswählen auf den Namen klicken",
     "confirmPassList": "Passliste bestätigen",
+    "loadFailed": "Spielendenliste nicht verfügbar",
     "notes": "Anmerkungen",
     "notesLine": "Anmerkungen: {{note}}",
     "notesPlaceholder": "Anmerkungen - z.B. Equipmentauffälligkeiten, Feedback zum Tool, etc.",

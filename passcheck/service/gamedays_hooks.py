@@ -5,11 +5,16 @@ Registered from ``PasscheckConfig.ready()``.
 
 from __future__ import annotations
 
+from collections import Counter
+
 import pandas as pd
+from django.db.models import F
+
+from core.admin_links import admin_add_url
 from gamedays.service import registry
 from gamedays.models import Gameresult
 
-from passcheck.models import PasscheckVerification
+from passcheck.models import EligibilityRule, PasscheckVerification
 
 STAFF_COLUMNS = {
     "created_at": "Zeitpunkt",
@@ -60,10 +65,36 @@ def verified_team_ids(gameday_id, team_ids=None):
     return set(queryset.values_list("team_id", flat=True))
 
 
+def eligibility_rule_gaps(request, leagues):
+    """Leagues without exactly one rule that is eligible in the league itself.
+
+    That is what ``EligibilityValidator`` looks up; anything else is refused at
+    the field (``EligibilityNotConfigured``). A second rule makes it worse, so
+    a league with several gets no "add" link.
+    """
+    rules = Counter(
+        EligibilityRule.objects.filter(
+            league__in=leagues, eligible_in=F("league")
+        ).values_list("league_id", flat=True)
+    )
+    return {
+        league.pk: (
+            ""
+            if rules[league.pk]
+            else admin_add_url(
+                request, EligibilityRule, league=league.pk, eligible_in=league.pk
+            )
+        )
+        for league in leagues
+        if rules[league.pk] != 1
+    }
+
+
 def register():
     for name, implementation in (
         ("annotate_passcheck", annotate_passcheck),
         ("verified_team_ids", verified_team_ids),
+        ("eligibility_rule_gaps", eligibility_rule_gaps),
         ("staff_passcheck_details", staff_passcheck_details),
     ):
         registry.register(name, implementation, "passcheck")
