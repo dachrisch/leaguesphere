@@ -1,0 +1,536 @@
+/* The gameday page (gameday_detail.html).
+ *
+ * ?isExtern embeds load neither brand.css nor main.css, so every theme token
+ * falls back to the Bootstrap variable of the same purpose.
+ */
+
+.gameday-page {
+  --gd-ink: var(--ls-navy, var(--bs-body-color));
+  --gd-muted: var(--ls-muted, var(--bs-secondary-color));
+  --gd-line: var(--ls-line, var(--bs-border-color));
+  --gd-surface: var(--ls-surface, var(--bs-body-bg));
+  --gd-accent: var(--ls-orange, var(--bs-primary));
+  --gd-radius: var(--ls-radius-card, var(--bs-border-radius));
+  --gd-display: var(--ls-font-display, inherit);
+  /* site_header.css sets it on the header only, which is no ancestor */
+  --ls-header-height: 64px;
+  margin-bottom: 2rem;
+}
+
+@media (min-width: 1200px) {
+  .gameday-page {
+    --ls-header-height: 60px;
+  }
+}
+
+/* Embeds have no header. */
+.gameday-page.is-embedded {
+  --ls-header-height: 0px;
+}
+
+/* Long names break instead of pushing the page sideways. */
+.gameday-title,
+.gameday-links,
+.gameday-officials,
+.schedule-home,
+.schedule-away {
+  overflow-wrap: anywhere;
+}
+
+/* Header ---------------------------------------------------------------- */
+.gameday-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+/* the hidden title of an embed leaves no space above the first line */
+.is-embedded .gameday-header {
+  padding-top: .75rem;
+}
+
+.gameday-title {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.gameday-title h1,
+.gameday-facts {
+  margin-bottom: .25rem;
+}
+
+.gameday-facts {
+  color: var(--gd-muted);
+}
+
+.gameday-venue {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.gameday-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.gameday-actions .btn {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Section tabs ---------------------------------------------------------- */
+.gameday-tabs {
+  position: relative;
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--gd-line);
+}
+
+.gameday-tabs a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 44px;
+  min-height: 48px;
+  border-bottom: 3px solid transparent;
+  color: var(--gd-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gameday-tabs a:hover,
+.gameday-tabs a[aria-current] {
+  color: var(--gd-ink);
+}
+
+.gameday-tabs a[aria-current] {
+  border-bottom-color: var(--gd-accent);
+}
+
+/* The bar clips what leaves it. */
+.gameday-tabs a:focus-visible {
+  outline-offset: -3px;
+}
+
+.gameday-tab-short {
+  display: none;
+}
+
+@media screen and (max-width: 767.98px) {
+  .gameday-tabs {
+    gap: .75rem;
+    justify-content: space-between;
+  }
+
+  .gameday-tabs a {
+    justify-content: center;
+    font-size: .9375rem;
+  }
+
+  .gameday-tab-short {
+    display: inline;
+  }
+
+  .gameday-tab-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Sections -------------------------------------------------------------- */
+.gameday-section {
+  /* below the sticky site header */
+  scroll-margin-top: calc(var(--ls-header-height) + 1rem);
+  margin-top: 1.5rem;
+}
+
+/* A tab opens in place: its address leaves the page at the top, so that the
+   header covers neither the title nor the tabs. */
+.is-tabbed .gameday-section {
+  scroll-margin-top: 100vh;
+}
+
+.gameday-section > summary > h2 {
+  display: inline;
+}
+
+.gameday-section > summary {
+  padding: .75rem 1rem;
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-radius);
+}
+
+.gameday-section[open] > summary {
+  margin-bottom: 1rem;
+}
+
+/* folded sections stand together like a list */
+details.gameday-section + details.gameday-section {
+  margin-top: .5rem;
+}
+
+#statistik h3,
+#team-application-panel {
+  margin-top: 1.5rem;
+}
+
+@media screen {
+  .is-tabbed .gameday-section.is-inactive {
+    display: none;
+  }
+
+  /* The current tab is the visible title. */
+  .is-tabbed .gameday-section > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Statistics and standings stay tables: they scroll inside themselves. */
+.gameday-wide {
+  overflow-x: auto;
+}
+
+.gameday-wide tr {
+  white-space: nowrap;
+}
+
+.gameday-links,
+.gameday-officials ul {
+  padding: 0;
+  list-style: none;
+}
+
+.gameday-links a {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.gameday-officials {
+  margin: 1.5rem 0;
+}
+
+.gameday-officials ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .5rem;
+  margin-bottom: .5rem;
+}
+
+.gameday-officials li a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.gameday-officials .badge {
+  white-space: normal;
+}
+
+/* Schedule -------------------------------------------------------------- */
+.schedule-search {
+  max-width: 22rem;
+  margin-bottom: 1rem;
+}
+
+.schedule-search label {
+  margin-bottom: .25rem;
+  font-weight: 600;
+}
+
+.schedule-search p {
+  margin: .5rem 0 0;
+}
+
+.schedule-search p:empty {
+  display: none;
+}
+
+.schedule-table {
+  width: 100%;
+}
+
+.schedule-table tr[hidden] {
+  display: none;
+}
+
+.schedule-start,
+.schedule-result {
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-start {
+  font-family: var(--gd-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.schedule-home,
+.schedule-away,
+.schedule-result {
+  font-weight: 600;
+}
+
+.schedule-table tbody tr {
+  scroll-margin-top: calc(var(--ls-header-height) + 1rem);
+}
+
+.schedule-table tr:target {
+  background-color: var(--ls-soft, var(--bs-secondary-bg));
+}
+
+@media screen and (min-width: 768px), print {
+  .schedule-frame {
+    overflow-x: auto;
+    border: 1px solid var(--gd-line);
+    border-radius: var(--gd-radius);
+    background-color: var(--gd-surface);
+  }
+
+  .schedule-table th,
+  .schedule-table td {
+    padding: .625rem .75rem;
+    vertical-align: middle;
+  }
+
+  .schedule-table th {
+    color: var(--gd-muted);
+    font-size: .875rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .schedule-table tbody tr {
+    border-top: 1px solid var(--gd-line);
+  }
+
+  .schedule-table .schedule-home {
+    text-align: end;
+  }
+
+  .schedule-table .schedule-result {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .schedule-link {
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+
+/* Phones: every game is an entry of its own. */
+@media screen and (max-width: 767.98px) {
+  .gameday-actions {
+    flex: 1 0 100%;
+  }
+
+  .gameday-actions .btn-primary {
+    flex: 1 1 auto;
+  }
+
+  /* brand.css does this for buttons and fields, embeds go without it */
+  .gameday-page :is(.btn, .form-control) {
+    min-height: 44px;
+  }
+
+  .schedule-search {
+    max-width: none;
+  }
+
+  .schedule-table,
+  .schedule-table tbody {
+    display: block;
+  }
+
+  /* Out of sight, but still there for screen readers. */
+  .schedule-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .schedule-table tbody tr {
+    display: grid;
+    grid-template-columns: 4rem auto 1fr auto;
+    gap: .25rem .5rem;
+    align-items: baseline;
+    margin-bottom: .75rem;
+    padding: .75rem .875rem;
+    border: 1px solid var(--gd-line);
+    border-radius: var(--gd-radius);
+    background-color: var(--gd-surface);
+  }
+
+  .schedule-start,
+  .schedule-field {
+    grid-column: 1;
+  }
+
+  .schedule-field,
+  .schedule-round,
+  .schedule-officials {
+    color: var(--gd-muted);
+    font-size: .875rem;
+  }
+
+  .schedule-field::before {
+    content: attr(data-label) " ";
+    content: attr(data-label) " " / "";
+  }
+
+  .schedule-officials::before {
+    content: attr(data-label) ": ";
+    content: attr(data-label) ": " / "";
+  }
+
+  .schedule-home,
+  .schedule-away {
+    grid-column: 2 / 4;
+  }
+
+  .schedule-start,
+  .schedule-home,
+  .schedule-points-home {
+    grid-row: 1;
+  }
+
+  .schedule-field,
+  .schedule-away,
+  .schedule-points-away {
+    grid-row: 2;
+  }
+
+  /* Each team's points stand at the end of its line. */
+  .schedule-result {
+    display: contents;
+  }
+
+  .schedule-result span {
+    grid-column: 4;
+    text-align: end;
+  }
+
+  .schedule-result .schedule-colon {
+    display: none;
+  }
+
+  .schedule-status {
+    grid-row: 3;
+    grid-column: 2;
+  }
+
+  .schedule-round {
+    grid-row: 3;
+    grid-column: 3 / -1;
+  }
+
+  .schedule-officials,
+  .schedule-link {
+    grid-row: 4;
+    grid-column: 2 / -1;
+  }
+
+  .schedule-officials {
+    overflow-wrap: anywhere;
+  }
+
+  .schedule-link {
+    justify-self: end;
+  }
+
+  .schedule-link .btn {
+    display: inline-flex;
+    gap: .25rem;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* the link stands beside the officials */
+  tr:has(.schedule-link a) .schedule-officials {
+    padding-right: 7.75rem;
+  }
+}
+
+/* Admin panel ----------------------------------------------------------- */
+.gameday-manage .offcanvas-title {
+  font-size: 1.375rem;
+}
+
+.gameday-manage .offcanvas-header {
+  border-bottom: 1px solid var(--gd-line);
+}
+
+.gameday-manage .offcanvas-body {
+  padding: 0;
+}
+
+.gameday-manage .list-group-item {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 52px;
+  font-weight: 500;
+}
+
+.gameday-manage-delete {
+  padding: 1rem;
+  border-top: 8px solid var(--ls-ground, var(--bs-tertiary-bg));
+}
+
+.gameday-manage-delete .btn {
+  width: 100%;
+}
+
+.gameday-manage-delete p {
+  margin: .5rem 0 1.25rem;
+  color: var(--gd-muted);
+  font-size: .875rem;
+}
+
+.gameday-manage-delete p:last-child {
+  margin-bottom: 0;
+}
+
+/* Phones: the same panel comes up from the bottom. */
+@media screen and (max-width: 767.98px) {
+  .gameday-page .gameday-manage {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 85%;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .gameday-page .gameday-manage:not(.show, .showing),
+  .gameday-page .gameday-manage.hiding {
+    transform: translateY(100%);
+  }
+}

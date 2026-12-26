@@ -1,0 +1,5 @@
+{% load i18n %}
+{% if league_table_url and not info.final_table.is_empty %}
+<a href="{{ league_table_url }}" class="btn btn-outline-primary mb-3">{% translate "gamedays.detail.overall_table" %}</a>
+{% endif %}
+{% include "gamedays/partials/gameday_table.html" with info=info.final_table show_team_ids=show_team_ids empty_text=info.final_table.html only %}

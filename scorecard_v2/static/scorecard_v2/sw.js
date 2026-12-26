@@ -13,7 +13,9 @@
  *     session-gated CSRF cookie and is never stored.
  *   - /static/scorecard_v2/**: network first, runtime cache fallback, then the
  *     install-time precache. The bundle name is fixed by vite.config.ts, so
- *     cache-first would pin a stale build.
+ *     cache-first would pin a stale build. The few files of the shared app bar
+ *     that live in another app's static directory are precached and answered
+ *     the same way, by exact path.
  *   - /media/teammanager/logos/**: network first into the same runtime cache,
  *     trimmed to the newest MEDIA_CACHE_LIMIT responses. A club can replace its
  *     file under the untouched URL, and an offline boot must still show crests
@@ -47,6 +49,9 @@ const TEAM_LOGO_PREFIX = "/media/teammanager/logos/";
 const MEDIA_CACHE_LIMIT = 60;
 const NAVIGATION_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = {{ precache_urls|safe }};
+const PRECACHE_PATHS = new Set(
+  PRECACHE_URLS.map((url) => new URL(url, self.location.origin).pathname),
+);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -117,7 +122,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith(STATIC_PREFIX)) {
+  if (
+    url.pathname.startsWith(STATIC_PREFIX) ||
+    PRECACHE_PATHS.has(url.pathname)
+  ) {
     event.respondWith(networkFirstStatic(request));
     return;
   }

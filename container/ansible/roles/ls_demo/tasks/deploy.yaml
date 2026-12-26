@@ -12,6 +12,37 @@
     - "leaguesphere/backend:demo"
     - "leaguesphere/frontend:demo"
 
+- name: Repair ownership of the demo media volume for the non-root app user
+  # Same named-volume problem as ls_app: volumes created before the image
+  # created /app/league_manager/media as `django` (plus older root-owned upload
+  # files such as feedback-2026-11-04) make uploads fail with PermissionError.
+  # Repair only when the volume already exists; a fresh volume inherits the
+  # image directory's ownership.
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      volume="{{ demo_config.app_name }}_media"
+      if ! docker volume inspect "$volume" >/dev/null 2>&1; then
+        exit 0
+      fi
+      result=$(docker run --rm --user 0:0 \
+        --volume "$volume:/media" \
+        --entrypoint sh \
+        leaguesphere/backend:demo \
+        -c '
+          if find /media \( ! -user django -o ! -group django \) -print -quit | grep -q .; then
+            chown -R django:django /media
+            echo repaired
+          else
+            echo unchanged
+          fi
+        ')
+      echo "$result"
+  register: ls_demo_media_repair
+  changed_when: "'repaired' in ls_demo_media_repair.stdout"
+  tags:
+    - ls.demo.deploy.media
+
 - name: Ensure demo Docker Compose is up
   community.docker.docker_compose_v2:
     project_src: "{{ (container_dir, demo_config.container_dir) | path_join }}"

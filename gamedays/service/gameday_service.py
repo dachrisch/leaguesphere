@@ -3,14 +3,10 @@ from abc import ABC, abstractmethod
 from types import SimpleNamespace
 
 import pandas as pd
-from django.utils.html import escape, format_html
+from django.utils.html import escape
 from django.utils.translation import gettext, gettext_noop
 
-from core.html import escape_cell
-
-from gamedays.constants import LEAGUE_GAMEDAY_GAME_DETAIL
 from gamedays.service.placeholder_service import GamedayPlaceholderService
-from core.url_service import UrlService
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +52,6 @@ from gamedays.service.gameday_settings import (
     DIFF,
     DFFL,
     GAMEINFO_ID,
-    FINISHED,
     CLOCK,
     TIMEOUT,
     GAME_START,
@@ -67,6 +62,7 @@ from gamedays.service.gameday_settings import (
     ID,
 )
 from gamedays.service.model_wrapper import GamedayModelWrapper
+from gamedays.service.schedule_rows import schedule_rows
 
 EMPTY_DATA = "[]"
 
@@ -123,23 +119,9 @@ TABLE_HEADERS = {
     DIFF: gettext_noop("+/-"),
 }
 
-SCHEDULE_TABLE_HEADERS = {
-    SCHEDULED: gettext_noop("Start"),
-    FIELD: gettext_noop("Feld"),
-    HOME: gettext_noop("Heim"),
-    POINTS_HOME: gettext_noop("Pkt"),
-    POINTS_AWAY: gettext_noop("Pkt"),
-    AWAY: gettext_noop("Gast"),
-    OFFICIALS_NAME: gettext_noop("Officials"),
-    STANDING: gettext_noop("Platz"),
-    STAGE: gettext_noop("Runde"),
-    STATUS: gettext_noop("Status"),
-    GAMEINFO_ID: gettext_noop("Rückblick"),
-}
-
-# Display labels for stored values. A TeamLog event keeps its wire name and a
-# Gameinfo status keeps its stored value, so only the rendered text is
-# translated: the German catalogs repeat the stored wording byte for byte.
+# Display labels for stored values. A TeamLog event keeps its wire name, so only
+# the rendered text is translated: the German catalogs repeat the stored wording
+# byte for byte (the Gameinfo status does the same in ``schedule_rows``).
 # The ``gettext_noop`` entries are what makemessages extracts; the lookups
 # below translate them in the request's language.
 _EVENT_LABEL_KEYS = {
@@ -156,26 +138,11 @@ _EVENT_LABEL_KEYS = {
     FIELD_POSITION: gettext_noop("gamedays.event.field_position"),
 }
 
-_STATUS_LABEL_KEYS = {
-    Gameinfo.STATUS_DRAFT: gettext_noop("DRAFT"),
-    Gameinfo.STATUS_PUBLISHED: gettext_noop("Geplant"),
-    Gameinfo.STATUS_IN_PROGRESS: gettext_noop("Gestartet"),
-    "1. Halbzeit": gettext_noop("1. Halbzeit"),
-    "2. Halbzeit": gettext_noop("2. Halbzeit"),
-    FINISHED: gettext_noop("beendet"),
-}
-
 
 def event_label(event):
     """The translated display label of a stored TeamLog event name."""
     key = _EVENT_LABEL_KEYS.get(event)
     return gettext(key) if key else event
-
-
-def status_label(status):
-    """The translated display label of a stored Gameinfo status."""
-    key = _STATUS_LABEL_KEYS.get(status)
-    return gettext(key) if key else status
 
 
 class HtmlAndJsonRendering(ABC):
@@ -190,7 +157,7 @@ class HtmlAndJsonRendering(ABC):
 
 class EmptySchedule(HtmlAndJsonRendering):
     def to_html(self, *args, **kwargs):
-        return "None"
+        return None
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
@@ -238,6 +205,13 @@ class EmptyDefenseStatisticTable(HtmlAndJsonRendering):
 
     def to_json(self, *args, **kwargs):
         return EMPTY_DATA
+
+
+def statistic_html(table, render_configs):
+    """A statistics table as HTML; None while no event has been counted."""
+    if isinstance(table, pd.DataFrame) and table.empty:
+        return None
+    return table.to_html(**render_configs)
 
 
 class EmptyPasscheckDetailsTable:
@@ -300,8 +274,8 @@ class EventsTableError:
 
 
 class EmptyGamedayService:
-    def get_schedule(self, *args, **kwargs):
-        return EmptySchedule()
+    def get_schedule_rows(self):
+        return []
 
     def get_schedule_data(self, *args, **kwargs):
         return EmptySchedule()
@@ -360,36 +334,9 @@ class GamedayService:
         ]
         return schedule[columns]
 
-    def get_schedule(self):
-        schedule = self.get_schedule_data()
-        # Rendered with escape=False to keep the officials <i> markup, so
-        # every other free-text column is escaped by hand here.
-        for column in (FIELD, HOME, AWAY, STANDING, STAGE, STATUS):
-            schedule[column] = schedule[column].apply(escape_cell)
-        schedule[OFFICIALS_NAME] = schedule[OFFICIALS_NAME].apply(
-            lambda name: format_html("<i>{}</i>", name)
-        )
-        schedule[SCHEDULED] = pd.to_datetime(
-            schedule[SCHEDULED], format="%H:%M:%S"
-        ).dt.strftime("%H:%M")
-        schedule[GAMEINFO_ID] = schedule.apply(
-            lambda x: (
-                self._get_game_detail_button(self.gameday_pk, x.gameinfo)
-                if x[STATUS] == FINISHED
-                else ""
-            ),
-            axis=1,
-        )
-        # The stored status stays the data the comparisons above use; only the
-        # cell the user reads is translated.
-        schedule[STATUS] = schedule[STATUS].apply(status_label)
-        schedule = schedule.rename(
-            columns={
-                column: gettext(header)
-                for column, header in SCHEDULE_TABLE_HEADERS.items()
-            }
-        )
-        return schedule
+    def get_schedule_rows(self):
+        """The schedule as the gameday page shows it, one dict per game."""
+        return schedule_rows(self.get_schedule_data())
 
     def get_qualify_table(self):
         qualify_table = self.gmw.get_qualify_table()
@@ -447,19 +394,6 @@ class GamedayService:
         else:
             gameday.format = data.get(GamedayGaminfoFieldsAndGroupsForm.FORMAT_C)
         gameday.save()
-
-    @staticmethod
-    def _get_game_detail_button(gameday_pk: int, gameinfo_id: int):
-        absolute_url = UrlService.build_absolute_url(
-            LEAGUE_GAMEDAY_GAME_DETAIL,
-            kwargs={"gameday_pk": gameday_pk, "pk": gameinfo_id},
-        )
-
-        return format_html(
-            """<a href="{}" target="_top" class="btn btn-primary">{}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>""",
-            absolute_url,
-            gettext("Zum Spiel"),
-        )
 
 
 class EmptySplitScoreTable:
@@ -590,9 +524,10 @@ class GamedayGameService:
 
         self._score_column_mapping = {
             # "created_time": "Zeit",
-            self.home_team_name: self.home_team_name,
+            # The game log renders with escape=False, so headers are escaped here.
+            self.home_team_name: escape(self.home_team_name),
             "input": gettext("Spielstand"),
-            self.away_team_name: self.away_team_name,
+            self.away_team_name: escape(self.away_team_name),
         }
 
         self._split_score_column_mapping = {
@@ -684,30 +619,33 @@ class GamedayGameService:
 
     @staticmethod
     def _format_event_with_player(row: pd.Series) -> str:
+        """Game log cell as HTML: all data is escaped, only our <s> is markup."""
         if row.event in [PAT1, PAT2] and row.value == 0:
             # A missed try keeps its strike-through and tells why it failed
             # (`nicht verwandelt · Tackle #2`), like the liveticker does.
-            parts = [f"<s>{event_label(row.event)}</s>"]
+            parts = [f"<s>{escape(event_label(row.event))}</s>"]
             for key in ("player", "input"):
                 value = row.get(key)
                 if value is not None and not pd.isna(value) and str(value).strip():
-                    parts.append(str(value).strip())
+                    parts.append(escape(str(value).strip()))
             return " ".join(parts)
 
         row_input = "" if pd.isna(row.input) else row.input
 
         if row.event == TIMEOUT:
-            return f"{event_label(row.event).strip()} @ {GamedayGameService._format_time_string(row.input)}"
+            time = GamedayGameService._format_time_string(row.input)
+            return escape(f"{event_label(row.event).strip()} @ {time}")
 
-        return f"{event_label(row.event)} {row.player} {row_input}"
+        return escape(f"{event_label(row.event)} {row.player} {row_input}")
 
     @staticmethod
     def _format_event(row: pd.Series) -> str:
         if row.event == CLOCK:
-            return f"{event_label(row.event)}: {GamedayGameService._format_time_string(row.input)}"
+            time = GamedayGameService._format_time_string(row.input)
+            return escape(f"{event_label(row.event)}: {time}")
 
         if row.event in [GAME_START, SECOND_HALF_START, OVERTIME, GAME_END]:
-            return f"<b>{event_label(row.event)}</b>"
+            return f"<b>{escape(event_label(row.event))}</b>"
 
         return row.event
 

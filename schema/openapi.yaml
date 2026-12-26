@@ -3240,6 +3240,27 @@ paths:
           description: ''
         '404':
           description: The league in ``league`` does not exist
+  /api/nav/catalogue/:
+    get:
+      operationId: nav_catalogue_retrieve
+      description: |-
+        The "Alle Bereiche" sections and the access links of the site header.
+
+        Public read contract: GET only; a guest receives the public sections and no
+        access links, a session or Knox user what their own header shows.
+      tags:
+      - nav
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NavCatalogueResponse'
+          description: ''
   /api/nav/search/:
     get:
       operationId: nav_search_retrieve
@@ -5609,6 +5630,65 @@ components:
       required:
       - actions
       - id
+      - name
+    NavCatalogueAccess:
+      type: object
+      properties:
+        my_url:
+          type: string
+        inbox_url:
+          type: string
+          nullable: true
+        open_requests:
+          type: integer
+      required:
+      - inbox_url
+      - my_url
+      - open_requests
+    NavCatalogueItem:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+        static:
+          type: boolean
+      required:
+      - id
+      - label
+      - static
+      - url
+    NavCatalogueResponse:
+      type: object
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavCatalogueSection'
+        access:
+          allOf:
+          - $ref: '#/components/schemas/NavCatalogueAccess'
+          nullable: true
+      required:
+      - access
+      - sections
+    NavCatalogueSection:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavCatalogueItem'
+      required:
+      - items
+      - key
       - name
     NavSearchGroup:
       type: object

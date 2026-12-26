@@ -93,6 +93,16 @@
 
     {% if user.is_authenticated %}
     <div class="ls-account" data-account-menu hidden id="account-nav">
+        <div class="ls-account__section" data-testid="account-identity">
+            <div class="ls-account__identity">
+                <span class="ls-account__username">{{ user.get_username }}</span>
+                {% if user.email %}<span class="ls-account__email">{{ user.email }}</span>{% endif %}
+            </div>
+            <a class="ls-account__item" href="{% url 'home' %}">
+                <span>{{ my_area }}</span>
+                <i aria-hidden="true" class="bi bi-person"></i>
+            </a>
+        </div>
         {% if access %}
         <div class="ls-account__section">
             <a class="ls-account__item" href="{{ access.my_url }}" id="access-nav">

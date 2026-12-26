@@ -52,6 +52,14 @@ React apps keep their own header rather than embedding the Django template;
 they adopt the same brand tokens and typography in their own header so the
 surface looks consistent across the Django pages and the SPAs.
 
+**Amended 2026-12-25 (Scorecard v2):** v2 still renders its bar in React, but
+with the `ls-*` classes of the shared `site_header.css` and the sections from
+`GET /api/nav/catalogue/`, so the look and the menu have one source. It does not
+use the Django template, because the bar has to work from the offline shell and
+log out through the app, which asks before it drops unsent entries. The menus
+take their colours from `--ls-menu-*` variables: unset on the Django pages,
+mapped to the light, dark and "Sonne" tokens in v2.
+
 ### One navigation catalogue
 
 `league_manager/navigation.py` defines `build_nav_catalogue(request) ->

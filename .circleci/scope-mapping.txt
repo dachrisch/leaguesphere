@@ -167,6 +167,10 @@ gameday_designer/tests/e2e/.* run-python-designer true
 # --- committed static assets (collectstatic / nginx image input) ---
 (gamedays|league_manager|liveticker|officials|passcheck|scorecard|scorecard_v2|teammanager|gameday_designer|share)/static/.* run-images true
 
+# Scorecard v2 renders the shared app bar with this stylesheet and precaches
+# these logos (scorecard_v2/tests/test_shared_app_bar.py, test_pwa.py).
+league_manager/static/league_manager/(css/site_header\.css|brand/.*) run-python-live true
+
 # --- container images ---
 (container/app\.Dockerfile|container/entrypoint.*\.sh) run-images true
 # tests/unit/test_entrypoint_demo.py runs the demo entrypoint script itself.

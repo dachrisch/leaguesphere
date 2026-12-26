@@ -1,7 +1,7 @@
 """The cached public list of game officials (``GameOfficialListView``).
 
 Importing the module connects the signals that drop the cached copies;
-``officials.views`` imports it.
+``officials.duty_views`` imports it.
 """
 
 from django.core.cache import caches
@@ -35,10 +35,10 @@ def invalidate_game_officials_list_cache() -> None:
 
 
 def _invalidate_game_officials_list_cache(sender, instance, **kwargs):
-    """A crew change must not wait up to 24 h for the public list (R4-3).
+    """A crew change must not wait for the public list to expire (R4-3).
 
-    ``GameOfficialListView`` caches the logged-out list for a day under a
-    versioned key prefix. Bumping the version drops exactly those cached
+    ``GameOfficialListView`` caches the logged-out list for a few minutes under
+    a versioned key prefix. Bumping the version drops exactly those cached
     copies on the next request; this replaces the staff "Clear cache" button
     (removed in R4-3) without clearing unrelated caches.
     """

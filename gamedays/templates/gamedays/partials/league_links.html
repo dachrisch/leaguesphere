@@ -1,0 +1,15 @@
+{% load i18n %}
+{# Links to the league pages. Context: leagues (LeagueLink), league_year_url_pattern #}
+<ul class="list-group list-group-flush">
+    {% for league in leagues %}
+        <li class="list-group-item p-0">
+            <a class="gameday-list__league list-group-item list-group-item-action border-0 d-flex align-items-center"
+               href="{% url league_year_url_pattern season=league.season league=league.name %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">
+                <span class="text-break">
+                    {{ league.name }}
+                    <span class="d-block small text-body-secondary">{% blocktranslate count counter=league.gameday_count with season=league.season %}gamedays.list.league_season {{ season }} {{ counter }}{% plural %}gamedays.list.league_season_plural {{ season }} {{ counter }}{% endblocktranslate %}</span>
+                </span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>

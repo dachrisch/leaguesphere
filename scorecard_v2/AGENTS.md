@@ -10,20 +10,27 @@ are also keyed by the directory `fan_name`.
 
 ## Header
 
-- `src/components/AppHeader.tsx` is the option D chrome: a navy `#16294B`
-  brand bar with the on-dark ball mark and light wordmark (linking to `/`),
-  search (`/?search=1`), live pill when the app passes `liveCount`, help
-  (`/help/`) and the account avatar or **Anmelden**. Brand colours and asset
-  paths live in `src/brand.ts`; keep them in step with
-  `league_manager/static/league_manager/css/brand.css` and ADR 0034. The React
-  apps do not embed the Django omnisearch in this lane.
-- On screens wider than a phone the screen title and back button sit in the
-  `.appbar-context` toolbar below the bar. Below `600px` (focus mode, via
-  `matchMedia`) the bar itself shows the back button and the two-line title
-  instead of the brand; the right block keeps search, the live pill, the sync
-  badge and the account. Help moves out of that bar.
-- The sync badge stays in the bar (`SyncBadge`), and the theme choice, language
-  selector, legal links and **Abmelden** stay in `AccountMenu`.
+- `src/components/AppHeader.tsx` renders the site's app bar (ADR 0034) with the
+  shared `ls-*` classes of `league_manager/css/site_header.css`, linked in both
+  HTML shells before the app's CSS. Do not copy its rules into `app.css`; only
+  overrides live there ("app bar"). `tests/test_shared_app_bar.py` pins the
+  shared classes and menu variables.
+- `src/app/siteNavigation.tsx` loads the "Alle Bereiche" sections and access links
+  (`/api/nav/catalogue/`) and the live state (`/liveticker/status/`) once per tab.
+  Neither may ever block or fail a screen.
+- `AllAreas.tsx` is the menu: a panel from `1200px`, a full-screen sheet below.
+  Tracking passes `inGame`, which removes it.
+- The header spans the window; `.app-shell` is centred below it in `.app-frame`.
+  From `600px` title and back sit in the `.appbar-context` toolbar under the bar.
+  Below `600px` (focus mode) the bar itself shows back (or the menu, where there
+  is no way back) and the two-line title.
+- `AccountMenu` shows username, email, Mein Bereich and the access links, and
+  keeps the theme choice, language, legal links and **Abmelden**. Every logout
+  goes through `session/logout.ts`, never through the site's form.
+- The bar is navy in every theme. Its menus follow the theme through the
+  `--ls-menu-*` variables mapped in `app.css`.
+- The stylesheet and logos belong to `league_manager`; they work offline because
+  `PRECACHE_ASSETS` in `views.py` lists them.
 
 ## Wide layouts
 

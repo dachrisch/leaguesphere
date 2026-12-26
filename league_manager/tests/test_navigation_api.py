@@ -30,14 +30,17 @@ from league_manager.navigation_api import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     THROTTLE_SCOPE,
+    NavCatalogueView,
     NavSearchView,
     _club_items,
     _gameday_items,
     _limit_from,
     _team_items,
 )
+from officials.constants import MOODLE_LOGGED_IN_USER
 
 SEARCH_URL = "/api/nav/search/"
+CATALOGUE_URL = "/api/nav/catalogue/"
 
 
 def _groups(response):
@@ -171,7 +174,7 @@ class GuestAndPermissionTests(NavSearchBase):
 
     def test_signed_in_user_gets_logout_but_no_staff_pages_or_create_action(self):
         self.client.force_login(self.user)
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(21):
             pages = self.client.get(SEARCH_URL, {"q": "Backend"})
             account = self.client.get(SEARCH_URL, {"q": "Abmelden"})
             action = self.client.get(SEARCH_URL, {"q": "Spieltag anlegen"})
@@ -188,7 +191,7 @@ class GuestAndPermissionTests(NavSearchBase):
 
     def test_staff_sees_staff_pages_draft_gamedays_and_create_action(self):
         self.client.force_login(self.staff)
-        with self.assertNumQueries(24):
+        with self.assertNumQueries(21):
             pages = self.client.get(SEARCH_URL, {"q": "Backend"})
             entities = self.client.get(SEARCH_URL, {"q": "Dragons"})
             actions = self.client.get(SEARCH_URL, {"q": "Spieltag anlegen"})
@@ -212,7 +215,7 @@ class GuestAndPermissionTests(NavSearchBase):
         client = APIClient()
         token = AuthToken.objects.create(self.user)[1]
         client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = client.get(SEARCH_URL, {"q": "Abmelden"})
 
         account_items = _groups(response)["account"]["items"]
@@ -231,7 +234,7 @@ class GuestAndPermissionTests(NavSearchBase):
             author=author,
         )
         self.client.force_login(author)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self.client.get(SEARCH_URL, {"q": "Dragons Secret"})
 
         labels = [
@@ -413,3 +416,72 @@ class QueryCountTests(TestCase):
         with self.assertNumQueries(len(first)):
             second = self.client.get(SEARCH_URL, {"q": "Match", "limit": "10"})
         assert len(_groups(second)["entities"]["items"]) == 30
+
+
+class NavCatalogueTests(NavSearchBase):
+    def test_url_and_read_only_contract(self):
+        assert reverse("api-nav-catalogue") == CATALOGUE_URL
+        assert NavCatalogueView.public_read is True
+        assert NavCatalogueView.throttle_scope == THROTTLE_SCOPE
+        with self.assertNumQueries(0):
+            assert self.client.post(CATALOGUE_URL).status_code == 405
+
+    def test_guest_gets_the_public_sections_and_no_access_links(self):
+        with self.assertNumQueries(1):
+            response = self.client.get(CATALOGUE_URL)
+
+        assert response.status_code == 200
+        body = response.json()
+        assert set(body) == {"sections", "access"}
+        assert body["access"] is None
+        keys = [section["key"] for section in body["sections"]]
+        assert "spieltage" in keys
+        assert "orga" not in keys
+        for section in body["sections"]:
+            assert section["name"] and section["items"]
+            for item in section["items"]:
+                assert set(item) == {"id", "label", "url", "static"}
+
+    def test_moodle_only_referee_gets_what_a_guest_gets(self):
+        guest = self.client.get(CATALOGUE_URL).json()
+        session = self.client.session
+        session[MOODLE_LOGGED_IN_USER] = 1
+        session.save()
+
+        with self.assertNumQueries(2):  # the session, then the league menu
+            body = self.client.get(CATALOGUE_URL).json()
+        assert body == guest
+
+    def test_staff_gets_more_sections_and_the_cost_ignores_the_data(self):
+        guest = self.client.get(CATALOGUE_URL).json()
+        self.client.force_login(self.staff)
+        self.client.get(CATALOGUE_URL)  # warm the per-user caches
+        with CaptureQueriesContext(connection) as few:
+            body = self.client.get(CATALOGUE_URL).json()
+        assert len(body["sections"]) > len(guest["sections"])
+
+        for number in range(5):
+            GamedayFactory(
+                name=f"Extra {number}", season=self.season, league=self.league
+            )
+            TeamFactory(name=f"Extra {number}")
+        with self.assertNumQueries(len(few)):
+            assert self.client.get(CATALOGUE_URL).json() == body
+
+    def test_access_links_and_open_requests(self):
+        header = {"my_url": "/m/", "inbox_url": "/i/", "count": 3}
+        self.client.force_login(self.user)
+        with (
+            mock.patch(
+                "access.templatetags.access_header._compute_access_header",
+                return_value=header,
+            ),
+            self.assertNumQueries(3),  # session, user, league menu
+        ):
+            body = self.client.get(CATALOGUE_URL).json()
+
+        assert body["access"] == {
+            "my_url": "/m/",
+            "inbox_url": "/i/",
+            "open_requests": 3,
+        }

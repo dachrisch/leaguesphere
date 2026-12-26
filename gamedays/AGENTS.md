@@ -41,6 +41,9 @@ This is where the real logic lives — read it before changing behavior:
 - Designer canvas: `gamedays` keeps the `GamedayDesignerState` model but reads no canvas schema; publish, progression, validation, auto-assign and result mirroring live in `gameday_designer/service/` and are called through `service/designer_hooks.py`.
 - `league_season.py`, `league_statistics.py`, `league_statistics_page.py` — season selection, player/team statistics and the statistics page tables.
 - `league_dashboard.py` — everything the league dashboard shows, as plain data so the templates never query (`templates/gamedays/dashboard/`, one partial per tile).
+- `gameday_list.py` — the all-leagues gameday list: upcoming (default, runs past the year's end unless the URL names a season) and past (`?view=past`, newest first), both in pages of up to 30 gamedays with whole days (`?page=`; today's come on top of page 1 and do not count), the latest past gamedays when nothing is upcoming, and the league links. `list_url` builds every address of the list (tabs, pager, canonical/`og:url`; `isExtern` embeds keep their flag); pages from 2 on are `noindex,follow`. `?showAllGames=true` (whole season) only serves old links.
+- `schedule_rows.py` — the gameday page's schedule as plain dicts (`GamedayService.get_schedule_rows()`)
+  and `status_label`; the template does the markup and the escaping.
 - `model_wrapper.py`, `model_helper.py`, `wrapper/` — read-model wrappers over the ORM.
 - `team_repository_service.py`, `builders.py`, `gamelog.py`, `signals.py`, `gameday_settings.py`.
 - `club_history_service.py` — `ClubHistoryService.record`, the single append choke point
@@ -114,6 +117,15 @@ endpoints return HTTP 304 via `@condition(...)`; keep new list/detail endpoints 
 
 ## Routes (`urls.py`)
 `gamedays/` and `gamedays/<year>/` (gameday list), `gamedays/<year>/<league>/` (league dashboard) and `.../statistics`, `gameday/<int:pk>/`, `gameday/new/`. Multi-step gameday creation lives under `wizard/`.
+The gameday page (`gameday/<pk>/`, `gameday_detail.html` + `partials/gameday_*.html`, `gameday_detail.css`/`.js`)
+is one section per topic (`#spielplan`, `#vorrunden-tabelle`, `#abschlusstabelle`, `#statistik`, `#links`): the script
+turns the jump links into tabs, without it every section is visible. `?isExtern` embeds keep the tables and statistics
+in closed `<details>` (sites give the iframe a fixed height). Embeds load neither
+`brand.css` nor `main.css`, so its CSS needs a Bootstrap fallback for every `--ls-*` token. All staff actions
+live in the "Verwalten" panel (`partials/gameday_manage.html`), each behind the decision of the page it opens
+(`service/detail_permissions.py`). The schedule is one
+table (`#schedule`, rows `#game-<id>`) whose rows become entries on phones; it does not use `table-entries`
+because each team's points stand beside its name.
 The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;
 view in `gamedays/venue_map.py`, template `gamedays/templates/venues/map.html`, static
 `gamedays/static/venues/venue_map.js`; #3245). Its JSON endpoint is `/api/venues/map/`
@@ -145,7 +157,7 @@ Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 ## Tests
 ```bash
 cd leaguesphere && pytest gamedays          # requires the LXC MariaDB test DB
-pytest gamedays/tests/e2e/ --ds=test_settings  # browser tests (SQLite), dashboard at 1280/390 px
+pytest gamedays/tests/e2e/ --ds=test_settings  # browser tests (SQLite): dashboard, gameday list, gameday page
 ```
 
 

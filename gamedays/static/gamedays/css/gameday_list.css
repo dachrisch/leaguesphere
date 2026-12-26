@@ -1,0 +1,96 @@
+/* The all-leagues gameday list (gamedays/gameday_list.html). Colours come from
+   the tokens of league_manager/css/brand.css. */
+
+.gameday-list {
+  max-width: 1072px;
+  margin: 0 auto;
+}
+
+/* Upcoming / past */
+.gameday-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--ls-radius);
+  background: var(--ls-soft);
+}
+
+.gameday-tabs__link {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: calc(var(--ls-radius) - 3px);
+  color: var(--ls-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gameday-tabs__link:hover {
+  color: var(--ls-navy);
+  background: var(--ls-surface);
+}
+
+.gameday-tabs__link[aria-current] {
+  background: var(--ls-navy);
+  color: var(--ls-surface);
+}
+
+@media (max-width: 767.98px) {
+  .gameday-tabs,
+  .gameday-list__actions {
+    flex: 1 0 100%;
+  }
+
+  .gameday-list__actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Leagues */
+.gameday-list__league {
+  min-height: 44px;
+}
+
+/* Today */
+.gameday-today {
+  border-color: var(--ls-navy);
+  background: var(--ls-navy);
+  color: var(--ls-surface);
+}
+
+.gameday-today h2 {
+  color: inherit;
+}
+
+.gameday-today__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+}
+
+.gameday-today__card {
+  border: 0;
+  color: var(--ls-navy);
+}
+
+.gameday-today__title {
+  min-width: 0;
+}
+
+.gameday-today__title a {
+  text-decoration: none;
+}
+
+.gameday-today__title a:hover {
+  text-decoration: underline;
+}
+
+/* The see-through border makes the small chip a 44px target. */
+.gameday-today .gb {
+  margin: -10px;
+  border: 10px solid transparent;
+  background-clip: padding-box;
+}

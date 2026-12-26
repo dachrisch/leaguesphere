@@ -1789,6 +1789,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nav/catalogue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The "Alle Bereiche" sections and the access links of the site header.
+         *
+         *     Public read contract: GET only; a guest receives the public sections and no
+         *     access links, a session or Knox user what their own header shows.
+         */
+        get: operations["nav_catalogue_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nav/search/": {
         parameters: {
             query?: never;
@@ -2888,6 +2910,26 @@ export interface components {
             id: number;
             name: string;
             actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+        };
+        NavCatalogueAccess: {
+            my_url: string;
+            inbox_url: string | null;
+            open_requests: number;
+        };
+        NavCatalogueItem: {
+            id: string;
+            label: string;
+            url: string;
+            static: boolean;
+        };
+        NavCatalogueResponse: {
+            sections: components["schemas"]["NavCatalogueSection"][];
+            access: components["schemas"]["NavCatalogueAccess"] | null;
+        };
+        NavCatalogueSection: {
+            key: string;
+            name: string;
+            items: components["schemas"]["NavCatalogueItem"][];
         };
         NavSearchGroup: {
             /**
@@ -6459,6 +6501,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    nav_catalogue_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavCatalogueResponse"];
+                };
             };
         };
     };

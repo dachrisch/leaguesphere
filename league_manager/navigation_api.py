@@ -1,4 +1,9 @@
-"""``GET /api/nav/search/``: permission-filtered omnisearch across the site.
+"""The site header's JSON endpoints: omnisearch and the navigation catalogue.
+
+``GET /api/nav/catalogue/`` returns the "Alle Bereiche" sections and the access
+links for a header that is not rendered by Django (Scorecard v2).
+
+``GET /api/nav/search/``: permission-filtered omnisearch across the site.
 
 Public read contract: the endpoint answers anonymous GET requests with the
 public navigation pages, quick actions, account entries and published
@@ -24,6 +29,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from access.templatetags.access_header import access_header
 from gamedays.models import Club, Gameday, Team
 from gamedays.permissions import authz_actor
 from gamedays.service.club_visibility import public_clubs
@@ -59,6 +65,30 @@ class NavSearchResponseSerializer(serializers.Serializer):
     query = serializers.CharField(allow_blank=True)
     groups = NavSearchGroupSerializer(many=True)
     total = serializers.IntegerField()
+
+
+class NavCatalogueItemSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    url = serializers.CharField(allow_blank=True)
+    static = serializers.BooleanField()  # opens in a new tab
+
+
+class NavCatalogueSectionSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    name = serializers.CharField()
+    items = NavCatalogueItemSerializer(many=True)
+
+
+class NavCatalogueAccessSerializer(serializers.Serializer):
+    my_url = serializers.CharField()
+    inbox_url = serializers.CharField(allow_null=True)
+    open_requests = serializers.IntegerField()
+
+
+class NavCatalogueResponseSerializer(serializers.Serializer):
+    sections = NavCatalogueSectionSerializer(many=True)
+    access = NavCatalogueAccessSerializer(allow_null=True)
 
 
 _QUERY_PARAMETERS = [
@@ -260,5 +290,36 @@ class NavSearchView(APIView):
         total = sum(len(group["items"]) for group in groups)
         serializer = NavSearchResponseSerializer(
             {"query": query, "groups": groups, "total": total}
+        )
+        return Response(serializer.data)
+
+
+class NavCatalogueView(APIView):
+    """The "Alle Bereiche" sections and the access links of the site header.
+
+    Public read contract: GET only; a guest receives the public sections and no
+    access links, a session or Knox user what their own header shows.
+    """
+
+    public_read = True
+    authentication_classes = [TokenAuthentication, SessionAuthentication]
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = THROTTLE_SCOPE
+    http_method_names = ["get", "head", "options"]
+
+    @extend_schema(responses={200: NavCatalogueResponseSerializer})
+    def get(self, request):
+        access = access_header({"request": request})
+        serializer = NavCatalogueResponseSerializer(
+            {
+                "sections": build_nav_catalogue(request).sections,
+                "access": access
+                and {
+                    "my_url": access["my_url"],
+                    "inbox_url": access["inbox_url"],
+                    "open_requests": access["count"],
+                },
+            }
         )
         return Response(serializer.data)

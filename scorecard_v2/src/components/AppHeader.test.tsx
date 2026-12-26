@@ -3,40 +3,77 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentUserProvider } from "../app/currentUser";
+import {
+  SiteNavigationContext,
+  type LiveState,
+  type SiteNavigation,
+} from "../app/siteNavigation";
 import AppHeader from "./AppHeader";
 import Screen from "./Screen";
 
 const ORIGINAL_MATCH_MEDIA = window.matchMedia;
 
-function installMatchMedia(matches: boolean) {
-  let listener: (() => void) | null = null;
-  let current = matches;
-  const query = {
+type Mode = "focus" | "mobile" | "desktop";
+
+/** One fake `matchMedia` for the header's two queries, switchable per test. */
+function installMode(initial: Mode) {
+  let mode = initial;
+  const listeners = new Set<() => void>();
+  const removed = vi.fn();
+  window.matchMedia = ((media: string) => ({
     get matches() {
-      return current;
+      return media.includes("max-width: 599px")
+        ? mode === "focus"
+        : media.includes("min-width: 1200px") && mode === "desktop";
     },
-    media: "(max-width: 599px)",
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn((_event: string, next: () => void) => {
-      listener = next;
-    }),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(() => true),
-  };
-  const matchMedia = vi.fn(() => query as unknown as MediaQueryList);
-  window.matchMedia = matchMedia as unknown as typeof window.matchMedia;
+    media,
+    addEventListener: (_event: string, next: () => void) => listeners.add(next),
+    removeEventListener: (_event: string, next: () => void) => {
+      removed();
+      listeners.delete(next);
+    },
+  })) as unknown as typeof window.matchMedia;
   return {
-    matchMedia,
-    query,
-    listener: () => listener,
-    set(next: boolean) {
-      current = next;
-      listener?.();
+    removed,
+    set(next: Mode) {
+      mode = next;
+      listeners.forEach((listener) => listener());
     },
   };
 }
+
+const LIVE: LiveState = {
+  state: "live",
+  label: "LIVE",
+  live_count: 2,
+  href: "/liveticker/v2/?gameday=7",
+  aria_label: "Liveticker: 2 Spiele live",
+};
+
+const NAVIGATION: SiteNavigation = {
+  catalogue: {
+    sections: [
+      {
+        key: "spieltage",
+        name: "Spieltage",
+        items: [
+          { id: "a", label: "Übersicht", url: "/gamedays/", static: false },
+          { id: "b", label: "Widget", url: "https://x.test/", static: true },
+        ],
+      },
+    ],
+    access: null,
+  },
+  failed: false,
+  live: null,
+  reload: () => undefined,
+};
+
+function navigation(overrides: Partial<SiteNavigation> = {}): SiteNavigation {
+  return { ...NAVIGATION, ...overrides };
+}
+
+const SIGNED_IN = { id: 1, username: "scorecard-test" };
 
 beforeEach(() => {
   localStorage.clear();
@@ -50,7 +87,7 @@ afterEach(() => {
 });
 
 describe("AppHeader", () => {
-  it("shows the option D brand bar and the title toolbar below it", () => {
+  it("shows the site's mobile bar and the title toolbar below it", () => {
     const { container } = render(
       <AppHeader
         onBack={vi.fn()}
@@ -59,17 +96,10 @@ describe("AppHeader", () => {
       />,
     );
 
-    const header = screen.getByRole("banner");
-    expect(header).toHaveStyle("--ls-navy: #16294B");
-    expect(header).toHaveStyle("--ls-orange: #FF8A00");
-    expect(header).toHaveStyle("--ls-cream: #F3EEE2");
-
-    const brand = screen.getByRole("link", {
-      name: "LeagueSphere Startseite",
-    });
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    const brand = screen.getByRole("link", { name: "LeagueSphere Startseite" });
     expect(brand).toHaveAttribute("href", "/");
-    const mark = brand.querySelectorAll("img")[0];
-    const word = brand.querySelectorAll("img")[1];
+    const [mark, word] = brand.querySelectorAll("img");
     expect(mark).toHaveAttribute(
       "src",
       "/static/league_manager/brand/logo-ball-swoosh-on-dark.svg",
@@ -81,55 +111,85 @@ describe("AppHeader", () => {
     );
     expect(word).toHaveAttribute("alt", "");
 
-    const bar = container.querySelector(".appbar") as HTMLElement;
+    const bar = container.querySelector(".ls-bar") as HTMLElement;
+    expect(bar).toHaveClass("ls-bar--mobile");
+    expect(within(bar).queryByRole("heading")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hilfe" })).toBeNull();
     const toolbar = container.querySelector(".appbar-context") as HTMLElement;
-    expect([...bar.children].map((child) => child.className)).toEqual([
-      "appbar-brand",
-      "appbar-right",
-    ]);
-    expect([...toolbar.children].map((child) => child.className)).toEqual([
-      "appbar-left",
-      "appbar-title",
-    ]);
-
+    expect(
+      within(toolbar).getByRole("button", { name: "Zurück" }),
+    ).toBeInTheDocument();
     expect(
       within(toolbar).getByRole("heading", { name: "Feld 2", level: 1 }),
     ).toBeInTheDocument();
     expect(
       within(toolbar).getByText("Herbsttag · Landesliga"),
     ).toBeInTheDocument();
-    expect(container.querySelector(".app-meta")).toBeNull();
-    expect(screen.queryByText("LeagueSphere")).toBeNull();
   });
 
-  it("keeps the right block to search, live, help, badge and the account", () => {
-    render(
-      <CurrentUserProvider user={{ id: 1, username: "scorecard-test" }}>
-        <AppHeader
-          badge={<span>3 warten</span>}
-          liveCount={2}
-          title="Feld 2"
-        />
+  it("shows the site's desktop bar with the search field, help and badge", () => {
+    installMode("desktop");
+    const { container } = render(
+      <CurrentUserProvider user={SIGNED_IN}>
+        <AppHeader badge={<span>3 warten</span>} title="Feld 2" />
       </CurrentUserProvider>,
     );
 
-    const search = screen.getByRole("link", { name: "Suche" });
-    expect(search).toHaveAttribute("href", "/?search=1");
-    const help = screen.getByRole("link", { name: "Hilfe" });
-    expect(help).toHaveAttribute("href", "/help/");
-    const live = screen.getByRole("link", {
-      name: "Liveticker: 2 live",
-    });
-    expect(live).toHaveAttribute("href", "/liveticker/v2/");
-    expect(live).toHaveTextContent("Live · 2");
-    expect(screen.getByText("3 warten")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Konto" })).toBeInTheDocument();
+    const bar = container.querySelector(".ls-bar") as HTMLElement;
+    expect(bar).toHaveClass("ls-bar--desktop");
+    expect(
+      within(bar).getByRole("button", { name: "Alle Bereiche" }),
+    ).toBeInTheDocument();
+    expect(
+      within(bar).getByRole("link", {
+        name: "Suchen: Seiten, Teams, Spieltage, Aktionen",
+      }),
+    ).toHaveAttribute("href", "/?search=1");
+    expect(within(bar).getByRole("link", { name: "Hilfe" })).toHaveAttribute(
+      "href",
+      "/help/",
+    );
+    expect(within(bar).getByText("3 warten")).toBeInTheDocument();
+    expect(
+      within(bar).getByRole("button", { name: "Konto" }),
+    ).toBeInTheDocument();
   });
 
-  it("shows no live pill when the app has no live count", () => {
-    const { container } = render(<AppHeader title="Feld 2" />);
+  it("shows the live pill as the site does: count, today, nothing when idle", () => {
+    const at = (live: LiveState | null) => (
+      <SiteNavigationContext.Provider value={navigation({ live })}>
+        <AppHeader title="Feld 2" />
+      </SiteNavigationContext.Provider>
+    );
+    const { container, rerender } = render(at(LIVE));
 
-    expect(container.querySelector(".appbar-live")).toBeNull();
+    const pill = screen.getByRole("link", { name: "Liveticker: 2 Spiele live" });
+    expect(pill).toHaveAttribute("href", "/liveticker/v2/?gameday=7");
+    expect(pill).toHaveAttribute("data-state", "live");
+    expect(pill).toHaveTextContent("Live · 2");
+
+    rerender(at({ ...LIVE, state: "today", label: "heute", live_count: 0 }));
+    expect(container.querySelector(".ls-ticker")).toHaveTextContent("heute");
+
+    rerender(at({ ...LIVE, state: "idle", live_count: 0 }));
+    expect(container.querySelector(".ls-ticker")).toBeNull();
+    rerender(at(null));
+    expect(container.querySelector(".ls-ticker")).toBeNull();
+  });
+
+  it("keeps the phone bar to running games, and to none during a game", () => {
+    installMode("focus");
+    const at = (live: LiveState, inGame: boolean) => (
+      <SiteNavigationContext.Provider value={navigation({ live })}>
+        <AppHeader inGame={inGame} title="Feld 2" />
+      </SiteNavigationContext.Provider>
+    );
+    const { container, rerender } = render(at(LIVE, false));
+    expect(container.querySelector(".ls-ticker")).not.toBeNull();
+    rerender(at({ ...LIVE, state: "today" }, false));
+    expect(container.querySelector(".ls-ticker")).toBeNull();
+    rerender(at(LIVE, true));
+    expect(container.querySelector(".ls-ticker")).toBeNull();
   });
 
   it("shows Anmelden instead of the avatar for a guest", () => {
@@ -170,7 +230,7 @@ describe("AppHeader", () => {
     await user.click(trigger);
 
     const menu = screen.getByRole("dialog", { name: "Konto" });
-    expect(menu).toHaveTextContent("Angemeldet als scorecard-test");
+    expect(menu).toHaveTextContent("scorecard-test");
     expect(
       within(menu).getByRole("button", { name: "Auto" }),
     ).toBeInTheDocument();
@@ -197,17 +257,15 @@ describe("AppHeader", () => {
 
     expect(container.querySelector(".appbar-badge")).toBeNull();
     expect(screen.getByRole("link", { name: "Suche" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Hilfe" })).toBeInTheDocument();
   });
 
   it("switches to focus mode on phones: back and two-line title instead of the brand", async () => {
-    installMatchMedia(true);
+    installMode("focus");
     const user = userEvent.setup();
     const onBack = vi.fn();
     const { container } = render(
-      <CurrentUserProvider user={{ id: 1, username: "scorecard-test" }}>
+      <CurrentUserProvider user={SIGNED_IN}>
         <AppHeader
-          liveCount={1}
           onBack={onBack}
           sub="Home – Away"
           title="Spiel 3 · Feld 1 · Scorecard"
@@ -215,19 +273,14 @@ describe("AppHeader", () => {
       </CurrentUserProvider>,
     );
 
-    const header = screen.getByRole("banner");
-    expect(header).toHaveClass("app-header--focus");
-    expect(container.querySelector(".app-header--focus")).not.toBeNull();
-    expect(container.querySelector(".appbar-brand")).toBeNull();
-    expect(within(header).queryByRole("link", { name: "Hilfe" })).toBeNull();
+    expect(screen.getByRole("banner")).toHaveClass("app-header--focus");
+    expect(container.querySelector(".ls-brand")).toBeNull();
     expect(container.querySelector(".appbar-context")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hilfe" })).toBeNull();
+    // The back button owns the menu's slot.
+    expect(screen.queryByRole("button", { name: "Menü öffnen" })).toBeNull();
 
-    const bar = container.querySelector(".appbar") as HTMLElement;
-    expect([...bar.children].map((child) => child.className)).toEqual([
-      "appbar-left",
-      "appbar-title",
-      "appbar-right",
-    ]);
+    const bar = container.querySelector(".ls-bar") as HTMLElement;
     expect(
       within(bar).getByRole("heading", {
         name: "Spiel 3 · Feld 1 · Scorecard",
@@ -235,12 +288,10 @@ describe("AppHeader", () => {
       }),
     ).toBeInTheDocument();
     expect(within(bar).getByText("Home – Away")).toBeInTheDocument();
-    expect(
-      within(bar).getByRole("link", { name: "Suche" }),
-    ).toBeInTheDocument();
-    expect(
-      within(bar).getByRole("link", { name: "Liveticker: 1 live" }),
-    ).toBeInTheDocument();
+    expect(within(bar).getByRole("link", { name: "Suche" })).toHaveAttribute(
+      "href",
+      "/?search=1",
+    );
     expect(
       within(bar).getByRole("button", { name: "Konto" }),
     ).toBeInTheDocument();
@@ -249,38 +300,70 @@ describe("AppHeader", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("omits the back button in focus mode when the flow cannot go back", () => {
-    installMatchMedia(true);
-    const { container } = render(<AppHeader title="Feld 2" />);
+  it("shows the menu in focus mode where the flow cannot go back", () => {
+    installMode("focus");
+    render(<AppHeader title="Feld 2" />);
 
+    expect(screen.queryByRole("button", { name: "Zurück" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Zurück" }),
-    ).toBeNull();
-    const bar = container.querySelector(".appbar") as HTMLElement;
-    expect([...bar.children].map((child) => child.className)).toEqual([
-      "appbar-title",
-      "appbar-right",
-    ]);
+      screen.getByRole("button", { name: "Menü öffnen" }),
+    ).toBeInTheDocument();
   });
 
-  it("follows focus mode changes and removes the media listener on unmount", () => {
-    const media = installMatchMedia(false);
-    const { container, unmount } = render(
-      <AppHeader onBack={vi.fn()} title="Feld 2" />,
+  it.each(["focus", "mobile", "desktop"] as const)(
+    "has no way into the site menu during a game (%s)",
+    (mode) => {
+      installMode(mode);
+      render(<AppHeader inGame onBack={vi.fn()} title="Feld 2" />);
+
+      expect(screen.getByRole("banner")).toHaveClass("app-header--game");
+      expect(screen.queryByRole("button", { name: "Alle Bereiche" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Menü öffnen" })).toBeNull();
+      expect(screen.queryAllByRole("link", { name: "Hilfe" })).toHaveLength(
+        mode === "focus" ? 0 : 1,
+      );
+    },
+  );
+
+  it("follows width changes, closes the menu and removes its listeners", async () => {
+    const media = installMode("desktop");
+    const user = userEvent.setup();
+    const { container, unmount } = render(<AppHeader title="Feld 2" />);
+    await user.click(screen.getByRole("button", { name: "Alle Bereiche" }));
+    expect(screen.getByRole("dialog", { name: "Alle Bereiche" })).toHaveClass(
+      "ls-panel",
     );
 
-    expect(container.querySelector(".app-header--focus")).toBeNull();
-    expect(container.querySelector(".appbar-brand")).not.toBeNull();
-    expect(media.listener()).not.toBeNull();
+    act(() => media.set("mobile"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(container.querySelector(".ls-bar--mobile")).not.toBeNull();
 
-    act(() => {
-      media.set(true);
-    });
+    act(() => media.set("focus"));
     expect(container.querySelector(".app-header--focus")).not.toBeNull();
-    expect(container.querySelector(".appbar-brand")).toBeNull();
 
     unmount();
-    expect(media.query.removeEventListener).toHaveBeenCalled();
+    expect(media.removed).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the four theme choices reachable and saved in every layout", async () => {
+    const user = userEvent.setup();
+    for (const [mode, name, theme] of [
+      ["focus", "Sonne", "sun"],
+      ["mobile", "Dunkel", "dark"],
+      ["desktop", "Hell", "light"],
+      ["desktop", "Auto", "auto"],
+    ] as const) {
+      installMode(mode);
+      // No user: an offline boot or a referee signed in through Moodle.
+      const { unmount } = render(
+        <AppHeader inGame onLogout={vi.fn()} title="Feld 2" />,
+      );
+      await user.click(screen.getByRole("button", { name: "Konto" }));
+      await user.click(screen.getByRole("button", { name }));
+      expect(localStorage.getItem("scorecard-v2-theme")).toBe(theme);
+      expect(document.documentElement.dataset.themeChoice).toBe(theme);
+      unmount();
+    }
   });
 
   it("works with a matchMedia result that only has the legacy listener API", () => {
@@ -293,7 +376,7 @@ describe("AppHeader", () => {
 
     const { container } = render(<AppHeader title="Feld 2" />);
     expect(container.querySelector(".app-header--focus")).toBeNull();
-    expect(container.querySelector(".appbar-brand")).not.toBeNull();
+    expect(container.querySelector(".ls-brand")).not.toBeNull();
   });
 
   it("stays on the brand bar when matchMedia is unavailable", () => {
@@ -306,7 +389,7 @@ describe("AppHeader", () => {
     try {
       const { container } = render(<AppHeader title="Feld 2" />);
       expect(container.querySelector(".app-header--focus")).toBeNull();
-      expect(container.querySelector(".appbar-brand")).not.toBeNull();
+      expect(container.querySelector(".ls-brand")).not.toBeNull();
     } finally {
       window.matchMedia = original;
     }

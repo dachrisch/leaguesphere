@@ -1,11 +1,10 @@
-import datetime
 from copy import copy
+from functools import partial
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Max
-from django.db.models.functions import ExtractYear
+from django.db.models import Max
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -25,7 +24,7 @@ from formtools.wizard.views import SessionWizardView
 from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
-from gamedays.service import detail_context, liveticker_hooks
+from gamedays.service import detail_context
 from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
@@ -64,8 +63,16 @@ from .models import (
 )
 from .notice_views import GamedayNoticeFormMixin
 from .service.gameday_form_service import GamedayFormService
-from .service.gameday_service import GamedayService, GamedayGameService, EmptySchedule
-from .service.gameday_service import EventsTableError, status_label
+from .service.gameday_list import (
+    PAST,
+    UPCOMING,
+    ListRequest,
+    build_gameday_list,
+    default_view,
+    list_url,
+)
+from .service.gameday_service import GamedayService, GamedayGameService
+from .service.gameday_service import EventsTableError, statistic_html
 from .permissions import (
     audited_write,
     authz_actor,
@@ -74,8 +81,11 @@ from .permissions import (
 )
 from .service.draft_visibility import hide_drafts
 from core.authz.menu import menu_can
-from .service.detail_permissions import detail_permissions
-from .service.gameday_settings import ID
+from .service.detail_permissions import (
+    detail_permissions,
+    may_delete_gameday,
+    panel_permissions,
+)
 from .service.league_dashboard import build_dashboard
 from .service.league_season import league_names, season_years
 from .service.league_statistics import (
@@ -84,6 +94,7 @@ from .service.league_statistics import (
     top_teams,
 )
 from .service.league_statistics_page import player_tabs
+from .service.schedule_rows import status_label
 from .service.tournament_service import TournamentService
 from .wizard import (
     FIELD_GROUP_STEP,
@@ -121,6 +132,11 @@ def _can_manage_seasons(request) -> bool:
     without ``is_staff`` gets the link too.
     """
     return menu_can(request, "league.configure", legacy=lambda: request.user.is_staff)
+
+
+def _can_create_gameday(request) -> bool:
+    """The rule of the menu's create entry (R6-3)."""
+    return menu_can(request, "gameday.create", legacy=lambda: request.user.is_staff)
 
 
 def _ranked_teams(teams, attr: str, ascending: bool = False) -> list:
@@ -173,49 +189,45 @@ class GamedayListView(View):
         show_all_games = request.GET.get("showAllGames") == "true"
         if "league" in kwargs:
             return self._dashboard(request, year, kwargs["league"], show_all_games)
-        visible = hide_drafts(Gameday.objects.all(), authz_actor(request))
-        seasons = list(
-            visible.annotate(year=ExtractYear("date"))
-            .values_list("year", flat=True)
-            .distinct()
-            .order_by("-year")
+        asked = ListRequest(
+            season=kwargs.get("season"),
+            view=request.GET.get("view", ""),
+            show_all=show_all_games,
+            page=request.GET.get("page", "1"),
         )
-        # Without a year in the URL, an empty current year would be an empty
-        # page: show the latest year that has gamedays.
-        if "season" not in kwargs and seasons and year not in seasons:
-            year = seasons[0]
-        if datetime.MINYEAR <= year <= datetime.MAXYEAR:
-            gamedays = (
-                visible.select_related("league")
-                .filter(date__year=year)
-                .order_by("date", "name")
-            )
-        else:
-            # ``year`` comes from the URL; the ORM raises outside the calendar.
-            gamedays = visible.none()
-        leagues = (
-            gamedays.values_list("league__name", flat=True)
-            .distinct()
-            .order_by("league__name")
+        listed = build_gameday_list(authz_actor(request), today, asked)
+        path = reverse(
+            (
+                LEAGUE_GAMEDAY_LIST
+                if asked.season is None
+                else LEAGUE_GAMEDAY_LIST_AND_YEAR
+            ),
+            kwargs=kwargs,
         )
-        # Include today's gamedays (date__gte instead of date__gt)
-        filtered_gamedays_by_today = gamedays.filter(date__gte=today)
-        if filtered_gamedays_by_today.count() > 0 and not show_all_games:
-            gamedays = filtered_gamedays_by_today
-        # One shared query (cached for 30 s) covers every row: a gameday with a
-        # ticker status today must never cost a query of its own.
-        today_status_by_gameday = liveticker_hooks.today_statuses()
-        gameday_rows = list(gamedays.annotate(game_count=Count("gameinfo")))
-        for gameday in gameday_rows:
-            gameday.today_status = today_status_by_gameday.get(gameday.pk)
+        url = partial(list_url, path, default_view(asked.season, today))
+        # Links inside an embed stay in the embed.
+        link = partial(url, is_extern=bool(request.GET.get("isExtern")))
+        shown = listed.shown
         return render(
             request,
             self.template_name,
             {
-                "gamedays": gameday_rows,
-                "seasons": seasons,
-                "selected_season": year,
-                "leagues": leagues,
+                "list": listed,
+                "shown": shown,
+                "today": today,
+                "gamedays": shown.gamedays,
+                "seasons": listed.seasons,
+                "selected_season": listed.season,
+                "leagues": listed.leagues,
+                "list_is_season_bound": asked.season is not None,
+                "upcoming_url": link(UPCOMING),
+                "past_url": link(PAST),
+                "previous_url": link(listed.view, shown.page - 1),
+                "next_url": link(listed.view, shown.page + 1),
+                "canonical_url": request.build_absolute_uri(
+                    url(listed.view, shown.page)
+                ),
+                "can_create_gameday": _can_create_gameday(request),
                 "can_manage_seasons": _can_manage_seasons(request),
                 "season_year_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR,
                 "league_year_url_pattern": LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
@@ -333,6 +345,8 @@ class GamedayDetailView(DetailView):
         )
         context["can_edit_schedule"] = user_could_see_button
         context.update(detail_permissions(self.request, gameday, user))
+        if context["show_admin_options"]:
+            context.update(panel_permissions(self.request, gameday))
         # only the schedule's own buttons ask: no query for everyone else
         context["has_canvas"] = user_could_see_button and has_canvas(gameday)
         if user_could_see_button and not context["has_canvas"]:
@@ -349,16 +363,9 @@ class GamedayDetailView(DetailView):
 
         render_configs = {
             "index": False,
-            "classes": [
-                "table",
-                "table-hover",
-                "table-condensed",
-                "table-responsive",
-                "text-center",
-            ],
+            "classes": ["table", "table-hover"],
             "border": 0,
             "justify": "left",
-            "table_id": "schedule",
         }
         draft = detail_context.DetailContextDraft(
             request=self.request,
@@ -372,23 +379,16 @@ class GamedayDetailView(DetailView):
         draft.final_table = gs.get_final_table()
         detail_context.build(draft)
 
-        schedule = gs.get_schedule()
-        if not self.request.user.is_staff:
-            if not isinstance(schedule, EmptySchedule):
-                del schedule[ID]
-
         context["info"] = {
-            # Only this table keeps escape=False: get_schedule() wraps the
-            # officials column in <i> markup and hand-escapes the rest.
-            "schedule": schedule.to_html(**{**render_configs, "escape": False}),
+            "schedule": gs.get_schedule_rows(),
             "qualify_table": draft.qualify_table,
             "final_table": draft.final_table,
             "officials": draft.officials,
-            "offense_table": gs.get_offense_player_statistics_table().to_html(
-                **render_configs
+            "offense_table": statistic_html(
+                gs.get_offense_player_statistics_table(), render_configs
             ),
-            "defense_table": gs.get_defense_player_statistic_table().to_html(
-                **render_configs
+            "defense_table": statistic_html(
+                gs.get_defense_player_statistic_table(), render_configs
             ),
             "external_urls": [
                 {"description": url.description, "url": url.url}
@@ -399,6 +399,12 @@ class GamedayDetailView(DetailView):
             "url_pattern_liveticker": draft.url_pattern_liveticker,
             "extended_info": draft.config.get("show_player_names", False),
         }
+        context["can_delete_schedule"] = (
+            context["show_admin_options"]
+            and user_could_see_button
+            and not context["has_canvas"]
+            and bool(context["info"]["schedule"])
+        )
 
         return context
 
@@ -600,7 +606,13 @@ class GamedayGameDetailView(DetailView):
             # Every events_table shape has to_html: a DataFrame renders the
             # log, EventsTableError returns its plain-text message.
             "events_table": events_table.to_html(
-                **{**render_configs, "classes": classes + ["game-log-table"]}
+                **{
+                    **render_configs,
+                    "classes": classes + ["game-log-table"],
+                    # Only this table keeps escape=False: its cells carry <b>
+                    # and <s> markup, GamedayGameService escapes all the rest.
+                    "escape": False,
+                }
             ),
             "split_score_table": split_score_table_html,
             "game_setup_details": {},
@@ -816,13 +828,7 @@ class GamedayDeleteView(StaffDeleteView):
     model = Gameday
 
     def form_valid(self, form):
-        gameday = self.object
-        if gameday.status != Gameday.STATUS_DRAFT and not decide(
-            authz_actor(self.request),
-            "league.configure",
-            gameday,
-            legacy=lambda: True,  # the page's own check applied the old rule
-        ):
+        if not may_delete_gameday(self.request, self.object):
             raise PermissionDenied(REFUSED_DETAIL)
         return super().form_valid(form)
 

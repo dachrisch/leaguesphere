@@ -1,6 +1,6 @@
 {
   "name": "liveticker",
-  "version": "6.45.1",
+  "version": "6.47.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "main": "index.js",
@@ -8,8 +8,8 @@
     "test": "__tests__"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.0",
-    "@fontsource/inter": "^5.3.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
     "@reduxjs/toolkit": "^2.11.2",
     "axios": "^1.16.0",
     "i18next": "27.2.17",

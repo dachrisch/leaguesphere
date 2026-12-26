@@ -45,7 +45,7 @@ refreshes the pill from `/liveticker/status/`.
   visible;
 - the help icon links to `/help/` (`aria-label="Hilfe"`);
 - signed-in users get an avatar with initials and, when the access header has
-  an open-request count, a coral badge and an account menu (Meine Zugänge,
+  an open-request count, a coral badge and an account menu (username and email, Mein Bereich, Meine Zugänge,
   Anfragen where the inbox applies, language DE/EN, Abmelden; the league
   switcher also lives here when `AUTHZ_CONTEXT` is on). Guests see
   **Anmelden** instead.
@@ -186,6 +186,23 @@ mobile sheet.
   consumes only the `ls-client` types; regenerate with `--update` (see root
   AGENTS.md 8i).
 
+## Catalogue API contract
+
+`GET /api/nav/catalogue/` — `NavCatalogueView` in `league_manager/navigation_api.py`,
+for a header Django does not render. Same access rules and throttle as the search:
+a guest (also a referee signed in only through Moodle) gets the public sections, a
+session or Knox user what their own header shows.
+
+```json
+{
+  "sections": [{"key": "spieltage", "name": "Spieltage", "items": [
+    {"id": "…", "label": "Übersicht", "url": "/gamedays/", "static": false}]}],
+  "access": {"my_url": "…", "inbox_url": null, "open_requests": 0}
+}
+```
+
+`access` is `null` when the header shows no access links.
+
 ## React app headers
 
 The standalone SPAs do not extend `base.html`; the option D lane gave each its own
@@ -199,7 +216,26 @@ strips `search=1` from the address bar.
 |---|---|---|
 | `passcheck` | `src/components/NavigationBar.tsx` + `static/passcheck/css/passcheck.css` | brand bar, search `/?search=1`, help `/help/`, live pill resolved from `/liveticker/status/`, account menu (Meine Zugänge, Anfragen, Sprache, Abmelden) or Anmelden; Scorecard link + guest language selector in the toolbar below. |
 | `scorecard` | `src/components/layout/Navbar.jsx` + `static/scorecard/css/scorecard.css` | brand bar, search `/?search=1`, help `/help/`, live pill derived from running games in `gamesReducer` (status `Gestartet`/`1. Halbzeit`/`2. Halbzeit`), avatar menu (Meine Zugänge, Anfragen, `LanguageSelector`, Abmelden) or Anmelden; optional `requestCount` badge. |
-| `scorecard_v2` | `src/components/AppHeader.tsx` + `AccountMenu.tsx` + `styles/app.css` | brand bar, search `/?search=1`, help `/help/`, live pill when `liveCount` is passed, avatar/AccountMenu (identity, theme, language, Abmelden) or Anmelden. Below 600 px the bar switches to focus mode: back button + two-line screen title replace the brand and help; wider layouts keep title/back in `.appbar-context` below the bar. |
+| `scorecard_v2` | `src/components/AppHeader.tsx`, `AllAreas.tsx`, `AccountMenu.tsx` + the shared `site_header.css` | the site's own bar in React (see below), plus back, screen title, sync badge and the theme choice. |
+
+### Scorecard v2 on the shared bar
+
+`scorecard_v2` links `site_header.css` before its own styles and renders the same
+`ls-*` classes: the desktop bar from 1200 px, the mobile bar below, and under
+600 px a focus bar with back and the screen title instead of the brand.
+
+- **Menu:** "Alle Bereiche" and the access links come from
+  `GET /api/nav/catalogue/`; the live pill from `/liveticker/status/`. Without a
+  network the menu says so and the pill is hidden. While a game is recorded there
+  is no "Alle Bereiche".
+- **Theme:** the bar is navy in every theme; the panel and the account menu use
+  `--ls-menu-bg`, `-fg`, `-muted`, `-line` and `-hover`, which v2 maps to its
+  light, dark and "Sonne" tokens. A new colour in those menus must go through
+  such a variable.
+- **Offline:** the stylesheet and the two logos are in `PRECACHE_ASSETS`
+  (`scorecard_v2/views.py`).
+- **Drift:** `scorecard_v2/tests/test_shared_app_bar.py` fails when a class or a
+  menu variable exists on one side only.
 
 Apps mounted inside a `base.html` page (`gameday_designer`, `journey_dashboard`,
 liveticker v2, the share generator) already have the site header and must not
@@ -207,8 +243,8 @@ render a brand bar of their own; `league_manager/tests/test_single_app_bar.py`
 guards this. The designer keeps only its toolbar below the header, and the
 header's language switcher returns to the URL shown when it is clicked.
 
-Brand tokens/paths per app live in `src/brand.ts` (JS) or `src/brand.js`
-(scorecard) and stay in step with `brand.css` and ADR 0034. The liveticker app
+Brand tokens/paths live in `src/brand.ts` (passcheck; only the logo paths in
+scorecard_v2) or `src/brand.js` (scorecard) and stay in step with `brand.css` and ADR 0034. The liveticker app
 is a follow-up after #3331; lane E (page toolbars outside the header) is a
 separate follow-up.
 

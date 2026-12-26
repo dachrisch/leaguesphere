@@ -87,7 +87,7 @@ from league_manager.views import (
 )
 from access.league_admin import league_admin_site
 from journey.progress_view import GameProgressPageView
-from league_manager.navigation_api import NavSearchView
+from league_manager.navigation_api import NavCatalogueView, NavSearchView
 from gamedays.venue_map import venue_map_page
 from liveticker.stream.views import liveticker_stream_health
 from gamedays.service.team_urls import (
@@ -211,6 +211,11 @@ urlpatterns = [
     # ToDo: fix gameday urls
     path("api/me/", include("access.api.urls")),
     path("api/nav/search/", NavSearchView.as_view(), name="api-nav-search"),
+    path(
+        "api/nav/catalogue/",
+        NavCatalogueView.as_view(),
+        name="api-nav-catalogue",
+    ),
     path("access/", include("access.urls")),
     # R4-3: the league admins' configuration surface (D14, D22), a second
     # admin site. Its instance namespace is "access", so the entry point

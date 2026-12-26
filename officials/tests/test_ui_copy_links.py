@@ -137,15 +137,15 @@ class TestTeamColumnLink(UiCopyTestBase):
 
 
 class TestHelpHint(UiCopyTestBase):
-    def assert_help_hint(self, content):
+    def assert_help_hint(self, content, before="<table"):
         assert HELP_ICON in content
         assert HELP_TEXT in content
         assert f'href="{HELP_URL}"' in content
-        assert content.index(HELP_TEXT) < content.index("<table")
+        assert content.index(HELP_TEXT) < content.index(before)
 
     def test_einsaetze_has_help_hint(self):
         self.make_row()
-        self.assert_help_hint(self.einsaetze())
+        self.assert_help_hint(self.einsaetze(), before="<article")
 
     def test_profile_gamelist_has_help_hint(self):
         self.external_entry()
@@ -216,10 +216,8 @@ class TestResponsiveLayout(UiCopyTestBase):
         assert len(wrapped) == tables, content
 
     def test_list_tables_are_inside_table_responsive(self):
-        self.make_row()
         self.external_entry()
 
-        self.assert_tables_are_wrapped(self.einsaetze())
         self.assert_tables_are_wrapped(self.profile())
 
     # query-assertion-exempt: layout test; the self-service query budgets live in test_selfservice_views.

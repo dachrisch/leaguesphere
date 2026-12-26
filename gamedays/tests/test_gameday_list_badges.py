@@ -181,9 +181,6 @@ class TestTodayGamedayChips(GamedayListBadgesTestBase):
             assert f'href="{gameday_ticker_url(gameday)}"' not in content
 
     def test_future_gameday_row_has_no_chip(self):
-        # Asked for through the year route instead of putting tomorrow on
-        # today's list: today + 1 day crosses the year on 31 Dec, and the view
-        # filters date__year, so the row would silently leave the page.
         next_year = self.today.year + 1
         future = self.make_gameday(
             day=date(next_year, 1, 2),
@@ -225,19 +222,6 @@ class TestTodayGamedayChips(GamedayListBadgesTestBase):
         assert len(four_rows) == len(one_row)
         assert one_row_statuses.call_count == 1
         assert four_row_statuses.call_count == 1
-
-
-@override_settings(LIVETICKER_V2_ENABLED=True)
-class TestFilterRowWraps(GamedayListBadgesTestBase):
-    def test_filter_row_carries_the_flex_wrap_utility(self):
-        # 390 px overflow: the season/league/all-games row has to wrap.
-        filter_row = re.search(
-            r'<div class="d-flex gap-2 mb-3[^"]*">',
-            self.get_list().content.decode(),
-        )
-
-        assert filter_row is not None
-        assert "flex-wrap" in filter_row.group(0)
 
 
 @override_settings(LIVETICKER_V2_ENABLED=False)

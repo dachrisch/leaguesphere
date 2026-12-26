@@ -21,6 +21,9 @@ that commit instead of the configured branch (`master`).
 - `docker-compose.demo.yaml` stack (`leaguesphere-demo.demo-app`, `.www`,
   `.liveticker-stream`) from Docker Hub tags, not from a build.
 - `ls.env.demo`, `docker.env` rendered into the demo container dir.
+- Existing demo `media` named volume ownership repaired to `django:django`
+  from a one-off root helper container before compose starts (covers old
+  root-owned volumes while the app runs as uid 1000).
 - Django migrations, `seed_demo_data`, `seed_scorecard_demo`, then a DB snapshot.
   Ofelia inside the container re-runs the reset nightly (`entrypoint.demo.sh`).
 

@@ -1,120 +1,79 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block og_title %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_title_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_title_all" %}{% endif %}{% endblock %}
 {% block og_description %}{% if team %}{% blocktranslate with team=team %}officials.game_list.og_description_team {{ team }}{% endblocktranslate %}{% else %}{% translate "officials.game_list.og_description_all" %}{% endif %}{% endblock %}
+{% block extra_css %}<link href="{% static 'officials/css/duties.css' %}" rel="stylesheet" type="text/css">{% endblock %}
 {% block content %}
-<div class="ls-page">
-{% load team_navigation %}{% if not gameday_is_running %}{% team_navigation %}{% endif %}
-<article class="media content-section">
-    <div class="media-body">
-        {% if gameday_is_running %}
+<div class="duties">
+    {% if gameday_is_running %}
+    <p>
+        {% translate "officials.common.gameday_running" %}
+    </p>
+    {% else %}
+    {% load team_navigation %}{% team_navigation %}
+    <h1>{% if team %}{{ team }}: {% translate "officials.game_list.title_suffix_team" %}{% else %}{% translate "officials.game_list.title_suffix_all" %}{% endif %} {{ season }}</h1>
+    <div class="duties__intro">
         <p>
-            {% translate "officials.common.gameday_running" %}
-        </p>
-        {% else %}
-        <h1>{{ season }} - {% if team %} {{ team }} {% translate "officials.game_list.title_suffix_team" %} {% else %} {% translate "officials.game_list.title_suffix_all" %} {% endif %}</h1>
-        <div class="alert alert-info">
             <i class="bi bi-question-circle me-1" aria-hidden="true"></i>
             {% translate "officials.game_list.help_prefix" %}
             <a href="{% url 'help-topic' 'manage-duties' %}">{% translate "officials.game_list.help_link" %}</a> {% translate "officials.game_list.help_suffix" %}
-        </div>
-        <p>
-            {% translate "officials.game_list.question_mark_prefix" %} <b>{% translate "officials.game_list.question_mark_word" %}</b> (<b>?</b>) {% translate "officials.game_list.question_mark_explanation" %}<br/>
-            {% translate "officials.game_list.adjust_hint" %}
         </p>
-        {% include 'officials/selfservice/_banner.html' %}
-        {% if moodle_official_id or is_staff %}
-        <p>
-            {% if moodle_official_id %}
-            <a class="btn btn-sm {% if mine_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if mine_filter %} data-filter-active{% endif %}
-               href="{% if mine_filter %}{{ mine_off_url }}{% else %}{{ mine_on_url }}{% endif %}">
-                {% if mine_filter %}{% translate "officials.game_list.show_all_entries" %}{% else %}{% translate "officials.game_list.show_my_entries" %}{% endif %}
-            </a>
-            <a class="btn btn-sm btn-outline-primary"
-               href="{{ add_assignment_url }}?season={{ season }}">{% translate "officials.game_list.add_assignment" %}</a>
-            {% endif %}
-            <a class="btn btn-sm {% if open_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if open_filter %} data-filter-active{% endif %}
-               href="{% if open_filter %}{{ open_off_url }}{% else %}{{ open_on_url }}{% endif %}">{% translate "officials.game_list.only_open_entries" %}</a>
-        </p>
-        {% endif %}
+        <details>
+            <summary>{% translate "officials.game_list.question_mark_title" %}</summary>
+            <p>
+                {% translate "officials.game_list.question_mark_prefix" %} <b>{% translate "officials.game_list.question_mark_word" %}</b> (<b>?</b>) {% translate "officials.game_list.question_mark_explanation" %}
+                {% translate "officials.game_list.adjust_hint" %}
+            </p>
+        </details>
+    </div>
+    {% include 'officials/selfservice/_banner.html' %}
+    <div class="duties__tools">
         {% include 'utils/year_filter.html' %}
-        {% include 'officials/_pagination_game_officials_list.html' %}
-        <div class="table-responsive">
-        <table class="table table-hover table-entries" role="table">
-            <thead role="rowgroup">
-            <tr role="row">
-                <th scope="col" role="columnheader" class="entry-hide">#</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.date" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.gameday" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.team" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.name" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.position" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.common.game" %}</th>
-                <th scope="col" role="columnheader">{% translate "officials.list.col_standing" %}</th>
-                {% if moodle_official_id or is_staff %}
-                <th scope="col" role="columnheader">{% translate "officials.common.action" %}</th>
-                {% endif %}
-            </tr>
-            </thead>
-            <tbody role="rowgroup">
-            {% for official in object_list %}
-            <tr role="row" class="{% if official.is_own_row or official.is_own_open_row %}table-info{% endif %}">
-                <th scope="row" role="rowheader" class="entry-hide" data-label="#">{{official.id}}</th>
-                <td role="cell" data-label="{% translate "officials.common.date" %}">{{official.gameday_date}}</td>
-                <td role="cell" data-label="{% translate "officials.common.gameday" %}">
-                    <a href="/gamedays/gameday/{{ official.gameday_id }}/">{{official.gameday_name}}</a>
-                </td>
-                <td role="cell" data-label="{% translate "officials.common.team" %}">
-                    {% if team_id %}
-                    <a href="{% url 'view-officials-list-for-team' pk=team_id %}">{{official.team_name}}</a>
-                    {% else %}
-                    <a href="{% url 'view-officials-game-officials-appearance-for-team-and-year' pk=official.team_official_id season=season %}">{{official.team_name}}</a>
-                    {% endif %}
-                </td>
-                <td role="rowheader" class="entry-title" data-label="{% translate "officials.common.name" %}">
-                    {% if official.official_id %}
-                    <a href="/officials/profile/{{ official.official_id }}/gamelist/{{ season }}/">{{official.name}}</a>
-                    {% else %}
-                    {{official.name}}
-                    {% endif %}
-                </td>
-                <td role="cell" data-label="{% translate "officials.common.position" %}">{{official.position}}</td>
-                <td role="cell" data-label="{% translate "officials.common.game" %}">{{official.home}} vs {{official.away}} (#{{official.gameinfo_id}})</td>
-                <td role="cell" data-label="{% translate "officials.list.col_standing" %}">{{official.standing}}</td>
-                {% if moodle_official_id or is_staff %}
-                <td role="cell" class="entry-actions" data-label="{% translate "officials.common.action" %}">
-                    {% if not official.official_id %}
-                    {% if official.can_reclaim %}
-                    <a class="btn btn-sm btn-outline-primary"
-                       href="{% url claim_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        {% if is_staff %}{% translate "officials.game_list.assign" %}{% else %}{% translate "officials.game_list.assign_to_me" %}{% endif %}
-                    </a>
-                    {% endif %}
-                    {% elif official.is_own_row %}
-                    <a class="btn btn-sm btn-outline-danger"
-                       href="{% url 'view-officials-selfservice-dffl-delete' pk=official.id %}"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>{% translate "officials.common.remove" %}</a>
-                    {% elif official.can_reclaim %}
-                    <a class="btn btn-sm btn-outline-primary"
-                       href="{% url claim_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        {% if is_staff %}{% translate "officials.game_list.assign" %}{% else %}{% translate "officials.game_list.that_was_me" %}{% endif %}
-                    </a>
-                    {% endif %}
-                    {% if is_staff and official.official_id %}
-                    <a class="btn btn-sm btn-outline-danger"
-                       href="{% url unassign_url_name pk=official.id %}?next={{ request.get_full_path|urlencode }}">
-                        {% translate "officials.selfservice.unassign_submit" %}
-                    </a>
-                    {% endif %}
-                </td>
-                {% endif %}
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        </div>
-        {% include 'officials/_pagination_game_officials_list.html' %}
+        {% if moodle_official_id %}
+        <a class="btn btn-sm btn-outline-primary duties__add"
+           href="{{ add_assignment_url }}?season={{ season }}">{% translate "officials.game_list.add_assignment" %}</a>
+        {% endif %}
+        {% if moodle_official_id or is_staff or open_filter %}
+        <nav class="duty-filters" aria-label="{% translate 'officials.game_list.filters_label' %}">
+            <a href="{{ all_url }}"{% if not mine_filter and not open_filter %} aria-current="true"{% endif %}>{% translate "officials.game_list.filter_all" %}</a>
+            <a href="{% if open_filter %}{{ open_off_url }}{% else %}{{ open_on_url }}{% endif %}"{% if open_filter %} aria-current="true"{% endif %}>{% blocktranslate with count=open_count %}officials.game_list.filter_open {{ count }}{% endblocktranslate %}</a>
+            {% if moodle_official_id %}
+            <a href="{% if mine_filter %}{{ mine_off_url }}{% else %}{{ mine_on_url }}{% endif %}"{% if mine_filter %} aria-current="true"{% endif %}>{% translate "officials.game_list.filter_mine" %}</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+        <form class="duty-search" method="get" action="{{ list_url }}" role="search">
+            {% if mine_filter %}<input type="hidden" name="mine" value="1">{% endif %}
+            {% if open_filter %}<input type="hidden" name="open" value="1">{% endif %}
+            <label class="visually-hidden" for="duty-search">{% translate "officials.game_list.search_label" %}</label>
+            <input class="form-control" type="search" id="duty-search" name="q" value="{{ query }}"
+                   maxlength="{{ search_max_length }}" autocomplete="off"
+                   placeholder="{% if acting_name %}{% translate 'officials.game_list.search_placeholder' %}{% else %}{% translate 'officials.game_list.search_placeholder_public' %}{% endif %}">
+            <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{% translate "officials.game_list.search_submit" %}</span></button>
+        </form>
+    </div>
+    {% if query %}
+    <div class="duty-search__result">
+        <span role="status">{% if searched %}{% blocktranslate with term=query count=duty_count %}officials.game_list.search_hits {{ term }} {{ count }}{% endblocktranslate %}{% else %}{% blocktranslate with count=search_min_length %}officials.game_list.search_too_short {{ count }}{% endblocktranslate %}{% endif %}</span>
+        <a href="{{ search_off_url }}">{% translate "officials.game_list.search_clear" %}</a>
+    </div>
+    {% endif %}
+    {% for section in sections %}
+    <section class="duties__section">
+        <h2{% if sections|length == 1 and not section.upcoming %} class="visually-hidden"{% endif %}>{% if section.upcoming %}{% translate "officials.game_list.upcoming" %}{% else %}{% translate "officials.game_list.past" %}{% endif %}</h2>
+        {% for gameday in section.gamedays %}
+        {% include 'officials/game_officials_list_gameday.html' %}
+        {% endfor %}
+    </section>
+    {% empty %}
+    <div class="duty-empty">
+        <p>{% if searched or open_filter or mine_filter %}{% translate "officials.game_list.nothing_found" %}{% else %}{% translate "officials.game_list.no_duties" %}{% endif %}</p>
+        {% if searched and not is_staff %}
+        <p>{% translate "officials.game_list.masked_names_hint" %}</p>
         {% endif %}
     </div>
-</article>
+    {% endfor %}
+    {% include 'officials/_pagination_game_officials_list.html' %}
+    {% endif %}
 </div>
 {% endblock content %}

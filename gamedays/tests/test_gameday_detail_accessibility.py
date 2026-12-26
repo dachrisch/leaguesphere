@@ -101,16 +101,16 @@ class GamedayDetailAccessibilityTests(TestCase):
         assert unnamed == [], "\n".join(map(str, unnamed))
         assert parser.exposed_icons == []
 
-    def _assert_schedule_link(self, parser, gameday, name, label_on_phones):
+    def _assert_schedule_link(self, parser, gameday, name):
+        """Every link to the schedule form shows its full name on phones, too."""
         url = reverse("league-gameday-gameinfos-update", kwargs={"pk": gameday.pk})
-        [link] = [c for c in parser.controls if c["attrs"].get("href") == url]
-        assert link["attrs"]["aria-label"] == name
-        assert link["hides_text"] is not label_on_phones
-        if label_on_phones:
-            # The accessible name contains the visible text.
-            assert link["text"] and link["text"] in name
+        links = [c for c in parser.controls if c["attrs"].get("href") == url]
+        assert links
+        for link in links:
+            assert link["text"] == name
+            assert not link["hides_text"]
 
-    def _assert_admin_card_labels_visible(self, parser, gameday):
+    def _assert_admin_labels_visible(self, parser, gameday):
         urls = [
             reverse(name, kwargs={"pk": gameday.pk})
             for name in (
@@ -144,10 +144,8 @@ class GamedayDetailAccessibilityTests(TestCase):
         parser = self._parse(response)
 
         self._assert_accessible(parser)
-        self._assert_admin_card_labels_visible(parser, gameday)
-        self._assert_schedule_link(
-            parser, gameday, "Spielplan bearbeiten", label_on_phones=False
-        )
+        self._assert_admin_labels_visible(parser, gameday)
+        self._assert_schedule_link(parser, gameday, "Spielplan bearbeiten")
 
     @patch(
         "gamedays.service.gameday_migration_service.GamedayMigrationService.build_plan"
@@ -162,14 +160,9 @@ class GamedayDetailAccessibilityTests(TestCase):
         parser = self._parse(response)
 
         self._assert_accessible(parser)
-        self._assert_schedule_link(
-            parser, gameday, "Spielplan bearbeiten", label_on_phones=True
-        )
+        self._assert_schedule_link(parser, gameday, "Spielplan bearbeiten")
 
-    @patch("gamedays.service.gameday_service.EmptySchedule.to_html", return_value=None)
-    def test_create_schedule_controls(self, _):
-        # The template offers "create" for a schedule of None; the view's
-        # EmptySchedule renders the string "None", so the value is patched.
+    def test_create_schedule_controls(self):
         gameday = DBSetup().create_empty_gameday()
 
         url = self._prepare(gameday)
@@ -178,9 +171,7 @@ class GamedayDetailAccessibilityTests(TestCase):
         parser = self._parse(response)
 
         self._assert_accessible(parser)
-        self._assert_schedule_link(
-            parser, gameday, "Spielplan erstellen", label_on_phones=True
-        )
+        self._assert_schedule_link(parser, gameday, "Spielplan erstellen")
 
     def test_designer_schedule_controls(self):
         gameday = DBSetup().create_empty_gameday()
@@ -194,4 +185,4 @@ class GamedayDetailAccessibilityTests(TestCase):
         parser = self._parse(response)
 
         self._assert_accessible(parser)
-        self._assert_admin_card_labels_visible(parser, gameday)
+        self._assert_admin_labels_visible(parser, gameday)

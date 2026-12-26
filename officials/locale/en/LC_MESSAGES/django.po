@@ -659,18 +659,11 @@ msgstr "%(gameday)s - The limit of %(limit)s has been reached."
 msgid "officials.pagination.aria_label"
 msgstr "Game official entries"
 
-msgid "officials.pagination.first"
-msgstr "First"
-
 msgid "officials.pagination.previous"
 msgstr "Previous"
 
 msgid "officials.pagination.next"
 msgstr "Next"
-
-#, python-format
-msgid "officials.pagination.last %(page)s"
-msgstr "%(page)s (end)"
 
 msgid "officials.statistics_table.explanations"
 msgstr "What do these values mean?"
@@ -880,6 +873,9 @@ msgstr "help"
 msgid "officials.game_list.help_suffix"
 msgstr "everything is explained."
 
+msgid "officials.game_list.question_mark_title"
+msgstr "What does the question mark mean?"
+
 msgid "officials.game_list.question_mark_prefix"
 msgstr "Games of people with a"
 
@@ -893,55 +889,104 @@ msgstr ""
 "the scorecard."
 
 msgid "officials.game_list.adjust_hint"
-msgstr "To adjust it, please sign in via the following button:"
-
-msgid "officials.game_list.show_all_entries"
-msgstr "Show all entries"
-
-msgid "officials.game_list.show_my_entries"
-msgstr "Only my entries"
+msgstr "To change it, sign in with your offd.de account."
 
 msgid "officials.game_list.add_assignment"
 msgstr "Add assignment"
 
-msgid "officials.game_list.only_open_entries"
-msgstr "Only ? entries"
+msgid "officials.game_list.filters_label"
+msgstr "Filter assignments"
 
-msgid "officials.common.date"
-msgstr "Date"
+msgid "officials.game_list.filter_all"
+msgstr "All"
 
-msgid "officials.common.gameday"
-msgstr "Gameday"
+#, python-format
+msgid "officials.game_list.filter_open %(count)s"
+msgstr "Open (%(count)s)"
 
-msgid "officials.common.team"
-msgstr "Team"
+msgid "officials.game_list.filter_mine"
+msgstr "Mine"
 
-msgid "officials.common.name"
-msgstr "Name"
+msgid "officials.game_list.search_label"
+msgstr "Search assignments"
 
-msgid "officials.common.position"
-msgstr "Position"
+msgid "officials.game_list.search_placeholder"
+msgstr "Name, team or gameday"
 
-msgid "officials.common.game"
-msgstr "Game"
+msgid "officials.game_list.search_placeholder_public"
+msgstr "Team or gameday"
 
-msgid "officials.list.col_standing"
-msgstr "Standing"
+msgid "officials.game_list.search_submit"
+msgstr "Search"
 
-msgid "officials.common.action"
-msgstr "Action"
+#, python-format
+msgid "officials.game_list.search_hits %(term)s %(count)s"
+msgstr "Results for “%(term)s”: %(count)s"
 
-msgid "officials.game_list.assign"
-msgstr "Assign"
+#, python-format
+msgid "officials.game_list.search_too_short %(count)s"
+msgstr "Enter at least %(count)s characters."
 
-msgid "officials.game_list.assign_to_me"
-msgstr "Assign to me"
+msgid "officials.game_list.search_clear"
+msgstr "Clear search"
+
+msgid "officials.game_list.upcoming"
+msgstr "Today and upcoming"
+
+msgid "officials.game_list.past"
+msgstr "Past gamedays"
+
+msgid "officials.game_list.nothing_found"
+msgstr "No assignments found."
+
+msgid "officials.game_list.no_duties"
+msgstr "There are no assignments here yet."
+
+msgid "officials.game_list.masked_names_hint"
+msgstr "The search does not find shortened names (M****M****)."
+
+#, python-format
+msgid "officials.game_list.open_chip %(count)s"
+msgstr "%(count)s open"
+
+#, python-format
+msgid "officials.game_list.gameday_summary %(games)s %(duties)s"
+msgstr "Games: %(games)s, assignments: %(duties)s"
+
+#, python-format
+msgid "officials.game_list.game_slot %(start)s %(field)s"
+msgstr "%(start)s, field %(field)s"
+
+#, python-format
+msgid "officials.game_list.pairing %(home)s %(away)s"
+msgstr "%(home)s vs %(away)s"
+
+msgid "officials.game_list.crew"
+msgstr "Officials:"
+
+msgid "officials.game_list.vacant"
+msgstr "Not filled"
+
+msgid "officials.game_list.own_duty"
+msgstr "Your assignment"
+
+msgid "officials.game_list.maybe_own_duty"
+msgstr "Maybe your assignment"
 
 msgid "officials.common.remove"
 msgstr "Remove"
 
+msgid "officials.game_list.change"
+msgstr "Change"
+
+msgid "officials.game_list.assign"
+msgstr "Assign"
+
 msgid "officials.game_list.that_was_me"
 msgstr "That was me"
+
+msgid "officials.game_list.assign_to_me"
+msgstr "Assign to me"
 
 msgid "officials.selfservice.unassign_submit"
 msgstr "Remove assignment"
@@ -1156,6 +1201,12 @@ msgstr "External games as side judge"
 msgid "officials.list.officiated_games %(count)s"
 msgstr "Officiated games (%(count)s)"
 
+msgid "officials.common.date"
+msgstr "Date"
+
+msgid "officials.common.gameday"
+msgstr "Gameday"
+
 msgid "officials.list.col_home"
 msgstr "Home"
 
@@ -1235,6 +1286,18 @@ msgstr "."
 #, python-format
 msgid "officials.profile.dffl_heading %(season)s"
 msgstr "%(season)s DFFL games (and leagues with scorecard)"
+
+msgid "officials.common.position"
+msgstr "Position"
+
+msgid "officials.common.game"
+msgstr "Game"
+
+msgid "officials.list.col_standing"
+msgstr "Standing"
+
+msgid "officials.common.action"
+msgstr "Action"
 
 msgid "officials.profile.no_entries"
 msgstr "No entries."

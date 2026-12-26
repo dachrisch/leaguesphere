@@ -23,9 +23,9 @@ export default function UserAvatar() {
       : t("ui:avatar.signedInAs", { username });
 
   return (
-    <span aria-hidden="true" className="avatar" title={title}>
+    <span aria-hidden="true" className="avatar ls-avatar__initials" title={title}>
       {initials === "" ? (
-        <User className="avatar-icon" size={16} />
+        <User className="avatar-icon" size={20} />
       ) : (
         initials
       )}

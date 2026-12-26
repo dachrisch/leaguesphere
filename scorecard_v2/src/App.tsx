@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import type { Game, GameLog, Gameday } from "./api/types";
 import { loadTeamLogos, type TeamLogos } from "./api/teams";
 import { CurrentUserProvider, useCurrentUser } from "./app/currentUser";
+import { SiteNavigationProvider } from "./app/siteNavigation";
 import { installLeaveGuard } from "./app/leaveGuard";
 import { TeamLogosProvider } from "./app/teamLogos";
 import {
@@ -252,9 +253,11 @@ export default function App() {
 
   return (
     <CurrentUserProvider user={user}>
-      <TeamLogosProvider logos={logos}>
-        <Flow />
-      </TeamLogosProvider>
+      <SiteNavigationProvider>
+        <TeamLogosProvider logos={logos}>
+          <Flow />
+        </TeamLogosProvider>
+      </SiteNavigationProvider>
     </CurrentUserProvider>
   );
 }

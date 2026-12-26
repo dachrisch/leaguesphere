@@ -1,83 +1,110 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
-{% block og_title %}
-    {% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}
+{% block og_title %}{% if list.view == "all" %}{% blocktranslate with season=selected_season %}gamedays.list.og_title {{ season }}{% endblocktranslate %}{% else %}LeagueSphere{% if list_is_season_bound %} {{ selected_season }}{% endif %}: {% if list.view == "past" %}{% translate "gamedays.dashboard.past" %}{% else %}{% translate "gamedays.dashboard.upcoming" %}{% endif %}{% endif %}{% endblock %}
+{% block og_url %}{{ canonical_url }}{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% if shown.page > 1 %}
+    <meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+
+{% block extra_css %}
+{# Embeds (?isExtern) get plain Bootstrap: the theme's tokens are missing there. #}
+{% if not request.GET.isExtern %}
+<link href='{% static "gamedays/css/gameday_list.css" %}' rel="stylesheet" type="text/css">
+{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-<div class="col-12 col-xl-9">
+<div class="gameday-list">
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
-    <h1 class="h2 mb-0">{% translate "gamedays.list.heading" %}</h1>
-    {% include "gamedays/partials/season_select.html" with years=seasons selected_year=selected_season season_url_name=season_year_pattern league_name="" %}
-</div>
-
-<div class="d-flex gap-2 mb-3 flex-wrap">
-    {# Phones scroll the pills in one row, so they do not push the list down. #}
-    <div class="d-flex flex-nowrap flex-md-wrap gap-2 overflow-auto text-nowrap mw-100" data-league-pills>
-        {% for league_name in leagues %}
-            <a class="btn btn-outline-primary rounded-pill flex-shrink-0"
-               href="{% url league_year_url_pattern season=selected_season league=league_name %}">{{ league_name }}</a>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3 mb-lg-4">
+    <h1 class="mb-0 me-auto">{% translate "gamedays.list.heading" %}</h1>
+    {% include "gamedays/partials/season_select.html" with years=seasons selected_year=selected_season season_url_name=season_year_pattern league_name="" keep_extern=True %}
+    <noscript>
+        {% for year in seasons %}
+            <a class="btn btn-link" href="{% url season_year_pattern season=year %}{% if request.GET.isExtern %}?isExtern=1{% endif %}">{{ year }}</a>
         {% endfor %}
-    </div>
-    <div class="d-flex flex-wrap gap-2 ms-auto align-items-center">
-        {% if can_manage_seasons %}
-            <a class="btn btn-outline-secondary btn-sm"
-               href="{% url 'league-season-list' %}"
-               title="{% translate 'gamedays.list.manage_seasons_title' %}">
-                <i class="bi bi-calendar3"></i> {% translate "gamedays.list.seasons" %}
-            </a>
-        {% endif %}
-        {% if request.GET.showAllGames == "true" %}
-            <a class="btn btn-info btn-sm"
-               href="{% url season_year_pattern season=selected_season %}"
-               title="{% translate 'gamedays.list.show_from_today_title' %}">
-                <i class="bi bi-calendar"></i> {% translate "gamedays.list.show_from_today" %}
-            </a>
-        {% else %}
-            <a class="btn btn-outline-info btn-sm"
-               href="{% url season_year_pattern season=selected_season %}?showAllGames=true"
-               title="{% translate 'gamedays.list.show_all_title' %}">
-                <i class="bi bi-list"></i> {% translate "gamedays.list.show_all" %}
-            </a>
-        {% endif %}
-    </div>
+    </noscript>
+    <nav class="gameday-tabs" aria-label="{% translate 'gamedays.list.views' %}">
+        <a class="gameday-tabs__link{% if request.GET.isExtern %} btn btn-outline-primary{% if list.view == "upcoming" %} active{% endif %}{% endif %}" href="{{ upcoming_url }}"{% if list.view == "upcoming" %} aria-current="page"{% endif %}>{% translate "gamedays.list.upcoming" %}</a>
+        <a class="gameday-tabs__link{% if request.GET.isExtern %} btn btn-outline-primary{% if list.view == "past" %} active{% endif %}{% endif %}" href="{{ past_url }}"{% if list.view == "past" %} aria-current="page"{% endif %}>{% translate "gamedays.list.past" %}</a>
+    </nav>
+    {% if can_manage_seasons or can_create_gameday %}
+        <div class="gameday-list__actions d-flex flex-wrap gap-2">
+            {% if can_manage_seasons %}
+                <a class="btn btn-outline-secondary" href="{% url 'league-season-list' %}"
+                   title="{% translate 'gamedays.list.manage_seasons_title' %}">{% translate "gamedays.list.manage_seasons" %}</a>
+            {% endif %}
+            {% if can_create_gameday %}
+                <a class="btn btn-primary" href="{% url 'league-gameday-create-chooser' %}">{% translate "gamedays.list.create" %}</a>
+            {% endif %}
+        </div>
+    {% endif %}
 </div>
 
-{% regroup gamedays by date as days %}
-{% for day in days %}
-    <section class="card overflow-hidden mb-3">
-        <div class="card-header">
-            <h2 class="h5 mb-0">{{ day.grouper|date:"l" }}, {{ day.grouper|date:"MONTH_DAY_FORMAT" }}</h2>
+<div class="row g-3 g-lg-4">
+    {% if leagues %}
+        {# The same links twice, one set per width: a <details> cannot be open on wide screens only. #}
+        <div class="col-12 d-lg-none">
+            <details>
+                <summary class="btn btn-outline-primary w-100">
+                    <i class="bi bi-filter" aria-hidden="true"></i>
+                    {% blocktranslate count counter=leagues|length %}gamedays.list.all_leagues {{ counter }}{% plural %}gamedays.list.all_leagues_plural {{ counter }}{% endblocktranslate %}
+                </summary>
+                <div class="card overflow-hidden mt-2">{% include "gamedays/partials/league_links.html" %}</div>
+            </details>
         </div>
-        <div class="list-group list-group-flush">
-            {% for gameday in day.list %}
-                {% blocktranslate count counter=gameday.game_count asvar games %}gamedays.dashboard.game_count {{ counter }}{% plural %}gamedays.dashboard.game_count_plural {{ counter }}{% endblocktranslate %}
-                {% if gameday.today_status %}
-                    {# The ticker chip is a link of its own, so it sits beside the row's link. #}
-                    {# On a narrow screen the chip wraps under the row instead of squeezing it. #}
-                    <div class="list-group-item d-flex flex-wrap align-items-center p-0">
-                        <div class="list-group list-group-flush rounded-0" style="flex: 1 1 17rem; min-width: 0">
-                            {% include "gamedays/dashboard/gameday_row.html" with league_label=gameday.league.name hide_action=True %}
-                        </div>
-                        <a class="gb gb--{{ gameday.today_status.badge }} flex-shrink-0 ms-auto me-3 mb-2 mb-sm-0"
-                           href="{{ gameday.today_status.href }}"
-                           aria-label="{% blocktranslate with league=gameday.league.name name=gameday.name label=gameday.today_status.label %}gamedays.list.ticker_aria {{ league }} {{ name }} {{ label }}{% endblocktranslate %}">
-                            <span class="gb__dot" aria-hidden="true"></span>{{ gameday.today_status.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i>
-                        </a>
+        <aside class="col-lg-3 d-none d-lg-block" aria-labelledby="gameday-list-leagues">
+            <div class="card overflow-hidden">
+                <h2 class="h6 px-3 pt-3 mb-1" id="gameday-list-leagues">{% translate "gamedays.list.league" %}</h2>
+                {% include "gamedays/partials/league_links.html" %}
+            </div>
+        </aside>
+    {% endif %}
+    <div class="col-12{% if leagues %} col-lg-9{% endif %}">
+        {% if not gamedays %}
+            <p class="card card-body text-center mb-0">{% translate "gamedays.dashboard.no_gamedays" %}</p>
+        {% elif shown.is_fallback %}
+            <p class="card card-body mb-3">
+                {% if list_is_season_bound %}{% translate "gamedays.dashboard.season_over" %}{% else %}{% translate "gamedays.list.none_upcoming" %}{% endif %}
+            </p>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h2 class="mb-0">{% translate "gamedays.dashboard.past" %}</h2>
+                <a class="btn btn-outline-primary btn-sm" href="{{ past_url }}">{% translate "gamedays.list.show_all_past" %}</a>
+            </div>
+        {% endif %}
+
+        {% regroup gamedays by date as days %}
+        {% for day in days %}
+            {% if day.grouper == today %}
+                {% include "gamedays/partials/today_block.html" with gamedays=day.list|dictsort:"start" %}
+            {% else %}
+                <section class="card overflow-hidden mb-3">
+                    <div class="card-header">
+                        <{% if shown.is_fallback %}h3{% else %}h2{% endif %} class="h5 mb-0">{{ day.grouper|date:"l" }}, {% if day.grouper.year == selected_season %}{{ day.grouper|date:"MONTH_DAY_FORMAT" }}{% else %}{{ day.grouper|date:"DATE_FORMAT" }}{% endif %}</{% if shown.is_fallback %}h3{% else %}h2{% endif %}>
                     </div>
-                {% else %}
-                    {% include "gamedays/dashboard/gameday_row.html" with league_label=gameday.league.name action=games %}
-                {% endif %}
-            {% endfor %}
-        </div>
-    </section>
-{% empty %}
-    <p class="text-center text-body-secondary">{% translate "gamedays.dashboard.no_gamedays" %}</p>
-{% endfor %}
+                    <div class="list-group list-group-flush">
+                        {% for gameday in day.list %}
+                            {% blocktranslate count counter=gameday.game_count asvar games %}gamedays.dashboard.game_count {{ counter }}{% plural %}gamedays.dashboard.game_count_plural {{ counter }}{% endblocktranslate %}
+                            {% include "gamedays/dashboard/gameday_row.html" with league_label=gameday.league.name action=games %}
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        {% endfor %}
 
+        {% if shown.page_count > 1 %}
+            <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2" aria-label="{% translate 'gamedays.list.pages' %}">
+                {% if shown.page > 1 %}
+                    <a class="btn btn-outline-primary" href="{{ previous_url }}" rel="prev"><i class="bi bi-chevron-left" aria-hidden="true"></i> {% if list.view == "past" %}{% translate "gamedays.list.newer" %}{% else %}{% translate "gamedays.list.earlier" %}{% endif %}</a>
+                {% endif %}
+                <span class="text-body-secondary mx-auto">{% blocktranslate with page=shown.page count=shown.page_count %}gamedays.list.page_of {{ page }} {{ count }}{% endblocktranslate %}</span>
+                {% if shown.page < shown.page_count %}
+                    <a class="btn btn-outline-primary" href="{{ next_url }}" rel="next">{% if list.view == "past" %}{% translate "gamedays.list.older" %}{% else %}{% translate "gamedays.list.later" %}{% endif %} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
 </div>
+
 </div>
 {% endblock content %}

@@ -1,5 +1,73 @@
 # Changelog
 
+## [6.47.0](https://github.com/dachrisch/leaguesphere/compare/v6.46.2...v6.47.0) (2026-12-26)
+
+
+### Features
+
+* **scorecard-v2:** use the site's app bar and keep the theme choice ([1a31ed1](https://github.com/dachrisch/leaguesphere/commit/1a31ed166eb6cf41f8015836d08e92c548da4393))
+
+## [6.46.2](https://github.com/dachrisch/leaguesphere/compare/v6.46.1...v6.46.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update dependency python-dotenv to v1.2.5 ([#3427](https://github.com/dachrisch/leaguesphere/issues/3427)) ([b10122f](https://github.com/dachrisch/leaguesphere/commit/b10122fdeab0ea8460bdb5e0e087528a010e3181))
+
+## [6.46.1](https://github.com/dachrisch/leaguesphere/compare/v6.46.0...v6.46.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **gamedays:** render game log markup instead of showing the tags ([1cf7d93](https://github.com/dachrisch/leaguesphere/commit/1cf7d93f1631b7377328740f06828ff5a7a6d643))
+* **gamedays:** render game log markup instead of showing the tags ([3d79d95](https://github.com/dachrisch/leaguesphere/commit/3d79d95a6dbb671490b7fd786675d9912aa5f9d4))
+
+## [6.46.0](https://github.com/dachrisch/leaguesphere/compare/v6.45.3...v6.46.0) (2026-12-25)
+
+
+### Features
+
+* **gamedays:** page the upcoming gamedays and give each view one address ([c189c31](https://github.com/dachrisch/leaguesphere/commit/c189c31327bb25acb5edb868b8f86538ee04d426))
+* **gamedays:** put the schedule first on the gameday page ([4c27a02](https://github.com/dachrisch/leaguesphere/commit/4c27a0220eb762cff4130551bdb4e0622542b06d))
+* **gamedays:** put the schedule first on the gameday page ([3774a4b](https://github.com/dachrisch/leaguesphere/commit/3774a4b455ef814bff0e67df62446fc49a4aa903))
+* **gamedays:** split the gameday list into upcoming and past ([85bfadb](https://github.com/dachrisch/leaguesphere/commit/85bfadb308d6f444ef5ceb521eae2496a69577be))
+* **gamedays:** upcoming and past gamedays with today on top ([451c447](https://github.com/dachrisch/leaguesphere/commit/451c4477768aa5a69d872f6ba423511dbf239a6d))
+* **officials:** group all duties by gameday, with filters and search ([91b1028](https://github.com/dachrisch/leaguesphere/commit/91b102894ea7e580e9db7796d037897dfdb3e80c))
+* **officials:** group all duties by gameday, with search ([268be46](https://github.com/dachrisch/leaguesphere/commit/268be46c52b00c212d4af65a8c4b3ae3e8348672))
+
+
+### Bug Fixes
+
+* **designer:** resolve brackets of games without a canvas node id ([0c079b5](https://github.com/dachrisch/leaguesphere/commit/0c079b567c661d13c35df590408584a6e94da048))
+* **designer:** resolve brackets of games without a canvas node id ([605da2f](https://github.com/dachrisch/leaguesphere/commit/605da2f107bf78fdfbd37a204ee6754803803900))
+* **gamedays:** hide panel entries whose page would refuse ([d9a10e9](https://github.com/dachrisch/leaguesphere/commit/d9a10e96076611ccbb37539783f93bba23696bad))
+* **gamedays:** keep focus in the delete dialog and embeds short ([4dbb412](https://github.com/dachrisch/leaguesphere/commit/4dbb412f369119c3ed87629a5e393e9d902664fb))
+* **officials:** count only the open duties under the open filter ([be7164c](https://github.com/dachrisch/leaguesphere/commit/be7164c095d4a924af98a746a5797e75c7f6ce99))
+* **officials:** keep a masked official's team private in the duty list ([e71dc38](https://github.com/dachrisch/leaguesphere/commit/e71dc38918ef9299431014f494197e03d4450941))
+
+
+### Documentation
+
+* **gamedays:** describe the gameday page ([163e3ab](https://github.com/dachrisch/leaguesphere/commit/163e3ab7f5953859af0d42dcbd4e941971c7c6f9))
+* **gamedays:** describe the views of the gameday list ([b96fd60](https://github.com/dachrisch/leaguesphere/commit/b96fd6068a2d557ee62cb9a80cf754452f5af1f8))
+* **gamedays:** pages and addresses of the gameday list ([082e0e5](https://github.com/dachrisch/leaguesphere/commit/082e0e535a77fa44c6b7f1302e9002cc5f22541f))
+* **officials:** describe the grouped duty list ([a60ab42](https://github.com/dachrisch/leaguesphere/commit/a60ab42dbfeddd92452c974d80588c7e81170387))
+* **officials:** explain the short lifetime and the private team ([bb2d04f](https://github.com/dachrisch/leaguesphere/commit/bb2d04f18528c83cca165038eead103b4f82cbd5))
+
+## [6.45.3](https://github.com/dachrisch/leaguesphere/compare/v6.45.2...v6.45.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **league-table:** show team names as text in the search highlight ([c252246](https://github.com/dachrisch/leaguesphere/commit/c25224637f7200ad886de21ea693d31a4f065be2))
+
+## [6.45.2](https://github.com/dachrisch/leaguesphere/compare/v6.45.1...v6.45.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update fontsource monorepo to v6 ([#3413](https://github.com/dachrisch/leaguesphere/issues/3413)) ([925ebd9](https://github.com/dachrisch/leaguesphere/commit/925ebd92d20037f84c73d5f419df0db9e950be04))
+
 ## [6.45.1](https://github.com/dachrisch/leaguesphere/compare/v6.45.0...v6.45.1) (2026-12-25)
 
 

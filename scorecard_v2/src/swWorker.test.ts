@@ -18,6 +18,8 @@ const OFFLINE = "/static/scorecard_v2/offline.html";
 const OFFLINE_EN = "/static/scorecard_v2/offline.en.html";
 const BUNDLE = "/static/scorecard_v2/js/scorecard_v2.js";
 const CSS = "/static/scorecard_v2/js/scorecard_v2.css";
+/** The shared app bar; it lives in another app's static directory. */
+const SITE_HEADER = "/static/league_manager/css/site_header.css";
 const TEAM_LOGO = "/media/teammanager/logos/ravens.png";
 /** Mirrors `MEDIA_CACHE_LIMIT` in the worker: how many logos it keeps. */
 const LOGO_CACHE_LIMIT = 60;
@@ -29,6 +31,7 @@ const PRECACHE_PATHS = [
   "/static/scorecard_v2/manifest.webmanifest",
   CSS,
   BUNDLE,
+  SITE_HEADER,
 ];
 
 interface FakeResponse {
@@ -381,6 +384,19 @@ describe("rendered service worker", () => {
     });
 
     expect(result).toEqual(expect.objectContaining({ url: BUNDLE }));
+  });
+
+  it("answers for the shared app bar's files offline, and for no other app's", async () => {
+    const worker = createWorker();
+    await worker.runInstall();
+    worker.fetchMock.mockRejectedValue(new Error("offline"));
+
+    expect(await worker.dispatchFetch(asset(SITE_HEADER))).toEqual(
+      expect.objectContaining({ url: SITE_HEADER }),
+    );
+    expect(
+      worker.dispatchFetch(asset("/static/league_manager/css/brand.css")),
+    ).toBeUndefined();
   });
 
   it("caches a team logo so an offline boot still shows it", async () => {

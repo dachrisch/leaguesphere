@@ -1,0 +1,15 @@
+{% comment %}
+One section of the gameday page: ``name`` (id and URL hash), ``heading``, ``body``
+(a template). Embeds get it as a closed <details> when ``folded`` is set.
+{% endcomment %}
+{% if folded and request.GET.isExtern %}
+<details class="gameday-section" id="{{ name }}">
+    <summary><h2 id="{{ name }}-title">{{ heading }}</h2></summary>
+    {% include body %}
+</details>
+{% else %}
+<section class="gameday-section" id="{{ name }}" aria-labelledby="{{ name }}-title">
+    <h2 id="{{ name }}-title">{{ heading }}</h2>
+    {% include body %}
+</section>
+{% endif %}

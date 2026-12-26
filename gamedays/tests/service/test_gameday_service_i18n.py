@@ -5,9 +5,8 @@ the same strings translate. Stored values (TeamLog event names, Gameinfo
 status) stay German data and only their display label changes.
 """
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase
 from django.utils import translation
-from django.utils.translation import gettext
 
 from gameevents.service.vocabulary import PAT1
 from gamedays.models import Gameinfo
@@ -19,42 +18,12 @@ from gamedays.service.gameday_service import (
     EmptyOffenseStatisticTable,
     EmptySplitScoreTable,
     EventsTableError,
-    GamedayService,
-    SCHEDULE_TABLE_HEADERS,
     event_label,
-    status_label,
 )
-from gamedays.service.gameday_settings import FIELD
-from gamedays.tests.setup_factories.db_setup import DBSetup
-
-
-class TestGamedayScheduleI18n(TestCase):
-    def test_schedule_headers_and_status_follow_the_active_language(self):
-        gameday = DBSetup().g62_status_empty()
-        gs = GamedayService.create(gameday.pk)
-
-        with translation.override("de"):
-            with self.assertNumQueries(0):
-                schedule = gs.get_schedule()
-            assert "Feld" in schedule.columns
-            assert "Heim" in schedule.columns
-            assert "Rückblick" in schedule.columns
-
-        with translation.override("en"):
-            with self.assertNumQueries(0):
-                schedule = gs.get_schedule()
-            assert "Field" in schedule.columns
-            assert "Home" in schedule.columns
-            assert "Review" in schedule.columns
+from gamedays.service.schedule_rows import status_label
 
 
 class TestGamedayServiceI18n(SimpleTestCase):
-    def test_schedule_table_headers_follow_the_active_language(self):
-        with translation.override("de"):
-            assert gettext(SCHEDULE_TABLE_HEADERS[FIELD]) == "Feld"
-        with translation.override("en"):
-            assert gettext(SCHEDULE_TABLE_HEADERS[FIELD]) == "Field"
-
     def test_status_label_follows_the_active_language(self):
         with translation.override("de"):
             assert status_label(Gameinfo.STATUS_DRAFT) == "Entwurf"
@@ -168,9 +137,3 @@ class TestGamedayServiceI18n(SimpleTestCase):
                 "Event data for this game is inconsistent. Expected: Home vs Away, "
                 "found: Home, Away"
             )
-
-    def test_game_detail_button_label_follows_the_active_language(self):
-        with translation.override("de"):
-            assert "Zum Spiel" in GamedayService._get_game_detail_button(1, 2)
-        with translation.override("en"):
-            assert "To the game" in GamedayService._get_game_detail_button(1, 2)

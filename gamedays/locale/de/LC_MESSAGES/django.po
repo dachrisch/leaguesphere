@@ -595,36 +595,6 @@ msgstr "PA"
 msgid "+/-"
 msgstr "+/-"
 
-msgid "Start"
-msgstr "Start"
-
-msgid "Feld"
-msgstr "Feld"
-
-msgid "Heim"
-msgstr "Heim"
-
-msgid "Pkt"
-msgstr "Pkt"
-
-msgid "Gast"
-msgstr "Gast"
-
-msgid "Officials"
-msgstr "Officials"
-
-msgid "Platz"
-msgstr "Platz"
-
-msgid "Runde"
-msgstr "Runde"
-
-msgid "Status"
-msgstr "Status"
-
-msgid "Rückblick"
-msgstr "Rückblick"
-
 msgid "gamedays.event.pat1"
 msgstr "1-Extra-Punkt"
 
@@ -657,24 +627,6 @@ msgstr "Pass unvollständig"
 
 msgid "gamedays.event.field_position"
 msgstr "Feldposition"
-
-msgid "DRAFT"
-msgstr "Entwurf"
-
-msgid "Geplant"
-msgstr "Geplant"
-
-msgid "Gestartet"
-msgstr "Gestartet"
-
-msgid "1. Halbzeit"
-msgstr "1. Halbzeit"
-
-msgid "2. Halbzeit"
-msgstr "2. Halbzeit"
-
-msgid "beendet"
-msgstr "beendet"
 
 msgid "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
 msgstr "Abschlusstabelle wird berechnet, sobald alle Spiele beendet sind."
@@ -711,14 +663,17 @@ msgstr ""
 "Ereignisdaten für dieses Spiel sind inkonsistent. Erwartet: %(expected)s, "
 "Gefunden: %(actual)s. Bitte kontaktiere den Support."
 
-msgid "Zum Spiel"
-msgstr "Zum Spiel"
-
 msgid "Leider gibt es keine Daten."
 msgstr "Leider gibt es keine Daten."
 
 msgid "Spielstand"
 msgstr "Spielstand"
+
+msgid "1. Halbzeit"
+msgstr "1. Halbzeit"
+
+msgid "2. Halbzeit"
+msgstr "2. Halbzeit"
 
 msgid "Endstand"
 msgstr "Endstand"
@@ -782,6 +737,18 @@ msgid "gamedays.results.event_log_failed"
 msgstr ""
 "Ergebnis kann nicht im Ereignis-Log dieses Spiels gespeichert werden. Bitte "
 "an eine Administration wenden."
+
+msgid "DRAFT"
+msgstr "Entwurf"
+
+msgid "Geplant"
+msgstr "Geplant"
+
+msgid "Gestartet"
+msgstr "Gestartet"
+
+msgid "beendet"
+msgstr "beendet"
 
 msgid "gamedays.sg.club_required"
 msgstr "Ein Mitgliedsverein der Spielgemeinschaft ist ungültig."
@@ -1216,136 +1183,42 @@ msgstr "…oder das klassische Formular verwenden"
 msgid "gamedays.detail.og_description %(date)s %(address)s %(start)s"
 msgstr "Spieltag am %(date)s in %(address)s. Turnierbeginn: %(start)s Uhr."
 
-msgid "gamedays.detail.info_title"
-msgstr "Spieltag-Informationen"
-
-msgid "gamedays.common.league"
-msgstr "Liga"
-
-msgid "gamedays.common.date"
-msgstr "Datum"
-
-msgid "gamedays.common.start"
-msgstr "Turnierbeginn"
-
 #, python-format
 msgid "gamedays.common.clock_time %(time)s"
 msgstr "%(time)s Uhr"
 
-msgid "gamedays.common.address"
-msgstr "Adresse"
+msgid "gamedays.detail.open_ticker"
+msgstr "Liveticker öffnen"
 
-msgid "gamedays.detail.admin_options"
-msgstr "Admin-Optionen"
+msgid "gamedays.detail.manage"
+msgstr "Verwalten"
 
-msgid "gamedays.detail.edit_gameday"
-msgstr "Spieltag bearbeiten"
-
-msgid "gamedays.detail.match_report"
-msgstr "Spielberichtsbogen"
-
-msgid "gamedays.detail.download_passcheck"
-msgstr "Passcheck-Liste herunterladen"
-
-msgid "gamedays.detail.delete_gameday_prefix"
-msgstr "Bist du dir wirklich sicher, dass der Spieltag"
-
-msgid "gamedays.detail.delete_gameday_middle"
-msgstr "und alle dazugehörigen Spiele und Einträge"
-
-msgid "gamedays.detail.irreversible"
-msgstr "dauerhaft gelöscht"
-
-msgid "gamedays.detail.delete_gameday_suffix"
-msgstr "werden sollen?"
-
-msgid "gamedays.detail.delete_gameday"
-msgstr "Spieltag löschen"
-
-msgid "gamedays.common.links"
-msgstr "Links"
-
-msgid "gamedays.common.live_ticker"
-msgstr "Liveticker"
-
-msgid "gamedays.common.open"
-msgstr "Öffnen"
-
-msgid "gamedays.common.no_links"
-msgstr "Keine Links verfügbar"
+msgid "gamedays.detail.sections"
+msgstr "Bereiche des Spieltags"
 
 msgid "gamedays.detail.schedule"
 msgstr "Spielplan"
 
-msgid "gamedays.detail.edit_in_designer"
-msgstr "Im Designer bearbeiten"
-
-msgid "gamedays.detail.migrate_to_designer"
-msgstr "Zum Designer migrieren"
-
-msgid "gamedays.format.create_schedule"
-msgstr "Spielplan erstellen"
-
-msgid "gamedays.detail.edit_schedule_label"
-msgstr "Spielplan bearbeiten"
-
-msgid "gamedays.detail.create_schedule"
-msgstr "erstellen"
-
-msgid "gamedays.detail.edit_schedule"
-msgstr "bearbeiten"
-
-msgid "gamedays.detail.delete_schedule_prefix"
-msgstr ""
-"Bist du dir wirklich sicher, dass der Spielplan und alle dazugehörigen "
-"Einträge"
-
-msgid "gamedays.detail.delete_schedule"
-msgstr "Spielplan löschen"
-
-msgid "gamedays.detail.signed_up_officials"
-msgstr "Gemeldete Offizielle"
-
-msgid "gamedays.detail.to_signup"
-msgstr "Zur Anmeldung"
-
-msgid "gamedays.detail.schedule_missing"
-msgstr "Spielplan wurde noch nicht erstellt."
-
-msgid "gamedays.common.search_team"
-msgstr "Suche nach Teamname"
+msgid "gamedays.detail.preliminary_tab"
+msgstr "Vorrunde"
 
 msgid "gamedays.detail.preliminary_table"
 msgstr "Vorrunden-Tabelle"
 
+msgid "gamedays.detail.final_tab"
+msgstr "Abschluss"
+
 msgid "gamedays.detail.final_table"
 msgstr "Abschlusstabelle"
 
-msgid "gamedays.detail.overall_table"
-msgstr "Gesamttabelle"
+msgid "gamedays.detail.statistics_tab"
+msgstr "Statistik"
+
+msgid "gamedays.common.links"
+msgstr "Links"
 
 msgid "gamedays.detail.statistics"
 msgstr "Spieltagsstatistiken"
-
-msgid "gamedays.detail.scoring_plays"
-msgstr "Scoring Plays"
-
-msgid "gamedays.detail.stats_after_first_games"
-msgstr "Statistiken sind nach den ersten Spielen verfügbar."
-
-msgid "gamedays.detail.defense_plays"
-msgstr "Defense Plays"
-
-msgid "gamedays.detail.player_stats_prefix"
-msgstr ""
-"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
-"aufgeführten"
-
-msgid "gamedays.detail.player_stats_names"
-msgstr "Namen"
-
-msgid "gamedays.detail.player_stats_suffix"
-msgstr "entsprechen den Spielern aus dem Passcheck."
 
 msgid "gamedays.form.links"
 msgstr "Links"
@@ -1387,17 +1260,54 @@ msgstr "LeagueSphere %(season)s Spieltage"
 msgid "gamedays.list.heading"
 msgstr "Spieltage"
 
-msgid "gamedays.list.show_from_today_title"
-msgstr "Spiele ab heute anzeigen"
+msgid "gamedays.list.views"
+msgstr "Ansicht"
 
-msgid "gamedays.list.show_from_today"
-msgstr "Spiele ab heute anzeigen"
+msgid "gamedays.list.upcoming"
+msgstr "Kommend"
 
-msgid "gamedays.list.show_all_title"
-msgstr "Alle Spiele anzeigen"
+msgid "gamedays.list.past"
+msgstr "Vergangen"
 
-msgid "gamedays.list.show_all"
-msgstr "Alle Spiele anzeigen"
+msgid "gamedays.list.manage_seasons"
+msgstr "Saisons verwalten"
+
+msgid "gamedays.list.create"
+msgstr "Spieltag anlegen"
+
+#, python-format
+msgid "gamedays.list.all_leagues %(counter)s"
+msgid_plural "gamedays.list.all_leagues_plural %(counter)s"
+msgstr[0] "%(counter)s Liga"
+msgstr[1] "Alle %(counter)s Ligen"
+
+msgid "gamedays.list.league"
+msgstr "Liga"
+
+msgid "gamedays.list.none_upcoming"
+msgstr "Zurzeit sind keine weiteren Spieltage geplant."
+
+msgid "gamedays.list.show_all_past"
+msgstr "Alle vergangenen anzeigen"
+
+msgid "gamedays.list.pages"
+msgstr "Seiten"
+
+msgid "gamedays.list.newer"
+msgstr "Neuere"
+
+msgid "gamedays.list.earlier"
+msgstr "Frühere"
+
+#, python-format
+msgid "gamedays.list.page_of %(page)s %(count)s"
+msgstr "Seite %(page)s von %(count)s"
+
+msgid "gamedays.list.older"
+msgstr "Ältere"
+
+msgid "gamedays.list.later"
+msgstr "Spätere"
 
 #, python-format
 msgid "gamedays.game_detail.og_description %(date)s"
@@ -1431,6 +1341,137 @@ msgstr "Warnung"
 msgid "gamedays.list.og_title_league %(season)s %(league)s"
 msgstr "%(season)s %(league)s Spieltage"
 
+msgid "gamedays.detail.overall_table"
+msgstr "Gesamttabelle"
+
+msgid "gamedays.detail.links_empty"
+msgstr "Streams und weitere Links stehen hier, sobald sie eingetragen sind."
+
+msgid "gamedays.detail.manage_title"
+msgstr "Spieltag verwalten"
+
+msgid "gamedays.detail.manage_done"
+msgstr "Fertig"
+
+msgid "gamedays.detail.edit_gameday"
+msgstr "Spieltag bearbeiten"
+
+msgid "gamedays.detail.edit_in_designer"
+msgstr "Spielplan im Designer bearbeiten"
+
+msgid "gamedays.detail.migrate_to_designer"
+msgstr "Zum Designer migrieren"
+
+msgid "gamedays.detail.edit_schedule_label"
+msgstr "Spielplan bearbeiten"
+
+msgid "gamedays.format.create_schedule"
+msgstr "Spielplan erstellen"
+
+msgid "gamedays.detail.match_report"
+msgstr "Spielberichtsbogen"
+
+msgid "gamedays.detail.download_passcheck"
+msgstr "Passcheck-Liste herunterladen"
+
+msgid "gamedays.detail.delete_schedule_prefix"
+msgstr ""
+"Bist du dir wirklich sicher, dass der Spielplan und alle dazugehörigen "
+"Einträge"
+
+msgid "gamedays.detail.irreversible"
+msgstr "dauerhaft gelöscht"
+
+msgid "gamedays.detail.delete_gameday_suffix"
+msgstr "werden sollen?"
+
+msgid "gamedays.detail.delete_schedule"
+msgstr "Spielplan löschen"
+
+msgid "gamedays.detail.delete_schedule_hint"
+msgstr ""
+"Entfernt alle Spiele mit ihren Ergebnissen, der Spieltag bleibt. Vorher "
+"wirst du noch einmal gefragt."
+
+msgid "gamedays.detail.delete_gameday_prefix"
+msgstr "Bist du dir wirklich sicher, dass der Spieltag"
+
+msgid "gamedays.detail.delete_gameday_middle"
+msgstr "und alle dazugehörigen Spiele und Einträge"
+
+msgid "gamedays.detail.delete_gameday"
+msgstr "Spieltag löschen"
+
+msgid "gamedays.detail.delete_gameday_hint"
+msgstr ""
+"Entfernt den Spieltag mit Spielplan und allen Ergebnissen. Vorher wirst du "
+"noch einmal gefragt."
+
+msgid "gamedays.detail.preliminary_empty"
+msgstr "Die Tabelle erscheint, sobald Vorrundenspiele im Spielplan stehen."
+
+msgid "gamedays.common.search_team"
+msgstr "Suche nach Teamname"
+
+msgid "gamedays.detail.search_empty"
+msgstr "Kein Spiel passt zu deiner Suche."
+
+msgid "gamedays.common.time"
+msgstr "Zeit"
+
+msgid "gamedays.common.home"
+msgstr "Heim"
+
+msgid "gamedays.detail.score"
+msgstr "Ergebnis"
+
+msgid "gamedays.common.away"
+msgstr "Gast"
+
+msgid "gamedays.common.round"
+msgstr "Runde"
+
+msgid "Zum Spiel"
+msgstr "Zum Spiel"
+
+msgid "gamedays.detail.schedule_missing"
+msgstr "Spielplan wurde noch nicht erstellt."
+
+msgid "gamedays.detail.signed_up_officials"
+msgstr "Gemeldete Offizielle"
+
+msgid "gamedays.detail.no_officials"
+msgstr "Bisher hat sich niemand gemeldet."
+
+msgid "gamedays.detail.to_signup"
+msgstr "Zur Anmeldung"
+
+msgid "gamedays.detail.scoring_plays"
+msgstr "Scoring Plays"
+
+msgid "gamedays.detail.stats_after_first_games"
+msgstr "Statistiken sind nach den ersten Spielen verfügbar."
+
+msgid "gamedays.detail.defense_plays"
+msgstr "Defense Plays"
+
+msgid "gamedays.detail.player_stats_prefix"
+msgstr ""
+"Die Spielerstatistiken summieren die Anzahl aller Events eines Spielers. Die "
+"aufgeführten"
+
+msgid "gamedays.detail.player_stats_names"
+msgstr "Namen"
+
+msgid "gamedays.detail.player_stats_suffix"
+msgstr "entsprechen den Spielern aus dem Passcheck."
+
+#, python-format
+msgid "gamedays.list.league_season %(season)s %(counter)s"
+msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
+msgstr[0] "Saison %(season)s: %(counter)s Spieltag"
+msgstr[1] "Saison %(season)s: %(counter)s Spieltage"
+
 msgid "gamedays.statistics.season"
 msgstr "Saison"
 
@@ -1462,6 +1503,14 @@ msgstr "Für diesen Spieltag ist kein Anmeldefenster eingerichtet."
 
 msgid "gamedays.applications.manage_page"
 msgstr "Team-Anmeldung verwalten"
+
+#, python-format
+msgid "gamedays.list.today %(date)s"
+msgstr "Heute, %(date)s"
+
+#, python-format
+msgid "gamedays.list.start %(time)s"
+msgstr "Start %(time)s"
 
 msgid "gamedays.season.slug_hint"
 msgstr ""
@@ -1502,6 +1551,9 @@ msgstr "Aus Vorsaison übernehmen"
 
 msgid "gamedays.season.assign_title"
 msgstr "Manuell zuordnen"
+
+msgid "gamedays.common.league"
+msgstr "Liga"
 
 msgid "gamedays.common.teams"
 msgstr "Teams"
@@ -1695,18 +1747,6 @@ msgstr "angegeben ist - siehe: %(name)s"
 
 msgid "gamedays.gameinfos.games_suffix"
 msgstr " - Spiele"
-
-msgid "gamedays.common.time"
-msgstr "Zeit"
-
-msgid "gamedays.common.home"
-msgstr "Heim"
-
-msgid "gamedays.common.away"
-msgstr "Gast"
-
-msgid "gamedays.common.round"
-msgstr "Runde"
 
 msgid "gamedays.common.group"
 msgstr "Gruppe"

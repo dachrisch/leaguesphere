@@ -9,7 +9,9 @@ import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "ls-i18n";
 
 import { useCurrentUser } from "../app/currentUser";
+import { useSiteNavigation } from "../app/siteNavigation";
 import AppFooter from "./AppFooter";
+import { LogOut, User } from "./icons";
 import ThemeToggle from "./ThemeToggle";
 import UserAvatar from "./UserAvatar";
 
@@ -19,8 +21,9 @@ interface AccountMenuProps {
 }
 
 /**
- * The top bar's only account control: the avatar opens a small menu with the
- * identity, the theme choice and **Abmelden**.
+ * The top bar's only account control: the avatar opens the site's account menu
+ * (username, email, Mein Bereich, Meine Zugänge, Anfragen) plus what only this
+ * app has: the theme choice.
  *
  * The LeagueSphere small print (version, Impressum, Datenschutz) closes the
  * menu, since no screen carries a footer any more.
@@ -35,6 +38,9 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
   const { t } = useTranslation();
   const user = useCurrentUser();
   const username = user?.username.trim() ?? "";
+  const email = user?.email?.trim() ?? "";
+  const access = useSiteNavigation().catalogue?.access ?? null;
+  const requests = access?.open_requests ?? 0;
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -97,48 +103,90 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
       <button
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={t("ui:account.trigger")}
-        className="appbar-btn account-trigger"
+        aria-label={
+          requests > 0
+            ? t("ui:account.triggerRequests", { requests })
+            : t("ui:account.trigger")
+        }
+        className="ls-avatar"
         onClick={() => setOpen((current) => !current)}
         ref={trigger}
         title={t("ui:account.trigger")}
         type="button"
       >
         <UserAvatar />
+        {requests > 0 ? (
+          <span aria-hidden="true" className="ls-avatar__badge">
+            {requests}
+          </span>
+        ) : null}
       </button>
 
       {open ? (
         <div
           aria-labelledby={titleId}
           aria-modal="false"
-          className="accountmenu"
+          className="ls-account"
           ref={menu}
           role="dialog"
           tabIndex={-1}
         >
-          <p className="accounthead" id={titleId}>
+          <h2 className="sr-only" id={titleId}>
             {t("ui:account.heading")}
-          </p>
-          <p className="accountname">
-            {username === ""
-              ? t("ui:account.signedOut")
-              : t("ui:account.signedInAs", { username })}
-          </p>
-          <p className="accountlabel">{t("ui:account.themeLabel")}</p>
-          <ThemeToggle />
-          <p className="accountlabel">{t("ui:label.language")}</p>
-          <LanguageSelector />
+          </h2>
+          <div className="ls-account__section">
+            <div className="ls-account__identity">
+              <span className="ls-account__username">
+                {username === "" ? t("ui:account.signedOut") : username}
+              </span>
+              {email === "" ? null : (
+                <span className="ls-account__email">{email}</span>
+              )}
+            </div>
+            {user === null ? null : (
+              <a className="ls-account__item" href="/home/">
+                <span>{t("ui:header.myArea")}</span>
+                <User className="areas-icon" size={18} />
+              </a>
+            )}
+          </div>
+          {access === null ? null : (
+            <div className="ls-account__section">
+              <a className="ls-account__item" href={access.my_url}>
+                {t("ui:account.myAccesses")}
+              </a>
+              {access.inbox_url === null ? null : (
+                <a className="ls-account__item" href={access.inbox_url}>
+                  <span>{t("ui:account.requests")}</span>
+                  {requests > 0 ? (
+                    <span className="ls-account__count">{requests}</span>
+                  ) : null}
+                </a>
+              )}
+            </div>
+          )}
+          <div className="ls-account__section">
+            <p className="ls-account__heading">{t("ui:account.themeLabel")}</p>
+            <ThemeToggle />
+          </div>
+          <div className="ls-account__section account-language">
+            <p className="ls-account__heading">{t("ui:label.language")}</p>
+            <LanguageSelector />
+          </div>
           {onLogout === undefined ? null : (
-            <button
-              className="accountlogout"
-              onClick={() => {
-                setOpen(false);
-                onLogout();
-              }}
-              type="button"
-            >
-              {t("ui:account.logout")}
-            </button>
+            <div className="ls-account__section">
+              <button
+                className="ls-account__item"
+                onClick={() => {
+                  setOpen(false);
+                  onLogout();
+                }}
+                type="button"
+              >
+                <span>{t("ui:account.logout")}</span>
+                <LogOut className="areas-icon" size={18} />
+              </button>
+            </div>
           )}
           <AppFooter />
         </div>
