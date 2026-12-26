@@ -43,7 +43,13 @@ from gamedays.service.gameday_settings import (
 )
 from gamedays.service.stage_category import StageCategory
 from gamedays.service.placeholder_service import GamedayPlaceholderService
-from gamedays.service import league_table_hooks, passcheck_hooks, registry, roster_hooks
+from gamedays.service import (
+    designer_table_rules,
+    league_table_hooks,
+    passcheck_hooks,
+    registry,
+    roster_hooks,
+)
 
 
 class DfflPoints(object):
@@ -69,6 +75,8 @@ class DfflPoints(object):
 
 
 class GamedayModelWrapper:
+    # games published from the Designer; empty for classic gamedays
+    _designer_game_ids: frozenset = frozenset()
 
     def __init__(self, pk, additional_columns=[]):
         gameinfo = Gameinfo.objects.select_related(
@@ -80,18 +88,23 @@ class GamedayModelWrapper:
         gameinfo_fields = [
             f.name
             for f in Gameinfo._meta.local_fields
-            # Internal canvas link used only by the progression resolver; it is
-            # not part of the schedule table and must not leak into its snapshots.
+            # Internal canvas link: read below, but not part of the schedule
+            # table, so it must not leak into its snapshots.
             if f.name != "designer_node_id"
         ]
         self._gameinfo: DataFrame = pd.DataFrame(
             gameinfo.values(
                 # select the fields which should be in the dataframe
-                *(gameinfo_fields + ["officials__name"] + additional_columns)
+                *(
+                    gameinfo_fields
+                    + ["officials__name", "designer_node_id"]
+                    + additional_columns
+                )
             )
         )
         if self._gameinfo.empty:
             raise Gameinfo.DoesNotExist
+        self._read_designer_games()
 
         gameresult = pd.DataFrame(
             Gameresult.objects.filter(gameinfo_id__in=self._gameinfo["id"])
@@ -139,6 +152,32 @@ class GamedayModelWrapper:
             self.league_season_config = None
             self.league_season_ruleset = None
 
+    def _read_designer_games(self):
+        is_designer = self._gameinfo.pop("designer_node_id") != ""
+        if not is_designer.any():
+            return
+        designer_games = self._gameinfo[is_designer]
+        self._designer_game_ids = frozenset(designer_games["id"])
+        self._gameinfo.loc[is_designer, STAGE_CATEGORY] = [
+            designer_table_rules.stage_category(category, standing)
+            for category, standing in zip(
+                designer_games[STAGE_CATEGORY], designer_games[STANDING]
+            )
+        ]
+
+    def _table_games(self) -> DataFrame:
+        """The games as the tables group them: Designer games by group and
+        placement instead of by game name. ``_games_with_result`` keeps the
+        stored standings, which the bracket logic needs."""
+        if not self._designer_game_ids:
+            return self._games_with_result
+        games = self._games_with_result.copy()
+        is_designer = games[GAMEINFO_ID].isin(self._designer_game_ids)
+        games.loc[is_designer, STANDING] = designer_table_rules.table_standings(
+            games[is_designer]
+        )
+        return games
+
     def _resolve_placeholders(self):
         if (
             self._games_with_result.empty
@@ -178,7 +217,8 @@ class GamedayModelWrapper:
         return schedule
 
     def get_qualify_table(self):
-        qualify_round = self._get_table()
+        games_with_result = self._table_games()
+        qualify_round = self._get_table(games_with_result)
         if not registry.is_registered("season_settings"):
             return qualify_round
 
@@ -187,7 +227,6 @@ class GamedayModelWrapper:
 
         # TODO
         # qualify_round["win_quotient"] = qualify_round["points"]
-        games_with_result = self._games_with_result
         games_with_result["gameinfo__status"] = games_with_result[STATUS]
         games_with_result = games_with_result[
             games_with_result[STAGE_CATEGORY] == StageCategory.PRELIMINARY
@@ -207,8 +246,26 @@ class GamedayModelWrapper:
 
         if self.league_season_ruleset is None:
             return None
-        return league_table_hooks.compute_final_table(
-            self._games_with_result, self.league_season_ruleset
+        games = self._table_games()
+        if self._designer_game_ids:
+            games = self._in_order_of_group_rank(games)
+        return league_table_hooks.compute_final_table(games, self.league_season_ruleset)
+
+    def _in_order_of_group_rank(self, games: DataFrame) -> DataFrame:
+        """The final table appends teams without a placement game in the order
+        they appear, so the better placed teams of the group tables come first."""
+        group_table = self._get_table(games).sort_values(
+            by=[WIN_POINTS, DIFF, PF], ascending=False
+        )
+        group_table["place"] = group_table.groupby(STANDING).cumcount()
+        group_table = group_table.sort_values(
+            by=["place", WIN_POINTS, DIFF, PF], ascending=[True, False, False, False]
+        )
+        order = {team: index for index, team in enumerate(group_table[TEAM_ID])}
+        return games.sort_values(
+            by=TEAM_ID,
+            key=lambda teams: teams.map(order).fillna(len(order)),
+            kind="stable",
         )
 
     def _get_passcheck_player_jersey_number(self):
@@ -504,10 +561,9 @@ class GamedayModelWrapper:
         )
         return schedule
 
-    def _get_table(self):
-        qualify_round = self._games_with_result[
-            self._games_with_result[STAGE_CATEGORY] == StageCategory.PRELIMINARY
-        ]
+    def _get_table(self, games=None):
+        games = self._games_with_result if games is None else games
+        qualify_round = games[games[STAGE_CATEGORY] == StageCategory.PRELIMINARY]
         qualify_round = qualify_round.groupby(
             [STANDING, TEAM_DESCRIPTION], as_index=False
         )
