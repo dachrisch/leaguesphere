@@ -1472,6 +1472,22 @@ msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
 msgstr[0] "Saison %(season)s: %(counter)s Spieltag"
 msgstr[1] "Saison %(season)s: %(counter)s Spieltage"
 
+msgid "gamedays.readiness.eligibility_rule_missing"
+msgstr ""
+"Es fehlt eine eindeutige Spielberechtigung, die auch für die Liga selbst "
+"gilt. Ohne sie lässt sich der Passcheck am Spieltag nicht öffnen."
+
+msgid "gamedays.readiness.season_config_missing"
+msgstr ""
+"Es fehlt die Liga-Saison-Konfiguration. Ohne sie wird keine Ligatabelle "
+"berechnet."
+
+msgid "gamedays.readiness.create_eligibility_rule"
+msgstr "Spielberechtigung anlegen"
+
+msgid "gamedays.readiness.create_season_config"
+msgstr "Konfiguration anlegen"
+
 msgid "gamedays.statistics.season"
 msgstr "Saison"
 

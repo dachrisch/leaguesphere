@@ -6,6 +6,7 @@
         <button type="button" class="btn btn-link" data-bs-dismiss="offcanvas">{% translate "gamedays.detail.manage_done" %}</button>
     </div>
     <div class="offcanvas-body">
+        {% include "gamedays/partials/league_readiness.html" %}
         <div class="list-group list-group-flush">
             {% if show_admin_options %}
             <a href="{% url 'league-gameday-update' pk=object.pk %}" class="list-group-item list-group-item-action">

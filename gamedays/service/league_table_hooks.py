@@ -37,6 +37,11 @@ def top_n_player(settings):
     return get("top_n_player")(settings)
 
 
+def season_config_gaps(request, leagues, season):
+    """``{league id: setup url}`` for the leagues without a config."""
+    return get("season_config_gaps")(request, leagues, season)
+
+
 def league_season_configs_for_pairs(pairs):
     return get("league_season_configs_for_pairs")(pairs)
 

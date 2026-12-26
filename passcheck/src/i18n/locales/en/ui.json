@@ -64,9 +64,11 @@
   "rosterOverview": {
     "approvalLoading": "Loading approval ...",
     "approvedBy": "Approved by: {{name}}",
+    "backToGames": "Back to the games",
     "cancelSelection": "Cancel selection",
     "clickNameToSelect": "Click a name to select",
     "confirmPassList": "Confirm pass list",
+    "loadFailed": "Player list not available",
     "notes": "Notes",
     "notesLine": "Notes: {{note}}",
     "notesPlaceholder": "Notes – e.g. equipment issues, feedback on the tool, etc.",

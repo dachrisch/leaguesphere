@@ -257,6 +257,31 @@ describe('RosterOverview', () => {
     });
   });
 
+  it('offers only the way back after the roster request failed', async () => {
+    vi.mocked(games.getRosterList).mockRejectedValue({ message: 'Keine Regel' });
+    render(
+      <MemoryRouter initialEntries={['/team/123/gameday/1']}>
+        <Routes>
+          <Route path="/" element={<p>Spielauswahl</p>} />
+          <Route path="/team/:teamId/gameday/:gamedayId" element={<RosterOverview />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Spielendenliste nicht verfügbar' })
+    ).toBeInTheDocument();
+    // the reason is the app's message, which stays
+    expect(mockSetMessage).toHaveBeenLastCalledWith({ text: 'Keine Regel' });
+    expect(screen.queryByText(/Lädt/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Passcheck starten')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('roster-table')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zur Spielauswahl' }));
+    expect(screen.getByText('Spielauswahl')).toBeInTheDocument();
+    expect(mockSetMessage).toHaveBeenLastCalledWith({ text: '' });
+  });
+
   it('renders with additional teams', async () => {
     const teamDataWithAdditional: TeamData = {
       ...mockTeamData,
