@@ -10,10 +10,11 @@ from datetime import date, timedelta
 from http import HTTPStatus
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from access.service.rollout import seed_rows, set_rollout
+from access.tests.world import World
 from gamedays.models import Gameday, Gameinfo, SeasonLeagueTeam, TeamCategory
 from gamedays.tests.setup_factories.factories import (
     AssociationFactory,
@@ -706,3 +707,23 @@ class TeamDashboardHelpersTest(TestCase):
             tables = build_standings(team, [membership2])
         assert len(tables) == 1
         assert tables[0]["rows"][0]["is_own"] is False
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class TeamDashboardRequestAccessTest(TestCase):
+    # query-assertion-exempt: request-access branch outcome, not a page budget
+    def test_manage_grant_clears_request_access_when_rosters_rollout_is_off(self):
+        world = World()
+        manager = world.user_with(
+            "dashboard-manager", preset="TEAM_MANAGER", team=world.x
+        ).user
+        set_rollout(league="all", area="all", mode="on")
+        set_rollout(league="all", area="rosters", mode="off")
+        set_rollout(league="all", area="people", mode="on")
+        self.client.force_login(manager)
+        pin_request_path_caches()
+
+        response = self.client.get(dashboard_url_for_team(world.x))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["request_access"] is None
