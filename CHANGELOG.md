@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.48.2](https://github.com/dachrisch/leaguesphere/compare/v6.48.1...v6.48.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **gamedays:** move the gameday status while games are scored ([6fd4c2b](https://github.com/dachrisch/leaguesphere/commit/6fd4c2bb81e47cc7b344f73eba4fae67308699de))
+* **gamedays:** name open playoff slots, not the dummy club ([127c5ff](https://github.com/dachrisch/leaguesphere/commit/127c5fffdb34ed7ddd42ed6cee861484629f8405))
+* **gamedays:** record schedule form score edits in the event log ([f9616b2](https://github.com/dachrisch/leaguesphere/commit/f9616b2c677290f06af9c89412c2ab75ce317719))
+* **scorecard:** warn before a tied knockout game is sent ([d2de986](https://github.com/dachrisch/leaguesphere/commit/d2de986f0e41fff0b1214826b839b1eaee6dcfe3))
+
 ## [6.48.1](https://github.com/dachrisch/leaguesphere/compare/v6.48.0...v6.48.1) (2026-12-26)
 
 
