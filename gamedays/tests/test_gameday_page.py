@@ -79,7 +79,7 @@ class TestHeader(GamedayPageBase):
         gameday.allow_teams_to_apply_override = True
         gameday.save()
         self.staff()
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(25):
             soup = self.page(gameday)
         for hidden in soup.select("#deleteModal, .site-header, header.ls-header"):
             hidden.decompose()
@@ -107,7 +107,7 @@ class TestAdminPanel(GamedayPageBase):
     def test_staff_find_every_action_in_the_panel(self, _):
         gameday = DBSetup().g62_qualify_finished()
         self.staff()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(23):
             soup = self.page(gameday)
         [button] = soup.select('button[data-bs-toggle="offcanvas"]')
         assert text(button) == "Verwalten"
@@ -129,7 +129,7 @@ class TestAdminPanel(GamedayPageBase):
     def test_a_gameday_without_games_offers_to_create_the_schedule(self, _):
         gameday = DBSetup().create_empty_gameday()
         self.staff()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(17):
             soup = self.page(gameday)
         section = soup.find(id="spielplan")
         assert "Spielplan wurde noch nicht erstellt." in text(section)
@@ -147,7 +147,7 @@ class TestAdminPanel(GamedayPageBase):
         gameday = DBSetup().create_empty_gameday()
         Gameday.objects.filter(pk=gameday.pk).update(name=SCRIPT)
         self.staff()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(17):
             soup = self.page(gameday)
         [delete] = soup.select("#gameday-manage [data-url]")
         assert "&lt;script&gt;" in delete["data-message"]
@@ -159,7 +159,7 @@ class TestAdminPanel(GamedayPageBase):
             gameday=gameday, state_data={"nodes": [{"id": "1", "type": "field"}]}
         )
         self.staff()
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(15):
             soup = self.page(gameday)
         assert "Spielplan im Designer bearbeiten" in self.entries(soup)
         assert "Spielplan erstellen" not in str(soup)
@@ -225,7 +225,7 @@ class TestSchedule(GamedayPageBase):
     def test_staff_read_the_id_of_planned_games(self, _):
         gameday = DBSetup().g62_status_empty()
         self.staff()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(23):
             soup = self.page(gameday)
         assert soup.select("#schedule a") == []
         for game in gameday.gameinfo_set.all():
@@ -246,7 +246,7 @@ class TestSchedule(GamedayPageBase):
     def test_staff_read_the_id_of_played_games_in_the_link(self, _):
         gameday = DBSetup().g62_finished()
         self.staff()
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(23):
             soup = self.page(gameday)
         titles = [a["title"] for a in soup.select("#schedule a")]
         pks = gameday.gameinfo_set.values_list("pk", flat=True)
@@ -345,7 +345,7 @@ class TestSections(GamedayPageBase):
     def test_ids_are_unique(self):
         gameday = DBSetup().g62_finished()
         self.staff()
-        with self.assertNumQueries(21):
+        with self.assertNumQueries(25):
             soup = self.page(gameday)
         ids = [node["id"] for node in soup.main.find_all(id=True)]
         assert sorted(ids) == sorted(set(ids))

@@ -128,7 +128,8 @@ turns the jump links into tabs, without it every section is visible. `?isExtern`
 in closed `<details>` (sites give the iframe a fixed height). Embeds load neither
 `brand.css` nor `main.css`, so its CSS needs a Bootstrap fallback for every `--ls-*` token. All staff actions
 live in the "Verwalten" panel (`partials/gameday_manage.html`), each behind the decision of the page it opens
-(`service/detail_permissions.py`). The schedule is one
+(`service/detail_permissions.py`). The panel and the season setup page warn when the league lacks its eligibility
+rule or season config (`service/league_readiness.py`, answered by passcheck and league_table hooks). The schedule is one
 table (`#schedule`, rows `#game-<id>`) whose rows become entries on phones; it does not use `table-entries`
 because each team's points stand beside its name.
 The public venue map page is `/venues/map/` (`venue-map-page`, mounted from the root URLconf;

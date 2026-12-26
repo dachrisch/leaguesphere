@@ -138,7 +138,7 @@ def test_settings_helpers():
 def test_register_registers_all_hooks():
     with patch("league_table.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 13
+    assert register.call_count == 14
 
 
 @pytest.mark.django_db

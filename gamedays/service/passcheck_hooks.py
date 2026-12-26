@@ -17,6 +17,11 @@ def annotate_passcheck(games, gameday_id):
     return get("annotate_passcheck")(games, gameday_id)
 
 
+def eligibility_rule_gaps(request, leagues):
+    """``{league id: setup url}`` for leagues the pass check would refuse."""
+    return get("eligibility_rule_gaps")(request, leagues)
+
+
 def verified_team_ids(gameday_id, team_ids=None):
     """``team_ids=None`` asks for every verified team in the gameday."""
     return get("verified_team_ids")(gameday_id, team_ids)
