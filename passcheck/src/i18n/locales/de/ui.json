@@ -45,6 +45,12 @@
     "search": "Suche",
     "signIn": "Anmelden"
   },
+  "personNav": {
+    "confirm": "Person bestätigen",
+    "next": "Nächste Person",
+    "previous": "Vorherige Person",
+    "remove": "Person entfernen"
+  },
   "playerLine": {
     "foreignerTitle": "A – Ausländerkennzeichnung",
     "youthTitle": "J – Jugendpass"

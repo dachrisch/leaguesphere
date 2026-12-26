@@ -45,6 +45,12 @@
     "search": "Search",
     "signIn": "Sign in"
   },
+  "personNav": {
+    "confirm": "Confirm person",
+    "next": "Next person",
+    "previous": "Previous person",
+    "remove": "Remove person"
+  },
   "playerLine": {
     "foreignerTitle": "A – foreign player marker",
     "youthTitle": "J – youth pass"
