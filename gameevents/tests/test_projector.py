@@ -633,6 +633,17 @@ def test_overtime_start_is_a_marker_without_a_new_period():
     assert projection.state.score_home == 14
 
 
+def test_an_unknown_period_marker_is_refused():
+    with pytest.raises(UnsupportedEventCode):
+        apply(state(), ev("period", "third_quarter"))
+
+
+def test_a_game_end_filed_in_the_first_half_keeps_the_second_half():
+    projection = apply(state(period=2), ev("period", "end", period=1))
+
+    assert projection.state.period == 2
+
+
 def test_a_field_position_is_a_row_with_its_text():
     projection = apply(
         state(period=2),

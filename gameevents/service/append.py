@@ -66,6 +66,7 @@ from gameevents.service.projector import (
     InvalidEnvelope,
     Projection,
     project_submission,
+    resolve_periods,
 )
 from gameevents.service.replay import Replay, replay_events, resolve_correction
 from gamedays.service.recorder import official_id_of
@@ -574,6 +575,8 @@ def append_submission(
         )
         for value in with_targets
     ]
+    # An event without a period belongs to the half the game is in right now.
+    resolved = resolve_periods(replayed.state, resolved)
     # Validates every envelope before a single row is stored; a client error
     # raises here and the transaction rolls back with nothing written.
     projection = project_submission(replayed.state, resolved)
