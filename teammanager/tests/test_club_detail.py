@@ -851,6 +851,17 @@ class ClubDetailFeedbackTest(TestCase):
         assert "Alpha, Anna" in content
 
     # query-assertion-exempt: page content outcome; page budget pinned in ClubDetailTest
+    def test_license_that_has_not_started_is_not_called_expired(self):
+        OfficialLicenseHistory.objects.filter(official=self.ref_expired).update(
+            created_at=date(2099, 1, 1)
+        )
+        self.client.force_login(self.staff)
+        content = self.client.get(club_url(self.club)).content.decode()
+
+        assert "F2 · gültig ab 01.01.2099" in content
+        assert "abgelaufen am" not in content
+
+    # query-assertion-exempt: page content outcome; page budget pinned in ClubDetailTest
     def test_anonymous_sees_metric_but_no_referee_section(self):
         response = self.client.get(club_url(self.club))
         content = response.content.decode()

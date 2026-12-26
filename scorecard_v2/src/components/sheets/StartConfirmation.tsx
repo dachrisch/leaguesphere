@@ -124,6 +124,7 @@ function licenceTone(line: StartCrewLine): "ok" | "bad" | "neutral" {
     case "valid":
       return "ok";
     case "expired":
+    case "notYetValid":
       return "bad";
     case "missing":
       // A free-text guest has no linked licence; the summary does not count

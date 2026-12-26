@@ -36,6 +36,7 @@ export interface CrewSlot {
 /** The licence facts a crew row, a search result or a picked person carries. */
 export interface CrewLicence {
   license: string | null;
+  validFrom?: string | null;
   validUntil: string | null;
   isValid: boolean;
 }
@@ -53,6 +54,7 @@ export function licenceOfRow(row: Official | undefined): CrewLicence | null {
   }
   return {
     license: row.license ?? null,
+    validFrom: row.valid_from,
     validUntil: row.valid_until ?? null,
     isValid: row.is_valid === true,
   };
@@ -66,6 +68,7 @@ export function licenceOfPerson(
   }
   return {
     license: person.license,
+    validFrom: person.valid_from,
     validUntil: person.valid_until,
     isValid: person.is_valid,
   };
@@ -78,10 +81,17 @@ export interface CrewWrite {
   name: string | null;
 }
 
-export type LicenceState = "valid" | "expired" | "missing" | "unknown" | "empty";
+export type LicenceState =
+  | "valid"
+  | "notYetValid"
+  | "expired"
+  | "missing"
+  | "unknown"
+  | "empty";
 
 export const LICENCE_TONE: Record<LicenceState, string> = {
   valid: "ok",
+  notYetValid: "warn",
   expired: "warn",
   missing: "missing",
   unknown: "unknown",
@@ -91,6 +101,35 @@ export const LICENCE_TONE: Record<LicenceState, string> = {
 export interface Licence {
   state: LicenceState;
   label: string;
+}
+
+/** The states the crew warning counts; a linked licence only. */
+export function isInvalidLicence(state: LicenceState): boolean {
+  return state === "expired" || state === "notYetValid" || state === "missing";
+}
+
+/** Today in the device's time zone as `YYYY-MM-DD`, comparable as text. */
+function today(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * The start of a licence the server calls invalid although it ends only later:
+ * it has not started yet. The end decides, so a stored answer read after the
+ * start never turns into "expired since" a date in the future. `null` for every
+ * other licence, and for an older server that sends no start.
+ */
+export function licenceStartsOn({
+  isValid,
+  validFrom = null,
+  validUntil,
+}: CrewLicence): string | null {
+  return !isValid && validUntil !== null && validUntil > today()
+    ? validFrom
+    : null;
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

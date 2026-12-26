@@ -284,6 +284,10 @@
                                     <span class="badge bg-primary">
                                         {% blocktranslate with license=referee.license date=referee.valid_until|date:"d.m.Y" %}teammanager.club_detail.license_valid {{ license }} {{ date }}{% endblocktranslate %}
                                     </span>
+                                {% elif referee.starts_on %}
+                                    <span class="badge bg-danger">
+                                        {% blocktranslate with license=referee.license date=referee.starts_on|date:"d.m.Y" %}teammanager.club_detail.license_starts_on {{ license }} {{ date }}{% endblocktranslate %}
+                                    </span>
                                 {% else %}
                                     <span class="badge bg-danger">
                                         {% blocktranslate with license=referee.license date=referee.valid_until|date:"d.m.Y" %}teammanager.club_detail.license_invalid {{ license }} {{ date }}{% endblocktranslate %}
