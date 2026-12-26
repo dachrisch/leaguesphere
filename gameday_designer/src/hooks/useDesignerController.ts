@@ -321,7 +321,12 @@ function applyBuiltinTemplate(
     autoAssignTeamsToStructure(structure, teamsToUse);
   }
 
-  const gamesWithRefs = assignRefereesToGames(structure.games, structure.stages, teamsToUse);
+  const gamesWithRefs = assignRefereesToGames(
+    structure.games,
+    structure.stages,
+    teamsToUse,
+    structure.edges
+  );
   const structureWithRefs = {
     ...structure,
     games: gamesWithRefs,

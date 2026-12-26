@@ -315,6 +315,7 @@
     "swissRoundTimeFailed": "Failed to update the round start time",
     "title": {
       "success": "Success",
+      "warning": "Warning",
       "error": "Error",
       "autoSave": "Auto-save",
       "importError": "Import Error",
@@ -330,6 +331,9 @@
     "resultsSaveFailed": "Failed to save results",
     "officialsAssigned_one": "Officials assigned to {{count}} game",
     "officialsAssigned_other": "Officials assigned to {{count}} games",
+    "officialsUnchanged": "All games already have suitable officials",
+    "officialsOpen_one": "No free officiating team found for {{count}} game",
+    "officialsOpen_other": "No free officiating team found for {{count}} games",
     "officialsAssignFailed": "Failed to assign officials",
     "designer": {
       "tournamentApplied": "Tournament structure applied from custom template",
