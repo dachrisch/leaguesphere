@@ -43,6 +43,7 @@ vi.mock('../../api/gamedayApi', () => ({
     listSeasons: vi.fn().mockResolvedValue([]),
     listLeagues: vi.fn().mockResolvedValue([]),
     deleteGameday: vi.fn().mockResolvedValue({}),
+    autoAssignOfficials: vi.fn(),
   },
 }));
 
@@ -637,6 +638,51 @@ describe('ListDesignerApp Coverage', () => {
       await act(async () => { vi.advanceTimersByTime(1); });
       expect(mockHandlers.saveData).toHaveBeenCalled();
     });
+
+    it.each([['ok'], ['refused']])(
+      'a pending auto-save does not overwrite the assigned officials (first save %s)',
+      async (firstSave) => {
+        const before = { metadata: { ...defaultMockReturn.metadata }, nodes: [], edges: [], globalTeams: [], globalTeamGroups: [] };
+        const edited = { ...before, metadata: { ...before.metadata, name: 'Edited' } };
+        const fieldNode = { id: 'f1', type: 'field', position: { x: 0, y: 0 }, data: { type: 'field', name: 'Feld 1', order: 0 } } as FlowNode;
+        const saveData = vi.fn().mockResolvedValue(undefined);
+        if (firstSave === 'refused') saveData.mockRejectedValueOnce(new Error('offline'));
+        const flow = (state: typeof before) => ({ ...mockFlowState, nodes: [fieldNode], exportState: vi.fn(() => state) });
+        (useDesignerController as Mock).mockReturnValue({ ...defaultMockReturn, nodes: [fieldNode], handlers: { ...mockHandlers, saveData } });
+        // A new object per render, as the real hook returns.
+        (useFlowState as Mock).mockImplementation(() => flow(before));
+        let finishAssign: (value: unknown) => void = () => {};
+        (gamedayApi.autoAssignOfficials as Mock).mockReturnValue(new Promise((resolve) => { finishAssign = resolve; }));
+        vi.useFakeTimers();
+        const app = () => (
+          <MemoryRouter initialEntries={['/designer/1']}>
+            <GamedayProvider>
+              <Routes><Route path="/designer/:id" element={<ListDesignerApp />} /></Routes>
+            </GamedayProvider>
+          </MemoryRouter>
+        );
+        const { rerender } = render(app());
+        await act(async () => { await Promise.resolve(); });
+        (useFlowState as Mock).mockImplementation(() => flow(edited));
+        rerender(app());
+        await act(async () => { vi.advanceTimersByTime(500); });
+
+        fireEvent.click(screen.getByTestId('auto-assign-officials-button'));
+        await act(async () => { vi.advanceTimersByTime(3000); });
+
+        if (firstSave === 'refused') {
+          // Nothing was assigned: the edit still has to reach the server.
+          expect(gamedayApi.autoAssignOfficials).not.toHaveBeenCalled();
+          await act(async () => { vi.advanceTimersByTime(1500); });
+          expect(saveData).toHaveBeenCalledTimes(2);
+          return;
+        }
+        expect(gamedayApi.autoAssignOfficials).toHaveBeenCalled();
+        expect(saveData.mock.calls).toEqual([[edited]]);
+        await act(async () => { finishAssign({ assigned_count: 1, open_count: 0, assignments: {} }); });
+        expect(mockHandlers.loadData).toHaveBeenCalled();
+      },
+    );
   });
 
   describe('grouped canvas props (FE2)', () => {

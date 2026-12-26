@@ -88,7 +88,8 @@ def publish_canvas(gameday):
 
 
 def auto_assign_officials(gameday_id):
-    return AutoAssignOfficialsService(gameday_id).assign()
+    service = AutoAssignOfficialsService(gameday_id)
+    return service.assign(), service.open_count
 
 
 def strategy_applies(instance):

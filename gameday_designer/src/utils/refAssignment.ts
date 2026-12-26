@@ -1,18 +1,42 @@
 /**
- * Smart Referee Assignment Utility
+ * Referee assignment for a generated tournament.
  *
- * Assigns referee teams to games using smart round-robin distribution.
- * Ensures each team refs the least number of times, and never refs when they're
- * playing or officiating at the same time.
+ * Browser twin of `gameday_designer/service/officials_planner.py` (which backs
+ * the "Schiedsrichter zuweisen" button); keep the rules in sync:
+ *
+ * - An official the template names for a game always wins (browser only: the
+ *   button sees it as the game's existing official).
+ * - A referee may neither play in nor referee a game that overlaps in time.
+ * - A playoff slot is a reference ("winner of SF 1", "rank 2 of group A"). A
+ *   team that could still end up in that slot is not a candidate. If no team is
+ *   safe, a reference that is certainly somebody else is used instead ("loser
+ *   of SF 1" for the final, "rank 3 of group A" for a semifinal), else the game
+ *   stays open.
+ * - An existing official is only replaced when it is missing or clashes.
  *
  * @module refAssignment
  */
 
-import type { GameNode, StageNode, GlobalTeam } from '../types/flowchart';
+import type { FlowEdge, GameNode, StageNode, GlobalTeam } from '../types/flowchart';
+import { isGameToGameEdge, isStageToGameEdge } from '../types/flowchart';
 import type { GameOutcomeSource, StageRankSource } from '../types/progressionMapping';
 import type { TeamReference } from '../types/designer';
+import { formatTeamReference } from './teamReference';
+import { gamesOverlap, parseTime } from './timeCalculation';
 import { DEFAULT_GAME_DURATION } from './tournamentConstants';
-import { parseTime } from './timeCalculation';
+
+type GameReference = Extract<TeamReference, { type: 'winner' | 'loser' }>;
+type StageReference = Extract<TeamReference, { type: 'rank' | 'groupRank' }>;
+
+const isGameReference = (ref: TeamReference): ref is GameReference =>
+  ref.type === 'winner' || ref.type === 'loser';
+const isStageReference = (ref: TeamReference): ref is StageReference =>
+  ref.type === 'rank' || ref.type === 'groupRank';
+
+export function teamReferenceKey(ref: TeamReference): string {
+  const stage = isStageReference(ref) ? ref.stageId : '';
+  return `${ref.type}|${stage}|${formatTeamReference(ref)}`;
+}
 
 /** Turn a template's official source into a reference; the stage must be resolved already. */
 function officialFromSource(
@@ -28,68 +52,215 @@ function officialFromSource(
   return { type: source.type, matchName: source.sourceStanding };
 }
 
-/** True when both games have a start time and their playing times overlap. */
-function gamesOverlap(a: GameNode, b: GameNode): boolean {
-  if (!a.data.startTime || !b.data.startTime) return false;
-  const startA = parseTime(a.data.startTime);
-  const startB = parseTime(b.data.startTime);
-  return (
-    startA < startB + (b.data.duration ?? DEFAULT_GAME_DURATION) &&
-    startB < startA + (a.data.duration ?? DEFAULT_GAME_DURATION)
+/** Whether every source game is over when `game` kicks off. */
+function isDecided(sources: GameNode[], game: GameNode): boolean {
+  const kickOff = game.data.startTime;
+  return sources.length > 0 && !!kickOff && sources.every(({ data }) =>
+    !!data.startTime &&
+    parseTime(data.startTime) + (data.duration || DEFAULT_GAME_DURATION) <= parseTime(kickOff)
   );
 }
 
+class RefereePlanner {
+  private readonly usage = new Map<string, number>();
+  private readonly participants = new Map<string, TeamReference[]>();
+  private readonly officials = new Map<string, TeamReference>();
+
+  constructor(
+    private readonly games: GameNode[],
+    private readonly stages: StageNode[],
+    private readonly teams: GlobalTeam[],
+    private readonly edges: FlowEdge[]
+  ) {
+    games.forEach((game) => this.participants.set(game.id, this.resolveParticipants(game)));
+  }
+
+  plan(): GameNode[] {
+    const toAssign: GameNode[] = [];
+    for (const game of this.games) {
+      const { official, standing } = game.data;
+      const stage = this.stages.find((s) => s.id === game.parentId);
+      const source = stage?.data.progressionMapping?.[standing]?.official;
+      if (source) {
+        const named = officialFromSource(source, this.stages);
+        if (named) this.assign(game, named);
+      } else if (official && this.isFree(official, game)) this.assign(game, official);
+      else toAssign.push(game);
+    }
+
+    toAssign.sort((a, b) => (a.data.startTime ?? '').localeCompare(b.data.startTime ?? ''));
+    for (const game of toAssign) {
+      const chosen = this.choose(game);
+      if (chosen) this.assign(game, chosen);
+    }
+
+    return this.games.map((game) => {
+      const official = this.officials.get(game.id);
+      // Games without a safe candidate keep whatever they had.
+      return official ? { ...game, data: { ...game.data, official } } : game;
+    });
+  }
+
+  private assign(game: GameNode, official: TeamReference): void {
+    this.officials.set(game.id, official);
+    this.usage.set(teamReferenceKey(official), this.used(official) + 1);
+  }
+
+  private used(ref: TeamReference): number {
+    return this.usage.get(teamReferenceKey(ref)) ?? 0;
+  }
+
+  /** Who plays: progression edges win over stored references and team ids. */
+  private resolveParticipants(game: GameNode): TeamReference[] {
+    const slot = (
+      handle: 'home' | 'away',
+      dynamic: TeamReference | null,
+      teamId: string | null
+    ): TeamReference | null => {
+      const edge = this.edges.find((e) => e.target === game.id && e.targetHandle === handle);
+      return (
+        (edge && this.edgeReference(edge)) ||
+        dynamic ||
+        (teamId ? { type: 'static', name: teamId } : null)
+      );
+    };
+    const { homeTeamDynamic, homeTeamId, awayTeamDynamic, awayTeamId } = game.data;
+    return [
+      slot('home', homeTeamDynamic, homeTeamId),
+      slot('away', awayTeamDynamic, awayTeamId),
+    ].filter((ref): ref is TeamReference => ref !== null);
+  }
+
+  private edgeReference(edge: FlowEdge): TeamReference | null {
+    if (isGameToGameEdge(edge)) {
+      const source = this.games.find((g) => g.id === edge.source);
+      return source ? { type: edge.sourceHandle, matchName: source.data.standing } : null;
+    }
+    const stage = this.stages.find((s) => s.id === edge.source);
+    if (!stage || !isStageToGameEdge(edge)) return null;
+    const { sourceRank: place, sourceGroup: groupName } = edge.data;
+    const source = { place, stageId: stage.id, stageName: stage.data.name };
+    return groupName ? { type: 'groupRank', groupName, ...source } : { type: 'rank', ...source };
+  }
+
+  private choose(game: GameNode): TeamReference | undefined {
+    // Any team might still get an empty slot, so nobody is a safe referee.
+    if (this.playing(game).length < 2) return undefined;
+
+    // Least used first; among equals the idle team of the same group.
+    const mates = new Set(
+      this.games
+        .filter((g) => g.parentId === game.parentId)
+        .flatMap((g) => this.playing(g).map(teamReferenceKey))
+    );
+    const isOutsider = (ref: TeamReference) => (mates.has(teamReferenceKey(ref)) ? 0 : 1);
+    const teams = this.teams
+      .map((team): TeamReference => ({ type: 'static', name: team.id }))
+      .sort((a, b) => this.used(a) - this.used(b) || isOutsider(a) - isOutsider(b));
+    const references = this.referenceCandidates(game)
+      .sort((a, b) => this.used(a) - this.used(b));
+
+    return [...teams, ...references].find((ref) => this.isFree(ref, game));
+  }
+
+  private playing(game: GameNode): TeamReference[] {
+    return this.participants.get(game.id)!;
+  }
+
+  private isFree(ref: TeamReference, game: GameNode): boolean {
+    const blocked = [...this.playing(game)];
+    for (const other of this.games) {
+      if (other === game || !gamesOverlap(game.data, other.data)) continue;
+      blocked.push(...this.playing(other));
+      const official = this.officials.get(other.id);
+      if (official) blocked.push(official);
+    }
+    return !blocked.some((other) => this.mayBeSame(ref, other));
+  }
+
+  /** Decided references, best first: lowest table places, losers, winners. */
+  private referenceCandidates(game: GameNode): TeamReference[] {
+    if (this.playing(game).every((ref) => ref.type === 'static')) return [];
+
+    const ranks = new Map<string, StageReference>();
+    for (const ref of this.games.flatMap((g) => this.playing(g)).filter(isStageReference)) {
+      const sources = this.stageGames(ref);
+      if (!isDecided(sources, game)) continue;
+      const teams = this.sources(ref).filter((source) => source.type === 'static');
+      for (let place = teams.length; place > 0; place--) {
+        const candidate = { ...ref, place };
+        ranks.set(teamReferenceKey(candidate), candidate);
+      }
+    }
+    const finished = this.games.filter(
+      (g) => this.gamesNamed(g.data.standing).length === 1 && isDecided([g], game)
+    );
+    const outcomes = (['loser', 'winner'] as const).flatMap((type) =>
+      finished.map((g): TeamReference => ({ type, matchName: g.data.standing }))
+    );
+    return [...[...ranks.values()].sort((a, b) => b.place - a.place), ...outcomes];
+  }
+
+  private gamesNamed(standing: string): GameNode[] {
+    return this.games.filter((g) => g.data.standing === standing);
+  }
+
+  private stageGames(ref: StageReference): GameNode[] {
+    const inStage = this.games.filter((g) => g.parentId === ref.stageId);
+    const inGroup = inStage.filter(
+      (g) => ref.type === 'groupRank' && g.data.group === ref.groupName
+    );
+    return inGroup.length > 0 ? inGroup : inStage;
+  }
+
+  /** The slots whose teams `ref` may resolve to; empty when unknown. */
+  private sources(ref: TeamReference): TeamReference[] {
+    let games: GameNode[] = [];
+    if (isGameReference(ref)) games = this.gamesNamed(ref.matchName);
+    else if (isStageReference(ref)) games = this.stageGames(ref);
+    const slots = games.flatMap((g) => this.playing(g));
+    return [...new Map(slots.map((slot) => [teamReferenceKey(slot), slot])).values()];
+  }
+
+  /** Whether both slots could turn out to be one team (true if unsure). */
+  private mayBeSame(a: TeamReference, b: TeamReference, seen: string[] = []): boolean {
+    if (teamReferenceKey(a) === teamReferenceKey(b)) return true;
+    if (a.type === 'static' && b.type === 'static') return false;
+    if (this.areSiblings(a, b)) return false;
+
+    // Follow brackets before tables, so ranks of one table still meet.
+    const [ref, other] = isGameReference(b) || a.type === 'static' ? [b, a] : [a, b];
+    const key = teamReferenceKey(ref);
+    const sources = this.sources(ref);
+    if (sources.length === 0 || seen.includes(key)) return true;
+    return sources.some((source) => this.mayBeSame(source, other, [...seen, key]));
+  }
+
+  /** Different outcomes of the same game or table are different teams. */
+  private areSiblings(a: TeamReference, b: TeamReference): boolean {
+    if (isGameReference(a) && isGameReference(b)) {
+      return a.matchName === b.matchName && this.gamesNamed(a.matchName).length === 1;
+    }
+    return (
+      isStageReference(a) && isStageReference(b) && a.type === b.type && a.stageId === b.stageId
+    );
+  }
+}
+
 /**
- * Assign referees to games using smart round-robin algorithm
+ * Give every game that needs one a referee who is certainly free.
  *
- * Algorithm:
- * 1. A game whose template names an official (playoffs) gets that reference
- * 2. A game without two known teams gets no official: any real team might play in it
- * 3. Otherwise find all teams that neither play nor officiate in this game or in
- *    one at the same time, and pick the one with the least ref assignments so far
- *
- * @param games - All games in the tournament
+ * @param games - All games, with their kick-off times and known participants
  * @param stages - All stages, with their resolved progression mapping
- * @param teams - All available teams in the tournament
- * @returns Updated games with officials assigned
+ * @param teams - The team pool to draw referees from
+ * @param edges - Progression edges, when the games do not carry references yet
+ * @returns The games; those without a safe candidate are returned unchanged
  */
 export function assignRefereesToGames(
   games: GameNode[],
   stages: StageNode[],
-  teams: GlobalTeam[]
+  teams: GlobalTeam[],
+  edges: FlowEdge[] = []
 ): GameNode[] {
-  // Track how many times each team has been assigned as a referee
-  const refCount = new Map<string, number>(teams.map((team) => [team.id, 0]));
-  const assignedRefs = new Map<string, string>();
-
-  return games.map((game) => {
-    const stage = stages.find((s) => s.id === game.parentId);
-    const source = stage?.data.progressionMapping?.[game.data.standing]?.official;
-    if (source) {
-      return { ...game, data: { ...game.data, official: officialFromSource(source, stages) } };
-    }
-    if (!game.data.homeTeamId || !game.data.awayTeamId) return game;
-
-    const busyTeamIds = new Set<string | null | undefined>();
-    games
-      .filter((other) => other.id === game.id || gamesOverlap(game, other))
-      .forEach((other) => {
-        busyTeamIds.add(other.data.homeTeamId);
-        busyTeamIds.add(other.data.awayTeamId);
-        busyTeamIds.add(assignedRefs.get(other.id));
-      });
-
-    const [refId] = teams
-      .map((team) => team.id)
-      .filter((teamId) => !busyTeamIds.has(teamId))
-      .sort((a, b) => refCount.get(a)! - refCount.get(b)!);
-    if (!refId) return game;
-
-    refCount.set(refId, refCount.get(refId)! + 1);
-    assignedRefs.set(game.id, refId);
-
-    // We use the team ID as the name to ensure it matches the Select options in the UI
-    // and can be resolved back to a real team during export/publish.
-    return { ...game, data: { ...game.data, official: { type: 'static', name: refId } } };
-  });
+  return new RefereePlanner(games, stages, teams, edges).plan();
 }

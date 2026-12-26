@@ -539,7 +539,7 @@ export type FlowValidationWarningType =
   | 'no_games'
   | 'team_without_games'
   | 'duplicate_team_label'
-  | 'unused_field'
+  | 'unused_field' | 'official_busy'
   | 'broken_progression';
 
 /**

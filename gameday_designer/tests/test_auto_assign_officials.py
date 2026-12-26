@@ -239,7 +239,11 @@ class TestAutoAssignOfficialsService(TestCase):
         a1 = service.assign()
         a2 = service.assign()
 
-        assert a1 == a2, "Assignments differ between runs"
+        assert a2 == {}, "A second run must keep the valid assignments"
+        officials = Gameinfo.objects.filter(gameday=gameday).values_list(
+            "pk", "officials_id"
+        )
+        assert dict(officials) == a1
 
     # query-assertion-exempt: pre-existing test; only the fixture's draft status changed (R0-3)
     def test_single_real_field_same_time_same_standing_still_assigns(self):
