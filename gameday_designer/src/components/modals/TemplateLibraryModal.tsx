@@ -338,6 +338,7 @@ const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
                   currentUserId={currentUserId}
                   permissions={permissions}
                   isLocked={isLocked}
+                  dayStartTime={dayStartTime}
                   onApply={handleApply}
                   onClone={handleClone}
                   onDelete={handleDelete}

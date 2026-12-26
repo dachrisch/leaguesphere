@@ -113,8 +113,8 @@ Deliberately kept separate from the always-on `useFlowValidation`/`FlowValidatio
   `dummy` club (never a standalone club).
 - Always run `template_validation_service` logic before application; don't bypass validation.
 - The dashboard can be opened with `?season=<id>&league=<id>` (e.g. from the home page's
-  season rollover). `handleCreateGameday` uses those ids when they exist and falls back to
-  the first entry otherwise — keep that contract when changing the create flow.
+  season rollover). `handleCreateGameday` uses those ids when they exist. Without a league it takes
+  the first one of the season (`season_ids` of `/api/leagues/`), otherwise the first entry — keep that contract when changing the create flow.
 
 ## Tests
 ```bash
