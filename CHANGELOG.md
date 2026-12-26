@@ -1,5 +1,33 @@
 # Changelog
 
+## [6.48.3](https://github.com/dachrisch/leaguesphere/compare/v6.48.2...v6.48.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* correct three small matchday slips ([7429ca0](https://github.com/dachrisch/leaguesphere/commit/7429ca0587903bafedb2c476f43f7185dc9a490c))
+* correct three small matchday slips ([a0dda3c](https://github.com/dachrisch/leaguesphere/commit/a0dda3c55d8ec8395608e19239d99d4f7c704436))
+* **designer:** keep header parts and toolbar uncovered ([b412057](https://github.com/dachrisch/leaguesphere/commit/b4120570732ebfe3f1a1dfeef9ad8ef092409afe))
+* **designer:** keep header parts and toolbar uncovered ([f696266](https://github.com/dachrisch/leaguesphere/commit/f6962666e75b4adeb62f599d01f402f1acb46b78))
+* **designer:** preselect a league of the season ([15eb01a](https://github.com/dachrisch/leaguesphere/commit/15eb01a805fa75294e12ac2b6887427906a318b0))
+* **designer:** preselect a league of the season ([abe50b1](https://github.com/dachrisch/leaguesphere/commit/abe50b16fd6f4daa4a90d152e2e64f56740b299a))
+* **designer:** stop double-booking referee teams ([9d47a41](https://github.com/dachrisch/leaguesphere/commit/9d47a41303dc73b4e352e456c886d2ca05783b4e))
+* **designer:** stop double-booking referee teams ([419beb0](https://github.com/dachrisch/leaguesphere/commit/419beb0f6474d67817597a6fea69683ccb78b557))
+* **gamedays:** do not offer placeholder teams as real ones ([6cc94d0](https://github.com/dachrisch/leaguesphere/commit/6cc94d0a82149a783890eea4fd74671d230b09a3))
+* **gamedays:** do not offer placeholder teams as real ones ([41e5742](https://github.com/dachrisch/leaguesphere/commit/41e5742d93011baff79a8e6e9ba30ea7f876965c))
+* **gamedays:** name a team the same way across a gameday ([fcdea01](https://github.com/dachrisch/leaguesphere/commit/fcdea01d8401000412854c92f1e5494d1a68cd27))
+* **gamedays:** name a team the same way across a gameday ([535fc43](https://github.com/dachrisch/leaguesphere/commit/535fc43dff3afa73f87b8452d316403c53bac611))
+* **gamedays:** name missing league setup before the matchday ([e7cb8fc](https://github.com/dachrisch/leaguesphere/commit/e7cb8fccbbbbee4b01576b875f6b898591a7e273))
+* **gamedays:** name missing league setup before the matchday ([7078e54](https://github.com/dachrisch/leaguesphere/commit/7078e54f3dd00f738ec9ae7012c3d1d208c82e44))
+* **i18n:** name generated games and form labels in German ([5a875cc](https://github.com/dachrisch/leaguesphere/commit/5a875cc605d788377b7e22c98d1e4d3cae47b411))
+* **i18n:** name generated games and form labels in German ([d79d29c](https://github.com/dachrisch/leaguesphere/commit/d79d29cd46b10c3fd36a548f187d06eac1e7f6c7))
+* **liveticker:** keep a deep-linked game below the site header ([65e33c7](https://github.com/dachrisch/leaguesphere/commit/65e33c79c9d1479b497031067c5cda86f53ab707))
+* **liveticker:** keep a deep-linked game below the site header ([436b50c](https://github.com/dachrisch/leaguesphere/commit/436b50c4f8ba48a5eb8545b516b437adea4f9b54))
+* **officials:** tell future licences from expired ones ([6745ae9](https://github.com/dachrisch/leaguesphere/commit/6745ae93a433c92e6264c03c548877d518fbab00))
+* **officials:** tell future licences from expired ones ([0298c60](https://github.com/dachrisch/leaguesphere/commit/0298c607fcbd8e69eed3cd0014bac31606d73981))
+* **scorecard:** keep team names readable on a phone ([540687b](https://github.com/dachrisch/leaguesphere/commit/540687bfe8451d6ec58a600dd256f6268787b6d7))
+* **scorecard:** keep team names readable on a phone ([c5478ab](https://github.com/dachrisch/leaguesphere/commit/c5478abdd56821b4ee727f53a99c1e2584a4594f))
+
 ## [6.48.2](https://github.com/dachrisch/leaguesphere/compare/v6.48.1...v6.48.2) (2026-12-26)
 
 
