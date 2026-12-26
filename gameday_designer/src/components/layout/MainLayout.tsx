@@ -10,7 +10,9 @@ const MainLayout: React.FC = () => {
   return (
     <div className="main-layout d-flex flex-column h-100 overflow-hidden">
       <AppHeader />
-      <main className="flex-grow-1 overflow-hidden h-100 d-flex flex-column">
+      {/* Exactly the height left by the header: anything taller lets
+          scrollIntoView push the header under the site header. */}
+      <main className="flex-fill overflow-hidden d-flex flex-column">
         <Outlet />
       </main>
     </div>
