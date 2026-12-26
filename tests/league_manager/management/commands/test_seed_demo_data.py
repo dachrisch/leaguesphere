@@ -12,11 +12,13 @@ from gamedays.models import (
     ResourceUrl,
     Team,
 )
+from gamedays.tests.setup_factories.factories import GamedayFactory, GameinfoFactory
 from league_manager.management.commands._finals_demo_data import FINALS_GAMEDAYS
 from league_manager.management.commands.seed_demo_data import (
     Command as SeedDemoData,
 )
-from officials.models import Official
+from officials.models import Official, OfficialLicenseHistory
+from officials.service.game_official_licenses import resolve_current_licenses
 from officials.service.officials_repository_service import OfficialsRepositoryService
 from passcheck.models import PasscheckVerification
 from roster.models import Player, Playerlist, PlayerlistGameday
@@ -57,6 +59,25 @@ class TestSeedDemoDataOfficials:
         per_official = GameOfficial.objects.values("official").annotate(n=Count("id"))
         assert per_official, "no GameOfficial rows were seeded"
         assert max(row["n"] for row in per_official) >= 10
+
+    # query-assertion-exempt: seeded outcome, not a query budget
+    def test_demo_licences_are_valid_on_the_seed_day_and_seeded_once(self):
+        # A reset in late December: the first gameday lies in the next year.
+        gameday = GamedayFactory(date=date(date.today().year + 1, 1, 2))
+        GameinfoFactory(gameday=gameday)
+        for _ in range(2):
+            SeedDemoData().create_officials([], [gameday])
+        assert SeedDemoData().create_officials([], []) == 0
+
+        officials = Official.objects.filter(external_id__startswith="DEMO-OFF-")
+        licences = resolve_current_licenses(
+            officials.values_list("pk", flat=True), on_date=date.today()
+        )
+        assert len(licences) == 8
+        assert all(licence["is_valid"] for licence in licences.values())
+        assert (
+            OfficialLicenseHistory.objects.filter(official__in=officials).count() == 8
+        )
 
     # query-assertion-exempt: pre-existing test; only the reader's staff flag changed (R0-3)
     def test_seeded_games_point_at_the_officials_team(self):
