@@ -5410,9 +5410,16 @@ components:
             pattern: ^[-a-zA-Z0-9_]+$
           - type: string
             maxLength: 0
+        season_ids:
+          type: array
+          items:
+            type: integer
+          description: The seasons this league has a team assignment for.
+          readOnly: true
       required:
       - id
       - name
+      - season_ids
     Login:
       type: object
       properties:
