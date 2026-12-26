@@ -5,6 +5,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '../../i18n/config';
 import { useDesignerController } from '../../hooks/useDesignerController';
 import { useFlowState } from '../../hooks/useFlowState';
 import { checkProgressionReferences } from '../../hooks/validation/progression';
@@ -176,8 +177,32 @@ describe('built-in templates played to the end', () => {
     expect(fixtures.get('QF2')).toMatchObject({ home: 'Team 6', away: 'Team 3' });
     expect(fixtures.get('QF3')).toMatchObject({ home: 'Team 5', away: 'Team 4' });
     expect(fixtures.get('QF4')).toMatchObject({ home: 'Team 2', away: 'Team 7' });
-    expect(fixtures.get('3rd/5th SF1')).toMatchObject({ home: 'Team 8', away: 'Team 6' });
-    expect(fixtures.get('3rd/5th SF2')).toMatchObject({ home: 'Team 5', away: 'Team 7' });
+    expect(fixtures.get('5-8 SF1')).toMatchObject({ home: 'Team 8', away: 'Team 6' });
+    expect(fixtures.get('5-8 SF2')).toMatchObject({ home: 'Team 5', away: 'Team 7' });
+  });
+
+  it('names stages, games and officials in German and still resolves them', async () => {
+    await i18n.changeLanguage('de');
+    try {
+      const state = await generate(TEMPLATE_F8_2_3, 1);
+      const stageNames = state.nodes.filter(isStageNode).map((stage) => stage.data.name);
+      const games = state.nodes.filter(isGameNode);
+      const labels = state.globalTeams.map((team) => team.label);
+
+      expect(stageNames).toEqual(['Gruppenphase A', 'Gruppenphase B', 'Finalrunde', 'Platz 5-8']);
+      expect(games.map((game) => game.data.standing).filter((name) => !/^[AB] Spiel [1-6]$/.test(name))).toEqual([
+        ...['VF1', 'VF2', 'VF3', 'VF4', 'HF1', 'HF2', 'Finale', 'Spiel um Platz 3'],
+        ...['5-8 HF1', '5-8 HF2', 'Spiel um Platz 5', 'Spiel um Platz 7'],
+      ]);
+      expect(games.find((game) => game.data.standing === 'VF1')!.data).toMatchObject({
+        homeTeamDynamic: { type: 'rank', place: 1, stageName: 'Gruppenphase A' },
+        official: { type: 'rank', place: 2, stageName: 'Gruppenphase A' },
+      });
+      expect(checkProgressionReferences(state.nodes, state.edges)).toEqual([]);
+      expectConflictFree(play(state, labels), labels);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('assigns no official while the group games have no teams', async () => {

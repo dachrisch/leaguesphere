@@ -301,6 +301,21 @@ msgstr "9 Teams 3 Groups 2 Fields with group finals"
 msgid "gamedays.forms.schedule_name_8_final8_3"
 msgstr "8 Teams 2 Groups 3 Fields - PD directly - PO from semifinal (Final8)"
 
+msgid "gamedays.forms.link_url_label"
+msgstr "Link"
+
+msgid "gamedays.forms.link_description_label"
+msgstr "Description"
+
+msgid "gamedays.forms.name_label"
+msgstr "Name"
+
+msgid "gamedays.forms.season_label"
+msgstr "Season"
+
+msgid "gamedays.forms.league_label"
+msgstr "League"
+
 msgid "gamedays.forms.address_label"
 msgstr "Address"
 
@@ -309,6 +324,21 @@ msgstr "Leave blank to use the selected venue's address."
 
 msgid "gamedays.forms.venue_label"
 msgstr "Venue (club)"
+
+msgid "gamedays.forms.date_label"
+msgstr "Date"
+
+msgid "gamedays.forms.start_label"
+msgstr "Start"
+
+msgid "gamedays.forms.application_opens_label"
+msgstr "Applications open"
+
+msgid "gamedays.forms.application_closes_label"
+msgstr "Applications close"
+
+msgid "gamedays.forms.allow_teams_to_apply_label"
+msgstr "Teams may apply (overrides the league setting)"
 
 msgid "gamedays.forms.application_window_invalid"
 msgstr "The application deadline must be after the opening time."

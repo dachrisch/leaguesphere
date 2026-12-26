@@ -17,6 +17,7 @@ import {
   assignTeamsToTournamentGames,
 } from '../utils/teamAssignment';
 import { assignRefereesToGames } from '../utils/refAssignment';
+import { translateTournamentNames } from '../utils/tournamentNames';
 import {
   HIGHLIGHT_AUTO_CLEAR_DELAY,
   TOURNAMENT_GENERATION_STATE_DELAY,
@@ -326,10 +327,13 @@ function applyBuiltinTemplate(
     games: gamesWithRefs,
   };
 
-  // Atomic update of the entire structure using importState
+  // Atomic update of the entire structure using importState. Only the imported
+  // nodes carry translated names: the edges below still look games up by the
+  // template's own names.
+  const named = translateTournamentNames(structureWithRefs);
   fs.importState({
     metadata: fs.metadata || ({} as GamedayMetadata),
-    nodes: [...structureWithRefs.fields, ...structureWithRefs.stages, ...structureWithRefs.games],
+    nodes: [...named.fields, ...named.stages, ...named.games],
     edges: [], // Edges will be added by assignTeamsToTournament if needed
     globalTeams: teamsToUse,
     globalTeamGroups: allGroups,
