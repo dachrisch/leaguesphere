@@ -2,10 +2,12 @@
   "account": {
     "heading": "Konto",
     "logout": "Abmelden",
-    "signedInAs": "Angemeldet als {{username}}",
+    "myAccesses": "Meine Zugänge",
+    "requests": "Anfragen",
     "signedOut": "Nicht angemeldet",
     "themeLabel": "Design",
-    "trigger": "Konto"
+    "trigger": "Konto",
+    "triggerRequests": "Konto, offene Anfragen: {{requests}}"
   },
   "api": {
     "genericError": "Die Anfrage ist fehlgeschlagen.",
@@ -203,11 +205,17 @@
     "tossWonBy": "Münzwurf gewonnen von"
   },
   "header": {
+    "allAreas": "Alle Bereiche",
+    "areasLoading": "Menü wird geladen …",
+    "areasOffline": "Das Menü ist ohne Verbindung nicht verfügbar.",
     "brandHome": "LeagueSphere Startseite",
+    "closeMenu": "Menü schließen",
     "help": "Hilfe",
-    "liveLabel": "Liveticker: {{count}} live",
     "liveWord": "Live · ",
+    "myArea": "Mein Bereich",
+    "openMenu": "Menü öffnen",
     "search": "Suche",
+    "searchPlaceholder": "Suchen: Seiten, Teams, Spieltage, Aktionen",
     "signIn": "Anmelden"
   },
   "info": {

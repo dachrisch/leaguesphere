@@ -237,6 +237,69 @@ export function ChevronLeft(props: IconProps) {
   );
 }
 
+/** An accordion that opens downwards. */
+export function ChevronDown(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 9l7 7 7-7" />
+    </Svg>
+  );
+}
+
+/** The mobile bar's menu. */
+export function Menu(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6.5h16M4 12h16M4 17.5h16" />
+    </Svg>
+  );
+}
+
+/** "Alle Bereiche" on the desktop bar: a 3×3 grid of dots. */
+export function Grid(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" strokeWidth={5} />
+    </Svg>
+  );
+}
+
+export function Close(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />
+    </Svg>
+  );
+}
+
+export function Search(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m16.2 16.2 4.3 4.3" />
+    </Svg>
+  );
+}
+
+export function Help(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.6 2.6 0 1 1 4.2 2.1c-.9.7-1.8 1.2-1.8 2.4" />
+      <path d="M12 17.2h.01" />
+    </Svg>
+  );
+}
+
+export function LogOut(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" />
+      <path d="M10 12h10M16.5 8l4 4-4 4" />
+    </Svg>
+  );
+}
+
 /** Forward affordance: the row opens something. */
 export function ChevronRight(props: IconProps) {
   return (

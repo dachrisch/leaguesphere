@@ -20,8 +20,8 @@ interface ScreenProps {
 }
 
 /**
- * App frame: the header stays put and `children` are the single scrollable
- * content area. Every screen (gameday list, game list, …) uses this instead of
+ * App frame: the header spans the window and stays put, `children` are the
+ * single scrollable content area in the shell below it. Every screen (gameday list, game list, …) uses this instead of
  * repeating the `.app-shell` / `.app-header` / `<main>` markup.
  *
  * The frame is phone-width by default; `wide` opts a screen (the preparation)
@@ -43,7 +43,7 @@ export default function Screen({
 }: ScreenProps) {
   const shell = wide ? "app-shell app-shell-wide" : "app-shell";
   return (
-    <div className={className === undefined ? shell : `${shell} ${className}`}>
+    <div className="app-frame">
       <AppHeader
         badge={badge}
         onBack={onBack}
@@ -51,7 +51,9 @@ export default function Screen({
         sub={sub}
         title={title}
       />
-      <main className="vscroll">{children}</main>
+      <div className={className === undefined ? shell : `${shell} ${className}`}>
+        <main className="vscroll">{children}</main>
+      </div>
     </div>
   );
 }

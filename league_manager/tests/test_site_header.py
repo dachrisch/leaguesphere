@@ -178,6 +178,34 @@ class HeaderMarkupTests(SimpleTestCase):
         assert 'action="/logout/"' in html
         assert 'method="post"' in html
 
+    def test_account_menu_opens_with_the_identity_and_the_personal_area(self):
+        with ExitStack() as stack:
+            _access_context(stack, count=0)
+            html = _render(User(username="<jdoe>", email="jane@example.com"))
+
+        menu = html.split('id="account-nav"', 1)[1].split('id="logout-form"', 1)[0]
+        assert "&lt;jdoe&gt;" in menu and "<jdoe>" not in menu
+        assert ">jane@example.com</span>" in menu
+        assert f'href="{reverse("home")}"' in menu
+        order = [
+            menu.index(part)
+            for part in ("&lt;jdoe&gt;", "jane@", "Mein Bereich", 'id="access-nav"')
+        ]
+        assert order == sorted(order)
+
+    def test_account_menu_without_email_or_access_header(self):
+        with mock.patch(
+            "access.templatetags.access_header._compute_access_header",
+            return_value=None,
+        ):
+            html = _render(User(username="member"))
+
+        menu = html.split('id="account-nav"', 1)[1].split('id="logout-form"', 1)[0]
+        assert ">member</span>" in menu
+        assert "ls-account__email" not in menu
+        assert "Mein Bereich" in menu
+        assert 'id="access-nav"' not in menu
+
     def test_avatar_initials_fall_back_to_username(self):
         with ExitStack() as stack:
             _access_context(stack, count=0)

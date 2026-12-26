@@ -146,8 +146,14 @@ class TestServiceWorkerView(WebTest):
         precache = self._rendered_precache()
 
         assert "/static/scorecard_v2/app-shell.html" in precache
+        shared = {
+            "/static/league_manager/css/site_header.css",
+            "/static/league_manager/brand/logo-ball-swoosh-on-dark.svg",
+            "/static/league_manager/brand/logo-wordmark-light.svg",
+        }
+        assert shared <= set(precache)
         for url in precache:
-            assert url.startswith("/static/scorecard_v2/"), url
+            assert url.startswith("/static/scorecard_v2/") or url in shared, url
             assert "/api/" not in url, url
             assert not url.startswith(views.APP_SCOPE), url
 

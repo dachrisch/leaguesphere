@@ -230,10 +230,12 @@ no reload.
 6. **Ergebnis gesendet** — final and half-time score from the server payload,
    plus the complete log read-only: everything the game recorded in one place.
 
-Every screen has one steel app bar and nothing else as chrome: back, the title
-with its context line (on tracking: gameday and league), the sync chip and the
-account menu (avatar: identity, **Auto**/**Hell**/**Dunkel**, **Abmelden**, and
-the LeagueSphere version with Impressum and Datenschutz). There is no screen
+Every screen has the site's navy app bar ("Alle Bereiche", search, live pill, help)
+and nothing else as chrome: back, the title with its context line (on tracking:
+gameday and league), the sync chip and the account menu (avatar: username, email,
+Mein Bereich, access links, theme choice, language, **Abmelden**, and the
+LeagueSphere version with Impressum and Datenschutz). While a game is recorded
+"Alle Bereiche" is hidden, so a wrong tap does not leave it. There is no screen
 footer, so the content area runs to the bottom edge. The theme choice is
 **Auto / Hell / Dunkel / Sonne**; **Sonne** is a light palette pushed to
 maximum contrast (white surfaces, near-black text, visible hairlines, darker

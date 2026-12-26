@@ -21,7 +21,11 @@ export default defineConfig({
   publicDir: false,
   server: {
     port: 3004,
-    proxy: { "/api": "http://localhost:8000" },
+    proxy: {
+      "/api": "http://localhost:8000",
+      // The shared app bar stylesheet and the logos come from Django.
+      "/static/league_manager": "http://localhost:8000",
+    },
   },
   build: {
     outDir: "static/scorecard_v2/js",
