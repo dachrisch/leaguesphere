@@ -8,15 +8,20 @@ import type {
   FlowEdge,
   FlowNode,
   FlowValidationError,
+  FlowValidationWarning,
+  GameNode,
   GameNodeData,
   GlobalTeam,
 } from '../../types/flowchart';
+import type { TeamReference } from '../../types/designer';
 import {
   isGameNode,
   isTeamNode,
   isTeamToGameEdge,
 } from '../../types/flowchart';
+import { teamReferenceKey } from '../../utils/refAssignment';
 import { formatTeamReference } from '../../utils/teamReference';
+import { gamesOverlap } from '../../utils/timeCalculation';
 
 interface OfficialRef {
   officialId: string | null;
@@ -133,4 +138,58 @@ export function checkOfficialPlaying(
   }
 
   return errors;
+}
+
+function officialBusyWarning(
+  game: GameNode,
+  other: GameNode,
+  team: string
+): FlowValidationWarning {
+  return {
+    id: `${game.id}_official_busy_${other.id}`,
+    type: 'official_busy',
+    message: `Game "${game.data.standing}": official "${team}" plays or officiates "${other.data.standing}" at the same time`,
+    messageKey: 'official_busy',
+    messageParams: { game: game.data.standing, team, other: other.data.standing },
+    affectedNodes: [game.id, other.id],
+  };
+}
+
+/**
+ * Warn when an official plays or officiates another game at the same time.
+ * Only certain clashes are reported, not teams that might still qualify for
+ * the other game. Officials stored as a bare id are covered by the
+ * `team_overlap` error.
+ */
+export function checkOfficialBusy(
+  nodes: FlowNode[],
+  globalTeams: GlobalTeam[]
+): FlowValidationWarning[] {
+  const warnings: FlowValidationWarning[] = [];
+  const games = nodes.filter(isGameNode);
+
+  games.forEach((game, index) => {
+    const { official } = game.data;
+    if (!official || typeof official !== 'object') return;
+    const key = teamReferenceKey(official);
+    const isOfficial = (ref: TeamReference | null) => !!ref && teamReferenceKey(ref) === key;
+    const isPlayer = (teamId: string | null, dynamic: TeamReference | null) =>
+      dynamic ? isOfficial(dynamic) : official.type === 'static' && official.name === teamId;
+
+    games.forEach((other, otherIndex) => {
+      if (other === game || !gamesOverlap(game.data, other.data)) return;
+      const { data } = other;
+      const plays =
+        isPlayer(data.homeTeamId, data.homeTeamDynamic) ||
+        isPlayer(data.awayTeamId, data.awayTeamDynamic);
+      // Two games sharing an official are one clash, so report it once.
+      if (plays || (index < otherIndex && isOfficial(data.official))) {
+        const officialStr = formatTeamReference(official);
+        const team = globalTeams.find((t) => t.id === officialStr)?.label ?? officialStr;
+        warnings.push(officialBusyWarning(game, other, team));
+      }
+    });
+  });
+
+  return warnings;
 }

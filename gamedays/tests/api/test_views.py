@@ -15,7 +15,7 @@ from gamedays.constants import (
     API_GAMEDAY_LIST,
     API_GAME_OFFICIALS,
 )
-from gamedays.models import Team, Gameday, Gameinfo
+from gamedays.models import Team, Gameday, GamedayDesignerState, Gameinfo
 from gamedays.service.designer_hooks import AutoAssignOfficialsError
 from gamedays.service.gameday_service import EmptySchedule, EmptyQualifyTable
 from gamedays.tests.setup_factories.db_setup import DBSetup
@@ -581,6 +581,45 @@ class TestStandaloneViewPermissions(WebTest):
         # The response may be 200 (success) or 400 (no designer state / validation error)
         # depending on the gameday setup — the point is it is NOT 401/403.
         assert response.status_code in (200, 400)
+
+    def test_auto_assign_officials_reports_open_games(self):
+        _author, gameday = self._create_gameday_with_author("aa_author6")
+        staff_user = DBSetup().create_new_user("aa_staff4", is_staff=True)
+        headers = DBSetup().get_token_header(user=staff_user)
+        game = {"type": "game", "data": {"standing": "A"}}
+        GamedayDesignerState.objects.update_or_create(
+            gameday=gameday,
+            defaults={
+                "state_data": {
+                    "nodes": [
+                        {
+                            **game,
+                            "id": "g1",
+                            "data": {"homeTeamId": "a", "awayTeamId": "b"},
+                        },
+                        {**game, "id": "g2"},
+                    ],
+                    "globalTeams": [{"id": t} for t in "abc"],
+                }
+            },
+        )
+
+        url = reverse("api-gameday-auto-assign-officials", kwargs={"pk": gameday.pk})
+        response = self.app.post(url, headers=headers)
+        assert response.json == {
+            "assigned_count": 1,
+            "assignments": {"g1": "c"},
+            "open_count": 1,
+        }
+
+        # Second run (process caches are warm): nothing left to improve.
+        with self.assertNumQueries(7):
+            response = self.app.post(url, headers=headers)
+        assert response.json == {
+            "assigned_count": 0,
+            "assignments": {},
+            "open_count": 1,
+        }
 
     def test_auto_assign_officials_error_does_not_leak_exception_detail(self):
         """CodeQL py/stack-trace-exposure (alert #69): the raw exception text
