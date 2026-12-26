@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.47.1](https://github.com/dachrisch/leaguesphere/compare/v6.47.0...v6.47.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deploy:** repair media volume ownership for app uploads ([b80d52e](https://github.com/dachrisch/leaguesphere/commit/b80d52e366c0c56e360c7386655c7fb17dfe315e))
+* **deploy:** repair media volume ownership for app uploads ([93a752e](https://github.com/dachrisch/leaguesphere/commit/93a752ee9e37001cd02899daa06dff4019f17fc1))
+
 ## [6.47.0](https://github.com/dachrisch/leaguesphere/compare/v6.46.2...v6.47.0) (2026-12-26)
 
 

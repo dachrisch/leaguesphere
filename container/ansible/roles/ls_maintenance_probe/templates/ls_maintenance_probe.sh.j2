@@ -32,21 +32,22 @@ else
   maintenance_active=$(echo "$health_response" | jq -r 'if .maintenance_mode then 1 else 0 end')
 fi
 
-# 2. Active-games detection (mirrors .circleci/config.yml auto_approve_hold_production).
-# Assumption: /api/game-progress/ is never itself gated by maintenance_pages - CircleCI's
-# own auto_approve job already depends on that being true today. If maintenance_pages is
-# ever reconfigured to include /api/, exclude game-progress from it explicitly rather than
-# relying on this script to route around it.
+# 2. Active-games detection via the public deploy gate. /api/game-progress/ now
+# requires sign-in (#3244), so read the counts-only endpoint that CI's
+# auto_approve_hold_production job uses. It is anonymous GET only and returns
+# no names. Assumption: /api/deploy-gate/ is never itself gated by
+# maintenance_pages - CircleCI's own auto-approve job already depends on that
+# being true today. If maintenance_pages is ever reconfigured to include /api/,
+# exclude deploy-gate from it explicitly rather than relying on this script to
+# route around it.
 active_games=0
 games_known=1
-response=$(curl "${CURL_OPTS[@]}" -sf "${BASE_URL}/api/game-progress/?page_size=100")
-if [ -z "$response" ] || ! echo "$response" | jq -e '.results | type == "array"' >/dev/null 2>&1; then
+response=$(curl "${CURL_OPTS[@]}" -sf "${BASE_URL}/api/deploy-gate/")
+if [ -z "$response" ] || ! echo "$response" | jq -e '(.active_games | type == "number") and (.upcoming_games | type == "number")' >/dev/null 2>&1; then
   games_success=0
   games_known=0
 else
-  today_date=$(TZ=Europe/Berlin date +%Y-%m-%d)
-  active_games=$(echo "$response" | jq --arg today "$today_date" \
-    '[.results[] | select(.date == $today) | .games[] | select(.status != "beendet" and .status != "Geplant")] | length')
+  active_games=$(echo "$response" | jq -r '.active_games')
 fi
 
 probe_success=1
