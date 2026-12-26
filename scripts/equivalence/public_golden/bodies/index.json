@@ -5,14 +5,14 @@
       "file": "config-penalties-api.json",
       "kind": "json",
       "path": "/api/config/scorecard/penalties",
-      "sha256": "22d9cfda6b5fce851cca6d90940cbded520ee742bbd23b49a8788056535de35a",
+      "sha256": "bb2f435c5ba468774fc04ca588327f48d56da44ba32604bba513b1b6fe250266",
       "status": 200
     },
     "config-rules-api": {
       "file": "config-rules-api.json",
       "kind": "json",
       "path": "/api/config/scorecard/rules",
-      "sha256": "d979354c8c9e8205323a615c9baff162a17daa89278a9a2c6f315da69a03bf6a",
+      "sha256": "d2477456b38e9dd0e4ebfc49ccc6613472bd22d05afe2c2678efa70da1b8d199",
       "status": 200
     },
     "game-feed#canvas-published:19": {
