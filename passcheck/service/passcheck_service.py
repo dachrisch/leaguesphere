@@ -2,13 +2,14 @@ import datetime
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import APIException
 
 from gamedays.api.serializers import GamedayInfoSerializer
 from core import roster_port
 from gamedays.models import Team, Gameinfo, Gameday, Gameresult
+from gamedays.service.club_visibility import dummy_team_q
 from gamedays.service.model_helper import GameresultHelper
 from gamedays.service.team_name_history import find_team_by_short_name
 from gamedays.service.team_permission import UserRequestPermission
@@ -109,6 +110,12 @@ class PasscheckService:
                 PasscheckVerification.objects.filter(
                     team=OuterRef("away_id"), gameday=OuterRef("gameday_id")
                 )
+            ),
+            is_placeholder_home=Exists(
+                Team.objects.filter(dummy_team_q(), pk=OuterRef("home_id"))
+            ),
+            is_placeholder_away=Exists(
+                Team.objects.filter(dummy_team_q(), pk=OuterRef("away_id"))
             ),
         )
         return PasscheckGamesListSerializer(
@@ -428,7 +435,16 @@ class PasscheckService:
         if not gameinfo.exists():
             return {"completed": False}
         games_to_check = gameinfo.filter(scheduled__lte=gameinfo.first().scheduled)
-        number_of_teams_to_check = games_to_check.count() * 2
+        # a placeholder side ("Gewinner HF1") has nobody to check yet
+        sides = games_to_check.aggregate(
+            games=Count("pk", distinct=True),
+            placeholders=Count(
+                "gameresult", filter=dummy_team_q("gameresult__team__"), distinct=True
+            ),
+        )
+        number_of_teams_to_check = sides["games"] * 2 - sides["placeholders"]
+        if not number_of_teams_to_check:
+            return {"completed": False}
         verified_teams = PasscheckVerification.objects.filter(
             user__username=officials_team, gameday__in=today_gamedays
         )
@@ -440,15 +456,19 @@ class PasscheckService:
 
     @staticmethod
     def _all_checked(games) -> bool:
-        """Every team of the first games is checked, by whoever (D35)."""
+        """Every team of the first games is checked, by whoever (D35).
+
+        A placeholder side has nobody to check yet and is not waited for; once
+        its team is known the answer covers that team too.
+        """
         if not games:
             return False
         first = min(game.scheduled for game in games)
         to_check = [game for game in games if game.scheduled <= first]
         wanted = set(
-            Gameresult.objects.filter(gameinfo__in=to_check).values_list(
-                "team_id", "gameinfo__gameday_id"
-            )
+            Gameresult.objects.filter(gameinfo__in=to_check)
+            .exclude(dummy_team_q("team__"))
+            .values_list("team_id", "gameinfo__gameday_id")
         )
         if not wanted:
             return False
