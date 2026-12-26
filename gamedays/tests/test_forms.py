@@ -9,6 +9,7 @@ from gamedays.forms import (
     GamedayFormatForm,
     GamedayForm,
     GamedayFormContext,
+    ResourceUrlFormSet,
 )
 from gamedays.models import Gameday
 from gamedays.tests.setup_factories.factories import (
@@ -43,6 +44,29 @@ class TestGamedayForm(TestCase):
 
             assert form.fields["league"].empty_label == "Bitte auswählen"
             assert form.fields["address"].widget.attrs["class"] == "form-control"
+
+    def test_gameday_form_labels_are_german(self):
+        with self.assertNumQueries(1):  # the initial season
+            form = GamedayForm()
+        labels = {name: str(field.label) for name, field in form.fields.items()}
+
+        assert labels == {
+            "name": "Name",
+            "season": "Saison",
+            "league": "Liga",
+            "date": "Datum",
+            "start": "Beginn",
+            "address": "Adresse",
+            "venue": "Spielort (Verein)",
+            "application_opens_at": "Anmeldung ab",
+            "application_closes_at": "Anmeldung bis",
+            "allow_teams_to_apply_override": (
+                "Teams dürfen sich anmelden (abweichend von der Liga)"
+            ),
+        }
+        link_fields = ResourceUrlFormSet().empty_form.fields
+        assert str(link_fields["url"].label) == "Link"
+        assert str(link_fields["description"].label) == "Beschreibung"
 
     def test_gameday_form_sets_last_season_initial(self):
         with self.assertNumQueries(11):  # QA:test_gameday_form_sets_last_season_initial

@@ -315,6 +315,21 @@ msgstr "9 Teams 3 Gruppen 2 Felder mit Gruppenfinale"
 msgid "gamedays.forms.schedule_name_8_final8_3"
 msgstr "8 Teams 2 Gruppen 3 Felder - PD direkt - PO ab HF (Final8)"
 
+msgid "gamedays.forms.link_url_label"
+msgstr "Link"
+
+msgid "gamedays.forms.link_description_label"
+msgstr "Beschreibung"
+
+msgid "gamedays.forms.name_label"
+msgstr "Name"
+
+msgid "gamedays.forms.season_label"
+msgstr "Saison"
+
+msgid "gamedays.forms.league_label"
+msgstr "Liga"
+
 msgid "gamedays.forms.address_label"
 msgstr "Adresse"
 
@@ -323,6 +338,21 @@ msgstr "Leer lassen, um die Adresse des gewählten Spielorts zu übernehmen."
 
 msgid "gamedays.forms.venue_label"
 msgstr "Spielort (Verein)"
+
+msgid "gamedays.forms.date_label"
+msgstr "Datum"
+
+msgid "gamedays.forms.start_label"
+msgstr "Beginn"
+
+msgid "gamedays.forms.application_opens_label"
+msgstr "Anmeldung ab"
+
+msgid "gamedays.forms.application_closes_label"
+msgstr "Anmeldung bis"
+
+msgid "gamedays.forms.allow_teams_to_apply_label"
+msgstr "Teams dürfen sich anmelden (abweichend von der Liga)"
 
 msgid "gamedays.forms.application_window_invalid"
 msgstr "Der Anmeldeschluss muss nach dem Anmeldebeginn liegen."
