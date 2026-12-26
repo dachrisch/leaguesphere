@@ -1500,6 +1500,9 @@ button.game-row:active {
 }
 
 .board {
+  /* The board is narrow on a phone and in the landscape pane, so its own width
+     decides the layout (see the container rules after `.half`). */
+  container: board / inline-size;
   flex: 0 0 auto;
   margin: var(--space-2) var(--page-gutter) 0;
   padding: var(--space-3);
@@ -1592,7 +1595,7 @@ button.game-row:active {
 
 /* The team row's possession button: the crest and name, the wrapper owns the
    border and the timeout circles sit beside it (a button may not nest). */
-.teampick {
+.teamball {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -1608,11 +1611,11 @@ button.game-row:active {
   cursor: pointer;
 }
 
-.team.away .teampick {
+.team.away .teamball {
   flex-direction: row-reverse;
 }
 
-.teampick:disabled {
+.teamball:disabled {
   cursor: default;
   opacity: 0.7;
 }
@@ -1801,6 +1804,105 @@ button.game-row:active {
   text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* Narrow board (phones, the landscape pane): the possession badge shrinks to
+   its icon and the score steps down, so both leave the names their room. */
+@container board (max-width: 479px) {
+  .scoreline {
+    gap: var(--space-2);
+  }
+
+  .board .tname {
+    /* Whole words; only a very long word ("Spielgemeinschaft") is split. */
+    overflow-wrap: break-word;
+    hyphenate-limit-chars: 15;
+    hyphens: auto;
+  }
+
+  .board .poss {
+    padding: 2px;
+    font-size: 0;
+  }
+
+  .board .clock {
+    min-width: 0;
+  }
+
+  .tracking .board .score {
+    font-size: 40px;
+  }
+}
+
+/* Upright phone: there is no room for a name between the crest and the timeout
+   circles, so it moves below the crest and the ball icon sits beside the
+   crest. The circles stay beside the button, never on top of it. */
+@container board (max-width: 399px) {
+  .board .teamball {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--space-1);
+    align-items: center;
+    justify-items: start;
+  }
+
+  .board .team.away .teamball {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: end;
+  }
+
+  .board .teamtext {
+    display: contents;
+  }
+
+  .board .tname {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .board .poss,
+  .board .teamlogo {
+    grid-row: 1;
+  }
+
+  .board .team.away .teamlogo {
+    grid-column: 2;
+  }
+
+  .tracking .board .score {
+    font-size: 36px;
+  }
+}
+
+/* The smallest phones: two-digit scores still leave the crest and the circles
+   their full touch width. */
+@container board (max-width: 299px) {
+  .scoreline {
+    gap: var(--space-1);
+  }
+
+  .board .teamball {
+    column-gap: 2px;
+  }
+
+  .tracking .board .teamlogo-crest {
+    width: 28px;
+    height: 32px;
+  }
+
+  .tracking .board .score {
+    font-size: 32px;
+  }
+
+  .board .half {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  .board .poss {
+    padding: 0;
+    background: none;
+  }
 }
 
 .trackerror {
