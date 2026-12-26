@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.48.0](https://github.com/dachrisch/leaguesphere/compare/v6.47.2...v6.48.0) (2026-12-26)
+
+
+### Features
+
+* public team dashboard, club pages and roster UX refresh ([#3370](https://github.com/dachrisch/leaguesphere/issues/3370)) ([cd7922c](https://github.com/dachrisch/leaguesphere/commit/cd7922cc2ed3081a4aeb7be4826913f041ad25c9))
+
+
+### Bug Fixes
+
+* **access:** clear Club ordering in UNION subquery for /api/me/ ([28b1e14](https://github.com/dachrisch/leaguesphere/commit/28b1e14afd68bcdaed1657c5a30390ccd3a98563))
+* **gamedays:** open the game page after a timeout without a time ([d2fd0ad](https://github.com/dachrisch/leaguesphere/commit/d2fd0ad8bb2906cb1c505245857c5093e3461560))
+* **gamedays:** open the game page after a timeout without a time ([ae37b9c](https://github.com/dachrisch/leaguesphere/commit/ae37b9c22d38636cef9bc694fcffa806a8763a79))
+* **team-dashboard:** restore catalog ownership and legacy redirect coverage for [#3457](https://github.com/dachrisch/leaguesphere/issues/3457) ([b820546](https://github.com/dachrisch/leaguesphere/commit/b820546f00b493b71bf2548e2ca4c350865c13cc))
+* **team-dashboard:** unblock remaining CI gates for [#3457](https://github.com/dachrisch/leaguesphere/issues/3457) ([f0c8c8b](https://github.com/dachrisch/leaguesphere/commit/f0c8c8b619b4b0f1759150d690ad89724b6d10be))
+
 ## [6.47.2](https://github.com/dachrisch/leaguesphere/compare/v6.47.1...v6.47.2) (2026-12-26)
 
 
