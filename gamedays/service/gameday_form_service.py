@@ -5,9 +5,12 @@ from typing import Mapping, Any, cast
 from gameevents.service.result import record_result_correction
 from gamedays.service import schedule_strategies
 from gamedays.service.game_status import release_lock_if_planned
+from gamedays.service.gameday_status import advance_gameday_status
 from gamedays.models import Gameinfo, Gameday, Gameresult, Team
 from gamedays.service.wrapper.gameinfo_wrapper import GameinfoWrapper
 from gamedays.service.wrapper.gameresult_wrapper import GameresultWrapper
+
+SCORE_FIELDS = ("fh_home", "sh_home", "fh_away", "sh_away")
 
 
 @dataclass
@@ -85,6 +88,14 @@ class GamedayFormService:
         # rows are saved: a later game's row still holds the old teams.
         for game in rescored:
             schedule_strategies.resolve(game)
+        if any(self._has_score(form.cleaned_data) for form in changed):
+            advance_gameday_status(self.gameday.pk)
+
+    @staticmethod
+    def _has_score(data: Mapping[str, Any]) -> bool:
+        return not data["DELETE"] and any(
+            data.get(name) is not None for name in SCORE_FIELDS
+        )
 
     @staticmethod
     def _lock_scores(game_ids) -> dict[int, dict[str, int]]:
@@ -107,10 +118,7 @@ class GamedayFormService:
 
     @staticmethod
     def _scores(data: Mapping[str, Any]) -> dict[str, int]:
-        return {
-            name: data.get(name) or 0
-            for name in ("fh_home", "sh_home", "fh_away", "sh_away")
-        }
+        return {name: data.get(name) or 0 for name in SCORE_FIELDS}
 
     def handle_gameinfo_and_gameresult(
         self, gameinfo_form_dict: dict, gameinfo: Gameinfo

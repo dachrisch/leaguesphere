@@ -188,7 +188,7 @@ class DeviceViewCharacterization(TestCase):
     @override_settings(LIVETICKER_PUSH_ENABLED=True)
     def test_halftime_and_finalize_apply_real_transitions(self):
         # Push is on so the final transition really writes its outbox row,
-        # which the 22-query pin below counts.
+        # which the 25-query pin below counts.
         self.game.status = STATUS_FIRST_HALF
         self.game.save(update_fields=["status"])
         with self.assertNumQueries(8):
@@ -199,8 +199,9 @@ class DeviceViewCharacterization(TestCase):
         self.game.refresh_from_db()
         assert self.game.status == STATUS_HALFTIME
         # 22 = 18 + the F2.2 milestone work of the final transition (the
-        # touchdown diff and the push outbox INSERT in its transaction).
-        with self.assertNumQueries(22):
+        # touchdown diff and the push outbox INSERT in its transaction);
+        # + 3 for the gameday's status (lock, open games, update; #3423).
+        with self.assertNumQueries(25):
             finalized = self._run(
                 GameFinalizeUpdateView(), "update", self._request(), pk=self.game.pk
             )
