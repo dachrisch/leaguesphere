@@ -108,6 +108,9 @@ Deliberately kept separate from the always-on `useFlowValidation`/`FlowValidatio
 - Hierarchy is always **Field > Stage > Game** — keep new features consistent with it.
 - Progression (winner/loser paths) resolves against **placeholder teams** — templates reference
   placeholders that must exist in the DB (see root AGENTS.md § placeholder teams).
+- Generated names: templates, edges and referee assignment use fixed names ('SF1', '3rd Place').
+  `src/utils/tournamentNames.ts` translates them once, on import. A name that decides a place must
+  also be known to `gamedays/service/designer_table_rules.py`, or the final table misses it.
 - Placeholder/mock teams are created only through
   `gamedays.service.placeholder_team.get_or_create_placeholder_team` (re-exported here), which links new rows to the shared
   `dummy` club (never a standalone club).

@@ -133,7 +133,8 @@ class CanvasPublishService:
     def _format_dynamic_ref(ref) -> str:
         """
         Maps a canvas TeamReference dict to its canonical label string.
-        Mirrors teamReference.ts formatTeamReference().
+        These are the names of the placeholder teams people see until a slot
+        is decided, so they are German; nothing parses them.
         """
         if not ref:
             return ""
@@ -145,11 +146,11 @@ class CanvasPublishService:
         if ref_type == "standing":
             return f"P{ref.get('place', '')} {ref.get('groupName', '')}"
         if ref_type == "rank":
-            return f"Rank {ref.get('place', '')} {ref.get('stageName', '')}"
+            return f"Platz {ref.get('place', '')} {ref.get('stageName', '')}"
         if ref_type == "groupRank":
             return (
-                f"Rank {ref.get('place', '')} in "
-                f"{ref.get('groupName', '')} of {ref.get('stageName', '')}"
+                f"Platz {ref.get('place', '')} in "
+                f"{ref.get('groupName', '')} von {ref.get('stageName', '')}"
             )
         if ref_type == "groupTeam":
             return f"{ref.get('group', '')}_{ref.get('team', '')}"

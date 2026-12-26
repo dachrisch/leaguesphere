@@ -135,6 +135,7 @@ def test_groups_named_in_the_standing_stay_separate(gameday, django_assert_num_q
         ("Spiel um Platz 5", "P5"),
         ("Platz 7", "P7"),
         ("Kleines Finale", "P3"),
+        ("5th Place", "P5"),
         ("3rd/5th Final", "P5"),
         ("3rd/5th 3rd Place", "P7"),
         ("SF1", None),
@@ -151,6 +152,8 @@ def test_placement_of(name, placement):
     [
         ("preliminary", "Halbfinale 1", "final"),
         ("preliminary", "3rd/5th SF2", "final"),
+        ("preliminary", "5-8 HF2", "final"),
+        ("preliminary", "VF1", "final"),
         ("preliminary", "A Game 1", "preliminary"),
         ("placement", "3rd/5th Final", "placement"),
         ("custom", "SF1", "custom"),
