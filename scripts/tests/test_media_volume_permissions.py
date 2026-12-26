@@ -3,16 +3,21 @@
 Production failed with HTTP 500 on club logo upload because the ``media``
 Docker named volume was mounted at ``/app/league_manager/media`` as
 ``root:root`` while the backend image runs as non-root ``django`` (uid 1000).
-Two halves are required:
+Three guards are required:
 
-* the runtime image must create the media directory owned by ``django`` before
-  dropping privileges, so Docker's empty-volume copy-up initialises fresh
-  volumes with the right owner;
+* the runtime backend image must create the media directory owned by
+  ``django`` before dropping privileges, so Docker's empty-volume copy-up
+  initialises fresh volumes with the right owner;
+* the frontend (nginx) image mounts the same volume read-only at ``/media``;
+  its mount directory must also be owned by uid 1000, otherwise starting the
+  www container re-initialises an empty volume back to ``root:root``;
 * the Ansible deploy roles must repair existing root-owned named volumes by
-  chowning them from a one-off root helper container before bringing the app
-  up (the app container itself cannot chown its volume).
+  chowning them from a one-off root helper container, *after* compose starts
+  (so the www container cannot undo it), and leave a sentinel file so the
+  volume is no longer considered empty and cannot be re-initialised by any
+  container start.
 
-These tests pin both halves and their ordering without needing Docker or a
+These tests pin those guards and their ordering without needing Docker or a
 live host.
 """
 
@@ -28,6 +33,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCKERFILE = ROOT / "container" / "app.Dockerfile"
+NGINX_DOCKERFILE = ROOT / "container" / "nginx.Dockerfile"
 LS_APP_DEPLOY = (
     ROOT / "container" / "ansible" / "roles" / "ls_app" / "tasks" / "deploy.yaml"
 )
@@ -72,7 +78,17 @@ def test_image_creates_owned_media_dir_before_switching_user():
     assert chown.start() < drop.start()
 
 
-def test_ls_app_repairs_media_volume_before_starting_containers():
+def test_frontend_image_owns_media_mount_dir():
+    text = NGINX_DOCKERFILE.read_text()
+    assert "FROM nginx:stable" in text
+    nginx_stage = text.split("FROM nginx:stable", 1)[1]
+    assert "RUN mkdir -p /media && chown 1000:1000 /media" in nginx_stage, (
+        "frontend image must own /media as uid 1000 so the www container "
+        "does not re-initialise an empty media volume as root:root"
+    )
+
+
+def test_ls_app_repairs_media_volume_after_starting_containers():
     tasks = yaml.safe_load(LS_APP_DEPLOY.read_text())
     repair_index, repair, cmd = _shell_task(tasks)
     start_index = next(
@@ -81,18 +97,21 @@ def test_ls_app_repairs_media_volume_before_starting_containers():
         if task.get("community.docker.docker_compose_v2", {}).get("state") == "present"
     )
 
-    assert repair_index < start_index
+    assert start_index < repair_index
     assert "docker volume inspect" in cmd
     assert 'volume="{{ app.name }}_media"' in cmd
     assert "--user 0:0" in cmd
     assert '--volume "$volume:/media"' in cmd
     assert "leaguesphere/backend:staging" in cmd
     assert "leaguesphere/backend:latest" in cmd
+    assert ".volume-initialized" in cmd
+    assert ": > /media/.volume-initialized" in cmd
+    assert "chown django:django /media/.volume-initialized" in cmd
     assert "ls.app.deploy.media" in repair.get("tags", [])
     assert repair["changed_when"] == "'repaired' in ls_media_repair.stdout"
 
 
-def test_ls_demo_repairs_media_volume_before_starting_containers():
+def test_ls_demo_repairs_media_volume_after_starting_containers():
     tasks = yaml.safe_load(LS_DEMO_DEPLOY.read_text())
     repair_index, repair, cmd = _shell_task(tasks)
     pull_index = next(
@@ -106,12 +125,15 @@ def test_ls_demo_repairs_media_volume_before_starting_containers():
         if "community.docker.docker_compose_v2" in task
     )
 
-    assert pull_index < repair_index < compose_index
+    assert pull_index < compose_index < repair_index
     assert "docker volume inspect" in cmd
     assert 'volume="{{ demo_config.app_name }}_media"' in cmd
     assert "--user 0:0" in cmd
     assert '--volume "$volume:/media"' in cmd
     assert "leaguesphere/backend:demo" in cmd
+    assert ".volume-initialized" in cmd
+    assert ": > /media/.volume-initialized" in cmd
+    assert "chown django:django /media/.volume-initialized" in cmd
     assert "ls.demo.deploy.media" in repair.get("tags", [])
     assert repair["changed_when"] == "'repaired' in ls_demo_media_repair.stdout"
 
@@ -193,6 +215,7 @@ def test_repair_shell_skips_missing_volume_and_chowns_existing(
     assert f"run --rm --user 0:0 --volume {volume}:/media" in repaired_log
     assert f"--entrypoint sh {image} -c" in repaired_log
     assert "chown -R django:django /media" in repaired_log
+    assert ".volume-initialized" in repaired_log
 
     unchanged_dir = tmp_path / "unchanged"
     unchanged_dir.mkdir()

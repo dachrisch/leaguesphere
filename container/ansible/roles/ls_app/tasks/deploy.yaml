@@ -69,38 +69,6 @@
   tags:
     - ls.app.deploy.db
 
-- name: Repair ownership of the media volume for the non-root app user
-  # MEDIA_ROOT is a Docker named volume. Volumes created before the image
-  # shipped an owned /app/league_manager/media are root-owned, which makes
-  # logo uploads fail with PermissionError; the app container (uid 1000) cannot
-  # repair them itself, so a one-off root helper chowns the volume before the
-  # app starts. Only run when the volume already exists: a fresh volume is
-  # initialised by Docker from the image directory's ownership.
-  ansible.builtin.shell:
-    cmd: |
-      set -eu
-      volume="{{ app.name }}_media"
-      if ! docker volume inspect "$volume" >/dev/null 2>&1; then
-        exit 0
-      fi
-      result=$(docker run --rm --user 0:0 \
-        --volume "$volume:/media" \
-        --entrypoint sh \
-        "{{ 'leaguesphere/backend:staging' if app.name == 'leaguesphere_stage' else 'leaguesphere/backend:latest' }}" \
-        -c '
-          if find /media \( ! -user django -o ! -group django \) -print -quit | grep -q .; then
-            chown -R django:django /media
-            echo repaired
-          else
-            echo unchanged
-          fi
-        ')
-      echo "$result"
-  register: ls_media_repair
-  changed_when: "'repaired' in ls_media_repair.stdout"
-  tags:
-    - ls.app.deploy.media
-
 - name: Start/restart {{ app.name }} containers
   community.docker.docker_compose_v2:
     project_src: "{{ (container_dir, app.container_dir) | path_join }}"
@@ -126,6 +94,50 @@
     remove_orphans: "{{ app_compose_remove_orphans | default(true) | bool }}"
   tags:
     - ls.app.deploy.compose
+
+- name: Repair ownership of the media volume for the non-root app user
+  # Run AFTER compose starts both app and www containers sharing the volume.
+  # Docker initialises an empty named volume from the ownership of the mount
+  # point in *every* image that mounts it; the nginx image's `/media` was
+  # root-owned on images built before container/nginx.Dockerfile owned it, so a
+  # pre-start chown was undone by the www container (and later Watchtower
+  # recreates). The helper fixes existing root-owned volumes, and drops a
+  # sentinel so the non-empty volume is no longer re-initialised by old images
+  # until the fixed nginx image is rolled out everywhere.
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      volume="{{ app.name }}_media"
+      if ! docker volume inspect "$volume" >/dev/null 2>&1; then
+        exit 0
+      fi
+      result=$(docker run --rm --user 0:0 \
+        --volume "$volume:/media" \
+        --entrypoint sh \
+        "{{ 'leaguesphere/backend:staging' if app.name == 'leaguesphere_stage' else 'leaguesphere/backend:latest' }}" \
+        -c '
+          set -eu
+          changed=0
+          if find /media \( ! -user django -o ! -group django \) -print -quit | grep -q .; then
+            chown -R django:django /media
+            changed=1
+          fi
+          if [ ! -e /media/.volume-initialized ]; then
+            : > /media/.volume-initialized
+            chown django:django /media/.volume-initialized
+            changed=1
+          fi
+          if [ "$changed" -eq 1 ]; then
+            echo repaired
+          else
+            echo unchanged
+          fi
+        ')
+      echo "$result"
+  register: ls_media_repair
+  changed_when: "'repaired' in ls_media_repair.stdout"
+  tags:
+    - ls.app.deploy.media
 
 - name: Wait for MySQL to be ready
   community.docker.docker_container_info:

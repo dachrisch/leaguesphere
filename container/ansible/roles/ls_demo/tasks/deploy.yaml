@@ -12,12 +12,24 @@
     - "leaguesphere/backend:demo"
     - "leaguesphere/frontend:demo"
 
+- name: Ensure demo Docker Compose is up
+  community.docker.docker_compose_v2:
+    project_src: "{{ (container_dir, demo_config.container_dir) | path_join }}"
+    project_name: "{{ demo_config.app_name }}"
+    files:
+      - "{{ demo_config.compose_file }}"
+    env_files:
+      - "{{ (container_dir, demo_config.container_dir, '.env.demo') | path_join }}"
+    state: present
+
 - name: Repair ownership of the demo media volume for the non-root app user
-  # Same named-volume problem as ls_app: volumes created before the image
-  # created /app/league_manager/media as `django` (plus older root-owned upload
-  # files such as feedback-2026-11-04) make uploads fail with PermissionError.
-  # Repair only when the volume already exists; a fresh volume inherits the
-  # image directory's ownership.
+  # Run AFTER compose starts both demo-app and www containers sharing the
+  # volume. Docker initialises an empty named volume from the ownership of the
+  # mount point in every image that mounts it; the nginx image's /media was
+  # root-owned on images built before container/nginx.Dockerfile owned it, so a
+  # pre-start chown was undone by www (and later Watchtower recreates). The
+  # helper fixes existing root-owned files (e.g. feedback-2026-11-04) and drops
+  # a sentinel so the non-empty volume is not re-initialised by old images.
   ansible.builtin.shell:
     cmd: |
       set -eu
@@ -30,8 +42,18 @@
         --entrypoint sh \
         leaguesphere/backend:demo \
         -c '
+          set -eu
+          changed=0
           if find /media \( ! -user django -o ! -group django \) -print -quit | grep -q .; then
             chown -R django:django /media
+            changed=1
+          fi
+          if [ ! -e /media/.volume-initialized ]; then
+            : > /media/.volume-initialized
+            chown django:django /media/.volume-initialized
+            changed=1
+          fi
+          if [ "$changed" -eq 1 ]; then
             echo repaired
           else
             echo unchanged
@@ -42,16 +64,6 @@
   changed_when: "'repaired' in ls_demo_media_repair.stdout"
   tags:
     - ls.demo.deploy.media
-
-- name: Ensure demo Docker Compose is up
-  community.docker.docker_compose_v2:
-    project_src: "{{ (container_dir, demo_config.container_dir) | path_join }}"
-    project_name: "{{ demo_config.app_name }}"
-    files:
-      - "{{ demo_config.compose_file }}"
-    env_files:
-      - "{{ (container_dir, demo_config.container_dir, '.env.demo') | path_join }}"
-    state: present
 
 - name: Restart demo if needed
   community.docker.docker_compose_v2:
