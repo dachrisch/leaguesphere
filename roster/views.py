@@ -93,6 +93,8 @@ def roster_dashboard_redirect(team_id, season_id=None):
 class RosterView(View):
     """Legacy ``/roster/team/<pk>/list/`` -> the public team dashboard (#3370)."""
 
+    public_read = True
+
     def get(self, request, **kwargs):
         return roster_dashboard_redirect(kwargs.get("pk"))
 
@@ -100,12 +102,16 @@ class RosterView(View):
 class RosterSeasonView(RosterView):
     """Legacy season URL -> the public team dashboard's season URL (#3370)."""
 
+    public_read = True
+
     def get(self, request, **kwargs):
         return roster_dashboard_redirect(kwargs.get("pk"), kwargs.get("season_id"))
 
 
 class RosterYearRedirectView(View):
     """Legacy ``team/<pk>/list/<year>/``: a year resolves to a season."""
+
+    public_read = True
 
     def get(self, request, **kwargs):
         team = get_object_or_404(Team.objects.select_related("club"), pk=kwargs["pk"])

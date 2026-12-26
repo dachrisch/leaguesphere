@@ -21,6 +21,9 @@ msgstr ""
 msgid "matchreport.app.verbose_name"
 msgstr "Spielbericht"
 
+msgid "matchreport.menu.spielberichtsbogen"
+msgstr "Spielberichtsbogen"
+
 msgid "matchreport.passcheck_csv.jersey"
 msgstr "Trikotnr."
 
@@ -470,6 +473,3 @@ msgstr "Heim"
 
 msgid "matchreport.sides.away"
 msgstr "Gast"
-
-msgid "matchreport.menu.spielberichtsbogen"
-msgstr "Spielberichtsbogen"

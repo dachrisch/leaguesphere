@@ -484,7 +484,7 @@ class TestPassNumberViews(PassNumberFixture):
     def test_a_team_account_may_not_decide(self):
         request = self.request()
         self.login(self.team_user)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self.client.get(
                 reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk})
             )

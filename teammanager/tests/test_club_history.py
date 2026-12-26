@@ -252,7 +252,7 @@ class ClubHistoryAccessTest(TestCase):
         self.client.force_login(self.staff)
         self.client.get(club_url(self.club))  # warm the process-wide caches
         # 9 public queries + session + user + rollout rows for the link decision.
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(16):
             response = self.client.get(club_url(self.club))
         assert response.status_code == HTTPStatus.OK
         assert history_url(self.club) in response.content.decode()

@@ -71,7 +71,7 @@ class TestRosterPageLivesAtRoster(RosterManagementFixture):
         # are process-global, so without this the count is 6 in isolation but 4
         # when a neighbour has warmed them.
         pin_request_path_caches()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(f"/roster/team/{self.team.pk}/list/2026/")
         assert response.status_code == 301
         assert response.url == team_page(self.team, self.season)

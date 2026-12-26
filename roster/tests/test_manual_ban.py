@@ -105,7 +105,7 @@ class TestManualBanCreate(ManualBanFixture):
     def test_a_team_account_may_not_create(self):
         DBSetup().create_new_user(self.team.name)
         self.client.force_login(User.objects.get(username=self.team.name))
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(6):
             response = self.client.get(self.url)
         assert response.status_code == 403
 
@@ -117,7 +117,7 @@ class TestManualBanCreate(ManualBanFixture):
 
     def test_an_unknown_row_is_a_404(self):
         self.client.force_login(self.staff)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(4):
             response = self.client.get(
                 reverse(ROSTER_BAN_CREATE, kwargs={"pk": 999999})
             )
@@ -139,7 +139,7 @@ class TestManualBanCreate(ManualBanFixture):
         set_rollout(league="all", area="rosters", mode=ON)
         self.client.force_login(admin)
         pin_request_path_caches()
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(11):
             response = self.client.get(self.url)
         assert response.status_code == 200
 

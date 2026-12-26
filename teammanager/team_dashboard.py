@@ -55,6 +55,10 @@ def _load_team(pk) -> Team:
 
 @require_safe
 def team_dashboard(request, slug, pk, season_id=None):
+    """Public team dashboard: anyone may read the guest-masked page for a club team.
+
+    Roster edit controls stay behind ``roster.edit``.
+    """
     team = _load_team(pk)
     club = _load_club(slug)
     if not team_belongs_to_club(team, club):

@@ -270,7 +270,7 @@ class TestGetRosterForASeason(TestCase):
             ROSTER_LIST_FOR_SEASON,
             kwargs={"pk": self.team.pk, "season_id": 9999},
         )
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(5):
             response = self.client.get(url)
         assert response.status_code == HTTPStatus.NOT_FOUND
 
@@ -490,7 +490,7 @@ class TestTheTeamSeasonIsTheSameOnEveryUrl(TestCase):
         assert active.group(1) == self._season_url(self.mine)
 
     def test_a_bookmarked_year_url_redirects_to_the_same_season(self):
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(3):
             response = self.client.get(
                 reverse(
                     ROSTER_LIST_FOR_YEAR,

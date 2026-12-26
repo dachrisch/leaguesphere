@@ -159,9 +159,9 @@ def test_menu_labels_are_translated(rf):
     with translation.override("de"):
         names = [item.get("name") for item in PasscheckMenu().get_menu_items(request)]
     assert "Übersicht" in names
-    assert "offene Transfers" in names
+    assert "offene Spielerwechsel" in names
 
     with translation.override("en"):
         names = [item.get("name") for item in PasscheckMenu().get_menu_items(request)]
     assert "Overview" in names
-    assert "Open transfers" in names
+    assert "Open player transfers" in names

@@ -23,6 +23,9 @@ class TeamAutocompleteView(autocomplete.Select2QuerySetView):
 
 @method_decorator(cache_page(60 * 60 * 24), name="dispatch")
 class ClubAutocompleteView(autocomplete.Select2QuerySetView):
+    """Public club search: returns only visible public clubs (no dummy club)."""
+
+    public_read = True
     paginate_by = 500
 
     def get_queryset(self):

@@ -13,7 +13,7 @@ from passcheck.views import AllTeamListView
 def club_cards(*team_names):
     return [
         SimpleNamespace(
-            club=SimpleNamespace(name="Club A"),
+            club=SimpleNamespace(name="Club A", slug="club-a"),
             teams=tuple(
                 SimpleNamespace(
                     team=SimpleNamespace(pk=index + 1),

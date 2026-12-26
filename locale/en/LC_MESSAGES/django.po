@@ -115,6 +115,9 @@ msgstr "Log out"
 msgid "league_manager.nav.sign_in"
 msgstr "Sign in"
 
+msgid "league_manager.nav.search.club"
+msgstr "Club"
+
 msgid "league_manager.nav.search.team"
 msgstr "Team"
 
@@ -367,26 +370,31 @@ msgstr "No teams"
 msgid "league_manager.team_directory.no_clubs"
 msgstr "No clubs available."
 
-msgid "league_manager.team_navigation.brand"
+#, fuzzy
+#| msgid "league_manager.team_navigation.brand"
+msgid "teammanager.team_dashboard.club_navigation"
 msgstr "Club Navigation"
 
-msgid "league_manager.team_navigation.toggle"
-msgstr "Toggle team navigation"
+#, fuzzy
+#| msgid "league_manager.team_directory.no_teams"
+msgid "teammanager.team_dashboard.club_nav_teams"
+msgstr "No teams"
 
-msgid "league_manager.team_navigation.teams"
-msgstr "Teams"
-
-msgid "league_manager.team_navigation.officials"
+#, fuzzy
+#| msgid "league_manager.team_navigation.officials"
+msgid "teammanager.team_dashboard.club_nav_officials"
 msgstr "Officials"
-
-msgid "league_manager.team_navigation.gamedays"
-msgstr "Gamedays"
 
 msgid "league_manager.team_navigation.overview"
 msgstr "Overview"
 
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "All appearances"
+
+#, fuzzy
+#| msgid "league_manager.team_navigation.gamedays"
+msgid "teammanager.team_dashboard.club_nav_gamedays"
+msgstr "Gamedays"
 
 msgid "league_manager.filter.league"
 msgstr "League"
@@ -405,6 +413,3 @@ msgstr "Analytics"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hello"
-
-msgid "league_manager.nav.search.club"
-msgstr "Club"

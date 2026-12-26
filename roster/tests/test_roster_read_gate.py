@@ -174,9 +174,9 @@ class RosterReadGateTest(TestCase):
             season=SeasonFactory(name="2031"),
             joined_on=date(2031, 1, 1),
         )
-        # 14: the permission helper's name-history alias lookup (#3266) is one
-        # query on top of the page itself.
-        with self.assertNumQueries(14):
+        # 15: the permission helper's name-history alias lookup (#3266) plus
+        # the team dashboard's extra lookup on top of the page itself.
+        with self.assertNumQueries(15):
             response = self.client.get(
                 reverse(
                     ROSTER_PLAYER_DETAIL_SEASON,
