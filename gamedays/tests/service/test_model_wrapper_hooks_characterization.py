@@ -84,7 +84,12 @@ class ModelWrapperCharacterization(TestCase):
                 self.gameday
             )
             objects.select_related.return_value.filter.return_value.values.return_value = [
-                {"id": 1, gs.STAGE_CATEGORY: "Preliminary", gs.STATUS: "beendet"}
+                {
+                    "id": 1,
+                    gs.STAGE_CATEGORY: "Preliminary",
+                    gs.STATUS: "beendet",
+                    "designer_node_id": "",
+                }
             ]
             with patch("gamedays.service.model_wrapper.Gameresult.objects") as results:
                 results.filter.return_value.order_by.return_value.values.return_value = (

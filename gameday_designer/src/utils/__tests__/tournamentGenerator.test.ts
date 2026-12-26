@@ -162,6 +162,17 @@ describe('tournamentGenerator', () => {
       expect(result.stages.length).toBeGreaterThanOrEqual(2);
     });
 
+    it.each(['all', 'split', 0] as const)('should keep the stage category for field assignment %s', (fieldAssignment) => {
+      const template: TournamentTemplate = {
+        ...basicTemplate,
+        stages: [{ ...basicTemplate.stages[1], category: 'placement', fieldAssignment }],
+      };
+
+      const { stages } = generateTournament(sampleTeams, { template, fieldCount: 2, startTime: '10:00' });
+
+      expect(stages.map((stage) => stage.data.category)).toEqual(stages.map(() => 'placement'));
+    });
+
     it('should handle "all" field assignment', () => {
       const template: TournamentTemplate = {
         ...basicTemplate,
