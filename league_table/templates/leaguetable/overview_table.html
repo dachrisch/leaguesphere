@@ -24,6 +24,20 @@
         {% endif %}
         {% if not info.table %}
         {% translate "league_table.overview.not_created" %}
+        {% if missing_config %}
+        <div class="alert alert-warning mt-3 mb-0">
+            <p class="mb-0">
+                {% if missing_config.season %}
+                {% blocktranslate with league=missing_config.league.name season=missing_config.season.name %}league_table.overview.missing_config {{ league }} {{ season }}{% endblocktranslate %}
+                {% else %}
+                {% blocktranslate with league=missing_config.league.name %}league_table.overview.missing_config_any_season {{ league }}{% endblocktranslate %}
+                {% endif %}
+            </p>
+            {% if missing_config.url %}
+            <a class="btn btn-sm btn-primary mt-2" href="{{ missing_config.url }}">{% translate "league_table.overview.create_config" %}</a>
+            {% endif %}
+        </div>
+        {% endif %}
         {% else %}
         {% include 'leaguetable/league_table.html' %}
         {% endif %}
