@@ -105,6 +105,10 @@ function PlayerModal({
     return false;
   };
 
+  const middleLabel = player.isSelected
+    ? t('ui:personNav.remove')
+    : t('ui:personNav.confirm');
+
   return (
     <>
       <Modal
@@ -218,13 +222,14 @@ function PlayerModal({
           <Button
             variant="secondary"
             className="modal-button-left me-auto"
+            aria-label={t('ui:personNav.previous')}
             disabled={showSuccessMessage}
             onClick={() => {
               nextPlayer(-1);
               setErrorMessages([]);
             }}
           >
-            <i className="bi bi-arrow-left"></i>
+            <i className="bi bi-arrow-left" aria-hidden="true"></i>
           </Button>
           {player.validationError && (
             <>
@@ -232,23 +237,25 @@ function PlayerModal({
                 <Button
                   variant={"danger"}
                   className="modal-button-middle"
+                  aria-label={middleLabel}
                   style={{ opacity: 0.5 }}
                   disabled={showSuccessMessage || !!player.isMarkerLimitReached}
                   onClick={() => {
                     setClick(click + 1);
                   }}
                 >
-                  <i className="bi bi-check2"></i>
+                  <i className="bi bi-check2" aria-hidden="true"></i>
                 </Button>
               )}
               {player.isSelected && (
                 <Button
                   variant={"danger"}
                   className="modal-button-middle"
+                  aria-label={middleLabel}
                   disabled={showSuccessMessage}
                   onClick={() => update()}
                 >
-                  <i className="bi bi-x-lg"></i>
+                  <i className="bi bi-x-lg" aria-hidden="true"></i>
                 </Button>
               )}
             </>
@@ -257,25 +264,27 @@ function PlayerModal({
             <Button
               variant={player.isSelected ? "danger" : "success"}
               className="modal-button-middle"
+              aria-label={middleLabel}
               disabled={showSuccessMessage}
               onClick={() => {
                 update();
               }}
             >
-              {!player.isSelected && <i className="bi bi-check2"></i>}
-              {player.isSelected && <i className="bi bi-x-lg"></i>}
+              {!player.isSelected && <i className="bi bi-check2" aria-hidden="true"></i>}
+              {player.isSelected && <i className="bi bi-x-lg" aria-hidden="true"></i>}
             </Button>
           )}
           <Button
             variant="secondary"
             className="modal-button-right ms-auto"
+            aria-label={t('ui:personNav.next')}
             disabled={showSuccessMessage}
             onClick={() => {
               nextPlayer(1);
               setErrorMessages([]);
             }}
           >
-            <i className="bi bi-arrow-right"></i>
+            <i className="bi bi-arrow-right" aria-hidden="true"></i>
           </Button>
         </Modal.Footer>
       </Modal>

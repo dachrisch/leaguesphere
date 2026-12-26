@@ -84,6 +84,20 @@ describe('PlayerModal', () => {
     expect(screen.getByDisplayValue('10')).toBeInTheDocument();
   });
 
+  it.each([
+    [false, undefined, 'Person bestätigen'],
+    [true, undefined, 'Person entfernen'],
+    [false, 'Fehler', 'Person bestätigen'],
+    [true, 'Fehler', 'Person entfernen']
+  ])('names the icon-only buttons (selected: %s, error: %s)', (isSelected, validationError, action) => {
+    const player = { ...mockPlayer, isSelected, validationError };
+    render(<PlayerModal {...defaultProps} player={player} />);
+
+    for (const name of ['Vorherige Person', action, 'Nächste Person']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
   it('calls handleClose when close button is clicked', () => {
     render(<PlayerModal {...defaultProps} />);
     

@@ -233,8 +233,8 @@ describe("PenaltySheet helpers", () => {
     expect(penaltyNextDown(penalty("SF/LoD 5"))).toBe("loss_of_down");
     expect(penaltyYardage(penalty("SL/5"))).toBe(-5);
     expect(penaltyNextDown(penalty("SL/5"))).toBe("repeat");
-    expect(penaltyYardage(penalty("Disqualifkation"))).toBe(0);
-    expect(penaltyNextDown(penalty("Disqualifkation"))).toBe("repeat");
+    expect(penaltyYardage(penalty("Disqualifikation"))).toBe(0);
+    expect(penaltyNextDown(penalty("Disqualifikation"))).toBe("repeat");
   });
 
   it("classifies disqualification, UNV and ordinary penalties", () => {
@@ -249,7 +249,7 @@ describe("PenaltySheet helpers", () => {
     ).toBe("unsportsmanlike");
     expect(
       penaltyKind(
-        penalty("Grob unsportliches Verhalten Offense", "Disqualifkation"),
+        penalty("Grob unsportliches Verhalten Offense", "Disqualifkation"), // old catalogue spelling
       ),
     ).toBe("disqualification");
     expect(penaltyKind(penalty("Fehlstart", "DB/5"))).toBe("normal");
@@ -692,7 +692,7 @@ describe("PenaltySheet", () => {
       penalties: [
         {
           name: "Grob unsportliches Verhalten Offense",
-          subtext: "Disqualifkation",
+          subtext: "Disqualifikation",
           isPenaltyAgainstOpponent: false,
         },
       ],

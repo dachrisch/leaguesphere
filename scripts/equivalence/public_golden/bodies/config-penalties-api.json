@@ -212,12 +212,12 @@
   {
     "isPenaltyAgainstOpponent": false,
     "name": "Grob unsportliches Verhalten Offense",
-    "subtext": "Disqualifkation"
+    "subtext": "Disqualifikation"
   },
   {
     "isPenaltyAgainstOpponent": true,
     "name": "Grob unsportliches Verhalten Defense",
-    "subtext": "Disqualifkation"
+    "subtext": "Disqualifikation"
   },
   {
     "isPenaltyAgainstOpponent": false,
