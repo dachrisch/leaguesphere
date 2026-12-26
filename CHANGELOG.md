@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.46.2](https://github.com/dachrisch/leaguesphere/compare/v6.46.1...v6.46.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update dependency python-dotenv to v1.2.5 ([#3427](https://github.com/dachrisch/leaguesphere/issues/3427)) ([b10122f](https://github.com/dachrisch/leaguesphere/commit/b10122fdeab0ea8460bdb5e0e087528a010e3181))
+
 ## [6.46.1](https://github.com/dachrisch/leaguesphere/compare/v6.46.0...v6.46.1) (2026-12-25)
 
 
