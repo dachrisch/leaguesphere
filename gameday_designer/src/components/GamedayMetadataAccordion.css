@@ -18,26 +18,31 @@
   transition: background-color 0.2s;
 }
 
+.gameday-metadata-accordion .header-status-warning,
 .gameday-metadata-accordion .header-status-warning .accordion-button {
   background-color: var(--bs-warning-bg-subtle) !important;
   color: var(--bs-warning-text-emphasis);
 }
 
+.gameday-metadata-accordion .header-status-success,
 .gameday-metadata-accordion .header-status-success .accordion-button {
   background-color: var(--bs-success-bg-subtle) !important;
   color: var(--bs-success-text-emphasis);
 }
 
+.gameday-metadata-accordion .header-status-primary,
 .gameday-metadata-accordion .header-status-primary .accordion-button {
   background-color: var(--bs-primary-bg-subtle) !important;
   color: var(--bs-primary-text-emphasis);
 }
 
+.gameday-metadata-accordion .header-status-secondary,
 .gameday-metadata-accordion .header-status-secondary .accordion-button {
   background-color: var(--bs-secondary-bg-subtle) !important;
   color: var(--bs-secondary-text-emphasis);
 }
 
+.gameday-metadata-accordion .header-status-light,
 .gameday-metadata-accordion .header-status-light .accordion-button {
   background-color: var(--bs-tertiary-bg) !important;
 }
@@ -54,12 +59,26 @@
   align-items: center;
 }
 
+/* The toggle and the publish button share the row; on narrow cards the button
+ * wraps onto its own line instead of covering the title or the date. */
+.gameday-metadata-accordion .accordion-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: inherit;
+}
+
+.gameday-metadata-accordion .accordion-header .accordion-button {
+  flex: 1 1 280px;
+  min-width: 0;
+  /* Bootstrap's line would end where the publish button begins. */
+  box-shadow: none !important;
+}
+
 .gameday-metadata-accordion .publish-button-container {
-  position: absolute;
-  right: 60px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10;
+  margin-left: auto;
+  padding: 0.5rem 1.25rem 0.5rem 0;
 }
 
 .gameday-metadata-accordion .publish-button {
@@ -82,11 +101,6 @@
 
 .gameday-metadata-accordion .validation-item {
   cursor: pointer;
-}
-
-/* Ensure the accordion button doesn't respond to clicks on the publish button */
-.gameday-metadata-accordion .accordion-header {
-  position: relative;
 }
 
 /**
@@ -159,6 +173,7 @@
 
   
 
+  .accordion-header.header-highlighted,
   .accordion-header.header-highlighted .accordion-button {
 
   
