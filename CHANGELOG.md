@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.48.4](https://github.com/dachrisch/leaguesphere/compare/v6.48.3...v6.48.4) (2026-12-26)
+
+
+### Documentation
+
+* **testing:** matchday simulation report from demo ([b694887](https://github.com/dachrisch/leaguesphere/commit/b69488769b478a8bb3ef56c1987a17f85dce5bbb))
+
 ## [6.48.3](https://github.com/dachrisch/leaguesphere/compare/v6.48.2...v6.48.3) (2026-12-26)
 
 
