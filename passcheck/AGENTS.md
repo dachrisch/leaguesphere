@@ -86,7 +86,8 @@ team, to one of its member clubs — checked by the league-admin guard and by
   `lint-imports` blocks the import; `roster/tests/test_contract.py` fails if a former roster model
   is named outside `roster/`.
 - A league needs exactly one `EligibilityRule` that is eligible in itself. Without one, or with two,
-  the roster GET answers 409 and names the league (`EligibilityNotConfigured`).
+  the roster GET answers 409 and names the league (`EligibilityNotConfigured`). The
+  `eligibility_rule_gaps` hook applies the same rule, so season setup and the gameday page warn early.
 - Eligibility is rules-driven via `EligibilityRule` + `eligibility_validation.py`; don't inline
   rule checks in views or components.
 - `Empty*` classes are null-objects — return them instead of `None`.

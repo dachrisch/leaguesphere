@@ -25,9 +25,9 @@ from league_manager.management.commands.seed_live_ticker_demo import (
     DEMO_SEASON,
 )
 from officials.models import Official, OfficialLicense, OfficialLicenseHistory
-from passcheck.models import PasscheckVerification
+from passcheck.models import EligibilityRule, PasscheckVerification
 from roster.models import Player, Playerlist, PlayerlistGameday
-from league_table.models import LeagueGroup
+from league_table.models import LeagueGroup, LeagueRuleset, LeagueSeasonConfig
 import random
 from datetime import datetime, time, timedelta, date
 
@@ -65,6 +65,10 @@ class Command(BaseCommand):
         # Create season-league-team relationships
         self.create_season_league_teams(seasons, leagues, teams)
         self.stdout.write("✓ Created season-league-team relationships")
+
+        # Eligibility rule and season config: pass check and league table work
+        self.create_league_setup(seasons, leagues)
+        self.stdout.write("✓ Created eligibility rules and league season configs")
 
         # Create players for teams
         players_count = self.create_team_players(teams)
@@ -235,6 +239,28 @@ class Command(BaseCommand):
                 )
                 if created or season_league_team.teams.count() == 0:
                     season_league_team.teams.set(league_teams)
+
+    def create_league_setup(self, seasons, leagues):
+        """What every league needs before a matchday (issue #3423).
+
+        The pass check refuses a league without a rule for itself, and a league
+        without a season config has no table. Existing rows are kept.
+        """
+        for league in leagues:
+            rule, _ = EligibilityRule.objects.get_or_create(
+                league=league,
+                defaults={
+                    "max_gamedays": 100,
+                    "minimum_player_strength": 5,
+                    "maximum_player_strength": -1,
+                },
+            )
+            rule.eligible_in.add(league)
+            LeagueSeasonConfig.objects.get_or_create(
+                league=league,
+                season=seasons[-1],
+                defaults={"ruleset": LeagueRuleset.shared_default()},
+            )
 
     def create_team_players(self, teams):
         """Give every team the same ten players on every run.

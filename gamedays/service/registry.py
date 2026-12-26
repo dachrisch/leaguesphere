@@ -45,6 +45,7 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "show_player_names",
         "top_n_player",
         "league_season_configs_for_pairs",
+        "season_config_gaps",
         "standing_state_parts",
         "build_standings",
         "group_options",
@@ -61,6 +62,7 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "staff_passcheck_details",
         "annotate_passcheck",
         "verified_team_ids",
+        "eligibility_rule_gaps",
     ),
     "roster": (
         "player_jersey_names",
