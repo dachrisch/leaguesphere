@@ -86,6 +86,8 @@ class OfficialTeamListScorecardSerializer(Serializer):
     first_name = CharField()
     id = IntegerField()
     license = CharField(allow_null=True)
+    # Ahead of today for a license that has not started yet (is_valid is false).
+    valid_from = DateField(allow_null=True)
     valid_until = DateField(allow_null=True)
     is_valid = BooleanField()
 

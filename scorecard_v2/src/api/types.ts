@@ -127,6 +127,8 @@ export interface Official {
    * "Lizenz unbekannt".
    */
   license?: string | null;
+  /** Ahead of today for a licence that has not started yet. */
+  valid_from?: string | null;
   valid_until?: string | null;
   is_valid?: boolean;
 }
@@ -198,6 +200,8 @@ export interface TeamOfficial {
   last_name: string;
   team: string;
   license: string | null;
+  /** Start of the licence; an older server does not send it. */
+  valid_from?: string | null;
   valid_until: string | null;
   is_valid: boolean;
 }

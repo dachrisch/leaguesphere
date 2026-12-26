@@ -350,6 +350,10 @@ msgid "teammanager.club_detail.license_valid %(license)s %(date)s"
 msgstr "%(license)s · gültig bis %(date)s"
 
 #, python-format
+msgid "teammanager.club_detail.license_starts_on %(license)s %(date)s"
+msgstr "%(license)s · gültig ab %(date)s"
+
+#, python-format
 msgid "teammanager.club_detail.license_invalid %(license)s %(date)s"
 msgstr "%(license)s · abgelaufen am %(date)s"
 

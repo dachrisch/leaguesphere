@@ -36,6 +36,7 @@ def _official_with_license(level, on_date=GAMEDAY_DATE):
 
 
 class TestResolveGameOfficialLicenses(TestCase):
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_resolves_the_license_for_each_tracked_position(self):
         gameday = GamedayFactory(date=GAMEDAY_DATE)
         gameinfo = GameinfoFactory(gameday=gameday)
@@ -67,6 +68,7 @@ class TestResolveGameOfficialLicenses(TestCase):
             POSITION_SIDE_JUDGE: "F4",
         }
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_scorecard_judge_position_is_not_tracked(self):
         gameday = GamedayFactory(date=GAMEDAY_DATE)
         gameinfo = GameinfoFactory(gameday=gameday)
@@ -79,6 +81,7 @@ class TestResolveGameOfficialLicenses(TestCase):
 
         assert result[gameinfo.id] == {}
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_position_with_no_valid_license_maps_to_none(self):
         gameday = GamedayFactory(date=GAMEDAY_DATE)
         gameinfo = GameinfoFactory(gameday=gameday)
@@ -91,6 +94,7 @@ class TestResolveGameOfficialLicenses(TestCase):
 
         assert result[gameinfo.id][POSITION_REFEREE] is None
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_position_with_no_official_at_all_is_absent(self):
         gameday = GamedayFactory(date=GAMEDAY_DATE)
         gameinfo = GameinfoFactory(gameday=gameday)
@@ -100,6 +104,7 @@ class TestResolveGameOfficialLicenses(TestCase):
 
         assert POSITION_REFEREE not in result[gameinfo.id]
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_respects_the_games_own_gameday_date(self):
         gameday = GamedayFactory(date=GAMEDAY_DATE)
         gameinfo = GameinfoFactory(gameday=gameday)
@@ -148,16 +153,19 @@ class TestResolveCurrentLicenses(TestCase):
             )
         return official
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_valid_license_with_valid_until(self):
         created_at = self.TODAY - timedelta(days=30)
         official = self._official(("F2", created_at))
         result = resolve_current_licenses([official.id], on_date=self.TODAY)
         assert result[official.id] == {
             "license": "F2",
+            "valid_from": created_at,
             "valid_until": created_at + timedelta(days=365),
             "is_valid": True,
         }
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_best_valid_rank_wins_and_year_suffix_is_normalized(self):
         official = self._official(
             ("F3", self.TODAY - timedelta(days=10)),
@@ -167,16 +175,33 @@ class TestResolveCurrentLicenses(TestCase):
         assert result[official.id]["license"] == "F1"
         assert result[official.id]["is_valid"] is True
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_expired_license_reports_level_and_expiry_date(self):
         created_at = self.TODAY - timedelta(days=400)
         official = self._official(("F1", created_at))
         result = resolve_current_licenses([official.id], on_date=self.TODAY)
         assert result[official.id] == {
             "license": "F1",
+            "valid_from": created_at,
             "valid_until": created_at + timedelta(days=365),
             "is_valid": False,
         }
 
+    # query-assertion-exempt: resolver outcome; its budget is test_query_count_is_constant
+    def test_future_license_reports_its_start_and_is_not_valid(self):
+        starts_on = self.TODAY + timedelta(days=7)
+        official = self._official(("F4", starts_on))
+        result = resolve_current_licenses([official.id], on_date=self.TODAY)
+        assert result[official.id] == {
+            "license": "F4",
+            "valid_from": starts_on,
+            "valid_until": starts_on + timedelta(days=365),
+            "is_valid": False,
+        }
+        on_start = resolve_current_licenses([official.id], on_date=starts_on)
+        assert on_start[official.id]["is_valid"] is True
+
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_valid_license_beats_newer_expired_lookalike(self):
         official = self._official(
             ("F1", self.TODAY - timedelta(days=500)),
@@ -186,6 +211,7 @@ class TestResolveCurrentLicenses(TestCase):
         assert result[official.id]["license"] == "F3"
         assert result[official.id]["is_valid"] is True
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_most_recent_expired_license_is_reported(self):
         newest = self.TODAY - timedelta(days=400)
         official = self._official(
@@ -195,11 +221,13 @@ class TestResolveCurrentLicenses(TestCase):
         assert result[official.id]["license"] == "F4"
         assert result[official.id]["valid_until"] == newest + timedelta(days=365)
 
+    # query-assertion-exempt: resolver outcome; the budget is pinned by the query count tests
     def test_official_without_recognized_license(self):
         official = self._official(("-", self.TODAY - timedelta(days=10)))
         result = resolve_current_licenses([official.id], on_date=self.TODAY)
         assert result[official.id] == {
             "license": None,
+            "valid_from": None,
             "valid_until": None,
             "is_valid": False,
         }
