@@ -232,6 +232,26 @@ describe('GamedayDashboard', () => {
     });
   });
 
+  it.each([
+    ['the league of the linked season', '?season=2', [2], 7],
+    ['the first league when none belongs to the season', '?season=2', [], 1],
+    ['the linked league over the season', '?season=2&league=1', [2], 1],
+  ])('prefers %s', async (_name, search, seasonIds, league) => {
+    vi.mocked(gamedayApi.createGameday).mockResolvedValue({ id: 3, name: 'x' } as never);
+    vi.mocked(gamedayApi.listLeagues).mockResolvedValueOnce([
+      { id: 1, name: 'Elsewhere', season_ids: [1] },
+      { id: 7, name: 'Here', season_ids: seasonIds },
+    ]);
+    mockLocation.current = { state: null, pathname: '/', search };
+
+    await renderDashboard();
+    fireEvent.click(screen.getByRole('button', { name: /Create Gameday/i }));
+
+    await waitFor(() =>
+      expect(gamedayApi.createGameday).toHaveBeenCalledWith(expect.objectContaining({ season: 2, league }))
+    );
+  });
+
   it('uses the first entry when the link carries no context', async () => {
     vi.mocked(gamedayApi.createGameday).mockResolvedValue({ id: 3, name: 'x' } as never);
 
