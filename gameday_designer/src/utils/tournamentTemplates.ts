@@ -5,10 +5,24 @@
  * Each template defines the complete structure: fields, stages, and progression modes.
  */
 
+import type { GameOutcomeSource, StageRankSource } from '../types/progressionMapping';
 import type { TournamentTemplate } from '../types/tournament';
 export type { TournamentTemplate };
 import { DEFAULT_START_TIME, DEFAULT_GAME_DURATION } from './tournamentConstants';
 import i18n from '../i18n/config';
+
+const GROUP_A = 0;
+const GROUP_B = 1;
+
+/** The team that finishes on `place` (1-based) in a group of the first stage. */
+const groupPlace = (place: number, group: number): StageRankSource => ({
+  type: 'rank',
+  sourceIndex: place - 1,
+  sourceStageIndex: 0,
+  sourceGroupIndex: group,
+});
+const winnerOf = (sourceStanding: string): GameOutcomeSource => ({ type: 'winner', sourceStanding });
+const loserOf = (sourceStanding: string): GameOutcomeSource => ({ type: 'loser', sourceStanding });
 
 /**
  * F6-2-2 Format: 6 Teams - 2 Groups of 3
@@ -16,7 +30,9 @@ import i18n from '../i18n/config';
  * Structure:
  * - Group Stage: 2 groups of 3 teams (round robin)
  * - Semifinals: Top 2 from each group (4 teams, single elimination)
- * - 3rd Place Match: Losers of semifinals
+ *   crossed over: 1st A vs 2nd B, 1st B vs 2nd A
+ * - Final: winners of the semifinals; 3rd Place Match: losers of the semifinals
+ * - The group thirds are out, so they officiate the playoffs
  */
 export const TEMPLATE_F6_2_2: TournamentTemplate = {
   id: 'F6-2-2',
@@ -27,7 +43,7 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
     {
       name: 'Group Stage',
       category: 'preliminary',
-      stageType: 'STANDARD',
+      stageType: 'RANKING', // the playoffs reference the group ranks
       progressionMode: 'round_robin',
       config: { mode: 'round_robin', teamCount: 3, doubleRound: false },
       fieldAssignment: 'split', // Group A → Field 1, Group B → Field 2
@@ -42,18 +58,26 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
       fieldAssignment: 0, // All playoff games on Field 1
       progressionMapping: {
         'SF1': {
-          home: { sourceIndex: 0, type: 'winner' },
-          away: { sourceIndex: 3, type: 'winner' }
+          home: groupPlace(1, GROUP_A),
+          away: groupPlace(2, GROUP_B),
+          official: groupPlace(3, GROUP_A),
         },
         'SF2': {
-          home: { sourceIndex: 2, type: 'winner' },
-          away: { sourceIndex: 5, type: 'winner' }
+          home: groupPlace(1, GROUP_B),
+          away: groupPlace(2, GROUP_A),
+          official: groupPlace(3, GROUP_B),
         },
         '3rd Place': {
-          home: { sourceIndex: 0, type: 'loser' }, // loser of SF1
-          away: { sourceIndex: 1, type: 'loser' }  // loser of SF2
-        }
-      }
+          home: loserOf('SF1'),
+          away: loserOf('SF2'),
+          official: groupPlace(3, GROUP_A),
+        },
+        'Final': {
+          home: winnerOf('SF1'),
+          away: winnerOf('SF2'),
+          official: groupPlace(3, GROUP_B),
+        },
+      },
     },
   ],
   timing: {
@@ -68,8 +92,11 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
  *
  * Structure:
  * - Group Stage: 2 groups of 4 teams (round robin)
- * - Playoffs: All 8 teams in placement bracket
- * - 3rd/5th Place: Consolation matches
+ * - Playoffs: quarterfinals cross the group ranks (1A-4B, 2B-3A, 1B-4A, 2A-3B),
+ *   then semifinals, final and 3rd place match
+ * - 3rd/5th Place: Consolation matches between the quarterfinal losers
+ * - Playoff games run one after another on one field, so every official is a
+ *   team that does not play in that game
  */
 export const TEMPLATE_F8_2_3: TournamentTemplate = {
   id: 'F8-2-3',
@@ -80,7 +107,7 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
     {
       name: 'Group Stage',
       category: 'preliminary',
-      stageType: 'STANDARD',
+      stageType: 'RANKING', // the playoffs reference the group ranks
       progressionMode: 'round_robin',
       config: { mode: 'round_robin', teamCount: 4, doubleRound: false },
       fieldAssignment: 'split',
@@ -95,22 +122,46 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
       fieldAssignment: 0,
       progressionMapping: {
         'QF1': {
-          home: { sourceIndex: 0, type: 'winner' },
-          away: { sourceIndex: 6, type: 'winner' }
+          home: groupPlace(1, GROUP_A),
+          away: groupPlace(4, GROUP_B),
+          official: groupPlace(2, GROUP_A),
         },
         'QF2': {
-          home: { sourceIndex: 1, type: 'winner' },
-          away: { sourceIndex: 7, type: 'winner' }
+          home: groupPlace(2, GROUP_B),
+          away: groupPlace(3, GROUP_A),
+          official: groupPlace(3, GROUP_B),
         },
         'QF3': {
-          home: { sourceIndex: 2, type: 'winner' },
-          away: { sourceIndex: 8, type: 'winner' }
+          home: groupPlace(1, GROUP_B),
+          away: groupPlace(4, GROUP_A),
+          official: loserOf('QF1'),
         },
         'QF4': {
-          home: { sourceIndex: 3, type: 'winner' },
-          away: { sourceIndex: 9, type: 'winner' }
-        }
-      }
+          home: groupPlace(2, GROUP_A),
+          away: groupPlace(3, GROUP_B),
+          official: loserOf('QF2'),
+        },
+        'SF1': {
+          home: winnerOf('QF1'),
+          away: winnerOf('QF2'),
+          official: loserOf('QF3'),
+        },
+        'SF2': {
+          home: winnerOf('QF3'),
+          away: winnerOf('QF4'),
+          official: loserOf('QF4'),
+        },
+        '3rd Place': {
+          home: loserOf('SF1'),
+          away: loserOf('SF2'),
+          official: loserOf('QF1'),
+        },
+        'Final': {
+          home: winnerOf('SF1'),
+          away: winnerOf('SF2'),
+          official: loserOf('QF2'),
+        },
+      },
     },
     {
       name: '3rd/5th Place',
@@ -120,23 +171,27 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
       config: { mode: 'placement', positions: 4, format: 'single_elimination' },
       fieldAssignment: 0,
       progressionMapping: {
-        '3rd/5th SF1': { 
-          home: { sourceIndex: 4, type: 'loser' },
-          away: { sourceIndex: 5, type: 'loser' }
+        '3rd/5th SF1': {
+          home: loserOf('QF1'),
+          away: loserOf('QF2'),
+          official: loserOf('QF3'),
         },
-        '3rd/5th SF2': { 
-          home: { sourceIndex: 6, type: 'loser' },
-          away: { sourceIndex: 7, type: 'loser' }
-        },
-        '3rd/5th Final': {
-          home: { sourceIndex: 0, type: 'winner' }, // winner of 3rd/5th SF1 (which is index 0 in THIS stage)
-          away: { sourceIndex: 1, type: 'winner' }  // winner of 3rd/5th SF2
+        '3rd/5th SF2': {
+          home: loserOf('QF3'),
+          away: loserOf('QF4'),
+          official: loserOf('QF1'),
         },
         '3rd/5th 3rd Place': {
-          home: { sourceIndex: 0, type: 'loser' },
-          away: { sourceIndex: 1, type: 'loser' }
-        }
-      }
+          home: loserOf('3rd/5th SF1'),
+          away: loserOf('3rd/5th SF2'),
+          official: winnerOf('3rd/5th SF1'),
+        },
+        '3rd/5th Final': {
+          home: winnerOf('3rd/5th SF1'),
+          away: winnerOf('3rd/5th SF2'),
+          official: loserOf('3rd/5th SF1'),
+        },
+      },
     },
   ],
   timing: {

@@ -154,7 +154,7 @@ export function genericizeFlowState(state: FlowState, name: string, description:
   const hasValue = (resolved: { group?: number; team?: number; reference?: string }): boolean =>
     resolved.group !== undefined || (resolved.reference !== undefined && resolved.reference !== '');
 
-  const resolveOfficial = (official: { type?: string; name?: string; matchName?: string } | null | undefined) => {
+  const resolveOfficial = (official: TeamReference | null | undefined) => {
     if (!official) return {};
     if (official.type === 'static') {
         const team = state.globalTeams.find(t => t.label === official.name || t.id === official.name);
@@ -167,9 +167,7 @@ export function genericizeFlowState(state: FlowState, name: string, description:
         }
         return { reference: official.name };
     }
-    if (official.type === 'winner') return { reference: `Winner ${official.matchName}` };
-    if (official.type === 'loser') return { reference: `Loser ${official.matchName}` };
-    return {};
+    return resolveTeam(null, official);
   };
 
   const gameNodes = state.nodes.filter(isGameNode);
@@ -249,16 +247,20 @@ export function genericizeFlowState(state: FlowState, name: string, description:
 }
 
 /**
- * Extract the standing that a winner/loser reference points to, or null when
- * the reference is absent or does not target a standing in `byStanding`.
+ * Standings of the slots a reference depends on: the game of a winner/loser
+ * reference, or every game of the stage a rank reference points at (the stage
+ * must exist before the reference can be parsed). Empty when nothing matches.
  */
-function refStandingTarget(
+function refStandingTargets(
   ref: string | undefined,
   byStanding: Map<string, GenericTemplateSlot>
-): string | null {
-  if (!ref) return null;
-  const m = ref.match(/^(?:Winner|Loser) (.+)$/);
-  return m && byStanding.has(m[1]) ? m[1] : null;
+): string[] {
+  if (!ref) return [];
+  const outcome = ref.match(/^(?:Winner|Loser) (.+)$/);
+  if (outcome) return byStanding.has(outcome[1]) ? [outcome[1]] : [];
+  const rank = ref.match(/^Rank \d+(?: .*?)? from (.*)$/);
+  if (!rank) return [];
+  return [...byStanding.values()].filter((s) => s.stage === rank[1]).map((s) => s.standing);
 }
 
 /** Stable slot ordering: lower field first, then alphabetical standing. */
@@ -289,8 +291,7 @@ function buildDependencyGraph(slots: GenericTemplateSlot[]): {
 
   for (const slot of slots) {
     for (const ref of [slot.home_reference, slot.away_reference]) {
-      const target = refStandingTarget(ref, byStanding);
-      if (target) {
+      for (const target of refStandingTargets(ref, byStanding)) {
         inDegree.set(slot.standing, (inDegree.get(slot.standing) ?? 0) + 1);
         rdeps.set(target, [...(rdeps.get(target) ?? []), slot.standing]);
       }
