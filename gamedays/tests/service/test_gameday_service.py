@@ -43,3 +43,4 @@ class TestGamedayService(TestCase):
             gs = GamedayService.create(gameday.pk)
         games_to_whistle = gs.get_games_to_whistle("*")
         assert len(games_to_whistle) == 10
+        assert set(games_to_whistle["stage_category"]) == {"preliminary", "final"}

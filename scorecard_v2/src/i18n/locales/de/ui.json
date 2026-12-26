@@ -143,6 +143,9 @@
     "sending": "Sendet …",
     "sub": "{{home}} – {{away}} · Bestätigung",
     "submit": "Ergebnis abschicken",
+    "tieAccept": "Trotzdem ohne Sieger beenden",
+    "tieText": "Spiele, die auf den Sieger warten, bleiben leer, bis es einen gibt. Über „Spielstand bearbeiten“ zurück zur Erfassung und dort die Overtime eintragen.",
+    "tieTitle": "Unentschieden im K.-o.-Spiel",
     "title": "Spielende",
     "transferFirst": "Erst übertragen, dann abschicken – sonst fehlt der Eintrag im Ergebnis."
   },
