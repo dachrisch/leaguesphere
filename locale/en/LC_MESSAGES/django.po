@@ -370,18 +370,12 @@ msgstr "No teams"
 msgid "league_manager.team_directory.no_clubs"
 msgstr "No clubs available."
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.brand"
 msgid "teammanager.team_dashboard.club_navigation"
 msgstr "Club Navigation"
 
-#, fuzzy
-#| msgid "league_manager.team_directory.no_teams"
 msgid "teammanager.team_dashboard.club_nav_teams"
 msgstr "No teams"
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.officials"
 msgid "teammanager.team_dashboard.club_nav_officials"
 msgstr "Officials"
 
@@ -391,8 +385,6 @@ msgstr "Overview"
 msgid "league_manager.team_navigation.all_appearances"
 msgstr "All appearances"
 
-#, fuzzy
-#| msgid "league_manager.team_navigation.gamedays"
 msgid "teammanager.team_dashboard.club_nav_gamedays"
 msgstr "Gamedays"
 
