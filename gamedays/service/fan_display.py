@@ -5,7 +5,9 @@ The single resolution rule for fan surfaces:
     Team.display_name -> Club.display_name -> Club.name
 
 with the team description as the fallback for a team without a club and for a
-Spielgemeinschaft (which keeps its own identity, never a member club's brand).
+Spielgemeinschaft (which keeps its own identity, never a member club's brand)
+or a playoff placeholder ("Gewinner SF1"), whose shared ``dummy`` club is no
+brand at all.
 When two teams in the same view or game resolve to the same base name, the
 resolver appends a distinguishing category badge (when every member of the
 duplicate group has a distinct category) or a stable Roman suffix derived
@@ -53,26 +55,33 @@ def club_brand(club) -> str:
     return (club.display_name or "").strip() or club.name
 
 
+def _keeps_own_name(team) -> bool:
+    """SG, clubless and placeholder teams are never named after a club."""
+    # Imported late: the club model imports this module.
+    from gamedays.models.club import is_dummy_club
+
+    return (
+        getattr(team, "is_sg", False)
+        or not getattr(team, "club_id", None)
+        or is_dummy_club(getattr(team, "club", None))
+    )
+
+
 def fan_base_name(team) -> str:
     """The base fan display before same-view disambiguation.
 
-    ``Team.display_name`` wins; an SG or clubless team keeps its own
-    description; otherwise the club's display name, then the legal club name.
+    ``Team.display_name`` wins; an SG, clubless or placeholder team keeps its
+    own description; otherwise the club's display name, then the legal club
+    name.
     """
     explicit = (getattr(team, "display_name", "") or "").strip()
     if explicit:
         return explicit
-    if getattr(team, "is_sg", False):
-        return team.description
-    club_id = getattr(team, "club_id", None)
-    if club_id:
-        club = getattr(team, "club", None)
-        if club is not None:
-            club_brand = (getattr(club, "display_name", "") or "").strip()
-            if club_brand:
-                return club_brand
-            if club.name:
-                return club.name
+    club = None if _keeps_own_name(team) else getattr(team, "club", None)
+    if club is not None:
+        brand = (getattr(club, "display_name", "") or "").strip() or club.name
+        if brand:
+            return brand
     return team.description
 
 
@@ -142,13 +151,13 @@ class FanDisplay:
 def _default_group_badge(team) -> str:
     """The badge a single club team carries without a collision.
 
-    A team with an explicit brand override or a clubless/SG fallback already
-    names itself; a club-derived base shows its category badge (the #3254
-    behaviour, e.g. "Augsburg Centurions U13").
+    A team with an explicit brand override or a clubless/SG/placeholder team
+    already names itself; a club-derived base shows its category badge (the
+    #3254 behaviour, e.g. "Augsburg Centurions U13").
     """
     if (getattr(team, "display_name", "") or "").strip():
         return ""
-    if getattr(team, "is_sg", False) or not getattr(team, "club_id", None):
+    if _keeps_own_name(team):
         return ""
     return getattr(team, "category", "") or ""
 
