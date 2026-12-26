@@ -25,9 +25,13 @@ prod dev copy, stage jail, stage dev env copy — differing only in
 - `<container_dir>/.env`, `ls.env` (and `.staging` variants) rendered from
   `templates/docker.env.j2` / `templates/ls.env.j2`.
 - Existing `media` named volume ownership repaired to `django:django` from a
-  one-off root helper container before compose starts (the app runs as uid
-  1000 and cannot chown a root-owned volume; fresh volumes inherit the image
-  directory ownership).
+  one-off root helper container after compose starts both the app and www
+  containers sharing it (the app runs as uid 1000 and cannot chown a root-owned
+  volume). Docker initialises empty volumes from the mount point ownership in
+  every image, and older frontend images had a root-owned `/media`; the helper
+  also writes a `.volume-initialized` sentinel so the non-empty volume is no
+  longer re-initialised on later container starts. New frontend images own
+  `/media` as `1000:1000` as well.
 - `docker compose` up for `leaguesphere` (prod) or `leaguesphere_stage` (stage),
   with `pull: always` unless `-e app_compose_pull=never`.
 - Prod only: the DB-volume guard — if the database named in the vars is missing

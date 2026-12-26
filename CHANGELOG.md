@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.47.2](https://github.com/dachrisch/leaguesphere/compare/v6.47.1...v6.47.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **container:** keep media volume repair stamped after stack start ([0072e4d](https://github.com/dachrisch/leaguesphere/commit/0072e4decb66333463206052ad1dcf6715184e40))
+* **container:** keep media volume repair stamped after stack start ([39eccd1](https://github.com/dachrisch/leaguesphere/commit/39eccd103bd3cf69b762de04b1bc9d040d2abbf6))
+* **probe:** read the public deploy gate instead of game-progress ([3bf7b09](https://github.com/dachrisch/leaguesphere/commit/3bf7b09d4ebfc8017ea20aa6f00ca74e58b8fefd))
+
 ## [6.47.1](https://github.com/dachrisch/leaguesphere/compare/v6.47.0...v6.47.1) (2026-12-26)
 
 

@@ -22,8 +22,11 @@ that commit instead of the configured branch (`master`).
   `.liveticker-stream`) from Docker Hub tags, not from a build.
 - `ls.env.demo`, `docker.env` rendered into the demo container dir.
 - Existing demo `media` named volume ownership repaired to `django:django`
-  from a one-off root helper container before compose starts (covers old
-  root-owned volumes while the app runs as uid 1000).
+  from a one-off root helper container after compose starts both the app and
+  www containers sharing it (covers old root-owned volumes and files such as
+  `feedback-2026-11-04`, while the app runs as uid 1000). The helper also
+  writes a `.volume-initialized` sentinel so the non-empty volume is no longer
+  re-initialised by older frontend images whose `/media` is root-owned.
 - Django migrations, `seed_demo_data`, `seed_scorecard_demo`, then a DB snapshot.
   Ofelia inside the container re-runs the reset nightly (`entrypoint.demo.sh`).
 
