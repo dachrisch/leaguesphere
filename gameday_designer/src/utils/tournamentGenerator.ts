@@ -215,6 +215,7 @@ function createStages(
         const stageId = `stage-${uuidv4()}`;
         const stage = createStageNode(stageId, fields[i].id, {
           name: `${stageTemplate.name}${fields.length > 1 ? ` (Feld ${i + 1})` : ''}`,
+          category: stageTemplate.category,
           stageType: stageTemplate.stageType,
           order: stageOrderCounter,
           progressionMode: stageTemplate.progressionMode,
@@ -252,6 +253,7 @@ function createStages(
         
         const stage = createStageNode(stageId, fields[fieldIndex].id, {
           name: `${stageTemplate.name} ${groupLabel}`,
+          category: stageTemplate.category,
           stageType: stageTemplate.stageType,
           order: stageOrderCounter,
           progressionMode: stageTemplate.progressionMode,
@@ -271,6 +273,7 @@ function createStages(
       const stageId = `stage-${uuidv4()}`;
       const stage = createStageNode(stageId, fields[fieldIndex].id, {
         name: stageTemplate.name,
+        category: stageTemplate.category,
         stageType: stageTemplate.stageType,
         order: stageOrderCounter,
         progressionMode: stageTemplate.progressionMode,
