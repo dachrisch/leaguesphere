@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.47.0](https://github.com/dachrisch/leaguesphere/compare/v6.46.2...v6.47.0) (2026-12-26)
+
+
+### Features
+
+* **scorecard-v2:** use the site's app bar and keep the theme choice ([1a31ed1](https://github.com/dachrisch/leaguesphere/commit/1a31ed166eb6cf41f8015836d08e92c548da4393))
+
 ## [6.46.2](https://github.com/dachrisch/leaguesphere/compare/v6.46.1...v6.46.2) (2026-12-26)
 
 
