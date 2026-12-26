@@ -82,6 +82,14 @@ COPY --chown=${APP_USER}:${APP_USER} container/entrypoint.demo.sh /app/entrypoin
 COPY --from=app-builder --chown=${APP_USER}:${APP_USER} \
     /app/THIRD_PARTY_LICENSES ${APP_DIR}/THIRD_PARTY_LICENSES
 
+# User uploads (MEDIA_ROOT) are a Docker named volume mounted at
+# /app/league_manager/media. Creating the directory owned by APP_USER before
+# USER makes Docker initialise a fresh empty volume with that ownership; the
+# app runs as non-root and cannot chown a root-owned volume itself. Existing
+# root-owned volumes are repaired by the deploy roles (ls_app / ls_demo).
+RUN mkdir -p ${APP_DIR}/league_manager/media && \
+    chown ${APP_USER}:${APP_USER} ${APP_DIR}/league_manager/media
+
 USER ${APP_USER}
 WORKDIR ${APP_DIR}
 

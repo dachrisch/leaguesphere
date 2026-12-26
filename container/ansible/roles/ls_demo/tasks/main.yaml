@@ -4,6 +4,7 @@
   tags:
     - ls.demo
     - ls.demo.config
+    - ls.demo.deploy.media
 
 - name: Pull latest code from repository
   import_tasks: pull.yaml
