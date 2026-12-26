@@ -196,6 +196,7 @@
                         <th scope="col">{% translate "teammanager.club_detail.teams" %}</th>
                         <th scope="col">{% translate "teammanager.club_detail.players" %}</th>
                         <th scope="col">{% translate "teammanager.club_detail.sideline" %}</th>
+                        <th scope="col">{% translate "teammanager.club_detail.referees" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -205,6 +206,7 @@
                             <td>{{ row.teams }}</td>
                             <td>{{ row.players }}</td>
                             <td>{{ row.sideline }}</td>
+                            <td>{{ row.officials }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

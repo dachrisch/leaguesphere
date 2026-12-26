@@ -107,7 +107,7 @@ class VenueMapPageTests(TestCase):
         assert response.status_code == 200
         content = response.content.decode()
         assert "leaflet@1.9.4" in content
-        assert "leaflet.markercluster@1.5.3" in content
+        assert "leaflet.markercluster@1.5.3" not in content
         assert "https://www.openstreetmap.org/copyright" in content
         assert 'href="https://www.openstreetmap.org/"' in content
         assert 'target="_blank"' in content
@@ -118,7 +118,7 @@ class VenueMapPageTests(TestCase):
         assert "Bayern" in content
         assert "Erwachsene" in content
         assert reverse("api-venue-map") in content
-        assert "venues/venue_map.js?v=3" in content
+        assert "venues/venue_map.js?v=4" in content
         assert 'data-color-mode="league"' in content
         assert 'data-color-mode="association"' in content
         assert 'id="venue-map-legend"' in content
@@ -257,7 +257,7 @@ class VenueMapPageTests(TestCase):
 
 
 class VenueMapStaticAssetTests(SimpleTestCase):
-    def test_map_script_uses_osm_tiles_and_marker_cluster(self):
+    def test_map_script_uses_osm_tiles_without_marker_clustering(self):
         path = (
             Path(__file__).resolve().parents[1] / "static" / "venues" / "venue_map.js"
         )
@@ -269,7 +269,8 @@ class VenueMapStaticAssetTests(SimpleTestCase):
         assert tile_url.hostname == "{s}.tile.openstreetmap.org"
         assert tile_url.path == "/{z}/{x}/{y}.png"
         assert "openstreetmap.org/copyright" in source
-        assert "markerClusterGroup" in source
+        assert "markerClusterGroup" not in source
+        assert "L.layerGroup()" in source
         assert "venue-osm-card" not in source
         assert "openstreetmap.org/?mlat=" not in source
         assert "CATEGORY_PALETTE" in source
