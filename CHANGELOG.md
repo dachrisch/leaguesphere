@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.48.1](https://github.com/dachrisch/leaguesphere/compare/v6.48.0...v6.48.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **designer:** wire template playoffs to group ranks ([e3c185e](https://github.com/dachrisch/leaguesphere/commit/e3c185e9c67dbf89f29db7d2b0366f4188d0e15a))
+* **gamedays:** group designer gamedays by stage in tables ([fb62968](https://github.com/dachrisch/leaguesphere/commit/fb62968473fff5f74ea88a36083af4c52a5adbb8))
+* **gamedays:** group designer gamedays by stage in tables ([e1a09ac](https://github.com/dachrisch/leaguesphere/commit/e1a09acb2eec7464730347e0a9bbb2e639e9beca))
+* **gameevents:** keep the running half for events without a period ([7056ce0](https://github.com/dachrisch/leaguesphere/commit/7056ce0903d803368cce4dad388826ecc13f8028))
+* **gameevents:** keep the running half for events without a period ([0404d9e](https://github.com/dachrisch/leaguesphere/commit/0404d9e7ad1c3c1aec41b1018749b3c922812609))
+* **league-table:** rank a new league and explain a missing table ([e1230f5](https://github.com/dachrisch/leaguesphere/commit/e1230f5af2e161e993f9c1f6f78dc71dc4d8b618))
+* **league-table:** rank a new league and explain a missing table ([d6deb3e](https://github.com/dachrisch/leaguesphere/commit/d6deb3e82c6ca7856066a65f98fb9ec1fe1ea101))
+
 ## [6.48.0](https://github.com/dachrisch/leaguesphere/compare/v6.47.2...v6.48.0) (2026-12-26)
 
 
