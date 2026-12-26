@@ -9,6 +9,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import i18n from '../i18n/config';
 import type {
   FlowNode,
   FieldNode,
@@ -108,7 +109,7 @@ export function useNodesState(
       if (includeStage) {
         const stageId = `stage-${uuidv4()}`;
         const newStage = createStageNode(stageId, id, {
-          name: 'Preliminary', category: 'preliminary', stageType: 'STANDARD', order: 0,
+          name: i18n.t('domain:generatedName.preliminary'), category: 'preliminary', stageType: 'STANDARD', order: 0,
           defaultGameDuration: resolvedDefaultGameDuration,
           defaultBreakBetweenGames: resolvedDefaultBreakBetweenGames,
         });
@@ -134,13 +135,13 @@ export function useNodesState(
       const existingStages = nodes.filter((n) => isStageNode(n) && n.parentId === fieldId);
       const stageCount = existingStages.length;
 
-      let defaultName = 'Preliminary';
+      let defaultName = i18n.t('domain:generatedName.preliminary');
       let defaultCategory: StageCategory = 'preliminary';
       if (stageCount === 1) {
-        defaultName = 'Final';
+        defaultName = i18n.t('domain:generatedName.finalStage');
         defaultCategory = 'final';
       } else if (stageCount > 1) {
-        defaultName = `Stage ${stageCount + 1}`;
+        defaultName = `${i18n.t('domain:stage')} ${stageCount + 1}`;
         defaultCategory = 'custom';
       }
 
@@ -210,7 +211,7 @@ export function useNodesState(
         const fieldId = selected.id;
         const stageId = `stage-${uuidv4()}`;
         const newStage = createStageNode(stageId, fieldId, {
-          name: 'Preliminary', category: 'preliminary', stageType: 'STANDARD', order: 0,
+          name: i18n.t('domain:generatedName.preliminary'), category: 'preliminary', stageType: 'STANDARD', order: 0,
           defaultGameDuration: resolvedDefaultGameDuration,
           defaultBreakBetweenGames: resolvedDefaultBreakBetweenGames,
         });
@@ -229,7 +230,7 @@ export function useNodesState(
         // Create stage in existing field
         const stageId = `stage-${uuidv4()}`;
         const newStage = createStageNode(stageId, firstField.id, {
-          name: 'Preliminary', category: 'preliminary', stageType: 'STANDARD', order: 0,
+          name: i18n.t('domain:generatedName.preliminary'), category: 'preliminary', stageType: 'STANDARD', order: 0,
           defaultGameDuration: resolvedDefaultGameDuration,
           defaultBreakBetweenGames: resolvedDefaultBreakBetweenGames,
         });
@@ -244,7 +245,7 @@ export function useNodesState(
 
       const newField = createFieldNode(fieldId, { name: `Feld ${fieldCount + 1}`, order: fieldCount });
       const newStage = createStageNode(stageId, fieldId, {
-        name: 'Preliminary', category: 'preliminary', stageType: 'STANDARD', order: 0,
+        name: i18n.t('domain:generatedName.preliminary'), category: 'preliminary', stageType: 'STANDARD', order: 0,
         defaultGameDuration: resolvedDefaultGameDuration,
         defaultBreakBetweenGames: resolvedDefaultBreakBetweenGames,
       });
@@ -274,7 +275,7 @@ export function useNodesState(
       // Note: We use nodes from closure here, which might be stale if hierarchy was just created.
       // However, we rely on setNodes being batched or sequential in tests.
       const gamesInStage = nodes.filter((n) => isGameNode(n) && n.parentId === targetStageId);
-      const standing = options?.standing ?? `Game ${nodes.filter(isGameNode).length + 1}`;
+      const standing = options?.standing ?? `${i18n.t('domain:game')} ${nodes.filter(isGameNode).length + 1}`;
       const position = { x: 30, y: 50 + gamesInStage.length * 120 };
 
       const targetStage = nodes.find((n): n is StageNode => n.id === targetStageId && isStageNode(n));

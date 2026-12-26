@@ -175,8 +175,8 @@ DYNAMIC_REF_CASES = [
     (
         {"type": "rank", "place": 1, "stageName": "Vorrunde", "stageId": ""},
         {"type": "rank", "place": 2, "stageName": "Vorrunde", "stageId": ""},
-        "Rank 1 Vorrunde",
-        "Rank 2 Vorrunde",
+        "Platz 1 Vorrunde",
+        "Platz 2 Vorrunde",
     ),
     (
         {
@@ -193,8 +193,8 @@ DYNAMIC_REF_CASES = [
             "stageName": "Quali",
             "stageId": "",
         },
-        "Rank 1 in Pool B of Quali",
-        "Rank 2 in Pool B of Quali",
+        "Platz 1 in Pool B von Quali",
+        "Platz 2 in Pool B von Quali",
     ),
     (
         {"type": "groupTeam", "group": 0, "team": 0},
@@ -448,7 +448,7 @@ class TestPublishCreatesGameinfos:
             ({"type": "loser", "matchName": "VF 2"}, "Verlierer VF 2"),
             (
                 {"type": "rank", "place": 1, "stageName": "Vorrunde", "stageId": ""},
-                "Rank 1 Vorrunde",
+                "Platz 1 Vorrunde",
             ),
             (
                 {
@@ -458,7 +458,7 @@ class TestPublishCreatesGameinfos:
                     "stageName": "Quali",
                     "stageId": "",
                 },
-                "Rank 3 in Pool B of Quali",
+                "Platz 3 in Pool B von Quali",
             ),
         ],
     )
