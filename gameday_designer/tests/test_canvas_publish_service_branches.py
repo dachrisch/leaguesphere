@@ -159,7 +159,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
         ({"type": "winner"}, "Gewinner "),
         ({"type": "loser", "matchName": "VF 2"}, "Verlierer VF 2"),
         ({"type": "standing", "place": 2, "groupName": "Gruppe A"}, "P2 Gruppe A"),
-        ({"type": "rank", "place": 1, "stageName": "Vorrunde"}, "Rank 1 Vorrunde"),
+        ({"type": "rank", "place": 1, "stageName": "Vorrunde"}, "Platz 1 Vorrunde"),
         (
             {
                 "type": "groupRank",
@@ -167,7 +167,7 @@ class TestCanvasPublishServiceResolveDynamicTeam(TestCase):
                 "groupName": "Pool B",
                 "stageName": "Quali",
             },
-            "Rank 3 in Pool B of Quali",
+            "Platz 3 in Pool B von Quali",
         ),
         ({"type": "groupTeam", "group": "A", "team": 1}, "A_1"),
         ({"type": "static", "name": "t1"}, ""),

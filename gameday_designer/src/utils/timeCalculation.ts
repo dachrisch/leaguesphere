@@ -353,11 +353,11 @@ function scheduleStageGame(
 /** Priority score for a game's standing label (higher = later in the sort). */
 function getStandingPriority(standing: string): number {
   if (standing.includes('final')) return 100;
-  if (standing.includes('3rd place') || standing.includes('3. platz')) return 90;
-  if (standing.includes('5th place') || standing.includes('5. platz')) return 80;
-  if (standing.includes('7th place') || standing.includes('7. platz')) return 70;
-  if (standing.includes('sf')) return 50;
-  if (standing.includes('qf')) return 40;
+  if (/3rd place|3\. platz|platz 3/.test(standing)) return 90;
+  if (/5th place|5\. platz|platz 5/.test(standing)) return 80;
+  if (/7th place|7\. platz|platz 7/.test(standing)) return 70;
+  if (/sf|hf/.test(standing)) return 50;
+  if (/qf|vf/.test(standing)) return 40;
   return 0;
 }
 

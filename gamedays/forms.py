@@ -208,6 +208,10 @@ ResourceUrlFormSet = inlineformset_factory(
     Gameday,
     ResourceUrl,
     fields=["url", "description"],
+    labels={
+        "url": gettext_lazy("gamedays.forms.link_url_label"),
+        "description": gettext_lazy("gamedays.forms.link_description_label"),
+    },
     widgets={
         "url": forms.URLInput(attrs=FORM_CONTROL),
         "description": forms.TextInput(attrs=FORM_CONTROL),
@@ -224,9 +228,14 @@ class GamedayFormContext:
 
 
 class GamedayForm(forms.ModelForm):
-    name = forms.CharField(max_length=100)
-    season = forms.ModelChoiceField(queryset=Season.objects.all())
+    name = forms.CharField(
+        label=gettext_lazy("gamedays.forms.name_label"), max_length=100
+    )
+    season = forms.ModelChoiceField(
+        label=gettext_lazy("gamedays.forms.season_label"), queryset=Season.objects.all()
+    )
     league = forms.ModelChoiceField(
+        label=gettext_lazy("gamedays.forms.league_label"),
         queryset=League.objects.all(),
         empty_label=gettext_lazy("gamedays.forms.select_placeholder"),
     )
@@ -257,6 +266,19 @@ class GamedayForm(forms.ModelForm):
             "application_closes_at",
             "allow_teams_to_apply_override",
         ]
+        labels = {
+            "date": gettext_lazy("gamedays.forms.date_label"),
+            "start": gettext_lazy("gamedays.forms.start_label"),
+            "application_opens_at": gettext_lazy(
+                "gamedays.forms.application_opens_label"
+            ),
+            "application_closes_at": gettext_lazy(
+                "gamedays.forms.application_closes_label"
+            ),
+            "allow_teams_to_apply_override": gettext_lazy(
+                "gamedays.forms.allow_teams_to_apply_label"
+            ),
+        }
         widgets = {
             "date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "start": forms.TimeInput(

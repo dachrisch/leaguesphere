@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import i18n from '../i18n/config';
 import type {
   FlowNode,
   GameNodeData,
@@ -175,7 +176,7 @@ export function useTeamPoolState(
 
       const newGroup: GlobalTeamGroup = {
         id,
-        name: name ?? `Group ${order + 1}`,
+        name: name ?? `${i18n.t('domain:group')} ${order + 1}`,
         order,
       };
 

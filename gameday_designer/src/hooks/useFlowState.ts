@@ -320,7 +320,7 @@ function useFlowStateInternal(initialState?: Partial<FlowState>, onStateChange?:
       const id = `game-${uuidv4()}`;
       const position = calculateNewNodePosition(nodes, 'game');
       const gameCount = nodes.filter(isGameNode).length;
-      const standing = options?.standing ?? `Game ${gameCount + 1}`;
+      const standing = options?.standing ?? `${i18n.t('domain:game')} ${gameCount + 1}`;
       const newNode = createGameNode(id, position, { ...options, standing });
       setNodes((nds) => [...nds, newNode]);
       onStateChange?.();

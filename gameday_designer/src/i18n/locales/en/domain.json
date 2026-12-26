@@ -24,5 +24,20 @@
     "published": "Published",
     "in_progress": "In Progress",
     "completed": "Completed"
+  },
+  "generatedName": {
+    "preliminary": "Preliminary",
+    "finalStage": "Final",
+    "playoffs": "Playoffs",
+    "final": "Final",
+    "places5to8": "Places 5-8",
+    "groupStage": "Group Stage {{group}}",
+    "groupGame": "{{group}} Game {{number}}",
+    "quarterfinal": "QF{{number}}",
+    "semifinal": "SF{{number}}",
+    "placementSemifinal": "5-8 SF{{number}}",
+    "thirdPlace": "3rd Place",
+    "fifthPlace": "5th Place",
+    "seventhPlace": "7th Place"
   }
 }
