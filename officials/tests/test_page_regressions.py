@@ -115,6 +115,30 @@ class OfficialPagesTest(TestCase):
         with self.assertNumQueries(one):
             self.client.get(url)
 
+    def test_team_list_query_count_does_not_grow_with_officiated_games_when_signed_in(
+        self,
+    ):
+        # A signed-in user sees the officiated-games section, so the page must
+        # not run one (pandas-heavy) query per officiated gameday on load.
+        self.client.force_login(User.objects.create_user("fan", password="pw"))
+        url = f"/officials/team/{self.team.pk}/list/{YEAR}/"
+
+        def officiate(gameday):
+            game = gameday.gameinfo_set.first()
+            game.officials = self.team
+            game.save()
+
+        # One gameday where the team officiates.
+        officiate(DBSetup().g62_status_empty())
+        one = self._count(url)
+
+        # Two more gamedays where the team officiates - the count must stay flat.
+        officiate(DBSetup().g62_status_empty())
+        officiate(DBSetup().g62_status_empty())
+        pin_request_path_caches()
+        with self.assertNumQueries(one):
+            self.client.get(url)
+
     @property
     def gameday_association(self):
         from gamedays.models import Association

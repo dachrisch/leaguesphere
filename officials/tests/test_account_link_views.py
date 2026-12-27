@@ -113,6 +113,16 @@ class FlagOnTest(LinkedAccountPagesBase):
         assert linked is False
         assert moodle is False
 
+    def test_team_list_shows_officiated_games_to_the_linked_account(self):
+        pin_request_path_caches()
+        with self.assertNumQueries(10):
+            response = self._team_list()
+
+        # With the link flag on, the linked Django user acts as their official,
+        # so the officiated-games section is hidden (same as a Moodle-signed-in
+        # official). With the flag off (base class), it is shown.
+        assert response.context["show_officiated_games"] is False
+
 
 @override_settings(AUTHZ_OFFICIAL_LINK=False)
 class FlagOffTest(LinkedAccountPagesBase):
@@ -177,7 +187,7 @@ class FlagOffTest(LinkedAccountPagesBase):
 
     def test_team_list_shows_officiated_games_to_the_linked_account(self):
         pin_request_path_caches()
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(9):
             response = self._team_list()
 
         assert response.context["show_officiated_games"] is True

@@ -656,6 +656,31 @@ msgstr "%(gameday)s - Signup requires a license valid on the gameday."
 msgid "officials.signup.limit_reached"
 msgstr "%(gameday)s - The limit of %(limit)s has been reached."
 
+#, python-format
+msgid "officials.list.officiated_games %(count)s"
+msgstr "Officiated games (%(count)s)"
+
+msgid "officials.common.date"
+msgstr "Date"
+
+msgid "officials.common.gameday"
+msgstr "Gameday"
+
+msgid "officials.list.col_home"
+msgstr "Home"
+
+msgid "officials.list.col_away"
+msgstr "Away"
+
+msgid "officials.list.col_violations"
+msgstr "Violations"
+
+msgid "officials.list.violations_title"
+msgstr "Officials incomplete:"
+
+msgid "officials.list.no_officiated_games"
+msgstr "No officiated games found in this season."
+
 msgid "officials.pagination.aria_label"
 msgstr "Game official entries"
 
@@ -1196,31 +1221,6 @@ msgstr "DFFL games as side judge"
 
 msgid "officials.list.tooltip_side_judge_external"
 msgstr "External games as side judge"
-
-#, python-format
-msgid "officials.list.officiated_games %(count)s"
-msgstr "Officiated games (%(count)s)"
-
-msgid "officials.common.date"
-msgstr "Date"
-
-msgid "officials.common.gameday"
-msgstr "Gameday"
-
-msgid "officials.list.col_home"
-msgstr "Home"
-
-msgid "officials.list.col_away"
-msgstr "Away"
-
-msgid "officials.list.col_violations"
-msgstr "Violations"
-
-msgid "officials.list.violations_title"
-msgstr "Officials incomplete:"
-
-msgid "officials.list.no_officiated_games"
-msgstr "No officiated games found in this season."
 
 #, python-format
 msgid "officials.profile.og_title %(id)s"

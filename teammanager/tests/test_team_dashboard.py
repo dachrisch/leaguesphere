@@ -404,9 +404,21 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         pin_request_path_caches()
         logged_in = self.client.get(self.url)
         content = logged_in.content.decode()
-        assert "Geleitete Spiele" in content
-        assert "Geleiteter Spieltag" in content
-        assert "Olaf" not in content
+        officials_section_url = reverse(
+            "view-officials-officiated-games-team-dashboard",
+            kwargs={"pk": self.team.pk, "season": 2026},
+        )
+        # The officiated-games table is lazy-loaded via the fragment endpoint
+        # (#3472), so the initial page load stays flat: no "Geleitete Spiele"
+        # in the initial HTML, but the section URL is present.
+        assert "Geleitete Spiele" not in content
+        assert officials_section_url in content
+        # The fragment endpoint carries the table.
+        fragment = self.client.get(officials_section_url)
+        assert fragment.status_code == 200
+        assert "Geleitete Spiele" in fragment.content.decode()
+        assert "Geleiteter Spieltag" in fragment.content.decode()
+        assert "Olaf" not in fragment.content.decode()
 
         self.client.force_login(self.staff)
         staff_response = self.client.get(self.url)

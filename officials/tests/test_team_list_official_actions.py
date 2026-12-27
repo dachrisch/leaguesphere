@@ -22,7 +22,7 @@ from gamedays.tests.setup_factories.factories import (
 )
 from matchreport.constants import REPORT_TABLE_RENDER_CONFIG
 from matchreport.service.officiated_games_service import get_team_officiated_games
-from officials.urls import OFFICIALS_LIST_FOR_TEAM
+from officials.urls import OFFICIALS_LIST_FOR_TEAM_AND_YEAR, OFFICIALS_OFFICIATED_GAMES
 from officials.tests.setup_factories.factories_officials import OfficialFactory
 
 CLAIM_URL_NAME = "view-officials-selfservice-claim"
@@ -46,10 +46,8 @@ class TestTeamListOfficialActions(TestCase):
         self.unassign_url = reverse(
             UNASSIGN_URL_NAME, kwargs={"pk": self.game_official.pk}
         )
-        self.team_list_url = reverse(
-            OFFICIALS_LIST_FOR_TEAM, kwargs={"pk": self.team.pk}
-        )
 
+    # query-assertion-exempt: renders markup links; not a result-set-size query count
     def test_staff_team_list_has_actions_with_encoded_team_list_next(self):
         self.client.force_login(
             User.objects.create_user(
@@ -57,11 +55,22 @@ class TestTeamListOfficialActions(TestCase):
             )
         )
 
-        response = self.client.get(self.team_list_url)
+        team_list_url = reverse(
+            OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
+            kwargs={"pk": self.team.pk, "season": self.year},
+        )
+        # The "Geleitete Spiele" table is lazy-loaded through the fragment
+        # endpoint, so its markup (and the claim/unassign links) live there,
+        # not in the initial page HTML.
+        response = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": self.team.pk, "season": self.year},
+            )
+        )
         content = response.content.decode()
 
-        expected_next = urlencode({"next": self.team_list_url})
-        self.assertEqual(expected_next, "next=%2Fofficials%2Fteam%2F69%2Flist%2F")
+        expected_next = urlencode({"next": team_list_url})
         self.assertEqual(response.status_code, 200)
         self.assertIn("Geleitete Spiele", content)
         self.assertIn("Zuordnen", content)
@@ -70,6 +79,7 @@ class TestTeamListOfficialActions(TestCase):
         self.assertIn(self.unassign_url, content)
         self.assertEqual(content.count(f"?{expected_next}"), 2)
 
+    # query-assertion-exempt: renders markup links; not a result-set-size query count
     def test_non_staff_team_list_has_no_actions(self):
         self.client.force_login(
             User.objects.create_user(
@@ -77,7 +87,12 @@ class TestTeamListOfficialActions(TestCase):
             )
         )
 
-        response = self.client.get(self.team_list_url)
+        response = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": self.team.pk, "season": self.year},
+            )
+        )
         content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
@@ -87,6 +102,7 @@ class TestTeamListOfficialActions(TestCase):
         self.assertNotIn(self.claim_url, content)
         self.assertNotIn(self.unassign_url, content)
 
+    # query-assertion-exempt: renders markup links; not a result-set-size query count
     def test_service_default_still_omits_action_links(self):
         games = get_team_officiated_games(
             self.team.pk, self.year, REPORT_TABLE_RENDER_CONFIG
@@ -97,17 +113,24 @@ class TestTeamListOfficialActions(TestCase):
         self.assertNotIn(self.claim_url, refs)
         self.assertNotIn(self.unassign_url, refs)
 
+    # query-assertion-exempt: a rendering/action-link presence check, not a
+    # result-set-size query-count test.
+    # query-assertion-exempt: renders markup links; not a result-set-size query count
     def test_service_opt_in_uses_the_provided_next_path(self):
+        team_list_url = reverse(
+            OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
+            kwargs={"pk": self.team.pk, "season": self.year},
+        )
         games = get_team_officiated_games(
             self.team.pk,
             self.year,
             REPORT_TABLE_RENDER_CONFIG,
             include_official_actions=True,
-            next_path=self.team_list_url,
+            next_path=team_list_url,
         )
 
         refs = games[0]["refs"]
-        expected_next = urlencode({"next": self.team_list_url})
+        expected_next = urlencode({"next": team_list_url})
         self.assertIn("Zuordnen", refs)
         self.assertIn("Zuordnung aufheben", refs)
         self.assertEqual(refs.count(f"?{expected_next}"), 2)

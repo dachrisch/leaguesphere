@@ -23,10 +23,8 @@ from league_table.constants import LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE
 from league_table.service.league_table_service import LeagueTableService
 from officials.identity import acting_official_id
 from officials.models import Official
-from officials.selfservice.policy import is_officials_staff
 from officials.service.game_official_licenses import resolve_current_licenses
 from officials.service.official_service import OfficialService
-from officials.service.officiated_games import team_officiated_games
 from roster.constants import ROSTER_TEAM_GAMEDAYS, ROSTER_TEAM_GAMEDAYS_FOR_SEASON
 
 logger = logging.getLogger(__name__)
@@ -299,7 +297,13 @@ def build_standings(team, memberships) -> list[dict]:
 
 
 def build_officials_context(team, request, year: int) -> dict:
-    """The Officials tab: team officials table + officiated games + valid count."""
+    """The Officials tab: team officials table + officiated games + valid count.
+
+    The officiated-games table is lazy-loaded through
+    ``OfficialsTeamOfficiatedGamesView`` so the page load stays flat for
+    signed-in users independent of how many gamedays the team officiated
+    (#3472).
+    """
     user = request.user
     reveals = reveals_official_names(
         authz_actor(request),
@@ -317,19 +321,18 @@ def build_officials_context(team, request, year: int) -> dict:
         if licenses.get(official_id, {}).get("is_valid")
     )
     show_officiated = user.is_authenticated and acting_official_id(request) is None
-    officiated = []
-    if show_officiated:
-        officiated = team_officiated_games(
-            team.pk,
-            year,
-            include_official_actions=is_officials_staff(request),
-            next_path=request.path,
-        )
     return {
         "officials_list": context["officials_list"],
         "officials_season": year,
         "show_officiated_games": show_officiated,
-        "officiated_games": officiated,
+        "officiated_games_url": (
+            reverse(
+                "view-officials-officiated-games-team-dashboard",
+                kwargs={"pk": team.pk, "season": year},
+            )
+            if show_officiated
+            else ""
+        ),
         "valid_officials": valid_count,
     }
 

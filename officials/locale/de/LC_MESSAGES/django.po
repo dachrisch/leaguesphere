@@ -674,6 +674,31 @@ msgstr ""
 msgid "officials.signup.limit_reached"
 msgstr "%(gameday)s - Das Limit von %(limit)s wurde erreicht."
 
+#, python-format
+msgid "officials.list.officiated_games %(count)s"
+msgstr "Geleitete Spiele (%(count)s)"
+
+msgid "officials.common.date"
+msgstr "Datum"
+
+msgid "officials.common.gameday"
+msgstr "Spieltag"
+
+msgid "officials.list.col_home"
+msgstr "Heim"
+
+msgid "officials.list.col_away"
+msgstr "Auswärts"
+
+msgid "officials.list.col_violations"
+msgstr "Verstöße"
+
+msgid "officials.list.violations_title"
+msgstr "Offizielle unvollständig:"
+
+msgid "officials.list.no_officiated_games"
+msgstr "Keine geleiteten Spiele in dieser Saison gefunden."
+
 msgid "officials.pagination.aria_label"
 msgstr "Einträge der Offiziellen"
 
@@ -1219,31 +1244,6 @@ msgstr "DFFL Spiele als Side Judge"
 
 msgid "officials.list.tooltip_side_judge_external"
 msgstr "Externe Spiele als Side Judge"
-
-#, python-format
-msgid "officials.list.officiated_games %(count)s"
-msgstr "Geleitete Spiele (%(count)s)"
-
-msgid "officials.common.date"
-msgstr "Datum"
-
-msgid "officials.common.gameday"
-msgstr "Spieltag"
-
-msgid "officials.list.col_home"
-msgstr "Heim"
-
-msgid "officials.list.col_away"
-msgstr "Auswärts"
-
-msgid "officials.list.col_violations"
-msgstr "Verstöße"
-
-msgid "officials.list.violations_title"
-msgstr "Offizielle unvollständig:"
-
-msgid "officials.list.no_officiated_games"
-msgstr "Keine geleiteten Spiele in dieser Saison gefunden."
 
 #, python-format
 msgid "officials.profile.og_title %(id)s"
