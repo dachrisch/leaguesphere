@@ -49,6 +49,7 @@ from officials.urls import (
     OFFICIALS_LIST_FOR_TEAM,
     OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
     OFFICIALS_LIST_FOR_ALL_TEAMS,
+    OFFICIALS_OFFICIATED_GAMES,
     OFFICIALS_STATISTICS,
     OFFICIALS_STATISTICS_FOR_SEASON,
     OFFICIALS_PROFILE_GAMELIST,
@@ -182,9 +183,24 @@ class TestOfficiatedGamesSection(TestCase):
 
         assert response.status_code == HTTPStatus.OK
         assert response.context["show_officiated_games"] is True
-        games = response.context["officiated_games"]
-        assert [game["gameinfo_id"] for game in games] == [gameinfo.id]
-        assert "Geleitete Spiele" in response.content.decode()
+        # The officiated-games section is lazy-loaded through a separate
+        # fragment endpoint so the initial page load stays flat: no eager
+        # games in the context and no section markup in the initial HTML.
+        assert response.context["officiated_games"] == []
+        assert response.context["officiated_games_url"]
+        assert "Geleitete Spiele" not in response.content.decode()
+
+        fragment = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": team.pk, "season": 2027},
+            )
+        )
+        assert fragment.status_code == HTTPStatus.OK
+        assert [
+            game["gameinfo_id"] for game in fragment.context["officiated_games"]
+        ] == [gameinfo.id]
+        assert "Geleitete Spiele" in fragment.content.decode()
 
     def test_query_count_is_not_paid_when_section_is_hidden(self):
         team, _ = self._team_with_officiated_game()
@@ -216,14 +232,19 @@ class TestOfficiatedGamesSection(TestCase):
         GameresultFactory(gameinfo=other_gameinfo, isHome=False)
         self.client.force_login(UserFactory(username="some-user"))
 
-        response = self.client.get(
+        self.client.get(
             reverse(
                 OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
                 kwargs={"pk": team.pk, "season": 2027},
             )
         )
-
-        games = response.context["officiated_games"]
+        fragment = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": team.pk, "season": 2027},
+            )
+        )
+        games = fragment.context["officiated_games"]
         assert [game["gameinfo_id"] for game in games] == [gameinfo.id]
 
     # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
@@ -237,16 +258,21 @@ class TestOfficiatedGamesSection(TestCase):
         )
         self.client.force_login(UserFactory(username="some-user"))
 
-        response = self.client.get(
+        self.client.get(
             reverse(
                 OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
                 kwargs={"pk": team.pk, "season": 2027},
             )
         )
-
-        games = response.context["officiated_games"]
+        fragment = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": team.pk, "season": 2027},
+            )
+        )
+        games = fragment.context["officiated_games"]
         assert len(games[0]["officials_violations"]) == 1
-        content = response.content.decode()
+        content = fragment.content.decode()
         assert 'class="badge bg-danger"' in content
 
 

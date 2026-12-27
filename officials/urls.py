@@ -13,6 +13,7 @@ from officials.views import (
     AllTeamsCardListView,
     OfficialsStatisticsView,
     OfficialsTeamListView,
+    OfficialsTeamOfficiatedGamesView,
     GameOfficialListView,
     AddExternalGameOfficialUpdateView,
     AddInternalGameOfficialUpdateView,
@@ -43,6 +44,7 @@ from officials.selfservice import (
 
 OFFICIALS_LIST_FOR_TEAM = "view-officials-list-for-team"
 OFFICIALS_LIST_FOR_TEAM_AND_YEAR = "view-officials-list-for-team-and-year"
+OFFICIALS_OFFICIATED_GAMES = "view-officials-officiated-games"
 OFFICIALS_LIST_FOR_ALL_TEAMS = "view-officials-list-for-all-teams"
 OFFICIALS_LIST_FOR_ALL_TEAMS_AND_YEAR = "view-officials-list-for-all-teams-and-year"
 OFFICIALS_GAME_OFFICIALS_APPEARANCE = "view-officials-game-officials-appearance"
@@ -110,6 +112,11 @@ urlpatterns = [
         "team/<int:pk>/list/<year:season>/",
         OfficialsTeamListView.as_view(),
         name=OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
+    ),
+    path(
+        "team/<int:pk>/officiated-games/<year:season>/",
+        OfficialsTeamOfficiatedGamesView.as_view(),
+        name=OFFICIALS_OFFICIATED_GAMES,
     ),
     path(
         "team/all/list/",

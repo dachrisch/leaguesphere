@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 from django.contrib import messages
 from django.core.cache import cache
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
@@ -198,29 +198,61 @@ class OfficialsTeamListView(View):
         # Officiated-games section: visible to any logged-in user other than
         # someone in the middle of the separate Moodle-officials-login
         # session flow (MOODLE_LOGGED_IN_USER) - no team-account matching,
-        # no staff exclusion. The (comparatively expensive - see
-        # matchreport/service/officiated_games_service.py's module docstring) query work only runs
-        # when the section will actually be shown.
+        # no staff exclusion. The section is *not* rendered on the initial
+        # page load: it is filled in by a lazy fragment request
+        # (OfficialsTeamOfficiatedGamesView) so the page's TTFB stays flat
+        # regardless of how many gamedays the team officiated.
         context["show_officiated_games"] = (
             request.user.is_authenticated and acting_official_id(request) is None
         )
+        context["officiated_games"] = []
         if context["show_officiated_games"]:
-            from officials.service.officiated_games import team_officiated_games
-
-            # Only staff get the renderer's claim/unassign "Aktion" column,
-            # and its ?next= points back at this exact team-list URL (which
-            # may or may not carry a season) so confirm/cancel return here.
-            context["officiated_games"] = team_officiated_games(
-                team_id,
-                year,
-                include_official_actions=is_officials_staff(request),
-                next_path=request.path,
+            context["officiated_games_url"] = reverse(
+                "view-officials-officiated-games",
+                kwargs={"pk": team_id, "season": year},
             )
 
         return render(
             request,
             self.template_name,
             context,
+        )
+
+
+class OfficialsTeamOfficiatedGamesView(View):
+    """HTML fragment with a team's officiated games.
+
+    Public read (D3): returns the lazy-loaded officiated-games table for
+    signed-in users; empty for anonymous visitors.
+    Loaded lazily by ``OfficialsTeamListView``'s template so the initial
+    page load stays flat (~<1s TTFB) for signed-in users independent of the
+    number of officiated gamedays. The (pandas-heavy) per-gameday query
+    work only runs here, on demand.
+    """
+
+    public_read = True
+
+    def get(self, request, **kwargs):
+        team_id = kwargs.get("pk")
+        year = kwargs.get("season", datetime.today().year)
+        show = request.user.is_authenticated and acting_official_id(request) is None
+        if not show:
+            return HttpResponse("")
+        from officials.service.officiated_games import team_officiated_games
+
+        games = team_officiated_games(
+            team_id,
+            year,
+            include_official_actions=is_officials_staff(request),
+            next_path=reverse(
+                "view-officials-list-for-team-and-year",
+                kwargs={"pk": team_id, "season": year},
+            ),
+        )
+        return render(
+            request,
+            "officials/_officiated_games_fragment.html",
+            {"officiated_games": games},
         )
 
 

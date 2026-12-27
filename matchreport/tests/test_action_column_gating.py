@@ -25,7 +25,10 @@ from matchreport.constants import REPORT_TABLE_RENDER_CONFIG
 from matchreport.service.model_wrapper import MachtreportModelWrapper
 from matchreport.service.officiated_games_service import get_team_officiated_games
 from officials.tests.setup_factories.factories_officials import OfficialFactory
-from officials.urls import OFFICIALS_LIST_FOR_TEAM_AND_YEAR
+from officials.urls import (
+    OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
+    OFFICIALS_OFFICIATED_GAMES,
+)
 
 CLAIM_URL_NAME = "view-officials-selfservice-claim"
 UNASSIGN_URL_NAME = "view-officials-selfservice-unassign"
@@ -95,7 +98,11 @@ class TestActionColumnIsRoleGated(TestCase):
         )
 
         pin_request_path_caches()
-        with self.assertNumQueries(20):
+        # The "Geleitete Spiele" table is lazy-loaded through the fragment
+        # endpoint (#3472), so the initial page load stays flat: 9 queries
+        # instead of the old ~20 that ran one pandas-heavy
+        # MachtreportModelWrapper per officiated gameday.
+        with self.assertNumQueries(9):
             response = self.client.get(
                 reverse(
                     OFFICIALS_LIST_FOR_TEAM_AND_YEAR,
@@ -105,8 +112,19 @@ class TestActionColumnIsRoleGated(TestCase):
         content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
+        assert response.context["show_officiated_games"] is True
+        assert response.context["officiated_games"] == []
+        assert response.context["officiated_games_url"]
         # "Aktionen" is now part of the site-header search placeholder; the
         # staff-only column header and the action links must still be absent.
         self.assertNotIn("<th>Aktion</th>", content)
         self.assertNotIn(self.claim_url, content)
         self.assertNotIn(self.unassign_url, content)
+        # The fragment endpoint carries the table (and action links for staff).
+        fragment = self.client.get(
+            reverse(
+                OFFICIALS_OFFICIATED_GAMES,
+                kwargs={"pk": self.team.pk, "season": 2027},
+            )
+        )
+        assert fragment.status_code == 200
