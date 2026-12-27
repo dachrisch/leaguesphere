@@ -152,6 +152,20 @@ class TestOfficiatedGamesSection(TestCase):
         assert response.context["show_officiated_games"] is False
         assert "Geleitete Spiele" not in response.content.decode()
 
+    def test_fragment_is_empty_for_anonymous_user(self):
+        team, _ = self._team_with_officiated_game()
+
+        with self.assertNumQueries(0):
+            response = self.client.get(
+                reverse(
+                    OFFICIALS_OFFICIATED_GAMES,
+                    kwargs={"pk": team.pk, "season": 2027},
+                )
+            )
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.content == b""
+
     # query-assertion-exempt: pre-existing test, unchanged by R0-7 (file touched for the signup GET->POST move)
     def test_hidden_when_moodle_session_active(self):
         team, _ = self._team_with_officiated_game()
