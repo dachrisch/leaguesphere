@@ -259,9 +259,7 @@ npm --prefix omnisearch run test:run
 OMNISEARCH_E2E=1 uv run pytest omnisearch/tests/e2e/test_omnisearch.py --ds=test_settings
 ```
 
-Public-surface golden bodies live in
-`scripts/equivalence/public_golden/` (see its README). The six server-rendered
-HTML golden bodies there (`gameday-list-page`, four `gameday-page` samples,
-`league-table-page`) reflect the option D chrome; the JSON and liveticker
-shell bodies stay at the `master` baseline and stage-drift refreshes are
-tracked in a separate baseline-refresh PR.
+Public-surface golden bodies in `scripts/equivalence/public_golden/` are
+retired (see its README): the recorded bodies were deleted after the RBAC
+rollout guard was complete. The recorder/replayer and offline tests remain in
+place if a baseline is needed again.

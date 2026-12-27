@@ -1,7 +1,14 @@
-# Public-surface golden bodies (RBAC R0-6)
+# Public-surface golden bodies (RBAC R0-6) — retired
 
-Recorded, normalised bodies of the anonymous public surface, recorded on the
-**pre-R0 commit**, and a golden test that replays them. Reuses the harness
+> **Status: retired (2026-12-27).** The recorded bodies were deleted after the
+> RBAC R0–R6 neutral-surface guard was complete. The recorder, replayer, probes,
+> surface definition and offline tests stay in place so a baseline can be
+> recorded again if ever needed; `bodies/` is empty until then, and `replay`
+> requires a recording.
+
+Historical purpose: recorded, normalised bodies of the anonymous public
+surface, recorded on the **pre-R0 commit**, and a golden test that replayed
+them. Reuses the harness
 (`probes.py`, `normalise.py`, `diff.py`, `transport.py`); `surface.json` only
 names which manifest probes belong to the surface:
 
@@ -28,7 +35,7 @@ category; the per-gameday probes come from the designer/canvas categories.
 the shared manifest points the league-table probe at the concrete
 `/leaguetable/dffl/` page the load test uses.
 
-## Record (once, on the pre-R0 stage; run by Chris's laptop agent)
+## Record (when recording or re-recording a baseline)
 
 ```bash
 python3 scripts/equivalence/public_golden/golden.py record \
@@ -49,7 +56,9 @@ Diffs name paths and kinds only (no values). The live test is skipped while
 `bodies/index.json` is absent or `LS_GOLDEN_URL` is unset; the offline tests
 (record, replay, drift, status change, error refusal) always run.
 
-## Re-record after R0
+## Re-record workflow (R0–R6 history)
 
-Once R0's last PR lands: replay, review the delta against R0-3's declared
-diffs, accept them, re-record and commit. R1–R6 then diff against that.
+During RBAC R0–R6, R0 re-recorded a baseline after its last PR landed: replay,
+review the delta against the declared diffs, accept it, re-record and commit.
+R1–R6 then diffed against that recording. The same workflow can be used if the
+baseline is ever reactivated.

@@ -1,4 +1,7 @@
-"""Golden recording of the public surface (RBAC R0-6).
+"""Golden recording of the public surface (RBAC R0-6; retired 2026-12-27).
+
+The recorded bodies were deleted after the RBAC R0–R6 neutral-surface guard
+was complete; the recorder and replayer remain in place for a future baseline.
 
 ``record`` runs the anonymous public probes of the equivalence harness
 against one deployment and stores the *normalised* bodies under ``bodies/``
