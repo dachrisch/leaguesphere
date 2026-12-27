@@ -45,6 +45,9 @@ from officials.selfservice import (
 OFFICIALS_LIST_FOR_TEAM = "view-officials-list-for-team"
 OFFICIALS_LIST_FOR_TEAM_AND_YEAR = "view-officials-list-for-team-and-year"
 OFFICIALS_OFFICIATED_GAMES = "view-officials-officiated-games"
+OFFICIALS_OFFICIATED_GAMES_TEAM_DASHBOARD = (
+    "view-officials-officiated-games-team-dashboard"
+)
 OFFICIALS_LIST_FOR_ALL_TEAMS = "view-officials-list-for-all-teams"
 OFFICIALS_LIST_FOR_ALL_TEAMS_AND_YEAR = "view-officials-list-for-all-teams-and-year"
 OFFICIALS_GAME_OFFICIALS_APPEARANCE = "view-officials-game-officials-appearance"
@@ -117,6 +120,13 @@ urlpatterns = [
         "team/<int:pk>/officiated-games/<year:season>/",
         OfficialsTeamOfficiatedGamesView.as_view(),
         name=OFFICIALS_OFFICIATED_GAMES,
+    ),
+    path(
+        "team/<int:pk>/officiated-games/<year:season>/team-dashboard/",
+        OfficialsTeamOfficiatedGamesView.as_view(
+            template_name="team_dashboard/_officials_tab_officiated_games_fragment.html"
+        ),
+        name="view-officials-officiated-games-team-dashboard",
     ),
     path(
         "team/all/list/",

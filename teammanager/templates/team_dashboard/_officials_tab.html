@@ -76,71 +76,28 @@
     </div>
 
     {% if officials.show_officiated_games %}
-        <h3 class="h6 td-subtitle mt-4">
-            {% with count=officials.officiated_games|length %}{% blocktranslate %}teammanager.team_dashboard.officials.list.officiated_games {{ count }}{% endblocktranslate %}{% endwith %}
-        </h3>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle td-table">
-                <thead>
-                <tr>
-                    <th scope="col">{% translate "teammanager.team_dashboard.officials.common.date" %}</th>
-                    <th scope="col">{% translate "teammanager.team_dashboard.officials.common.gameday" %}</th>
-                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_home" %}</th>
-                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_away" %}</th>
-                    <th scope="col">{% translate "teammanager.team_dashboard.officials.list.col_violations" %}</th>
-                    <th scope="col"></th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for game in officials.officiated_games %}
-                <tr>
-                    <td>{{ game.date }}</td>
-                    <td>{{ game.gameday_name }}</td>
-                    <td>{{ game.home.team_name }}</td>
-                    <td>{{ game.away.team_name }}</td>
-                    <td>
-                        {% if not game.is_checked %}
-                            <span class="badge bg-secondary">–</span>
-                        {% elif game.officials_violations %}
-                            <span class="badge bg-danger">{{ game.officials_violations|length }}</span>
-                        {% else %}
-                            <span class="badge bg-success">0</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-primary" type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#collapseOfficiatedGame{{ game.gameinfo_id }}"
-                                aria-expanded="false"
-                                aria-controls="collapseOfficiatedGame{{ game.gameinfo_id }}">
-                            <i class="bi bi-chevron-down"></i>
-                        </button>
-                    </td>
-                </tr>
-                <tr class="collapse" id="collapseOfficiatedGame{{ game.gameinfo_id }}">
-                    <td colspan="6" class="p-0">
-                        <div class="p-3 bg-light">
-                            {% if game.officials_violations %}
-                            <div class="alert alert-danger py-2 mb-2">
-                                <strong>{% translate "teammanager.team_dashboard.officials.list.violations_title" %}</strong>
-                                <ul class="mb-0">
-                                    {% for violation in game.officials_violations %}
-                                    <li>{{ violation }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                            {% endif %}
-                            {{ game.refs|safe }}
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="6" class="text-center text-muted py-4">{% translate "teammanager.team_dashboard.officials.list.no_officiated_games" %}</td>
-                </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+    <div id="officiated-games-section" data-url="{{ officials.officiated_games_url }}">
+        <div class="text-center my-4">
+            <div class="spinner-border text-info" role="status">
+                <span class="visually-hidden">Loading…</span>
+            </div>
         </div>
+    </div>
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var section = document.getElementById("officiated-games-section");
+        if (!section) {
+            return;
+        }
+        fetch(section.dataset.url)
+            .then(function (response) { return response.text(); })
+            .then(function (html) {
+                section.innerHTML = html;
+            })
+            .catch(function () {
+                section.innerHTML = '<div class="text-danger text-center my-4">Offizielle Spiele konnten nicht geladen werden.</div>';
+            });
+    });
+    </script>
     {% endif %}
 </div>

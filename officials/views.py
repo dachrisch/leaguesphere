@@ -231,6 +231,7 @@ class OfficialsTeamOfficiatedGamesView(View):
     """
 
     public_read = True
+    template_name = "officials/_officiated_games_fragment.html"
 
     def get(self, request, **kwargs):
         team_id = kwargs.get("pk")
@@ -251,7 +252,7 @@ class OfficialsTeamOfficiatedGamesView(View):
         )
         return render(
             request,
-            "officials/_officiated_games_fragment.html",
+            self.template_name,
             {"officiated_games": games},
         )
 
