@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from django.contrib.auth.models import AnonymousUser, User
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import translation
 
 from access.models import SYSTEM, Grant
 from access.service.rollout import set_rollout
@@ -95,6 +96,11 @@ class TestMenusOff(MenuBase):
                 "🎨 Spieltag Designer",
                 "📊 Live Status",
             ]
+            with translation.override("en"):
+                assert self.names(Gameday_designerMenuOrgaEntry, request) == [
+                    "🎨 Gameday Designer",
+                    "📊 Live Status",
+                ]
             assert "Offizielle Einträge" not in self.names(OfficialsMenu, request)
 
     def test_non_staff_get_no_admin_entries(self):

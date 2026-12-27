@@ -115,6 +115,7 @@ _LABEL_KEYS = {
     ("orga", "Create gameday"): "gamedays.menu.create_gameday",
     ("orga", "Backend"): "gamedays.menu.backend",
     ("orga", "🎨 Spieltag Designer"): "gameday_designer.menu.designer",
+    ("orga", "🎨 Gameday Designer"): "gameday_designer.menu.designer",
     ("orga", "📊 Live Status"): "gameday_designer.menu.live_status",
     ("orga", "offene Spielerwechsel"): "passcheck.menu.open_transfers",
     ("orga", "Open player transfers"): "passcheck.menu.open_transfers",
