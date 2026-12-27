@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.48.6](https://github.com/dachrisch/leaguesphere/compare/v6.48.5...v6.48.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* **officials:** lazy-load officiated-games section on team dashboard too ([#3472](https://github.com/dachrisch/leaguesphere/issues/3472)) ([b1f2842](https://github.com/dachrisch/leaguesphere/commit/b1f2842dc7362324995adbbae97229abcefcc213))
+* **officials:** lazy-load team officiated-games section ([#3472](https://github.com/dachrisch/leaguesphere/issues/3472)) ([c704a98](https://github.com/dachrisch/leaguesphere/commit/c704a987bd3c2805ee9c575d78dcc197d4aa285f))
+* **officials:** lazy-load team officiated-games section so signed-in page load stays flat ([3871037](https://github.com/dachrisch/leaguesphere/commit/3871037132928675823a1330e91345a7cc0ad108))
+
 ## [6.48.5](https://github.com/dachrisch/leaguesphere/compare/v6.48.4...v6.48.5) (2026-12-27)
 
 
