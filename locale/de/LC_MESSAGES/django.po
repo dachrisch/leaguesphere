@@ -361,11 +361,14 @@ msgstr "Bist du sicher, dass du dieses Element löschen möchtest?"
 msgid "league_manager.actions.cancel"
 msgstr "Abbrechen"
 
+msgid "league_manager.team_directory.meta_description"
+msgstr "Alle Vereine auf LeagueSphere mit ihren Teams und aktuellen Ligen."
+
 msgid "league_manager.team_directory.title"
 msgstr "Vereine"
 
 msgid "league_manager.team_directory.intro"
-msgstr "Bitte Verein und Team auswählen."
+msgstr "Alle Vereine mit ihren Teams und aktuellen Ligen."
 
 msgid "league_manager.team_directory.search_placeholder"
 msgstr "Verein oder Team suchen …"

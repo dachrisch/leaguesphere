@@ -63,6 +63,8 @@ class StaticViewSitemap(LeagueSphereSitemap):
     Includes:
     - Home page (/)
     - Liveticker (/liveticker/v2/)
+    - Venue map (/venues/map/)
+    - Club index (/club/)
 
     The scorecard is not listed: v2 is behind the login.
 
@@ -78,6 +80,7 @@ class StaticViewSitemap(LeagueSphereSitemap):
             "/",
             "/liveticker/v2/",
             "/venues/map/",
+            "/club/",
         ]
 
     def location(self, item):

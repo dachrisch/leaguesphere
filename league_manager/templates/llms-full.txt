@@ -25,6 +25,7 @@ Core entities and their relationships:
 - [Gameday detail](https://leaguesphere.app/gamedays/gameday/{id}/): schedule of all games on a gameday with results and progress; finalized after the last game ends.
 - [Team roster](https://leaguesphere.app/roster/team/{id}/list/): public roster of a single team (players per season).
 - [Officials assignments](https://leaguesphere.app/officials/einsaetze/): which officiating team referees which games, per gameday.
+- [Clubs](https://leaguesphere.app/club/): all clubs with their teams and current leagues, searchable, each linking to its club page `/club/{slug}/`.
 - [Venue map](https://leaguesphere.app/venues/map/): all club venues on OpenStreetMap, filterable by league, season, association and category, with a coverage list of clubs missing a venue or coordinates.
 
 ## Help (German howtos)

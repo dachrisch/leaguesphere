@@ -123,6 +123,9 @@ msgstr "Wirksam ab"
 msgid "teammanager.club_history.field_reason"
 msgstr "Grund"
 
+msgid "teammanager.club_index.title"
+msgstr "Vereine"
+
 #, python-format
 msgid "teammanager.club_referees.saved_writeback_disabled %(name)s %(team)s"
 msgstr ""

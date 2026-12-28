@@ -18,6 +18,9 @@ primary human-facing entry point for team data that scheduling and scoring then 
   `venue_coordinate_override`; #3245) plus the `display_name` of the club's own
   teams and SG teams it participates in (foreign ids ignored; team/SG changes
   audited through `ClubHistoryService`, #3267).
+- `club_index.py` — the public club index (`/club/`, `club-list`, #3471): renders the
+  shared, cached club directory (`TeamRepositoryService.get_club_directory()`,
+  24 h cache) with `team/all_teams_list.html`; the Team menu's "Übersicht" links here.
 - `club_detail.py` — the public club profile (`/club/<slug>/`): profile, addresses,
   an OpenStreetMap embed card below the venue address when coordinates exist,
   computed metrics, the club's own and co-owned SG teams and officials grouped by
@@ -53,6 +56,7 @@ Team CRUD: `addteam/`, `team/<id>`, `editteam/<id>`, `deleteteam/<id>`
 (POST only; a team with games is kept and the page says why).
 User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
 Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
+Public club index: `club/` (`club-list`, same root mount as the profile).
 Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in
 `league_manager/urls.py`, not under `/teammanager/`); its history page is
 `club/<slug>/history/` (`club-history`, same root mount), its profile edit page

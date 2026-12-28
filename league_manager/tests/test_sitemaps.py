@@ -56,6 +56,11 @@ class TestStaticViewSitemap(TestCase):
         items = list(self.sitemap.items())
         assert "/venues/map/" in items
 
+    # query-assertion-exempt: the static sitemap is a constant list, no query
+    def test_static_sitemap_returns_club_index_page(self):
+        """Test the public club index is in the static sitemap."""
+        assert "/club/" in self.sitemap.items()
+
     # query-assertion-exempt: pre-existing test; R2 moved its fixture import to roster
     def test_static_sitemap_home_has_highest_priority(self):
         """Test home page has priority 1.0."""
