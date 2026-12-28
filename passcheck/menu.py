@@ -8,10 +8,11 @@ from passcheck.urls import PASSCHECK_APP
 # Roster management moved to ``roster`` in Phase R2. The names are plain
 # strings on purpose: passcheck must not import roster (they are siblings), and
 # MenuItem.create() reverses a name anyway.
-ROSTER_LIST_FOR_ALL_TEAMS = "roster-list-for-all-teams"
 ROSTER_TRANSFER_LIST = "roster-transfer-list"
 ROSTER_PLAYER_CREATE = "roster-player-create"
 ROSTER_PASS_NUMBER_LIST = "roster-pass-number-list"
+# The public club index (#3471); it stays open when the roster pages are gated.
+CLUB_LIST = "club-list"
 
 
 class PasscheckMenu(BaseMenu):
@@ -22,7 +23,7 @@ class PasscheckMenu(BaseMenu):
         default_menu = [
             MenuItem.create(
                 name=_("passcheck.menu.overview"),
-                url=ROSTER_LIST_FOR_ALL_TEAMS,
+                url=CLUB_LIST,
                 key="passcheck.menu.overview",
             ),
             MenuItem.create(

@@ -24,6 +24,13 @@ def _team_items(rf, user=None):
 
 
 @pytest.mark.django_db
+# query-assertion-exempt: menu outcome; the club index budget is pinned in teammanager test_club_index
+def test_overview_entry_points_at_the_public_club_index(rf):
+    urls = {item.get("name"): item.get("url") for item in _team_items(rf)}
+    assert urls["Übersicht"] == "/club/"
+
+
+@pytest.mark.django_db
 # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
 def test_scorecard_v2_entry_follows_the_passcheck_entry(rf):
     names = [item.get("name") for item in _team_items(rf)]

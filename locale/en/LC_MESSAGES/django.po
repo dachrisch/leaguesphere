@@ -355,11 +355,14 @@ msgstr "Are you sure you want to delete this item?"
 msgid "league_manager.actions.cancel"
 msgstr "Cancel"
 
+msgid "league_manager.team_directory.meta_description"
+msgstr "All clubs on LeagueSphere with their teams and current leagues."
+
 msgid "league_manager.team_directory.title"
 msgstr "Clubs"
 
 msgid "league_manager.team_directory.intro"
-msgstr "Please select a club and team."
+msgstr "All clubs with their teams and current leagues."
 
 msgid "league_manager.team_directory.search_placeholder"
 msgstr "Search clubs or teams …"

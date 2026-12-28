@@ -96,6 +96,7 @@ from gamedays.service.team_urls import (
 )
 from teammanager.club_detail import clubdetail
 from teammanager.club_history import ClubHistoryView
+from teammanager.club_index import club_index
 from teammanager.team_dashboard import team_dashboard
 from teammanager.club_lists import club_season_games, club_venue_gamedays
 from teammanager.club_referees import ClubRefereeReassignView
@@ -245,8 +246,10 @@ urlpatterns = [
     path("officials/", include("officials.urls")),
     path("venues/map/", venue_map_page, name="venue-map-page"),
     path("teammanager/", include("teammanager.urls")),
-    # The public club profile (#3241) sits at the root, not under
-    # /teammanager/: it is a fan-facing page, the view lives in teammanager.
+    # The public club index (#3471) and profile (#3241) sit at the root, not
+    # under /teammanager/: they are fan-facing pages, the views live in
+    # teammanager.
+    path("club/", club_index, name="club-list"),
     path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
     path(
         "club/<slug:slug>/venue-geocode/",

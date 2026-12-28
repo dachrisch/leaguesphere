@@ -123,6 +123,9 @@ msgstr "Effective date"
 msgid "teammanager.club_history.field_reason"
 msgstr "Reason"
 
+msgid "teammanager.club_index.title"
+msgstr "Clubs"
+
 #, python-format
 msgid "teammanager.club_referees.saved_writeback_disabled %(name)s %(team)s"
 msgstr "%(name)s was assigned to team %(team)s (Moodle sync disabled)."
