@@ -5,6 +5,7 @@
   "swiss": {
     "waitingForResults": "Warten auf Ergebnisse",
     "generateRound": "Runde {{n}} generieren",
+    "roundName": "Runde {{n}}",
     "roundTimeLocked": "Generierte Runden behalten ihre Spielzeiten"
   },
   "button": {

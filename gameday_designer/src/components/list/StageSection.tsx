@@ -20,6 +20,7 @@ import {
   useDesignerView,
 } from './context/DesignerListContext';
 import { parseTime, formatTime, isValidTimeFormat } from '../../utils/timeCalculation';
+import { stageDisplayName } from '../../utils/stageName';
 import './StageSection.css';
 
 export interface StageSectionProps {
@@ -233,7 +234,7 @@ const StageSectionHeader: React.FC<StageSectionHeaderProps> = ({
             </span>
           )}
         </div>
-        <strong className="me-2">{stage.data.name}</strong>
+        <strong className="me-2">{stageDisplayName(stage, t)}</strong>
         {!readOnly && (
           <Button
             size="sm"

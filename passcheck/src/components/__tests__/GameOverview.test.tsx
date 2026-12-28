@@ -140,6 +140,9 @@ describe('GameOverview', () => {
 
     await waitFor(() => {
       expect(mockSetMessage).toHaveBeenCalledWith({ text: 'API Error' });
+      expect(
+        screen.queryByText('Lade Spielübersicht ...')
+      ).not.toBeInTheDocument();
     });
   });
 
