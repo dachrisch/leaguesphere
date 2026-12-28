@@ -331,6 +331,76 @@ describe("the whole flow", () => {
       ).toBeGreaterThan(before),
     );
   });
+
+  it("uses the games list's team display names in preparation and scoring", async () => {
+    const user = userEvent.setup();
+    const named: Game = {
+      ...GAME,
+      home: "The rising bird team from the north",
+      away: "Speed and precision football",
+      home_display: "Lichtenberg Lions",
+      away_display: "Nürnberg Renegades",
+    };
+    apiGetMock.mockImplementation((path: string) => {
+      calls.push(`GET ${path}`);
+      if (path === "/api/gameday/1/officials/crew") {
+        return Promise.resolve([named]);
+      }
+      if (path === "/api/game/42/summary") {
+        return Promise.resolve({ game: named, gameday: GAMEDAY });
+      }
+      try {
+        return Promise.resolve(routeGet(path));
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    });
+
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: /Herbsttag/ }));
+    expect(
+      await screen.findByText("Lichtenberg Lions – Nürnberg Renegades"),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: /Lichtenberg Lions gegen Nürnberg Renegades/,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Spiel vorbereiten" }),
+    ).toBeInTheDocument();
+    for (const [group, option] of [
+      ["Münzwurf gewonnen von", "Lichtenberg Lions"],
+      ["Erster Ballbesitz", "Lichtenberg Lions"],
+      ["Spielrichtung", "Nord"],
+    ] as const) {
+      await user.click(
+        within(await screen.findByRole("group", { name: group })).getByRole(
+          "button",
+          { name: option },
+        ),
+      );
+    }
+    expect(screen.queryByText(/The rising bird team/)).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: /Spiel starten/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Spiel starten" });
+    expect(
+      within(dialog).getAllByText(/Lichtenberg Lions/).length,
+    ).toBeGreaterThan(0);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Jetzt starten" }),
+    );
+
+    await screen.findByRole("heading", { name: "Feld 2 · Vorrunde" });
+    expect(screen.getAllByText("Lichtenberg Lions").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Nürnberg Renegades").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Ravens")).not.toBeInTheDocument();
+    expect(screen.queryByText("Wolves")).not.toBeInTheDocument();
+  });
 });
 
 describe("the deep link", () => {

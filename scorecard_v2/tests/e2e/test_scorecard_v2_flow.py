@@ -43,9 +43,11 @@ from officials.tests.setup_factories.factories_officials import (
 USERNAME = "scorecardv2official"
 PASSWORD = "password123"
 
-# The game list shows `Team.description`; the log and `PUT /possession` use
-# `Team.name`. Keeping them different is what catches a start that sends the
-# list label — the endpoint rejects it with a 400 and the game never opens.
+# The game list and the rest of the scorecard show the resolved display name
+# (`Team.description` here); the stored log keeps `Team.name` as its short
+# alias. Keeping them different is what catches a screen that shows one name
+# but resolves the other — the endpoint rejects an unknown name with a 400 and
+# the game never opens.
 HOME_NAME = "Heimteam Nord"
 HOME_DESCRIPTION = "Heimteam Nord e.V."
 AWAY_NAME = "Gastteam Sued"
@@ -230,7 +232,7 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
     expect(page.get_by_role("dialog")).to_have_count(0)
     # The team row is the possession control; its pressed state proves the
     # opening possession was accepted (the list label would have 400'd).
-    possessing = _possession_button(page, HOME_NAME)
+    possessing = _possession_button(page, HOME_DESCRIPTION)
     expect(possessing).to_be_visible()
     expect(possessing).to_have_attribute("aria-pressed", "true")
 
@@ -262,8 +264,10 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
 
     # A team is one row: possession left, its timeout right, both at least one
     # touch target (44 px) high and never stacked (meeting 2026-11-07).
-    possession = _possession_button(page, HOME_NAME)
-    team_timeout = page.get_by_role("button", name=f"Auszeit {HOME_NAME}", exact=True)
+    possession = _possession_button(page, HOME_DESCRIPTION)
+    team_timeout = page.get_by_role(
+        "button", name=f"Auszeit {HOME_DESCRIPTION}", exact=True
+    )
     for target, label in ((possession, "possession"), (team_timeout, "timeout")):
         box = target.bounding_box()
         assert box is not None, label
@@ -288,7 +292,7 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
     # The two teams are separate groups: the other team's possession button
     # starts at least 8px after this team's timeout ends, so one tap cannot
     # slip from a timeout into the other side's possession button.
-    away_possession = _possession_button(page, AWAY_NAME)
+    away_possession = _possession_button(page, AWAY_DESCRIPTION)
     away_box = away_possession.bounding_box()
     assert away_box is not None
     gap = away_box["x"] - (timeout_box["x"] + timeout_box["width"])
@@ -305,23 +309,25 @@ def test_scorecard_v2_flow_from_gameday_to_result(live_server, page: Page):
 
     # The touchdown is saved alone; the extra point is asked after the try,
     # in the touchdown button's place, with nothing pre-selected.
-    extra_point = page.get_by_role("group", name=f"Extrapunkt {HOME_NAME}")
+    extra_point = page.get_by_role("group", name=f"Extrapunkt {HOME_DESCRIPTION}")
     expect(extra_point).to_be_visible(timeout=20000)
     expect(page.get_by_role("dialog")).to_have_count(0)
-    expect(page.get_by_text(f"Touchdown {HOME_NAME}", exact=True)).to_be_visible()
+    expect(
+        page.get_by_text(f"Touchdown {HOME_DESCRIPTION}", exact=True)
+    ).to_be_visible()
     extra_point.get_by_role("button", name="+1").click()
     # The result opens the jersey step: the person who converted is selectable
     # and the touchdown's scorer is pre-filled. This gameday has no roster, so
     # the step is the numeric field; the QB field sits beside it.
-    pat_sheet = page.get_by_role("dialog", name=f"Extrapunkt {HOME_NAME}")
+    pat_sheet = page.get_by_role("dialog", name=f"Extrapunkt {HOME_DESCRIPTION}")
     expect(pat_sheet).to_be_visible()
     expect(pat_sheet.get_by_role("textbox", name=re.compile(r"^Trikot"))).to_have_value(
         str(JERSEY)
     )
     pat_sheet.get_by_role("button", name="Speichern").click()
-    expect(page.get_by_text(f"1 Extrapunkt {HOME_NAME}", exact=True)).to_be_visible(
-        timeout=20000
-    )
+    expect(
+        page.get_by_text(f"1 Extrapunkt {HOME_DESCRIPTION}", exact=True)
+    ).to_be_visible(timeout=20000)
     expect(page.get_by_text(f"#{JERSEY}", exact=True).first).to_be_visible()
     expect(
         page.get_by_role("region", name="Spielstand").get_by_text("7", exact=True)

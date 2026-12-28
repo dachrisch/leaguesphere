@@ -17,6 +17,10 @@
  */
 import { ApiError, apiDelete, apiGet, apiPost } from "../api/client";
 import type { GameLog, GameLogWrite } from "../api/types";
+import {
+  withTeamDisplayNames,
+  type TeamDisplayNames,
+} from "../app/teamNames";
 import { getDeviceId } from "../device";
 import { t } from "../i18n/translate";
 import { writeSnapshot, snapshotKey } from "../offline/snapshot";
@@ -103,6 +107,8 @@ export interface GameSessionOptions {
   gameId: number;
   initialLog: GameLog;
   runtime?: Runtime;
+  /** The game row's team display names; see `app/teamNames`. */
+  displayNames?: TeamDisplayNames | null;
 }
 
 function statusOf(error: unknown): number {
@@ -131,11 +137,12 @@ export function createGameSession({
   gameId,
   initialLog,
   runtime = getRuntime(),
+  displayNames = null,
 }: GameSessionOptions): GameSession {
   const listeners = new Set<
     (log: GameLog, source: "write" | "refresh") => void
   >();
-  let base = serverOnly(initialLog);
+  let base = serverOnly(withTeamDisplayNames(initialLog, displayNames));
   let pending: StoredOp[] = [];
   let current = base;
   let opByEventId = new Map<number, string>();
@@ -222,7 +229,7 @@ export function createGameSession({
   function adopt(log: GameLog, source: "write" | "refresh" = "write"): void {
     // A caller may hand over the rendered (optimistic) log; its synthetic rows
     // must never become base data, or the next replay duplicates them.
-    base = serverOnly(log);
+    base = serverOnly(withTeamDisplayNames(log, displayNames));
     // The preload is server data only; the optimistic view is rebuilt from
     // this payload and the durable queue, never stored.
     void writeSnapshot(snapshotKey.log(gameId), base);

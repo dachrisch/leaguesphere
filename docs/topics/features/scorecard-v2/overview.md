@@ -63,8 +63,8 @@ no reload.
    (bounded, `/media/teammanager/logos/` only), so a device keeps them offline
    after one load, and a team without one (or a file that cannot be loaded)
    keeps the initials disc.
-3. **Spiel vorbereiten** — a team card (both crests, the team descriptions,
-   kick-off and field), then two numbered sections. **1. Offizielle**: crew and
+3. **Spiel vorbereiten** — a team card (both crests, the team display names
+   the games list shows, kick-off and field), then two numbered sections. **1. Offizielle**: crew and
    licences as card rows (initials, role, person, a licence chip that names the
    licence and its validity — `F1 gültig`, `F2 abgelaufen seit 18.01.2025` — and
    a chevron that opens the picker), the league's required positions first and a
