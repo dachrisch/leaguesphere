@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.48.8](https://github.com/dachrisch/leaguesphere/compare/v6.48.7...v6.48.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **teammanager:** serve the public club index at /club/ ([497fae6](https://github.com/dachrisch/leaguesphere/commit/497fae66b1b1c2f5c301b8e6b2adfb242b2fb6e5))
+* **teammanager:** serve the public club index at /club/ ([#3471](https://github.com/dachrisch/leaguesphere/issues/3471)) ([9bdea40](https://github.com/dachrisch/leaguesphere/commit/9bdea407b2803db241632064733f4230e5964d53))
+
 ## [6.48.7](https://github.com/dachrisch/leaguesphere/compare/v6.48.6...v6.48.7) (2026-12-28)
 
 
