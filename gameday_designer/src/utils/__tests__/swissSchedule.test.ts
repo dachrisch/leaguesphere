@@ -25,8 +25,15 @@ describe('swissSchedule', () => {
     expect(computeSwissRoundTimes(4, 2, 1, 30, '09:00')).toEqual(['09:00', '10:20']);
   });
 
-  it('rounds odd team counts up to a full slot', () => {
-    // 5 teams -> ceil(5/2) = 3 games, 2 fields -> 2 slots * 40 = 80 min.
-    expect(computeSwissRoundTimes(5, 2, 2, 30, '09:00')).toEqual(['09:00', '10:20']);
+  it('does not count the odd team bye as a game', () => {
+    // 5 teams -> floor(5/2) = 2 games, 2 fields -> 1 slot * 40 = 40 min.
+    expect(computeSwissRoundTimes(5, 2, 2, 30, '09:00')).toEqual(['09:00', '09:40']);
+    // 7 teams, 3 fields -> floor(7/2) = 3 games side by side, one slot per round.
+    expect(computeSwissRoundTimes(7, 4, 3, 30, '09:00')).toEqual([
+      '09:00',
+      '09:40',
+      '10:20',
+      '11:00',
+    ]);
   });
 });

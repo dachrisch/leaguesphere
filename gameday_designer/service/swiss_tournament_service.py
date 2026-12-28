@@ -395,7 +395,8 @@ class SwissTournamentService:
         game_duration: int,
         overrides: Dict[int, str],
     ) -> Dict[str, str]:
-        games_per_round = (team_count + 1) // 2
+        # A bye is not a game: an odd team count has floor(n/2) games.
+        games_per_round = team_count // 2
         slots_per_field = (games_per_round + fields - 1) // fields
         round_length = slots_per_field * (game_duration + BREAK_MINUTES)
         start = self.gameday.start
@@ -490,7 +491,7 @@ class SwissTournamentService:
                     },
                 }
             )
-        games_per_round = (len(seed_team_ids) + 1) // 2
+        games_per_round = len(seed_team_ids) // 2
         for round_no in range(1, rounds + 1):
             for field_no in range(1, fields + 1):
                 nodes.append(
