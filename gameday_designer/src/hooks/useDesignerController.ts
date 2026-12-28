@@ -33,6 +33,7 @@ import type { GamedayMetadata } from '../types/flowchart';
 import type { UseFlowStateReturn } from './useFlowState';
 import { v4 as uuidv4 } from 'uuid';
 import { gamedayApi } from '../api/gamedayApi';
+import { mergeStoredGameResults } from '../utils/mergeStoredGameResults';
 import { designerApi } from '../api/designerApi';
 import { genericizeFlowState, applyGenericTemplate, GenericTemplate } from '../utils/templateMapper';
 import { trackEvent } from '../trackEvent';
@@ -385,7 +386,17 @@ export function useDesignerController(
     try {
       const state = await gamedayApi.getDesignerState(parseInt(gamedayId));
       if (state && state.state_data) {
-        flowStateRef.current?.importState(state.state_data);
+        let stateData = state.state_data;
+        const status = stateData.metadata?.status;
+        if (status && status !== 'DRAFT') {
+          try {
+            const games = await gamedayApi.getGamedayGames(parseInt(gamedayId));
+            stateData = mergeStoredGameResults(stateData, games);
+          } catch {
+            // Keep the canvas usable when the results read fails.
+          }
+        }
+        flowStateRef.current?.importState(stateData);
       }
     } finally {
       setIsLoading(false);
