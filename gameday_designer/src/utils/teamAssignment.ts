@@ -134,6 +134,11 @@ export function assignTeamsToTournamentGames(
 
     // Collect games from this order
     const currentOrderGames: GameNode[] = [];
+    // Split stages in one order may reference each other's games (a final in
+    // one stage and its semifinal in the sibling stage).
+    const sameOrderGames = parallelStages.flatMap((stage) =>
+      structure.games.filter((game) => game.parentId === stage.id)
+    );
 
     parallelStages.forEach((stage, stageIndex) => {
       const stageData = stage.data;
@@ -224,7 +229,9 @@ export function assignTeamsToTournamentGames(
         // Create GameToGameEdge connections for placement stages
         const edgesToAdd = createPlacementEdges(
           stageGames,
-          previousOrderGames,
+          parallelStages.length > 1
+            ? [...previousOrderGames, ...sameOrderGames]
+            : previousOrderGames,
           stageData.progressionConfig,
           stageData.progressionMapping
         );

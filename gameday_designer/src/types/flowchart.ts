@@ -533,7 +533,7 @@ export type FlowValidationWarningType =
   | 'orphaned_team'
   | 'unassigned_field'
   | 'stage_time_conflict'
-  | 'stage_sequence_type'
+  | 'stage_sequence_type' | 'schedule_past_midnight'
   | 'uneven_game_distribution'
   | 'no_teams'
   | 'no_games'

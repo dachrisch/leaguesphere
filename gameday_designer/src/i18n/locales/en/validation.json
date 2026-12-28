@@ -21,6 +21,7 @@
   "team_overlap": "Team \"{{team}}\" is scheduled in overlapping games: \"{{game1}}\" and \"{{game2}}\"",
   "progression_incomplete": "Game \"{{game}}\" is missing a progression source for its team ($t(validation:slot.{{slot}}))",
   "stage_time_conflict": "Stage \"{{stage2}}\" starts before preceding stage \"{{stage1}}\" ends on field \"{{field}}\"",
+  "schedule_past_midnight": "The schedule runs past midnight (the last game ends at {{time}}).",
   "stage_sequence_time": "Stage \"{{stage2}}\" starts at {{time2}}, which is before preceding stage \"{{stage1}}\" starts ({{time1}})",
   "stage_sequence_type": "Stage \"{{stage2}}\" ({{type2}}) follows \"{{stage1}}\" ({{type1}}), which might be out of order",
   "progression_order": "Progression from stage \"{{sourceStage}}\" to earlier stage \"{{targetStage}}\"",

@@ -27,7 +27,7 @@ import { checkMetadataWarnings } from './metadata';
 import { checkDuplicateStandings } from './standings';
 import { checkOrphanedTeams } from './teams';
 import { checkUnassignedFields } from './fields';
-import { checkStageSequence } from './stages';
+import { checkSchedulePastMidnight, checkStageSequence } from './stages';
 import { checkUnevenGames } from './games';
 import { checkNoTeams } from './teams';
 import { checkNoGames } from './games';
@@ -124,6 +124,10 @@ export const WARNING_RULES: readonly WarningRule[] = [
   {
     id: 'stage_sequence',
     run: (context: ValidationContext) => checkStageSequence(context.nodes),
+  },
+  {
+    id: 'schedule_past_midnight',
+    run: (context: ValidationContext) => checkSchedulePastMidnight(context.nodes),
   },
   {
     id: 'uneven_games',

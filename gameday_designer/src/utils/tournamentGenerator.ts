@@ -62,11 +62,19 @@ export function generateTournament(
   const finalGameDuration = gameDuration ?? template.timing.defaultGameDuration;
   const finalBreakDuration = breakDuration ?? template.timing.defaultBreakBetweenGames;
   
-  let stages = createStages(template, fields, startTime, finalGameDuration, finalBreakDuration, teams);
+  const created = createStages(template, fields, startTime, finalGameDuration, finalBreakDuration, teams);
+  let stages = created.stages;
   stages = stages.map(stage => resolveStageMapping(stage, stages));
 
   // 3. Generate games for each stage
   let games = generateGamesForStages(stages);
+
+  // Spread stages run one dependency round at a time across the fields.
+  if (created.spreadStageIds.size > 0 && fields.length > 1) {
+    const spread = spreadStageGames(stages, games, fields, created.spreadStageIds);
+    stages = spread.stages;
+    games = spread.games;
+  }
 
   // 4. Calculate game start times based on template timing configuration
   games = calculateGameTimes(
@@ -204,8 +212,9 @@ function createStages(
   gameDuration: number,
   breakDuration: number,
   teams: GlobalTeam[]
-): StageNode[] {
+): { stages: StageNode[]; spreadStageIds: Set<string> } {
   const stages: StageNode[] = [];
+  const spreadStageIds = new Set<string>();
   let stageOrderCounter = 0;
 
   for (const stageTemplate of template.stages) {
@@ -266,10 +275,14 @@ function createStages(
         stages.push(stage);
       }
       stageOrderCounter++;
-    } else if (typeof stageTemplate.fieldAssignment === 'number') {
-      // Assign to specific field index
-      // If fieldCount is less than the requested index, wrap around using modulo
-      const fieldIndex = stageTemplate.fieldAssignment % fields.length;
+    } else {
+      // The remaining field assignment is 'spread' or a numeric field index.
+      // A spread stage starts on the first field and is split per field, by
+      // dependency round, after its games have been generated.
+      const fieldIndex =
+        typeof stageTemplate.fieldAssignment === 'number'
+          ? stageTemplate.fieldAssignment % fields.length
+          : 0;
       const stageId = `stage-${uuidv4()}`;
       const stage = createStageNode(stageId, fields[fieldIndex].id, {
         name: stageTemplate.name,
@@ -284,11 +297,112 @@ function createStages(
         progressionMapping: stageTemplate.progressionMapping,
       });
       stages.push(stage);
+      if (stageTemplate.fieldAssignment === 'spread') {
+        spreadStageIds.add(stageId);
+      }
       stageOrderCounter++;
     }
   }
 
-  return stages;
+  return { stages, spreadStageIds };
+}
+
+/** Progression round of each standing in a spread stage (sources in this stage add a round). */
+export function spreadRoundByStanding(
+  mapping: ProgressionMapping | undefined,
+  standings: string[]
+): Map<string, number> {
+  const levels = new Map<string, number>(standings.map((standing) => [standing, 0]));
+  const present = new Set(standings);
+  if (mapping === undefined) {
+    return levels;
+  }
+  // The template mapping is a DAG; a bounded relaxation tolerates any order of keys.
+  for (let pass = 0; pass < standings.length; pass++) {
+    let changed = false;
+    for (const [standing, sources] of Object.entries(mapping)) {
+      if (!present.has(standing)) continue;
+      let level = 0;
+      for (const source of [sources.home, sources.away, sources.official]) {
+        if (
+          source !== undefined &&
+          source.type !== 'rank' &&
+          'sourceStanding' in source &&
+          present.has(source.sourceStanding)
+        ) {
+          level = Math.max(level, levels.get(source.sourceStanding)! + 1);
+        }
+      }
+      if (level !== levels.get(standing)) {
+        levels.set(standing, level);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return levels;
+}
+
+/**
+ * Split each spread stage into one stage per field, round by round.
+ *
+ * Games of one dependency round are distributed round-robin over the fields;
+ * the scheduler runs fields in parallel, so a round waits for the previous
+ * round's games on the same field. Fields that receive no games get no empty
+ * stage.
+ */
+function spreadStageGames(
+  stages: StageNode[],
+  games: GameNode[],
+  fields: FieldNode[],
+  spreadStageIds: Set<string>
+): { stages: StageNode[]; games: GameNode[] } {
+  const keptStages: StageNode[] = [];
+  const splitStages: StageNode[] = [];
+
+  for (const stage of stages) {
+    if (!spreadStageIds.has(stage.id)) {
+      keptStages.push(stage);
+      continue;
+    }
+    const stageGames = games.filter((game) => game.parentId === stage.id);
+    if (stageGames.length === 0) {
+      keptStages.push(stage);
+      continue;
+    }
+    const rounds = spreadRoundByStanding(
+      stage.data.progressionMapping,
+      stageGames.map((game) => game.data.standing)
+    );
+    const copies = fields.map((field) => ({
+      ...stage,
+      id: `stage-${uuidv4()}`,
+      parentId: field.id,
+    }));
+    const used = new Set<StageNode>();
+    const byRound = new Map<number, GameNode[]>();
+    for (const game of stageGames) {
+      const round = rounds.get(game.data.standing) as number;
+      const list = byRound.get(round);
+      if (list === undefined) {
+        byRound.set(round, [game]);
+      } else {
+        list.push(game);
+      }
+    }
+    for (const round of [...byRound.keys()].sort((a, b) => a - b)) {
+      const roundGames = byRound.get(round) as GameNode[];
+      roundGames.forEach((game, index) => {
+        const copy = copies[index % copies.length];
+        used.add(copy);
+        game.parentId = copy.id;
+        game.data.fieldId = copy.parentId as string;
+      });
+    }
+    splitStages.push(...copies.filter((copy) => used.has(copy)));
+  }
+
+  return { stages: [...keptStages, ...splitStages], games };
 }
 
 /**
