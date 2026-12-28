@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Q
 from pandas import DataFrame
 
 from gameevents.service.vocabulary import (
@@ -278,9 +279,12 @@ class GamedayModelWrapper:
 
         events = pd.DataFrame(
             TeamLog.objects.filter(
-                gameinfo__in=self._gameinfo["id"],
-                isDeleted=False,
-                event__in=scoring_events,
+                Q(
+                    gameinfo__in=self._gameinfo["id"],
+                    isDeleted=False,
+                    event__in=scoring_events,
+                )
+                & ~Q(event__in=[PAT1, PAT2], value=0)
             )
             .exclude(team=None)
             .exclude(player=None)
