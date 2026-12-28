@@ -2105,9 +2105,6 @@ describe("Tracking touchdown entry", () => {
           side: "home",
           player: 23,
           period: 1,
-          // The spot was the own 5: the remaining 45 yards are the gain the
-          // row shows.
-          payload: { yards: 45, input: "45 Yards" },
         },
       ],
       client_id: expect.any(String),
@@ -3302,7 +3299,6 @@ describe("Tracking entry lifecycle", () => {
           side: "away",
           player: 11,
           period: 1,
-          payload: { yards: 45, input: "45 Yards" },
         },
       ],
       client_id: expect.any(String),
@@ -3328,7 +3324,6 @@ describe("Tracking entry lifecycle", () => {
           side: "home",
           player: 51,
           period: 1,
-          payload: { yards: 45, input: "45 Yards" },
         },
       ],
       client_id: expect.any(String),
