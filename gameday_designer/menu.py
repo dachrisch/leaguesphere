@@ -5,6 +5,8 @@ Adds designer entries to the staff "Orga" menu. The non-staff read-only link
 lives in the "Spieltage" dropdown owned by gamedays/menu.py.
 """
 
+from django.utils.translation import gettext as _
+
 from core.base_menu import BaseMenu, MenuItem
 from gamedays.menu import GamedaysMenuAdmin
 from core.authz.menu import menu_can
@@ -39,7 +41,7 @@ class Gameday_designerMenuOrgaEntry(BaseMenu):
 
         return [
             MenuItem.create(
-                name="🎨 Spieltag Designer",
+                name=_("gameday_designer.menu.designer"),
                 url="gameday_designer_app:index",  # Reverses to /gamedays/gameday/design/
                 key="gameday_designer.menu.designer",
             ),
