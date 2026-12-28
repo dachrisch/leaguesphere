@@ -1,5 +1,7 @@
 import logging
 
+from django.utils import timezone
+
 from gamedays.models import Team, Gameinfo, Gameresult, Gameday
 from gamedays.service import designer_hooks
 from gamedays.service.model_wrapper import GamedayModelWrapper
@@ -72,7 +74,11 @@ class GamedayScheduleResolutionService:
                 elif team_rule.role == "official":
                     if target_gi.officials != team:
                         target_gi.officials = team
-                        target_gi.save()
+                        # Only touch the referee column: a full save would
+                        # write back a status loaded before the game finished.
+                        Gameinfo.objects.filter(pk=target_gi.pk).update(
+                            officials=team, updated_at=timezone.now()
+                        )
             except (IndexError, Team.DoesNotExist, KeyError) as e:
                 logger.warning(f"Error applying team rule {team_rule.id}: {str(e)}")
 
@@ -82,7 +88,11 @@ class GamedayScheduleResolutionService:
         )
         if gameresult.team != team:
             gameresult.team = team
-            gameresult.save()
+            # Update only the team column, never the scores a result edit may
+            # have written concurrently.
+            Gameresult.objects.filter(pk=gameresult.pk).update(
+                team=team, updated_at=timezone.now()
+            )
 
     @classmethod
     def get_game_placeholder(cls, gameinfo_id: int, is_home: bool) -> str:

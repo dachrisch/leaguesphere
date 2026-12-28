@@ -1,6 +1,8 @@
 import json
 import pathlib
 
+from django.utils import timezone
+
 from gamedays.models import Team, Gameinfo, Gameresult
 from gamedays.service.model_wrapper import GamedayModelWrapper
 
@@ -78,10 +80,11 @@ class ScheduleUpdate:
     def _update_gameresult(self, gi, teamName, is_home):
         team = Team.objects.get(description=teamName)
         gameresult = Gameresult.objects.get(gameinfo=gi, isHome=is_home)
-        gameresult.team = team
-        gameresult.isHome = is_home
-        gameresult.gameinfo = gi
-        gameresult.save()
+        # Queryset .update() bypasses save(): write only the team so a
+        # concurrent result edit keeps its scores and updated_at stays fresh.
+        Gameresult.objects.filter(pk=gameresult.pk).update(
+            team=team, updated_at=timezone.now()
+        )
 
     def _group_names(self) -> dict:
         """``{"Gruppe 1": "Süd"}`` for a schedule made with league groups.
@@ -165,4 +168,8 @@ class ScheduleUpdate:
                         officials = Team.objects.get(description=officialsTeamName)
                         if gi.officials != officials:
                             gi.officials = officials
-                            gi.save()
+                            # Never save the whole stale row: it carries the
+                            # status read before another game finished.
+                            Gameinfo.objects.filter(pk=gi.pk).update(
+                                officials=officials, updated_at=timezone.now()
+                            )
