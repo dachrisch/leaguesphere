@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.48.7](https://github.com/dachrisch/leaguesphere/compare/v6.48.6...v6.48.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* **menu:** translate Gameday Designer entry ([baf9130](https://github.com/dachrisch/leaguesphere/commit/baf9130a6e52e38fcdecf9da2050ef5e5c623cd1))
+* **menu:** translate Gameday Designer entry ([8cead89](https://github.com/dachrisch/leaguesphere/commit/8cead89dd95592dee655afc92ac63f97d3bf9744)), refs [#3473](https://github.com/dachrisch/leaguesphere/issues/3473)
+
 ## [6.48.6](https://github.com/dachrisch/leaguesphere/compare/v6.48.5...v6.48.6) (2026-12-27)
 
 
