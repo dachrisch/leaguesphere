@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.48.9](https://github.com/dachrisch/leaguesphere/compare/v6.48.8...v6.48.9) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update dependency typescript-eslint to v8.78.0 ([#3497](https://github.com/dachrisch/leaguesphere/issues/3497)) ([874896a](https://github.com/dachrisch/leaguesphere/commit/874896a06341c46556f870374efd102c418ca830))
+
 ## [6.48.8](https://github.com/dachrisch/leaguesphere/compare/v6.48.7...v6.48.8) (2026-12-28)
 
 
