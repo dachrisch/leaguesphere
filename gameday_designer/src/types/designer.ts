@@ -387,5 +387,8 @@ export interface GameResultsDisplay {
   field: number;
   scheduled: string;
   status: string;
+  designer_node_id?: string;
+  stage?: string;
+  standing?: string;
   results: GameResultInput[];
 }

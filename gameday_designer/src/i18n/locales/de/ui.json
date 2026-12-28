@@ -295,6 +295,7 @@
   "notification": {
     "gameResultSaved": "Spielergebnis gespeichert",
     "saveResultFailed": "Spielergebnis konnte nicht gespeichert werden",
+    "resultTargetNotFound": "Kein gespeichertes Spiel für dieses Ergebnis gefunden",
     "autoSaveSuccess": "Änderungen automatisch gespeichert",
     "autoSaveFailed": "Änderungen konnten nicht automatisch gespeichert werden",
     "loadGamedayFailed": "Spieltag konnte nicht geladen werden",

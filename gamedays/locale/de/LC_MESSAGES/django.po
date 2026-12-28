@@ -144,6 +144,12 @@ msgstr "Keine Offiziellen gefunden für gameId %(id)s"
 msgid "gamedays.api.crew_must_be_list"
 msgstr "Die Crew muss eine Liste von Einträgen mit position sein."
 
+msgid "gamedays.api.result_gameday_invalid"
+msgstr "Ungültige Spieltag-ID."
+
+msgid "gamedays.api.result_gameday_mismatch"
+msgstr "Das Ergebnis gehört zu einem anderen Spieltag."
+
 msgid "gamedays.api.game_not_found_error"
 msgstr "Spiel nicht gefunden"
 

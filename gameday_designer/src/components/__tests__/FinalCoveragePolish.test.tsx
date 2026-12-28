@@ -164,6 +164,14 @@ describe('Final Coverage Polish', () => {
     vi.mocked(gamedayApi.getGameday).mockResolvedValue({ ...defaultMetadata, status: 'IN_PROGRESS' } as unknown as Awaited<ReturnType<typeof gamedayApi.getGameday>>);
     vi.mocked(gamedayApi.listSeasons).mockResolvedValue([]);
     vi.mocked(gamedayApi.listLeagues).mockResolvedValue([]);
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValue([{
+      id: 42,
+      designer_node_id: 'game-123',
+      field: 1,
+      scheduled: '10:00',
+      status: 'PUBLISHED',
+      results: [],
+    }]);
     vi.mocked(gamedayApi.updateGameResult).mockResolvedValue({
         halftime_score: { home: 1, away: 0 },
         final_score: { home: 2, away: 1 },
@@ -192,7 +200,10 @@ describe('Final Coverage Polish', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-        expect(gamedayApi.updateGameResult).toHaveBeenCalled();
+        expect(gamedayApi.updateGameResult).toHaveBeenCalledWith(
+          42,
+          expect.objectContaining({ gameday: 1 }),
+        );
         expect(mockHandlers.handleUpdateNode).toHaveBeenCalledWith('game-123', expect.objectContaining({
             halftime_score: expect.any(Object),
             final_score: expect.any(Object),
@@ -231,6 +242,14 @@ describe('Final Coverage Polish', () => {
     vi.mocked(gamedayApi.getGameday).mockResolvedValue({ ...defaultMetadata, status: 'IN_PROGRESS' } as unknown as Awaited<ReturnType<typeof gamedayApi.getGameday>>);
     vi.mocked(gamedayApi.listSeasons).mockResolvedValue([]);
     vi.mocked(gamedayApi.listLeagues).mockResolvedValue([]);
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValue([{
+      id: 42,
+      designer_node_id: 'game-123',
+      field: 1,
+      scheduled: '10:00',
+      status: 'PUBLISHED',
+      results: [],
+    }]);
     vi.mocked(gamedayApi.updateGameResult).mockRejectedValue(new Error('Save Error'));
 
     render(

@@ -462,6 +462,14 @@ describe('ListDesignerApp swiss wiring', () => {
     } as unknown as FlowNode;
     await setup({ nodes: [gameNode] });
     expect(canvasProps().swissResultsVersion).toBe(0);
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValueOnce([{
+      id: 1,
+      designer_node_id: 'game-1',
+      field: 1,
+      scheduled: '10:00',
+      status: 'PUBLISHED',
+      results: [],
+    }]);
 
     await act(async () => {
       canvasProps().onOpenResultModal('game-1');
@@ -479,7 +487,7 @@ describe('ListDesignerApp swiss wiring', () => {
     expect(mockHandlers.handleUpdateNode).toHaveBeenCalled();
     expect(vi.mocked(gamedayApi.updateGameResult)).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ halftime_score: { home: 1, away: 0 } }),
+      expect.objectContaining({ halftime_score: { home: 1, away: 0 }, gameday: 1 }),
     );
     expect(canvasProps().swissResultsVersion).toBe(1);
   });
@@ -645,6 +653,14 @@ describe('ListDesignerApp Swiss progression when published', () => {
   it('does not PUT the whole canvas when a result is saved while published', async () => {
     await setup({ nodes: [gameNode] }, 'PUBLISHED');
     expect(canvasProps().swissResultsVersion).toBe(0);
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValueOnce([{
+      id: 7,
+      designer_node_id: 'game-7',
+      field: 1,
+      scheduled: '10:00',
+      status: 'PUBLISHED',
+      results: [],
+    }]);
 
     await saveResult();
 
@@ -656,7 +672,7 @@ describe('ListDesignerApp Swiss progression when published', () => {
     );
     expect(vi.mocked(gamedayApi.updateGameResult)).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({ final_score: { home: 2, away: 0 } }),
+      expect.objectContaining({ final_score: { home: 2, away: 0 }, gameday: 1 }),
     );
     expect(mockHandlers.saveData).not.toHaveBeenCalled();
     expect(canvasProps().swissResultsVersion).toBe(1);
@@ -664,6 +680,14 @@ describe('ListDesignerApp Swiss progression when published', () => {
 
   it('reports failure and keeps the modal open when the Gameinfo write fails', async () => {
     await setup({ nodes: [gameNode] }, 'PUBLISHED');
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValueOnce([{
+      id: 7,
+      designer_node_id: 'game-7',
+      field: 1,
+      scheduled: '10:00',
+      status: 'PUBLISHED',
+      results: [],
+    }]);
     vi.mocked(gamedayApi.updateGameResult).mockRejectedValueOnce(new Error('write failed'));
 
     await saveResult();
@@ -681,12 +705,12 @@ describe('ListDesignerApp Swiss progression when published', () => {
     expect(mockHandlers.saveData).not.toHaveBeenCalled();
   });
 
-  it('skips the Gameinfo write for placeholder ids without a numeric suffix', async () => {
+  it('reports an error when no Gameinfo row resolves for a node', async () => {
     const placeholder = {
       id: 'swiss-r2-g1',
       type: 'game',
       position: { x: 0, y: 0 },
-      data: { type: 'game', homeTeamId: '138', awayTeamId: '522' },
+      data: { type: 'game', homeTeamId: '138', awayTeamId: '522', standing: 'Swiss R2-G1' },
     } as unknown as FlowNode;
     const exportState = vi.fn(() => ({
       nodes: [placeholder],
@@ -695,6 +719,7 @@ describe('ListDesignerApp Swiss progression when published', () => {
       globalTeamGroups: [],
     }));
     await setup({ nodes: [placeholder], exportState }, 'PUBLISHED');
+    vi.mocked(gamedayApi.getGamedayGames).mockResolvedValueOnce([]);
 
     await act(async () => {
       canvasProps().onOpenResultModal('swiss-r2-g1');
@@ -709,11 +734,15 @@ describe('ListDesignerApp Swiss progression when published', () => {
       });
     });
 
-    // No numeric DB id to write through, and no client canvas PUT either —
-    // the server owns the canvas sync.
+    // No unresolved result is saved as a silent success, and no canvas PUT.
     expect(vi.mocked(gamedayApi.updateGameResult)).not.toHaveBeenCalled();
+    expect(mockHandlers.addNotification).toHaveBeenCalledWith(
+      expect.stringContaining('No stored game'),
+      'danger',
+      expect.anything(),
+    );
     expect(mockHandlers.saveData).not.toHaveBeenCalled();
-    expect(canvasProps().swissResultsVersion).toBe(1);
+    expect(canvasProps().swissResultsVersion).toBe(0);
   });
 
   it('surfaces the draft-only backend error when generating setup while published', async () => {

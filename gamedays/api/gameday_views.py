@@ -49,7 +49,9 @@ from gamedays.permissions import (
     legacy_message,
     target_league_allowed,
 )
-from gamedays.serializers.game_results import GameInfoSerializer
+from gamedays.serializers.game_results import (
+    GameInfoListSerializer,
+)
 from gamedays.service.draft_visibility import (
     ActorDependentMixin,
     raise_if_gameday_hidden,
@@ -557,7 +559,7 @@ class TeamViewSet(viewsets.ReadOnlyModelViewSet):
         return queryset.distinct()
 
 
-@extend_schema(responses=GameInfoSerializer(many=True))
+@extend_schema(responses=GameInfoListSerializer(many=True))
 class GameResultsListView(ActorDependentMixin, APIView):
     """Get all games for a gameday"""
 
@@ -583,7 +585,7 @@ class GameResultsListView(ActorDependentMixin, APIView):
         games = Gameinfo.objects.filter(gameday=gameday).prefetch_related(
             "gameresult_set__team__name_history"
         )
-        serializer = GameInfoSerializer(
+        serializer = GameInfoListSerializer(
             games, many=True, context={"gameday_date": gameday.date}
         )
         return Response(serializer.data)
