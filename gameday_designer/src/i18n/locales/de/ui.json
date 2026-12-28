@@ -185,7 +185,7 @@
     "getStartedMessage": "Beginne, indem du deinen ersten Spieltag erstellst.",
     "winnerOf": "Sieger von {{match}}",
     "loserOf": "Verlierer von {{match}}",
-    "placeFrom": "{{place}}. Platz aus {{stage}}",
+    "placeFrom": "{{place}}. Platz {{stage}}",
     "ungrouped": "Ungruppiert",
     "assignedGamesCount": "Anzahl der Spiele, denen dieses Team zugewiesen ist",
     "confirmDeleteGameday": "Möchtest du \"{{name}}\" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
