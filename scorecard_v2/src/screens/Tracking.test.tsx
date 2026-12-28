@@ -4312,7 +4312,7 @@ describe("Tracking half-time possession", () => {
     renderTracking({
       log: makeLog({
         inPossession: "Ravens",
-        events: [logEvent({ id: 5, sequence: 3, event: "Touchdown" })],
+        events: [logEvent({ id: 5, sequence: 3, event: "First Down" })],
       }),
     });
 
@@ -4326,7 +4326,7 @@ describe("Tracking half-time possession", () => {
     renderTracking({
       log: makeLog({
         inPossession: "Ravens",
-        events: [logEvent({ id: 5, sequence: 3, event: "Touchdown" })],
+        events: [logEvent({ id: 5, sequence: 3, event: "First Down" })],
       }),
     });
 
