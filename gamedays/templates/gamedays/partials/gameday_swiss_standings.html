@@ -1,0 +1,35 @@
+{% load i18n %}
+<div class="gameday-wide" data-testid="gameday-swiss-standings">
+    <p class="text-muted">
+        {% blocktranslate with completed=swiss.rounds_completed total=swiss.rounds_total %}gamedays.detail.swiss.round_info {{ completed }} {{ total }}{% endblocktranslate %}
+    </p>
+    <table class="table table-hover table-condensed text-center">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>{% translate "gamedays.detail.swiss.col_team" %}</th>
+            <th>{% translate "gamedays.detail.swiss.col_played" %}</th>
+            <th>{% translate "gamedays.detail.swiss.col_wins" %}</th>
+            <th>{% translate "gamedays.detail.swiss.col_draws" %}</th>
+            <th>{% translate "gamedays.detail.swiss.col_losses" %}</th>
+            <th>{% translate "gamedays.detail.swiss.col_points" %}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in swiss.standings %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                    {{ row.team_name }}
+                    {% if row.byes %}<span class="badge bg-warning text-dark">{% translate "gamedays.detail.swiss.bye" %}</span>{% endif %}
+                </td>
+                <td>{{ row.played }}</td>
+                <td>{{ row.wins }}</td>
+                <td>{{ row.draws }}</td>
+                <td>{{ row.losses }}</td>
+                <td><strong>{{ row.points }}</strong></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -26,6 +26,10 @@ from gameday_designer.service.canvas_progression_validation_service import (
 )
 from gameday_designer.service.canvas_publish_service import CanvasPublishService
 from gameday_designer.service.canvas_scores import sync_canvas_node_scores
+from gameday_designer.service.swiss_tournament_service import (
+    SwissTournamentError,
+    SwissTournamentService,
+)
 from gamedays.service import designer_hooks, registry
 from gamedays.service.schedule_resolution_service import (
     GamedayScheduleResolutionService,
@@ -92,6 +96,22 @@ def auto_assign_officials(gameday_id):
     return service.assign(), service.open_count
 
 
+def swiss_standings(gameday):
+    service = SwissTournamentService(gameday)
+    config = service.get_config()
+    if not config:
+        return None
+    try:
+        standings = service.standings()
+    except SwissTournamentError:
+        return None
+    return {
+        "standings": standings,
+        "rounds_completed": len(config.get("completedRounds") or []),
+        "rounds_total": config["rounds"],
+    }
+
+
 def strategy_applies(instance):
     # The predicate is a required hook, so an installed designer without it
     # fails phase1.E001 at check time and fails loudly here at call time.
@@ -129,4 +149,5 @@ def register():
     registry.register(
         "sync_canvas_node_scores", sync_canvas_node_scores, "gameday_designer"
     )
+    registry.register("swiss_standings", swiss_standings, "gameday_designer")
     register_strategy(10, "designer-template", strategy_applies, strategy_resolve)

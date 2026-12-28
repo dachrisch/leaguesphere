@@ -1468,6 +1468,33 @@ msgid "gamedays.detail.player_stats_suffix"
 msgstr "correspond to the players from the passcheck."
 
 #, python-format
+msgid "gamedays.detail.swiss.round_info %(completed)s %(total)s"
+msgstr ""
+"Round %(completed)s/%(total)s — wins 2 pts, draws 1 pt, bye 2 pts (sorting: "
+"points, then seed list)"
+
+msgid "gamedays.detail.swiss.col_team"
+msgstr "Team"
+
+msgid "gamedays.detail.swiss.col_played"
+msgstr "P"
+
+msgid "gamedays.detail.swiss.col_wins"
+msgstr "W"
+
+msgid "gamedays.detail.swiss.col_draws"
+msgstr "D"
+
+msgid "gamedays.detail.swiss.col_losses"
+msgstr "L"
+
+msgid "gamedays.detail.swiss.col_points"
+msgstr "Pts"
+
+msgid "gamedays.detail.swiss.bye"
+msgstr "Bye"
+
+#, python-format
 msgid "gamedays.list.league_season %(season)s %(counter)s"
 msgid_plural "gamedays.list.league_season_plural %(season)s %(counter)s"
 msgstr[0] "Season %(season)s: %(counter)s gameday"

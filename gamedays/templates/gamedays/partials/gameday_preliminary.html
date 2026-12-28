@@ -1,3 +1,7 @@
 {% load i18n %}
+{% if swiss_standings %}
+{% include "gamedays/partials/gameday_swiss_standings.html" with swiss=swiss_standings only %}
+{% else %}
 {% translate "gamedays.detail.preliminary_empty" as preliminary_empty %}
 {% include "gamedays/partials/gameday_table.html" with info=info.qualify_table empty_text=preliminary_empty only %}
+{% endif %}

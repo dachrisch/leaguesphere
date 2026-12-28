@@ -301,6 +301,9 @@ class EmptyGamedayService:
     def get_games_to_whistle(self, *args, **kwargs):
         return EmptySchedule()
 
+    def has_swiss_games(self):
+        return False
+
     def get_qualify_table(self):
         return EmptyQualifyTable()
 
@@ -360,6 +363,9 @@ class GamedayService:
         return schedule_rows(
             self.get_schedule_data().assign(**{OFFICIALS_NAME: labels})
         )
+
+    def has_swiss_games(self):
+        return bool(self.gmw._gameinfo[STAGE].eq("Swiss").any())
 
     def get_qualify_table(self):
         qualify_table = self.gmw.get_qualify_table()

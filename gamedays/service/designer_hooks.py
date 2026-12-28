@@ -66,3 +66,8 @@ def auto_assign_officials(gameday_id):
 def sync_canvas_node_scores(game, halftime_score, final_score):
     """Mirror a game result into its canvas node."""
     return get("sync_canvas_node_scores")(game, halftime_score, final_score)
+
+
+def swiss_standings(gameday):
+    """The public Swiss standings payload for ``gameday``, or ``None``."""
+    return get("swiss_standings")(gameday)

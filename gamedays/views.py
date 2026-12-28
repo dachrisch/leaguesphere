@@ -27,7 +27,7 @@ from core.authz import REFUSED_DETAIL, decide
 from core.authz.views import CanRequiredMixin, actor_for
 
 from gameevents.service.projector import InvalidEnvelope
-from gamedays.service import detail_context
+from gamedays.service import detail_context, gameday_swiss
 from gamedays.service.gameday_publish_service import has_canvas
 from gamedays.service.sports_event_ld import build_sports_event_ld
 from .constants import (
@@ -384,6 +384,7 @@ class GamedayDetailView(DetailView):
         draft.final_table = gs.get_final_table()
         detail_context.build(draft)
 
+        context["swiss_standings"] = gameday_swiss.swiss_standings_context(gameday, gs)
         context["info"] = {
             "schedule": gs.get_schedule_rows(),
             "qualify_table": draft.qualify_table,
