@@ -43,7 +43,7 @@ async function open(phone = false) {
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on("response", (r) => {
-    if (r.status() >= 400 && r.url().startsWith(BASE)) console.log("HTTP", r.status(), r.request().method(), r.url());
+    if (r.status() >= 400 && new URL(r.url()).origin === BASE) console.log("HTTP", r.status(), r.request().method(), r.url());
   });
   page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
   return { browser, context, page };
