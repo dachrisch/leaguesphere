@@ -18,7 +18,7 @@ import type {
 } from "../../api/types";
 import type { GameRules } from "../../api/rules";
 import { forgetBreak, rememberBreakStart } from "../../app/break";
-import { driveAfter, geometryOf, TRY_ONE, TRY_TWO } from "../../app/drive";
+import { driveAfter, firstAndTen, geometryOf, TRY_ONE, TRY_TWO } from "../../app/drive";
 import { readQuarterback, rememberQuarterback } from "../../app/quarterback";
 import { confirmTap } from "../../app/sideline";
 import { timeoutBudget } from "../../app/timeouts";
@@ -169,9 +169,20 @@ export function usePatFlow({
    * What a touchdown from the current spot is worth: the yards left to the
    * goal line. The touchdown sheet pre-fills its yards field with it, so the
    * row shows the Raumgewinn even when the official just confirms.
+   *
+   * Only pre-fill once the drive has moved off the opening spot (plays, a
+   * penalty, a set field position, an overtime marker). Before any play the
+   * own 5 is just the series default, not a spot the official tracked, so the
+   * field stays empty and the row carries no invented distance (#3495).
    */
+  const opening = firstAndTen(geometry);
+  const untouchedDrive =
+    [drive.down, drive.toGo, drive.ballOn, drive.goal, drive.phase].join("|") ===
+    [opening.down, opening.toGo, opening.ballOn, opening.goal, opening.phase].join(
+      "|",
+    );
   const touchdownGain =
-    drive.ballOn === null
+    drive.ballOn === null || untouchedDrive
       ? null
       : Math.max(0, geometry.fieldLength - drive.ballOn);
 

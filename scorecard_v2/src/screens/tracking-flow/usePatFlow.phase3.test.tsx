@@ -210,7 +210,7 @@ describe("usePatFlow derivation (Phase 3 characterization)", () => {
     expect(result.current.drive).toBeTruthy();
     expect(result.current.trySpot).toBeGreaterThan(0);
     expect(result.current.overtime).toBe(false);
-    expect(result.current.touchdownGain).toBeGreaterThanOrEqual(0);
+    expect(result.current.touchdownGain).toBeNull();
     expect(result.current.half).toBe(1);
     expect(result.current.timeoutsPerHalf).toBe(1);
     expect(result.current.patSide).toBe("home");
@@ -635,6 +635,33 @@ describe("usePatFlow error and null-spot branches (Phase 3 characterization)", (
       makeLog({ events: [] }),
     );
     expect(result.current.touchdownGain).toBeNull();
+  });
+
+  it("prefills the gain only once the drive moved off the opening spot", () => {
+    const untouched = setup();
+    expect(untouched.result.current.touchdownGain).toBeNull();
+
+    const moved = setup(
+      {},
+      makeLog({
+        events: [
+          logEvent({ id: 1, event: "Run", team: "Ravens", payload: { yards: 10 } }),
+        ],
+      }),
+    );
+    expect(moved.result.current.touchdownGain).toBe(35);
+
+    const restarted = setup(
+      {},
+      makeLog({
+        events: [
+          logEvent({ id: 3, sequence: 3, event: "1-Extra-Punkt", team: "Ravens" }),
+          logEvent({ id: 2, sequence: 2, event: "Touchdown", team: "Ravens" }),
+          logEvent({ id: 1, sequence: 1, event: "Run", team: "Ravens", payload: { yards: 10 } }),
+        ],
+      }),
+    );
+    expect(restarted.result.current.touchdownGain).toBeNull();
   });
 
   it("falls back when the last op is unknown and when a remembered try belongs elsewhere", async () => {
