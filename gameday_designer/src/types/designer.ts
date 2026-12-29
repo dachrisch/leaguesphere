@@ -374,6 +374,7 @@ export function createDefaultField(id: string, order: number): Field {
 export interface GameResultInput {
   id: number;
   team: { id: number; name: string };
+  team_name?: string;
   fh: number | null;
   sh: number | null;
   isHome: boolean;
@@ -390,5 +391,7 @@ export interface GameResultsDisplay {
   designer_node_id?: string;
   stage?: string;
   standing?: string;
+  halftime_score?: { home: number; away: number };
+  final_score?: { home: number; away: number };
   results: GameResultInput[];
 }

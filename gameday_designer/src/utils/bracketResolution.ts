@@ -76,14 +76,24 @@ export function resolveBracketReferences(nodes: FlowNode[], teams: GlobalTeam[])
     const nextNodes = currentNodes.map(node => {
       if (!isGameNode(node)) return node;
 
-      const newResolvedHome = resolveTeam(node.data.homeTeamDynamic, currentNodes);
-      const newResolvedAway = resolveTeam(node.data.awayTeamDynamic, currentNodes);
+      const currentHome = node.data.resolvedHomeTeam ?? undefined;
+      const currentAway = node.data.resolvedAwayTeam ?? undefined;
+      const homeRef = node.data.homeTeamDynamic;
+      const awayRef = node.data.awayTeamDynamic;
+      const homeIsGameRef = homeRef?.type === 'winner' || homeRef?.type === 'loser';
+      const awayIsGameRef = awayRef?.type === 'winner' || awayRef?.type === 'loser';
+
+      // Winner/loser refs are recomputed from the log; rank/group refs keep
+      // the stored resolved team (for example from the scorecard results).
+      const newResolvedHome = homeIsGameRef
+        ? resolveTeam(homeRef, currentNodes)
+        : currentHome;
+      const newResolvedAway = awayIsGameRef
+        ? resolveTeam(awayRef, currentNodes)
+        : currentAway;
 
       const normalizedHome = newResolvedHome ?? undefined;
       const normalizedAway = newResolvedAway ?? undefined;
-      
-      const currentHome = node.data.resolvedHomeTeam ?? undefined;
-      const currentAway = node.data.resolvedAwayTeam ?? undefined;
 
       if (normalizedHome !== currentHome || normalizedAway !== currentAway) {
         passChanged = true;
