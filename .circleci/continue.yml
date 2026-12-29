@@ -284,7 +284,7 @@ jobs:
             - checkout
             - setup_uv
             - python_shard_test:
-                paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/ access/tests/"
+                paths: "league_manager/tests/ core/tests/ share/tests/ home/tests/ dbaccess/tests/ access/tests/ notifications/tests/"
                 junit: "test-results-core.xml"
                 cov_flag: "python-core"
 

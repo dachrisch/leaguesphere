@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     "share",
     "home",
     "dbaccess",
+    "notifications.apps.NotificationsConfig",
 ]
 
 MIDDLEWARE = [
@@ -476,6 +477,34 @@ SPECTACULAR_SETTINGS = {
         "league_manager.openapi.dedupe_operation_ids",
     ],
 }
+# --- notifications and email ------------------------------------------------
+# One switch: with email off, delivery rows are only recorded (D4, rollout).
+NOTIFICATIONS_EMAIL_ENABLED = (
+    os.environ.get("NOTIFICATIONS_EMAIL_ENABLED", "false").strip().lower() == "true"
+)
+NOTIFICATIONS_EMAIL_BATCH_SIZE = int(
+    os.environ.get("NOTIFICATIONS_EMAIL_BATCH_SIZE", "100")
+)
+NOTIFICATIONS_EMAIL_POLL_SECONDS = int(
+    os.environ.get("NOTIFICATIONS_EMAIL_POLL_SECONDS", "30")
+)
+# Django's own email backends (D5); production uses SMTP to Resend.
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").strip().lower() == "true"
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "LeagueSphere <noreply@leaguesphere.app>"
+)
+NOTIFICATIONS_REPLY_TO = os.environ.get(
+    "NOTIFICATIONS_REPLY_TO", "info@leaguesphere.app"
+)
+
 # --- in-app chat copilot --------------------------------------------------
 CHAT_AGENT_ENABLED = os.environ.get("CHAT_AGENT_ENABLED", "false") == "true"
 OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", "")

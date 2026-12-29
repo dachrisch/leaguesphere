@@ -54,8 +54,9 @@ class HeaderTest(RequestTestBase):
         self.client.force_login(self.tm)
         pin_request_path_caches()
         # session, user, the league menu, rollout rows (once, shared by the
-        # switcher and this link), grants for the switcher's leagues
-        with self.assertNumQueries(5):
+        # switcher and this link), grants for the switcher's leagues, and the
+        # notification bell's cached unread count
+        with self.assertNumQueries(6):
             with_flag = self.client.get(HOME)
         assert "access-nav" not in with_flag.content.decode()
         with override_settings(AUTHZ_CONTEXT=False):
@@ -89,8 +90,8 @@ class ForbiddenPageTest(RequestTestBase):
         pin_request_path_caches()
         # session, user, gameday, grants, rollout, the 403 page: league menu,
         # the header (cached rollout), its people check, inbox, the refused
-        # scope's name
-        with self.assertNumQueries(10):
+        # scope's name, and the notification bell's unread count
+        with self.assertNumQueries(11):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         body = response.content.decode()

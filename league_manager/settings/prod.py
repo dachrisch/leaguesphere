@@ -1,9 +1,17 @@
 # noinspection PyUnresolvedReferences
 from .base import *
-from ._env_guard import require_env_vars
+from ._env_guard import require_env_vars, require_notifications_email_config
 
 # Refuse to start without the DB/SECRET_KEY env vars (see _env_guard.py).
 require_env_vars(__name__, "production")
+require_notifications_email_config(
+    __name__,
+    enabled=NOTIFICATIONS_EMAIL_ENABLED,
+    host=EMAIL_HOST,
+    user=EMAIL_HOST_USER,
+    password=EMAIL_HOST_PASSWORD,
+    sender=DEFAULT_FROM_EMAIL,
+)
 
 DEBUG = False
 MOCK_TEAMS = False
