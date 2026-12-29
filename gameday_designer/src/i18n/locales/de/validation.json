@@ -19,6 +19,7 @@
   "stage_invalid_parent": "Das übergeordnete Element von Phase \"{{stage}}\" ist kein gültiges Feld",
   "field_overlap": "Spiel \"{{game1}}\" überschneidet sich mit \"{{game2}}\" auf Feld \"{{field}}\"",
   "team_overlap": "Team \"{{team}}\" spielt in sich überschneidenden Spielen: \"{{game1}}\" und \"{{game2}}\"",
+  "schedule_past_midnight": "Der Spielplan läuft über Mitternacht hinaus (letztes Spiel endet um {{time}}).",
   "stage_sequence_time": "Phase \"{{stage2}}\" beginnt um {{time2}}, was vor der vorangehenden Phase \"{{stage1}}\" liegt ({{time1}})",
   "stage_sequence_type": "Phase \"{{stage2}}\" ({{type2}}) folgt auf \"{{stage1}}\" ({{type1}}), was möglicherweise falsch sortiert ist",
   "progression_order": "Progression von Phase \"{{sourceStage}}\" zur zeitlich früheren Phase \"{{targetStage}}\"",

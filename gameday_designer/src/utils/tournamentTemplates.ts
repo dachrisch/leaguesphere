@@ -55,7 +55,7 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
       stageType: 'STANDARD',
       progressionMode: 'placement',
       config: { mode: 'placement', positions: 4, format: 'single_elimination' },
-      fieldAssignment: 0, // All playoff games on Field 1
+      fieldAssignment: 'spread', // spread playoff rounds over the fields
       progressionMapping: {
         'SF1': {
           home: groupPlace(1, GROUP_A),
@@ -95,8 +95,8 @@ export const TEMPLATE_F6_2_2: TournamentTemplate = {
  * - Playoffs: quarterfinals cross the group ranks (1A-4B, 2B-3A, 1B-4A, 2A-3B),
  *   then semifinals, final and 3rd place match
  * - 3rd/5th Place: Consolation matches between the quarterfinal losers
- * - Playoff games run one after another on one field, so every official is a
- *   team that does not play in that game
+ * - Playoff games spread over every available field in dependency rounds, so
+ *   every official is a team that does not play in that game
  */
 export const TEMPLATE_F8_2_3: TournamentTemplate = {
   id: 'F8-2-3',
@@ -119,7 +119,7 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
       stageType: 'STANDARD',
       progressionMode: 'placement',
       config: { mode: 'placement', positions: 8, format: 'single_elimination' },
-      fieldAssignment: 0,
+      fieldAssignment: 'spread',
       progressionMapping: {
         'QF1': {
           home: groupPlace(1, GROUP_A),
@@ -169,27 +169,27 @@ export const TEMPLATE_F8_2_3: TournamentTemplate = {
       stageType: 'STANDARD',
       progressionMode: 'placement',
       config: { mode: 'placement', positions: 4, format: 'single_elimination' },
-      fieldAssignment: 0,
+      fieldAssignment: 'spread',
       progressionMapping: {
         '3rd/5th SF1': {
           home: loserOf('QF1'),
           away: loserOf('QF2'),
-          official: loserOf('QF3'),
+          official: winnerOf('QF3'),
         },
         '3rd/5th SF2': {
           home: loserOf('QF3'),
           away: loserOf('QF4'),
-          official: loserOf('QF1'),
+          official: winnerOf('QF1'),
         },
         '3rd/5th 3rd Place': {
           home: loserOf('3rd/5th SF1'),
           away: loserOf('3rd/5th SF2'),
-          official: winnerOf('3rd/5th SF1'),
+          official: winnerOf('QF2'),
         },
         '3rd/5th Final': {
           home: winnerOf('3rd/5th SF1'),
           away: winnerOf('3rd/5th SF2'),
-          official: loserOf('3rd/5th SF1'),
+          official: winnerOf('QF4'),
         },
       },
     },

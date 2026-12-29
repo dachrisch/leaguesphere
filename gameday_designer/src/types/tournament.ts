@@ -67,9 +67,10 @@ export interface TournamentStageTemplate {
    * Field assignment strategy:
    * - 'all': Create one stage per field (parallel execution)
    * - 'split': Divide groups across fields (Group A → Field 1, Group B → Field 2)
+   * - 'spread': Split one stage's games across the fields by dependency round
    * - number: Assign to specific field index
    */
-  fieldAssignment: 'all' | 'split' | number;
+  fieldAssignment: 'all' | 'split' | 'spread' | number;
 
   /**
    * For 'split' field assignment, specify how many groups to split into.

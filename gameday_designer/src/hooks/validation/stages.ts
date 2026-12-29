@@ -7,12 +7,15 @@
 import type {
   FlowNode,
   FlowValidationWarning,
+  GameNode,
   StageNode,
 } from '../../types/flowchart';
 import {
+  isGameNode,
   isStageNode,
 } from '../../types/flowchart';
-import { parseTime } from '../../utils/timeCalculation';
+import { DEFAULT_GAME_DURATION } from '../../utils/tournamentConstants';
+import { formatTime, parseTime } from '../../utils/timeCalculation';
 
 /**
  * Check for logical stage sequence (Phase 3).
@@ -95,4 +98,83 @@ export function checkStageSequence(
   }
 
   return warnings;
+}
+
+
+/**
+ * Warn when the plan runs past midnight.
+ *
+ * Game times carry no date, so a long tournament wraps around the clock.
+ * `base` is the earliest start time of the first stage order; elapsed minutes
+ * are measured from it, and the midnight boundary sits `1440 - base` minutes
+ * later. Without a timed first stage there is nothing to measure.
+ */
+function findFirstStageBase(stages: StageNode[]): number | null {
+  const baseOrder = Math.min(...stages.map((stage) => stage.data.order ?? 0));
+  let base: number | null = null;
+  for (const stage of stages) {
+    if ((stage.data.order ?? 0) !== baseOrder || !stage.data.startTime) continue;
+    try {
+      const start = parseTime(stage.data.startTime);
+      if (base === null || start < base) base = start;
+    } catch {
+      // Ignore an invalid time format on the first stage.
+    }
+  }
+  return base;
+}
+
+function findLatestGamePastMidnight(
+  games: GameNode[],
+  base: number,
+  midnightAfterStart: number
+): { id: string; endElapsed: number } | null {
+  let latest: { id: string; endElapsed: number } | null = null;
+  for (const game of games) {
+    if (!game.data.startTime) continue;
+    let start: number;
+    try {
+      start = parseTime(game.data.startTime);
+    } catch {
+      continue;
+    }
+    const elapsed = (((start - base) % 1440) + 1440) % 1440;
+    const endElapsed = elapsed + (game.data.duration ?? DEFAULT_GAME_DURATION);
+    if (
+      endElapsed > midnightAfterStart &&
+      (latest === null || endElapsed > latest.endElapsed)
+    ) {
+      latest = { id: game.id, endElapsed };
+    }
+  }
+  return latest;
+}
+
+export function checkSchedulePastMidnight(
+  nodes: FlowNode[]
+): FlowValidationWarning[] {
+  const stages = nodes.filter(isStageNode);
+  const games = nodes.filter(isGameNode);
+  if (stages.length === 0 || games.length === 0) {
+    return [];
+  }
+  const base = findFirstStageBase(stages);
+  if (base === null) {
+    return [];
+  }
+  const latest = findLatestGamePastMidnight(games, base, 1440 - base);
+  if (latest === null) {
+    return [];
+  }
+  const endTime = formatTime(base + latest.endElapsed);
+  return [
+    {
+      id: `schedule_past_midnight_${latest.id}`,
+      type: 'schedule_past_midnight',
+      message: `The schedule runs past midnight (last game ends at ${endTime})`,
+      messageKey: 'schedule_past_midnight',
+      messageParams: { time: endTime },
+      affectedNodes: [latest.id],
+    },
+  ];
 }
