@@ -518,11 +518,15 @@ class ScopedManagerTest(SysadminBase):
         assert "SCOREKEEPER" in preset_keys and "TEAM_MANAGER" in preset_keys
         assert "game.score" not in preset_keys and "game.score" in action_keys
         assert '<optgroup label="Erweitert: ein einzelnes Recht">' in chosen_body
-        # the concrete scope picker is a type-to-filter autocomplete
-        assert 'id="grant-scope-search"' in chosen_body
-        assert 'list="grant-scope-options"' in chosen_body
-        assert '<datalist id="grant-scope-options">' in chosen_body
-        assert 'id="grant-scope" name="grant_scope" size="8"' in chosen_body
+        # the concrete scope picker is one Select2 autocomplete (team-picker look)
+        assert 'data-autocomplete-light-function="select2"' in chosen_body
+        assert 'id="grant-scope"' in chosen_body
+        assert 'name="grant_scope"' in chosen_body
+        assert "autocomplete_light/select2" in chosen_body
+        assert 'id="grant-scope-search"' not in chosen_body
+        assert "grant-scope-options" not in chosen_body
+        assert 'size="8"' not in chosen_body
+        assert f'<option value="team:{self.w.x.pk}" selected>' in chosen_body
         # the league scope offers league roles only
         league = self.get(
             self.la, url + f"?grant_type=league&grant_scope=league:{self.w.a.pk}"

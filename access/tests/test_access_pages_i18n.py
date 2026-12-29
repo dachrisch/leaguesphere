@@ -87,6 +87,7 @@ class AccessPagesEnglishTest(TestCase):
         ).content.decode()
         assert "Advanced: a single right" in body
         assert "Search area" in body
+        assert "Search and choose an area." in body
         assert "Erweitert: ein einzelnes Recht" not in body
 
     # query-assertion-exempt: translated bytes only
