@@ -370,6 +370,7 @@ export function TrackingPanels(props: TrackingPanelsProps) {
         disabled={possessionPending || halftimePending || readOnly}
         home={officialLog.home}
         isFirstHalf={officialLog.isFirstHalf}
+        overtime={overtime}
         onPossession={(team) => void takePossession(team)}
         onScore={onScore}
         onTimeout={(team) => setTimeoutTeam(team)}

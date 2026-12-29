@@ -28,6 +28,7 @@
     "halvesCaption": "Halbzeit-Ergebnisse",
     "hasBall": "am Ball",
     "noBall": "nicht am Ball",
+    "overtime": "Overtime",
     "points_one": "{{count}} Punkt",
     "points_other": "{{count}} Punkte",
     "scoreGroup": "Spielstand",

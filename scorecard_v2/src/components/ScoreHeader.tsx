@@ -16,6 +16,8 @@ interface ScoreHeaderProps {
   /** Team name currently in possession, from the log payload. */
   possession: string | null;
   isFirstHalf: boolean;
+  /** True once the overtime marker is in the log. */
+  overtime?: boolean;
   /** True while a possession change is in flight. */
   disabled: boolean;
   /**
@@ -171,6 +173,7 @@ export default function ScoreHeader({
   away,
   possession,
   isFirstHalf,
+  overtime = false,
   disabled,
   onPossession,
   timeouts,
@@ -222,7 +225,11 @@ export default function ScoreHeader({
             </button>
           )}
           <p className="half">
-            {isFirstHalf ? t("ui:board.firstHalf") : t("ui:board.secondHalf")}
+            {overtime
+              ? t("ui:board.overtime")
+              : isFirstHalf
+                ? t("ui:board.firstHalf")
+                : t("ui:board.secondHalf")}
           </p>
         </div>
         <Team

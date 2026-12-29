@@ -47,10 +47,32 @@ function DesignerTour({ tourId, steps, run, onFinish, requireRealAction = false 
       options={{
         buttons: requireRealAction ? ['back', 'close', 'skip'] : ['back', 'close', 'skip', 'primary'],
         showProgress: true,
+        // A beacon marker sits on top of its target; on the compact toolbar
+        // buttons and field headers it covered their labels. Show the tooltip
+        // (which points at the target) directly instead. Without the dark
+        // overlay the tour stays non-modal: an opened tooltip does not block
+        // clicks on the toolbar and schedule the user still has to work with.
+        skipBeacon: true,
+        hideOverlay: true,
+        // With the overlay gone the tooltip stays open while the user keeps
+        // working, so it must neither trap focus, swallow clicks meant for
+        // controls underneath it, nor pull the editor back to the step's
+        // target whenever the schedule is scrolled. Only its own buttons stay
+        // clickable.
+        disableFocusTrap: true,
+        skipScroll: true,
         // The Django site header is sticky at z-index 1035; a tooltip for the
         // toolbar right below it, e.g. the Templates button, would otherwise
         // render underneath it.
         zIndex: 1040,
+      }}
+      styles={{
+        floater: { pointerEvents: 'none' },
+        tooltip: { pointerEvents: 'none' },
+        buttonBack: { pointerEvents: 'auto' },
+        buttonClose: { pointerEvents: 'auto' },
+        buttonPrimary: { pointerEvents: 'auto' },
+        buttonSkip: { pointerEvents: 'auto' },
       }}
       locale={{
         back: t('ui:tour.controls.back'),

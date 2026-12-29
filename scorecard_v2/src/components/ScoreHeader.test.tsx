@@ -64,6 +64,44 @@ describe("ScoreHeader — exact score", () => {
   });
 });
 
+describe("ScoreHeader — period label", () => {
+  it("names overtime instead of the second half", () => {
+    render(
+      <TeamLogosProvider logos={new Map()}>
+        <ScoreHeader
+          away={team("Wolves", 6)}
+          disabled={false}
+          home={team("Ravens", 12)}
+          isFirstHalf={false}
+          onPossession={vi.fn()}
+          overtime
+          possession={null}
+        />
+      </TeamLogosProvider>,
+    );
+
+    expect(screen.getByText("Overtime")).toBeInTheDocument();
+    expect(screen.queryByText("2. Halbzeit")).not.toBeInTheDocument();
+  });
+
+  it("keeps the second-half label without the overtime marker", () => {
+    render(
+      <TeamLogosProvider logos={new Map()}>
+        <ScoreHeader
+          away={team("Wolves", 6)}
+          disabled={false}
+          home={team("Ravens", 12)}
+          isFirstHalf={false}
+          onPossession={vi.fn()}
+          possession={null}
+        />
+      </TeamLogosProvider>,
+    );
+
+    expect(screen.getByText("2. Halbzeit")).toBeInTheDocument();
+  });
+});
+
 describe("ScoreHeader — team logos", () => {
   it("shows a logo for each side that has one", () => {
     const { container } = renderHeader(
