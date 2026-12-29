@@ -72,45 +72,6 @@ describe('AppHeader', () => {
     });
   });
 
-  describe('replay tour button', () => {
-    const SetReplayHandler = () => {
-      const { setReplayTourA } = useGamedayContext();
-      useEffect(() => {
-        setReplayTourA(() => () => {});
-        return () => setReplayTourA(null);
-      }, [setReplayTourA]);
-      return null;
-    };
-
-    const renderHeaderWithReplayHandler = (path: string) => {
-      return render(
-        <MemoryRouter initialEntries={[path]}>
-          <GamedayProvider>
-            <SetReplayHandler />
-            <Routes>
-              <Route path="*" element={<AppHeader />} />
-            </Routes>
-          </GamedayProvider>
-        </MemoryRouter>
-      );
-    };
-
-    it('is hidden when no replay handler is registered', () => {
-      renderHeader('/');
-      expect(screen.queryByTestId('replay-tour-button')).not.toBeInTheDocument();
-    });
-
-    it('shows on the dashboard when a replay handler is registered', () => {
-      renderHeaderWithReplayHandler('/');
-      expect(screen.getByTestId('replay-tour-button')).toBeInTheDocument();
-    });
-
-    it('shows on the designer page when a replay handler is registered', () => {
-      renderHeaderWithReplayHandler('/designer/1');
-      expect(screen.getByTestId('replay-tour-button')).toBeInTheDocument();
-    });
-  });
-
   describe('designer toolbar controls', () => {
     const SetDesignerControls = ({ withTemplates = true }: { withTemplates?: boolean }) => {
       const { setOnOpenTemplates, setToolbarProps } = useGamedayContext();

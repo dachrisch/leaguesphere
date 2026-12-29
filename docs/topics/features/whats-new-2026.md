@@ -38,8 +38,6 @@ See [Share Widget](./share-widget/overview.md).
 
 ## Plan game days and tournaments faster
 
-- **Guided start** — built-in tours walk you through building a schedule and
-  saving it as a reusable template.
 - **Template library** — save templates, share them with others and reuse them
   with teams from your association.
 - **Less clicking** — assign every referee with one button, move games between

@@ -15,7 +15,7 @@ import './AppHeader.css';
  */
 const AppHeader: React.FC = () => {
   const { t } = useTypedTranslation(['ui']);
-  const { gamedayName, onOpenTemplates, toolbarProps, replayTourA } = useGamedayContext();
+  const { gamedayName, onOpenTemplates, toolbarProps } = useGamedayContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -45,19 +45,6 @@ const AppHeader: React.FC = () => {
 
         <span className="gd-header__page-title">{pageTitle}</span>
         <div className="gd-header__toolbar-spacer" />
-
-        {replayTourA && (
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={replayTourA}
-            title={t('ui:tooltip.replayTour')}
-            aria-label={t('ui:tooltip.replayTour')}
-            data-testid="replay-tour-button"
-          >
-            ?
-          </Button>
-        )}
 
         {isEditor && onOpenTemplates && (
           <Button

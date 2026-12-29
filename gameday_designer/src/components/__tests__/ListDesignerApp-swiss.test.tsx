@@ -243,7 +243,7 @@ describe('ListDesignerApp handleGenerateSwiss (staging gameday 917)', () => {
       order: 1,
     });
     // The merged state object is built ONCE and shared by import + save.
-    const flowMock = vi.mocked(useFlowState).mock.results[0].value as {
+    const flowMock = vi.mocked(useFlowState)() as unknown as {
       exportState: Mock;
       importState: Mock;
     };
@@ -447,7 +447,7 @@ describe('ListDesignerApp handleGenerateSwiss pool groups (group-swiss-a/b)', ()
     expect(byGroup('group-swiss-a')).toEqual(['138', '522', '907']);
     expect(byGroup('group-swiss-b')).toEqual(['1660', '41', '73']);
     // The merged state object is built ONCE and shared by import + save.
-    const flowMock = vi.mocked(useFlowState).mock.results[0].value as {
+    const flowMock = vi.mocked(useFlowState)() as unknown as {
       exportState: Mock;
       importState: Mock;
     };
@@ -493,7 +493,7 @@ describe('ListDesignerApp handleGenerateSwiss pool groups (group-swiss-a/b)', ()
     expect(savedState.globalTeamGroups).toHaveLength(2);
     expect(savedState.globalTeamGroups[0]).toMatchObject({ id: 'group-swiss-a' });
     expect(savedState.globalTeamGroups[1]).toMatchObject({ id: 'group-swiss-b' });
-    const flowMock = vi.mocked(useFlowState).mock.results[0].value as {
+    const flowMock = vi.mocked(useFlowState)() as unknown as {
       exportState: Mock;
       importState: Mock;
     };

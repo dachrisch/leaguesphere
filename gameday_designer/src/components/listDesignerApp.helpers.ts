@@ -16,16 +16,6 @@ export function computeIsLocked(metadata: { status?: string } | null | undefined
   return metadata?.status ? metadata.status !== 'DRAFT' : false;
 }
 
-/** Tour A auto-runs only when it is loaded, unseen, a gameday id exists and it has not started. */
-export function computeShouldRunTourA(
-  tourALoading: boolean,
-  tourASeen: boolean,
-  id: string | undefined,
-  tourAStarted: boolean
-) {
-  return !tourALoading && !tourASeen && id && !tourAStarted;
-}
-
 /** Resolve a game's home/away team label from the global team pool. */
 export function gameTeamName(
   game: GameNode | null,
