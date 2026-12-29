@@ -57,3 +57,18 @@ class HomeCatalogRenderTest(SimpleTestCase):
             assert _greeting(morning) == "Guten Morgen"
         with translation.override("en"):
             assert _greeting(morning) == "Good morning"
+
+    def test_club_provider_renders_in_both_languages(self):
+        from home.service.cards import providers
+
+        club = type("Club", (), {"name": "Adler", "slug": "adler"})()
+        with translation.override("de"):
+            context = providers._club_context(club)
+            assert context["role_text"] == "Vereinsmanager für Adler"
+            assert context["cards"][0]["title"] == "Vereinsverwaltung"
+            assert context["cards"][0]["links"][0]["label"] == "Verein öffnen"
+        with translation.override("en"):
+            context = providers._club_context(club)
+            assert context["role_text"] == "Club manager for Adler"
+            assert context["cards"][0]["title"] == "Club administration"
+            assert context["cards"][0]["links"][0]["label"] == "Open club"

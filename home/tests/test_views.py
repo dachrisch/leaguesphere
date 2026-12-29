@@ -202,7 +202,7 @@ def test_home_links_onwards_to_the_other_sections(client):
     assert 'class="bi bi-calendar3"' in content
     assert reverse("league-gameday-list") in content
     assert reverse("view-officials-list-for-all-teams") in content
-    assert reverse("teammanager") in content
+    assert reverse("club-list") in content
     assert reverse("help-index") in content
 
 

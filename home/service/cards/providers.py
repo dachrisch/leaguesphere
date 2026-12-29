@@ -2,7 +2,7 @@
 
 One provider per role, in the historical precedence order:
 
-    team -> official (Moodle session) -> staff -> guest
+    team -> club -> official (Moodle session) -> staff -> guest
 
 ``resolve_provider`` returns the first provider whose ``matches`` is true (the
 guest provider matches everyone, so it is the fallback). ``home_service`` keeps
@@ -24,6 +24,7 @@ from core.authz import OFF, ON, mode_for, scopes_for, shadow_compare
 from gamedays.constants import LEAGUE_GAMEDAY_CREATE
 from gamedays.permissions import user_actor
 from gamedays.models import (
+    Club,
     Gameday,
     Gameresult,
     Gameinfo,
@@ -403,6 +404,61 @@ class TeamProvider(CardProvider):
 
 
 # --------------------------------------------------------------------------- #
+# club
+# --------------------------------------------------------------------------- #
+def _managed_club(user):
+    """The club the user manages (``club.manage`` at club scope), if any.
+
+    A club manager has no team of their own: the grant reaches its club's
+    teams, but ``team_for_user`` only looks at team grants. Follows the home
+    page's switch: while ``misc`` is not *on* the legacy answer has no club
+    managers and no grant is read.
+    """
+    if not user.is_authenticated:
+        return None
+    actor = user_actor(user)
+    if "home_club" in actor.cache:
+        return actor.cache["home_club"]
+    club = None
+    if mode_for(actor, OVERVIEW) == ON:
+        club_ids = scopes_for(actor, "club.manage").club_ids
+        if club_ids:
+            club = Club.objects.filter(pk=min(club_ids)).first()
+    actor.cache["home_club"] = club
+    return club
+
+
+def _club_context(club) -> dict:
+    return {
+        "role_text": _("home.providers.club_role") % {"club": club.name},
+        "context_text": None,
+        "cards": [
+            info_card(
+                "club",
+                _("home.providers.club_title"),
+                _("home.providers.club_summary") % {"club": club.name},
+                links=[
+                    {
+                        "label": _("home.providers.club_link"),
+                        "url": reverse("club-detail", kwargs={"slug": club.slug}),
+                    }
+                ],
+            )
+        ],
+    }
+
+
+class ClubProvider(CardProvider):
+    role = "club"
+
+    def matches(self, *, user, team, official_id) -> bool:
+        return _managed_club(user) is not None
+
+    def build(self, *, user, team, official_id, today) -> dict:
+        return _club_context(_managed_club(user))
+
+
+# --------------------------------------------------------------------------- #
 # official
 # --------------------------------------------------------------------------- #
 def _official_context(official_id, today) -> dict:
@@ -749,6 +805,7 @@ class GuestProvider(CardProvider):
 # ``TestCardOrder`` / the context-shape tests.
 PROVIDERS: tuple[CardProvider, ...] = (
     TeamProvider(),
+    ClubProvider(),
     OfficialProvider(),
     StaffProvider(),
     GuestProvider(),

@@ -426,3 +426,15 @@ msgstr "Open"
 #, python-format
 msgid "home.cards.fallback %(label)s"
 msgstr "or %(label)s"
+
+msgid "home.providers.club_role"
+msgstr "Club manager for %(club)s"
+
+msgid "home.providers.club_title"
+msgstr "Club administration"
+
+msgid "home.providers.club_summary"
+msgstr "You manage the club %(club)s. Find club details, teams and roles on the club page."
+
+msgid "home.providers.club_link"
+msgstr "Open club"

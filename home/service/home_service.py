@@ -8,7 +8,8 @@ name, avatar and the site sections - is added here.
 Roles, in precedence order (the provider order):
 
 * ``team``     - the user belongs to a team (profile or team account)
-* ``official`` - no team, but the Moodle officials session is present
+* ``club``     - no team, but the user manages a club (``club.manage`` grant)
+* ``official`` - no team or club, but the Moodle officials session is present
   (``request.session["moodle_logged_in_user"]``; there is no User-Official
   relation in the schema)
 * ``staff``    - oversees leagues without a team (``league.overview``,
@@ -36,7 +37,7 @@ from .cards.providers import (  # noqa: F401
     resolve_provider,
 )
 
-TEAMMANAGER_URL_NAME = "teammanager"
+CLUB_LIST_URL_NAME = "club-list"
 OFFICIALS_URL_NAME = "view-officials-list-for-all-teams"
 HELP_URL_NAME = "help-index"
 SEASON_LIST_URL_NAME = "league-season-list"
@@ -131,7 +132,7 @@ def _sections(*, table_url=None, oversees=False) -> list:
             {
                 "label": _("home.nav.team"),
                 "icon": "bi-people",
-                "url": reverse(TEAMMANAGER_URL_NAME),
+                "url": reverse(CLUB_LIST_URL_NAME),
             },
         ]
     )
