@@ -108,7 +108,7 @@ class ClubApproverInboxTest(RequestTestBase):
         assert [r.pk for r in service.inbox(actor)] == [row.pk]
         self.client.force_login(self.club_mgr)
         pin_request_path_caches()
-        response = self.client.get(reverse("access-inbox"))
+        response = self.client.get(reverse("requests-inbox"))
         assert response.status_code == 200
         assert f'data-request="{row.pk}"'.encode() in response.content
 
@@ -308,7 +308,7 @@ class PagesTest(RequestTestBase):
     def test_inbox_names_the_requester(self):
         Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
         self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        response = self.get(self.tm, reverse("access-inbox"))
+        response = self.get(self.tm, reverse("requests-inbox"))
         body = response.content.decode()
         assert self.target.username in body
         assert "t@example.org" in body
@@ -347,26 +347,27 @@ class PagesTest(RequestTestBase):
     def test_inbox_page_approves(self):
         row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         # session, user, grants, rollout, open requests, team's leagues, its
-        # league's season and its row (D52), the league menu
-        response = self.get(self.la, reverse("access-inbox"), queries=9)
+        # league's season and its row (D52), the request-count checks for the
+        # roster inboxes, the league menu
+        response = self.get(self.la, reverse("requests-inbox"), queries=12)
         assert [r.pk for r, _ in response.context["rows"]] == [row.pk]
         response = self.client.post(
-            reverse("access-inbox"), {"approve": row.pk, "note": "gern"}, follow=True
+            reverse("requests-inbox"), {"approve": row.pk, "note": "gern"}, follow=True
         )
         assert "bestätigt" in response.content.decode()
         assert Grant.objects.filter(user=self.target, preset="SCOREKEEPER").exists()
         response = self.client.post(
-            reverse("access-inbox"), {"deny": row.pk}, follow=True
+            reverse("requests-inbox"), {"deny": row.pk}, follow=True
         )
         assert "schon entschieden" in response.content.decode()
 
     # query-assertion-exempt: refusal outcomes; the inbox is measured in test_inbox_page_approves
     def test_inbox_refusals(self):
-        assert self.get(self.target, reverse("access-inbox")).status_code == 403
+        assert self.get(self.target, reverse("requests-inbox")).status_code == 403
         self.client.logout()
-        assert self.client.get(reverse("access-inbox")).status_code == 302
+        assert self.client.get(reverse("requests-inbox")).status_code == 302
         set_rollout(league=self.w.a, area="people", mode="off")
-        assert self.get(self.la, reverse("access-inbox")).status_code == 403
+        assert self.get(self.la, reverse("requests-inbox")).status_code == 403
 
 
 @override_settings(ROOT_URLCONF="access.tests.authz_urls", AUTHZ_CONTEXT=True)
@@ -585,10 +586,10 @@ class RoundTwoTest(RequestTestBase):
         for n in range(PER_PAGE + 2):
             user = U.objects.create_user(f"r{n}")
             self.file(user, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        first = self.get(self.la, reverse("access-inbox"))
+        first = self.get(self.la, reverse("requests-inbox"))
         assert len(first.context["rows"]) == PER_PAGE
         assert 'id="inbox-pages"' in first.content.decode()
-        second = self.client.get(reverse("access-inbox") + "?page=2")
+        second = self.client.get(reverse("requests-inbox") + "?page=2")
         assert len(second.context["rows"]) == 2
 
 

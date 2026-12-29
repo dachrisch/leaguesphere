@@ -87,6 +87,7 @@ from league_manager.views import (
 )
 from access.league_admin import league_admin_site
 from access.views.impersonation import ImpersonationAwareLogoutView
+from access.views.requests import InboxView
 from journey.progress_view import GameProgressPageView
 from league_manager.navigation_api import NavCatalogueView, NavSearchView
 from gamedays.venue_map import venue_map_page
@@ -218,6 +219,7 @@ urlpatterns = [
         NavCatalogueView.as_view(),
         name="api-nav-catalogue",
     ),
+    path("requests/", InboxView.as_view(), name="requests-inbox"),
     path("access/", include("access.urls")),
     # R4-3: the league admins' configuration surface (D14, D22), a second
     # admin site. Its instance namespace is "access", so the entry point

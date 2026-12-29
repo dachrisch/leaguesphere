@@ -873,3 +873,27 @@ msgstr "Typing filters the list; pick an option and click “Choose area”."
 
 msgid "Bereich suchen und auswählen."
 msgstr "Search and choose an area."
+
+msgid "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
+msgstr "Open requests you can edit or decide."
+
+msgid "Zugriffsanfragen"
+msgstr "Access requests"
+
+msgid "Anfragen ansehen"
+msgstr "View requests"
+
+msgid "Offene Spielerwechsel"
+msgstr "Open player transfers"
+
+msgid "Spielerwechsel öffnen"
+msgstr "Open player transfers"
+
+msgid "Offene Spieleränderungen"
+msgstr "Open player changes"
+
+msgid "Spieleränderungen öffnen"
+msgstr "Open player changes"
+
+msgid "Keine offenen Zugriffsanfragen."
+msgstr "No open access requests."

@@ -46,9 +46,14 @@ refreshes the pill from `/liveticker/status/`.
 - the help icon links to `/help/` (`aria-label="Hilfe"`);
 - signed-in users get an avatar with initials and, when the access header has
   an open-request count, a coral badge and an account menu (username and email, Mein Bereich, Meine Zugänge,
-  Anfragen where the inbox applies, language DE/EN, Abmelden; the league
+  Anfragen where the requests hub applies, language DE/EN, Abmelden; the league
   switcher also lives here when `AUTHZ_CONTEXT` is on). Guests see
-  **Anmelden** instead.
+  **Anmelden** instead. The Anfragen count is the total of open access
+  requests, open player transfers and open player change requests the actor
+  may act on; the entry opens the requests hub at `/requests/` (the old
+  `/access/inbox/` redirects there), whose cards show the three counts and
+  link to the roster inboxes (`/roster/transfer/list/`,
+  `/roster/player-change-request/list/`).
 
 **Mobile (< 1200 px, 64 px bar, 48 px controls)**:
 

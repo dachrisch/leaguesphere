@@ -43,8 +43,11 @@ class AccessPagesEnglishTest(TestCase):
             Actor(user=self.target),
             request_service.target("SCOREKEEPER", team=self.w.x),
         )
-        body = self.get(self.tm, reverse("access-inbox")).content.decode()
+        body = self.get(self.tm, reverse("requests-inbox")).content.decode()
         assert "Requests" in body and "Approve" in body and "Deny" in body
+        assert "Access requests" in body and "Zugriffsanfragen" not in body
+        assert "Open player transfers" in body and "Open player changes" in body
+        assert "Open requests you can edit or decide." in body
         assert "Zustimmen" not in body and "Ablehnen" not in body
 
     # query-assertion-exempt: translated bytes only
