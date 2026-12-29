@@ -1860,7 +1860,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/GameInfo'
+                  $ref: '#/components/schemas/GameInfoList'
           description: ''
   /api/gamedays/{gameday_pk}/games/{game_pk}/results/:
     post:
@@ -4740,6 +4740,62 @@ components:
           additionalProperties: {}
           readOnly: true
       required:
+      - field
+      - final_score
+      - gameday
+      - halftime_score
+      - id
+      - results
+      - scheduled
+      - stage
+      - standing
+    GameInfoList:
+      type: object
+      description: 'Game list row for the Designer: also carries the canvas node link.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        gameday:
+          type: integer
+          readOnly: true
+        scheduled:
+          type: string
+          format: time
+        field:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        officials:
+          type: integer
+        stage:
+          type: string
+          maxLength: 100
+        standing:
+          type: string
+          maxLength: 100
+        status:
+          type: string
+          maxLength: 100
+        results:
+          type: array
+          items: {}
+          description: Get all results for this game
+          readOnly: true
+        halftime_score:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        final_score:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        designer_node_id:
+          type: string
+          readOnly: true
+      required:
+      - designer_node_id
       - field
       - final_score
       - gameday

@@ -36,6 +36,7 @@ import {
   teamSelectionMode,
   teamSelectionPreselected,
   type TeamSelectionContext,
+  resolveGameInfoId,
 } from './listDesignerApp.helpers';
 import './ListDesignerApp.css';
 
@@ -525,18 +526,19 @@ const ListDesignerApp: React.FC = () => {
 
   const handleSaveResult = useCallback(async (data: { halftime_score: { home: number; away: number }; final_score: { home: number; away: number } }) => {
     if (!selectedGameForResult) return;
-
     const patch = {
       halftime_score: data.halftime_score,
       final_score: data.final_score,
     };
     try {
-      handleUpdateNode(selectedGameForResult.id, patch);
-
-      const dbIdPart = selectedGameForResult.id.split('-').pop();
-      if (dbIdPart && !isNaN(parseInt(dbIdPart))) {
-        await designerActions.updateGameResult(parseInt(dbIdPart), { halftime_score: data.halftime_score, final_score: data.final_score });
+      const games = await designerActions.getGamedayGames(parseInt(id!));
+      const gameInfoId = resolveGameInfoId(selectedGameForResult, games);
+      if (gameInfoId === null) {
+        addNotification(t('ui:notification.resultTargetNotFound'), 'danger', t('ui:notification.title.error'));
+        return;
       }
+      await designerActions.updateGameResult(gameInfoId, { ...patch, gameday: parseInt(id!) });
+      handleUpdateNode(selectedGameForResult.id, patch);
 
       // Canvas node scores are synced server-side by the result endpoint, and
       // auto-save is disabled while the gameday is locked. The client must not
@@ -596,6 +598,7 @@ const ListDesignerApp: React.FC = () => {
         return designerActions.updateGameResultDetail(scores.gameInfoId!, {
           fh: scores.fh ?? undefined,
           sh: scores.sh ?? undefined,
+          gameday: parseInt(id),
         });
       });
       

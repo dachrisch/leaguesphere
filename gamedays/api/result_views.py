@@ -234,6 +234,18 @@ class GameResultUpdateAPIView(APIView):
         game = get_object_or_404(Gameinfo, pk=pk)
         # a result edit is ``gameday.edit`` on the game's gameday (D36)
         self.check_object_permissions(request, game.gameday)
+        gameday_param = request.data.get("gameday")
+        if gameday_param is not None:
+            try:
+                gameday_id = int(gameday_param)
+            except (TypeError, ValueError):
+                raise ValidationError(
+                    {"gameday": _("gamedays.api.result_gameday_invalid")}
+                )
+            if gameday_id != game.gameday_id:
+                raise ValidationError(
+                    {"gameday": _("gamedays.api.result_gameday_mismatch")}
+                )
 
         try:
             with audited_write(request, "gameday.edit", game.gameday):

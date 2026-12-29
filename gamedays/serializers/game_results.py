@@ -156,3 +156,13 @@ class GameInfoSerializer(serializers.ModelSerializer):
             "home": scores["home_fh"] + scores["home_sh"],
             "away": scores["away_fh"] + scores["away_sh"],
         }
+
+
+class GameInfoListSerializer(GameInfoSerializer):
+    """Game list row for the Designer: also carries the canvas node link."""
+
+    class Meta(GameInfoSerializer.Meta):
+        fields = GameInfoSerializer.Meta.fields + ["designer_node_id"]
+        read_only_fields = GameInfoSerializer.Meta.read_only_fields + [
+            "designer_node_id"
+        ]

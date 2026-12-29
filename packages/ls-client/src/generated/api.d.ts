@@ -2622,6 +2622,28 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description Game list row for the Designer: also carries the canvas node link. */
+        GameInfoList: {
+            readonly id: number;
+            readonly gameday: number;
+            /** Format: time */
+            scheduled: string;
+            /** Format: int64 */
+            field: number;
+            officials?: number;
+            stage: string;
+            standing: string;
+            status?: string;
+            /** @description Get all results for this game */
+            readonly results: unknown[];
+            readonly halftime_score: {
+                [key: string]: unknown;
+            };
+            readonly final_score: {
+                [key: string]: unknown;
+            };
+            readonly designer_node_id: string;
+        };
         GameLog: {
             gameId: number;
             readonly isFirstHalf: boolean;
@@ -5290,7 +5312,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GameInfo"][];
+                    "application/json": components["schemas"]["GameInfoList"][];
                 };
             };
         };

@@ -28,6 +28,7 @@ import { loginUrl, readCsrfCookie, toAxiosLikeError } from './apiSupport';
 type GameResultPayload = {
   halftime_score: { home: number; away: number };
   final_score: { home: number; away: number };
+  gameday?: number;
 };
 
 export interface GamedayApi {
@@ -55,7 +56,7 @@ export interface GamedayApi {
   updateGameResult(gameId: number, data: GameResultPayload): Promise<unknown>;
   updateGameResultDetail(
     resultId: number,
-    data: { fh?: number; sh?: number; pa?: number }
+    data: { fh?: number; sh?: number; pa?: number; gameday?: number }
   ): Promise<void>;
   getGamedayGames(gamedayId: number): Promise<GameResultsDisplay[]>;
   updateBulkGameResults(

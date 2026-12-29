@@ -66,7 +66,7 @@ def test_the_games_list_is_a_list_response(schema):
     ]["content"]["application/json"]["schema"]
 
     assert content["type"] == "array"
-    assert content["items"] == {"$ref": "#/components/schemas/GameInfo"}
+    assert content["items"] == {"$ref": "#/components/schemas/GameInfoList"}
 
 
 def test_operation_ids_are_unique(schema):

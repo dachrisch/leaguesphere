@@ -708,6 +708,7 @@ class SwissTournamentService:
                 field=field,
                 stage=SWISS_STAGE,
                 standing=f"Swiss R{next_round}-G{idx}",
+                designer_node_id=f"{SWISS_NODE_PREFIX}r{next_round}-g{idx}",
                 officials=officials,
                 status=Gameinfo.STATUS_PUBLISHED,
             )

@@ -4,6 +4,7 @@
  */
 
 import type { GameNode, GlobalTeam } from '../types/flowchart';
+import type { GameResultsDisplay } from '../types/designer';
 
 export type TeamSelectionContext = {
   slotId: string;
@@ -52,4 +53,22 @@ export function teamSelectionPreselected(
   globalTeams: GlobalTeam[]
 ): GlobalTeam[] {
   return ctx?.side === 'group' ? globalTeams.filter((team) => team.groupId === ctx.slotId) : [];
+}
+
+/** Resolve the stored Gameinfo row for a canvas game node.
+ *
+ * Published non-Swiss games carry ``designer_node_id``. Swiss rows generated
+ * before that link existed are matched by their unique standing label.
+ */
+export function resolveGameInfoId(
+  node: GameNode,
+  games: GameResultsDisplay[]
+): number | null {
+  const linked = games.find((game) => game.designer_node_id === node.id);
+  if (linked) return linked.id;
+  if (!node.id.startsWith('swiss-')) return null;
+  const legacySwiss = games.find(
+    (game) => game.stage === 'Swiss' && game.standing === node.data.standing
+  );
+  return legacySwiss ? legacySwiss.id : null;
 }
