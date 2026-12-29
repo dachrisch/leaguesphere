@@ -22,8 +22,11 @@ prod dev copy, stage jail, stage dev env copy — differing only in
 
 ## What it changes
 
-- `<container_dir>/.env`, `ls.env` (and `.staging` variants) rendered from
-  `templates/docker.env.j2` / `templates/ls.env.j2`.
+- `<container_dir>/.env`, `ls.env`, `ls.mail.env` (and `.staging` variants)
+  rendered from `templates/docker.env.j2`, `templates/ls.env.j2` and
+  `templates/ls.mail.env.j2`. `ls.mail.env` carries the mail settings
+  (`NOTIFICATIONS_EMAIL_ENABLED`, SMTP credentials); it is read only by the
+  `app` and `notifications` compose services, never by `db`.
 - Existing `media` named volume ownership repaired to `django:django` from a
   one-off root helper container after compose starts both the app and www
   containers sharing it (the app runs as uid 1000 and cannot chown a root-owned
@@ -53,6 +56,10 @@ ssh <host> 'md5sum /var/jail/home/leaguesphere/container/deployed/.env'   # comp
   once deleted the retired stage mysql container that was the rollback.
 - `ls.env` is also the `db` service's `env_file`. Never add
   `MARIADB_AUTO_UPGRADE` there (2026-11-18 outage) — see `tests/ls_app_env`.
+- Never put mail credentials in `ls.env`; the database container reads it.
+  They belong in `ls.mail.env`, which only `app` and `notifications` read.
+- `notifications_email_enabled` defaults to false: email stays off (deliveries
+  are only recorded) until it is set explicitly.
 - Bind-mounted config dirs (`mysql-conf`, `dba`) are widened to `u=rwX,go=rX`
   because the pull runs with a `0027` umask and the containers drop
   `DAC_OVERRIDE`.
