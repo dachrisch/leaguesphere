@@ -5,10 +5,37 @@
  */
 
 import React from 'react';
+import type { TFunction } from 'i18next';
 import type { GameNode, FlowNode, FlowEdge, GameNodeData, HighlightedElement } from '../../../types/flowchart';
-import type { WinnerReference, LoserReference } from '../../../types/designer';
 import { isRankReference } from '../../../types/designer';
 import { findSourceGameForReference, findSourceStageForReference } from '../../../utils/edgeAnalysis';
+import { getTeamReferenceDisplayName } from '../../../utils/teamReference';
+
+/** The slot's reference above the team: winner/loser, group place or fallback. */
+export function dynamicReferenceLabel(
+  dynamicRef: NonNullable<GameNodeData['homeTeamDynamic']>,
+  t: TFunction,
+): string {
+  switch (dynamicRef.type) {
+    case 'winner':
+      return `${t('ui:label.winner')} ${dynamicRef.matchName}`;
+    case 'loser':
+      return `${t('ui:label.loser')} ${dynamicRef.matchName}`;
+    case 'rank':
+      return t('ui:message.placeFrom', {
+        place: dynamicRef.place,
+        stage: dynamicRef.stageName,
+      });
+    case 'groupRank':
+      return t('ui:message.placeInGroup', {
+        place: dynamicRef.place,
+        group: dynamicRef.groupName,
+        stage: dynamicRef.stageName,
+      });
+    default:
+      return getTeamReferenceDisplayName(dynamicRef);
+  }
+}
 
 export interface ReadOnlyTeamCellProps {
   game: GameNode;
@@ -22,7 +49,7 @@ export interface ReadOnlyTeamCellProps {
   onSelectNode: (nodeId: string | null) => void;
   onHighlightElement: (id: string, type: HighlightedElement['type']) => void;
   onDynamicReferenceClick?: (sourceGameId: string) => void;
-  t: import('i18next').TFunction;
+  t: TFunction;
 }
 
 const ReadOnlyTeamCell: React.FC<ReadOnlyTeamCellProps> = ({
@@ -58,7 +85,7 @@ const ReadOnlyTeamCell: React.FC<ReadOnlyTeamCellProps> = ({
     className={`d-flex flex-column ${isReferencingUpstream ? 'referencing-highlight' : ''}`}
   >
     <span className="small text-muted mb-1">
-      {dynamicRef.type === 'winner' ? t('ui:label.winner') : t('ui:label.loser')} {(dynamicRef as WinnerReference | LoserReference).matchName}
+      {dynamicReferenceLabel(dynamicRef, t)}
     </span>
     {resolvedName ? (
       <div className={isWinner ? 'text-success d-flex align-items-center' : 'text-primary'}>
