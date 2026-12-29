@@ -34,6 +34,7 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "publish_canvas",
         "auto_assign_officials",
         "sync_canvas_node_scores",
+        "swiss_standings",
     ),
     "league_table": (
         "season_settings",
