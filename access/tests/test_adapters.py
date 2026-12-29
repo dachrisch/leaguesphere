@@ -203,7 +203,8 @@ class TestCanPermission(AdapterBase):
 class TestCanRequiredMixin(AdapterBase):
     def test_allowed(self):
         self.client.force_login(self.la)
-        with self.assertNumQueries(4):  # session, user, gameday, grants
+        # session, user, gameday, grants, the implicit single-league lookup
+        with self.assertNumQueries(5):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 200
 

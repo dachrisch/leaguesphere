@@ -87,10 +87,11 @@ class ForbiddenPageTest(RequestTestBase):
     def test_403_page_offers_the_request(self):
         self.client.force_login(self.tm)
         pin_request_path_caches()
-        # session, user, gameday, grants, rollout, the 403 page: league menu,
-        # the header (cached rollout), its people check, the roster-inbox
-        # count checks, inbox, the refused scope's name
-        with self.assertNumQueries(11):
+        # session, user, gameday, grants, rollout, the implicit single-league
+        # lookup, the 403 page: league menu, the header (cached rollout), its
+        # people check, the roster-inbox count checks, inbox, the refused
+        # scope's name
+        with self.assertNumQueries(12):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         body = response.content.decode()

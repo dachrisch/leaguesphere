@@ -189,9 +189,11 @@ class TestTeamList(_Case):
 
     # query-assertion-exempt: a page budget, not a visibility decision
     def test_without_an_active_league_the_list_is_today(self):
-        # no session/header/URL league: there is no league to switch on
+        # no session/header/URL league: a system admin belongs to every league,
+        # so no single-league implicit active league applies; there is no
+        # league to switch on
         set_rollout(league="all", area="visibility", mode="on")
-        self.client.force_login(self.la_a)
+        self.client.force_login(self.sa)
         pin_request_path_caches()
         response = self.client.get(reverse("teammanager"))
         assert self.names(response) == {"X", "Y", "Z"}
