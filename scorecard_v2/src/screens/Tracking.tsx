@@ -46,6 +46,7 @@ export { SyncStrip } from "./tracking-flow/SyncStrip";
 import {
   type JerseyLater,
   type SheetState,
+  openPatFromLog,
 } from "./tracking-flow/logic";
 import { TrackingPanels } from "./tracking-flow/TrackingPanels";
 import {
@@ -176,7 +177,7 @@ export default function TrackingScreen({
      * group is what names the submission.
      */
     group?: number | null;
-  } | null>(null);
+  } | null>(() => openPatFromLog(initialLog));
   /**
    * The try being answered: its team, its points and the default jersey (the
    * touchdown's scorer — he often is the converter). A direct **+1 XP** in

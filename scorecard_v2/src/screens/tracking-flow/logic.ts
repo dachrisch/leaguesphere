@@ -1,4 +1,6 @@
-import type { Game, GameLogEventInput, GameSetup, RosterPlayer } from "../../api/types";
+import type { Game, GameLog, GameLogEventInput, GameSetup, RosterPlayer } from "../../api/types";
+import { driveAfter } from "../../app/drive";
+import { logRows } from "../../components/EventLog";
 import { IgnoredWrite } from "../../components/sheets/errors";
 import type { MoreMode } from "../../components/sheets/MoreSheet";
 import type { SeriesMode } from "../../components/sheets/SeriesSheet";
@@ -198,4 +200,33 @@ export function describeSaved(events: GameLogEventInput[]): string {
     return `${label} · ${first.input}`;
   }
   return first.player === undefined ? label : `${label} · #${first.player}`;
+}
+
+
+/**
+ * The unanswered extra point a reload has to recover from the log.
+ *
+ * `driveAfter` owns the rule for whether a try is still open (a touchdown not
+ * followed by a try result, an ending spot or a possession change). The
+ * touchdown row supplies the team, the scorer's jersey and its submission
+ * group, so undoing that entry still closes the recovered prompt.
+ */
+export function openPatFromLog(
+  log: GameLog,
+): { team: string; jersey: number | null; group: number | null } | null {
+  const rows = logRows(log);
+  if (driveAfter(rows, undefined, log.inPossession ?? null).phase !== "try") {
+    return null;
+  }
+  const touchdown = rows.find(
+    (row) => !row.isDeleted && row.event === WIRE.touchdown,
+  );
+  if (touchdown === undefined || touchdown.team === null) {
+    return null;
+  }
+  return {
+    team: touchdown.team,
+    jersey: touchdown.player,
+    group: touchdown.groupSequence === 0 ? null : touchdown.groupSequence,
+  };
 }

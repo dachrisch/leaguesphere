@@ -384,18 +384,18 @@ describe("usePatFlow try flow (Phase 3 characterization)", () => {
     const initial = makeLog({
       events: [
         logEvent({
-          id: 2,
-          event: "Touchdown",
-          team: "Ravens",
-          player: 7,
-          sequence: 3,
-        }),
-        logEvent({
           id: 3,
           event: "1-Extra-Punkt",
           team: "Ravens",
           player: 7,
           sequence: 4,
+        }),
+        logEvent({
+          id: 2,
+          event: "Touchdown",
+          team: "Ravens",
+          player: 7,
+          sequence: 3,
         }),
       ],
     });
