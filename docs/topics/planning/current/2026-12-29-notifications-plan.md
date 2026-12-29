@@ -1,8 +1,8 @@
 # Implementation Plan: notification center + email
 
 Issue: [#3520](https://github.com/dachrisch/leaguesphere/issues/3520)
-Status: Proposed. Revised 2026-12-29 after a design review; where the issue
-text and this plan differ, this plan applies (see "Differences from #3520").
+Status: Proposed. Revised 2026-12-29 after a design review; the issue
+was updated to match (see "Changed from the first version").
 
 ## Goal
 
@@ -345,12 +345,12 @@ working.
 | Someone opens a notification after losing the right | The target page checks permissions again. |
 | An open task is never resolved | Every way out of *pending* is in the wiring table and has a test. |
 
-## Differences from #3520
+## Changed from the first version
 
 - No `RecordingBackend`/`SmtpBackend`/`ConsoleBackend` classes (D5).
 - A worker container instead of `send_notification_emails` on a host timer (D6).
 - `access.invitation` is not a kind and creates no delivery row (D7).
 - No `dedup_key`: every event fires once, on a guarded state change.
-- Email switches per category are in scope; the issue excluded preferences.
+- Email switches per category are in scope; the first version excluded preferences.
 - League admins also get roster requests in the app, not only the staff address.
 - `access.request_expiring` is dropped.
