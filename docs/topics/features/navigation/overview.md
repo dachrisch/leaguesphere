@@ -53,7 +53,10 @@ refreshes the pill from `/liveticker/status/`.
   may act on; the entry opens the requests hub at `/requests/` (the old
   `/access/inbox/` redirects there), whose cards show the three counts and
   link to the roster inboxes (`/roster/transfer/list/`,
-  `/roster/player-change-request/list/`).
+  `/roster/player-change-request/list/`). An account with only one league
+  gets that league as the active one implicitly (the switcher stays hidden
+  because there is nothing to choose), so its league-scoped menu entries and
+  object-less pages work without choosing a league first.
 
 **Mobile (< 1200 px, 64 px bar, 48 px controls)**:
 

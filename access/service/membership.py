@@ -19,7 +19,8 @@ from django.db.models import CharField, F, IntegerField, Q, Value
 
 from access import actions as catalogue
 from access.policy import Held, grants_for
-from core.authz import Actor
+from access.service.rollout import modes_for
+from core.authz import ON, Actor
 from gamedays.models import Club, League, SeasonLeagueTeam, Team
 
 
@@ -240,6 +241,26 @@ class Membership:
         for h in self.club:
             ids |= self.world.clubs[h.club_id].current_leagues
         return {pk for pk in ids if pk in self.world.leagues}
+
+
+def sole_league_id(actor: Actor) -> Optional[int]:
+    """The only league the actor belongs to, or ``None`` when none or several.
+
+    A single-league account has no league switcher (nothing to choose), so the
+    request middleware treats its league as active when the session names no
+    league: its league-scoped menus and object-less pages would otherwise see
+    no active tenant. While every area is off nothing league-scoped changes,
+    so no grants are read and ``None`` is returned.
+    """
+    if not any(mode == ON for (_key, _area), mode in modes_for(actor).items()):
+        return None
+    platform, league, team, club = split(grants_for(actor))
+    if any(h.preset == "SYSTEM_ADMIN" for h in platform):
+        return None
+    ids = {h.league_id for h in league}
+    if team or club:
+        ids |= membership(actor, all_leagues=False).league_ids()
+    return next(iter(ids)) if len(ids) == 1 else None
 
 
 def membership(

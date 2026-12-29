@@ -344,8 +344,9 @@ class TestSwitcherReusesTheRequestCache(RenderBase):
         tm = self.tm_x_la_b
         self.set_mode(self.w.b, "gamedays", "on")
         self.client.force_login(tm)
-        # session, gameday, user, grants, the 403 page's menu, rollout, UNION
-        with self.assertNumQueries(7):
+        # session, gameday, user, grants, the 403 page's menu, rollout, UNION,
+        # the implicit single-league membership lookup
+        with self.assertNumQueries(8):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         assert b'data-testid="league-switcher"' in response.content

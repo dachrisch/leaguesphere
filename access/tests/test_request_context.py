@@ -71,8 +71,9 @@ class TestActor(ContextBase):
 
     def test_session_user(self):
         self.client.force_login(self.user)
-        # the session and the user: Django's own two queries, none for authz
-        with self.assertNumQueries(2):
+        # the session and the user: Django's own two queries, plus the rollout
+        # rows of the implicit single-league lookup (the user holds no grant)
+        with self.assertNumQueries(3):
             seen = self.client.get("/probe/").json()
         assert seen["user"] == self.user.pk
         assert seen["official"] is None
@@ -91,7 +92,9 @@ class TestActor(ContextBase):
     def test_user_with_moodle_session_carries_both(self):
         self.client.force_login(self.user)
         self.moodle()
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(
+            3
+        ):  # session, user, the implicit league rollout rows
             seen = self.client.get("/probe/").json()
         assert (seen["user"], seen["official"]) == (self.user.pk, OFFICIAL)
 
@@ -109,9 +112,9 @@ class TestActor(ContextBase):
 
     def test_context_is_reset_after_an_exception(self):
         self.client.force_login(self.user)
-        # the session, for its acting official: a view that never reads the
-        # session pays this one query while the flag is on
-        with self.assertNumQueries(1):
+        # the session, its user, and the rollout rows of the implicit
+        # single-league lookup
+        with self.assertNumQueries(3):
             with pytest.raises(RuntimeError):
                 self.client.get("/boom/")
         assert current_actor() is ANONYMOUS
@@ -151,7 +154,8 @@ class TestLeagueSources(ContextBase):
 
     def test_header_is_ignored_without_a_token(self):
         self.client.force_login(self.user)
-        with self.assertNumQueries(2):  # session, user: no slug lookup
+        # session, user, the implicit single-league rollout rows; no slug lookup
+        with self.assertNumQueries(3):
             seen = self.client.get("/probe/", **{HEADER: "dffl"}).json()
         assert seen["league"] is None
 

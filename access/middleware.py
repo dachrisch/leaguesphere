@@ -121,10 +121,41 @@ class AuthzContextMiddleware:
         setattr(request, REQUEST_ATTR, sources)
         # a plain request is never token-authenticated: the header waits for DRF
         actor = provisional_actor(request)
-        with authz_scope(actor, sources.league(token=False)):
+        active = sources.league(token=False)
+        if active is None:
+            active = _implicit_league(request, actor)
+        with authz_scope(actor, active):
             response = self.get_response(request)
         record_refusals(request, response, sources, actor)
         return response
+
+
+def _implicit_league(request, actor: Actor) -> Optional[int]:
+    """The sole league of a session user, when no source names a league.
+
+    The header hides the league switcher for an account with only one league,
+    so that league has to be active implicitly: otherwise league-scoped menus
+    and object-less pages see no active tenant. DRF requests keep their own
+    sources (``core.authz.drf.bound``) and the switch endpoint writes the
+    session; neither needs the fallback.
+    """
+    session = getattr(request, "session", None)
+    if session is None or not session.get("_auth_user_id"):
+        return None
+    try:
+        match = resolve(request.path_info, getattr(request, "urlconf", None))
+    except Resolver404:
+        return None
+    if (
+        match.url_name == "switch-league"
+        or getattr(match.func, "cls", None) is not None
+    ):
+        return None
+    if not actor.is_user:
+        return None
+    from access.service.membership import sole_league_id
+
+    return sole_league_id(actor)
 
 
 def _deciding_actor(request, provisional: Actor) -> Optional[Actor]:
