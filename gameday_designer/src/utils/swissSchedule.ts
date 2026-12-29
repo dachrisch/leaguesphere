@@ -28,7 +28,7 @@ export function computeSwissRoundTimes(
   gameDuration: number,
   dayStart: string,
 ): string[] {
-  const gamesPerRound = Math.ceil(teamCount / 2);
+  const gamesPerRound = Math.floor(teamCount / 2);
   const slotsPerField = Math.ceil(gamesPerRound / Math.max(fields, 1));
   const roundLength = slotsPerField * (gameDuration + SWISS_BREAK_MINUTES);
   const start = toMinutes(dayStart);
