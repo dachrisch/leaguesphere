@@ -2,6 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "teammanager.show_teams.title" %}{% endblock %}
 {% block content %}
+<h1 class="h3 mb-1">{% translate "teammanager.show_teams.heading" %}</h1>
+<p class="text-muted mb-3">{% translate "teammanager.show_teams.intro" %}</p>
 <div class="table-responsive mb-3">
 <table class="table mb-0">
     <thead>
@@ -39,6 +41,8 @@
 
 </table>
 </div>
+{% if can_add_team %}
 <button type="button" class="btn btn-success" style="float: right;margin-right: 10px" onclick="window.location='{%url 'addteam'%}'">{% translate "teammanager.show_teams.add" %}</button>
+{% endif %}
 
 {% endblock %}

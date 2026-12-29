@@ -419,7 +419,14 @@ def showteams(request):
                         True,
                         ids is None or team.pk in ids,
                     )
-    return render(request, "showTeams.html", {"teams": all_teams})
+    return render(
+        request,
+        "showTeams.html",
+        {
+            "teams": all_teams,
+            "can_add_team": request.user.is_superuser,
+        },
+    )
 
 
 def teamdetail(request, team_id):
