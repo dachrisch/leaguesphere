@@ -273,6 +273,7 @@ class IntegrationTest(ImpersonationBase):
             assert page.context["can_impersonate"] is False
             assert 'id="impersonate-start"' not in page.content.decode()
 
+    # query-assertion-exempt: admin model policy and append-only guard; the audit lifecycle cost is pinned in the impersonation view tests
     def test_audit_model_is_registered_read_only_and_append_only(self):
         assert isinstance(site._registry[ImpersonationAudit], ImpersonationAuditAdmin)
         row = ImpersonationAudit.objects.create(
@@ -318,6 +319,7 @@ class IntegrationTest(ImpersonationBase):
         official_identity.restore_session(session, {})
         assert MOODLE_LOGGED_IN_USER not in session
 
+    # query-assertion-exempt: corrupt-session guard outcome; the page query budget is pinned in the request-context cost test
     def test_state_of_ignores_corrupt_session_values(self):
         self.client.force_login(self.sa)
         session = self.client.session

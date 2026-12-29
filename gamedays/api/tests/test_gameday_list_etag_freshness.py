@@ -20,6 +20,7 @@ class GamedayListEtagFreshnessTest(APITestCase):
         self.user = User.objects.create_superuser(username="admin", password="pw")
         self.client.force_authenticate(user=self.user)
 
+    # query-assertion-exempt: ETag freshness outcome; the list endpoint's query cost is covered by its own query-count tests
     def test_list_etag_changes_when_existing_gameday_status_changes(self):
         gameday = GamedayFactory(status=Gameday.STATUS_DRAFT)
 
@@ -42,6 +43,7 @@ class GamedayListEtagFreshnessTest(APITestCase):
         )
         assert published["status"] == Gameday.STATUS_PUBLISHED
 
+    # query-assertion-exempt: ETag freshness outcome; the list endpoint's query cost is covered by its own query-count tests
     def test_list_etag_changes_after_designer_state_partial_save(self):
         """The designer-state PUT handler saves the Gameday with a narrow
         update_fields=[...] list (only the metadata fields that changed). That
@@ -76,6 +78,7 @@ class GamedayListTodayEtagTest(APITestCase):
         self.client.force_authenticate(user=self.user)
 
     @override_settings(DEBUG=True, DEBUG_DATE=date(2026, 12, 26))
+    # query-assertion-exempt: ETag freshness outcome; the today-list endpoint's query cost is covered by its own query-count tests
     def test_the_etag_changes_with_the_day(self):
         GamedayFactory(
             date=date(2026, 12, 26),

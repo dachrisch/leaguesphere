@@ -373,6 +373,7 @@ class IndexSearchTest(RolesTestBase):
         assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
         assert "Munich Spatzen 2" in response.content.decode()
 
+    # query-assertion-exempt: search outcome; the flat page cost is asserted by queries=13 on the second search in the test
     def test_a_league_admin_finds_league_teams_by_full_name(self):
         # F9: a league admin searches the teams of the league they administer
         Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
