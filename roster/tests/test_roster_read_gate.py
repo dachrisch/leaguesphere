@@ -231,11 +231,11 @@ class RosterReadGateTest(TestCase):
             response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
 
-    def test_the_transfer_inbox_refuses_a_grantless_actor_when_on(self):
+    def test_the_transfer_inbox_masks_a_grantless_actor_when_on(self):
         self.login(self.outsider)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(6):
             response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.status_code == HTTPStatus.OK
 
     def test_the_transfer_inbox_keeps_the_legacy_read_when_off(self):
         set_rollout(league="all", area="rosters", mode=OFF)
@@ -244,16 +244,16 @@ class RosterReadGateTest(TestCase):
             response = self.client.get(reverse(ROSTER_TRANSFER_LIST))
         assert response.status_code == HTTPStatus.OK
 
-    def test_the_pass_number_inbox_is_league_scope(self):
+    def test_the_pass_number_inbox_is_open_to_a_league_grant(self):
         self.login(self.la_a)
         with self.assertNumQueries(7):
             response = self.client.get(reverse(ROSTER_PASS_NUMBER_LIST))
         assert response.status_code == HTTPStatus.OK
 
-    def test_the_pass_number_inbox_refuses_a_team_grant(self):
-        # the inbox lists every team's requests: one team's grant must not
-        # open it (the team reaches its own request through the roster row)
+    def test_the_pass_number_inbox_masks_a_team_grant(self):
+        # every signed-in account reads the inbox; a team grant only unmasks
+        # its own team's rows and does not open the decision page
         self.login(self.team_x)
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(7):
             response = self.client.get(reverse(ROSTER_PASS_NUMBER_LIST))
-        assert response.status_code == HTTPStatus.FORBIDDEN
+        assert response.status_code == HTTPStatus.OK

@@ -31,14 +31,14 @@
             {% for row in object_list %}
             <tr role="row">
                 <td role="cell" data-label="{% translate 'roster.player_change_request.column_date' %}">{{ row.created_at|date:"d.m.Y H:i" }}</td>
-                <td role="rowheader" class="entry-title" data-label="{% translate 'roster.player_change_request.column_player' %}">{{ row.player.person.first_name }} {{ row.player.person.last_name }}</td>
+                <td role="rowheader" class="entry-title" data-label="{% translate 'roster.player_change_request.column_player' %}">{{ row.player_name }}</td>
                 <td role="cell" data-label="{% translate 'roster.player_change_request.column_current' %}">
-                    {{ row.player.pass_number }}
+                    {{ row.pass_number }}
                     {% if row.player.foreigner_marker %}<span class="badge bg-info text-dark">A</span>{% endif %}
                     {% if row.player.has_youth_pass %}<span class="badge bg-info text-dark">J</span>{% endif %}
                 </td>
                 <td role="cell" data-label="{% translate 'roster.player_change_request.column_requested' %}">
-                    {% if row.requested_number %}{{ row.requested_number }}{% endif %}
+                    {% if row.requested_number %}{{ row.requested_number_display }}{% endif %}
                     {% if row.requested_jersey_number is not None %}
                     <span class="badge bg-secondary">{% blocktranslate with number=row.requested_jersey_number %}roster.player_change_request.badge_jersey {{ number }}{% endblocktranslate %}</span>
                     {% endif %}
@@ -50,12 +50,14 @@
                     {% endif %}
                 </td>
                 <td role="cell" data-label="{% translate 'roster.player_change_request.column_status' %}">{% if row.status == "pending" %}{% translate "roster.player_change_request.status_pending" %}{% elif row.status == "approved" %}{% translate "roster.player_change_request.status_approved" %}{% elif row.status == "rejected" %}{% translate "roster.player_change_request.status_rejected" %}{% else %}{{ row.status }}{% endif %}</td>
-                <td role="cell"{% if not row.requested_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_requested_by' %}">{% if row.requested_by %}{% if user.is_authenticated %}{{ row.requested_by.username }}{% else %}***{% endif %}{% endif %}</td>
-                <td role="cell"{% if not row.decided_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_decided_by' %}">{% if row.decided_by %}{% if user.is_authenticated %}{{ row.decided_by.username }}{% else %}***{% endif %}{% endif %}</td>
+                <td role="cell"{% if not row.requested_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_requested_by' %}">{% if row.requested_by %}{{ row.requested_by_display }}{% endif %}</td>
+                <td role="cell"{% if not row.decided_by %} class="entry-blank"{% endif %} data-label="{% translate 'roster.player_change_request.column_decided_by' %}">{% if row.decided_by %}{{ row.decided_by_display }}{% endif %}</td>
                 <td role="cell" class="entry-actions text-end text-nowrap" data-label="{% translate 'roster.player_change_request.column_action' %}">
+                    {% if row.can_decide %}
                     <a class="btn btn-secondary btn-sm" href="{% url 'roster-pass-number-decide' pk=row.pk %}">
-                        {% if row.can_decide %}{% translate "roster.player_change_request.action_decide" %}{% else %}{% translate "roster.player_change_request.action_view" %}{% endif %}
+                        {% translate "roster.player_change_request.action_decide" %}
                     </a>
+                    {% endif %}
                 </td>
             </tr>
             {% empty %}

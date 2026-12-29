@@ -35,6 +35,9 @@ class RosterReadGate(CanRequiredMixin):
     can_action = "roster.read"
     # No team of its own (team picker, transfer inbox): any roster.read scope.
     any_scope = False
+    # Inboxes whose rows mask personal data per team/league stay readable for
+    # every signed-in account; the row masking decides what they see.
+    readable_by_signed_in = False
 
     def legacy_check(self):
         return True
@@ -48,6 +51,8 @@ class RosterReadGate(CanRequiredMixin):
 
     def any_scope_allowed(self, request):
         actor, league = actor_for(request)
+        if self.readable_by_signed_in and not actor.is_anonymous:
+            return True
         if mode_for(actor, self.can_action, None, league) != ON:
             return False
         scopes = scopes_for(actor, self.can_action)

@@ -20,10 +20,14 @@ from gamedays.service.season import current_league_ids
 from gamedays.service.team_permission import PermissionHelper
 
 
-def roster_read_allowed(request, playerlist, league=None) -> bool:
+def roster_team_read_allowed(request, team_id) -> bool:
     return PermissionHelper.has_staff_or_user_permission(
-        request, playerlist.team_id, action="roster.read"
+        request, team_id, action="roster.read"
     )
+
+
+def roster_read_allowed(request, playerlist, league=None) -> bool:
+    return roster_team_read_allowed(request, playerlist.team_id)
 
 
 def roster_edit_allowed(request, playerlist, league=None) -> bool:
