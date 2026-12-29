@@ -94,58 +94,24 @@
                 </div>
                 {% if grant_scopes_for_type %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="grant-scope-search">{% translate "Bereich" %}</label>
-                    <input class="form-control mb-2" id="grant-scope-search" type="search" list="grant-scope-options"
-                           autocomplete="off" placeholder="{% translate "Bereich suchen …" %}" value="{{ selected_grant_scope_label }}">
-                    <datalist id="grant-scope-options">
-                        {% for scope in grant_scopes_for_type %}<option value="{{ scope.label }}" data-key="{{ scope.key }}"></option>{% endfor %}
-                    </datalist>
-                    <select class="form-select" id="grant-scope" name="grant_scope" size="8">
-                        <option value="">{% translate "Bitte wählen" %}</option>
-                        {% for scope in grant_scopes_for_type %}<option value="{{ scope.key }}"{% if scope.key == selected_grant_scope %} selected{% endif %}>{{ scope.label }}</option>{% endfor %}
-                    </select>
-                    <div class="form-text">{% translate "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken." %}</div>
+                    <label class="form-label fw-semibold" for="{{ grant_scope_form.grant_scope.id_for_label }}">{% translate "Bereich" %}</label>
+                    {{ grant_scope_form.grant_scope }}
+                    <div class="form-text">{% translate "Bereich suchen und auswählen." %}</div>
                 </div>
                 {% endif %}
                 <button class="btn btn-outline-secondary" type="submit">{% translate "Bereich wählen" %}</button>
             </form>
+            {{ grant_scope_form.media }}
             <script>
                 (function () {
-                    var search = document.getElementById("grant-scope-search");
-                    var select = document.getElementById("grant-scope");
-                    if (!search || !select) return;
-                    var all = Array.prototype.slice.call(select.options).filter(function (option) { return option.value; });
-                    select.dataset.selected = select.value || "";
-                    function applyFilter() {
-                        var needle = search.value.trim().toLowerCase();
-                        var matches = all.filter(function (option) {
-                            return !needle || option.text.toLowerCase().indexOf(needle) !== -1;
+                    if (!window.jQuery) return;
+                    window.jQuery(function () {
+                        var scope = document.getElementById("grant-scope");
+                        if (!scope) return;
+                        window.jQuery(scope).on("select2:select", function () {
+                            if (scope.form) scope.form.submit();
                         });
-                        select.innerHTML = "";
-                        if (!matches.length) {
-                            var empty = document.createElement("option");
-                            empty.value = "";
-                            empty.textContent = "—";
-                            select.appendChild(empty);
-                            return;
-                        }
-                        matches.forEach(function (option) { select.appendChild(option.cloneNode(true)); });
-                        var exact = matches.filter(function (option) {
-                            return option.text.toLowerCase() === needle;
-                        })[0];
-                        if (exact) {
-                            select.value = exact.value;
-                            select.dataset.selected = exact.value;
-                        } else if (matches.length === 1) {
-                            select.value = matches[0].value;
-                            select.dataset.selected = matches[0].value;
-                        } else {
-                            select.value = select.dataset.selected;
-                        }
-                    }
-                    select.addEventListener("change", function () { select.dataset.selected = select.value; });
-                    search.addEventListener("input", applyFilter);
-                    search.addEventListener("change", applyFilter);
+                    });
                 })();
             </script>
 

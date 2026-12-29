@@ -28,6 +28,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
+from access.forms import GrantScopeForm
 from access.service import invitations, join, role_admin, roles
 from access.service.requests import area_on
 from core.authz import decide
@@ -453,6 +454,9 @@ class UserRolesView(TemplateView):
             grant_scopes_for_type=scopes,
             selected_grant_scope=selected_scope,
             selected_grant_scope_label=selected_scope_label,
+            grant_scope_form=GrantScopeForm(
+                scopes=scopes, initial={"grant_scope": selected_scope}
+            ),
             grant_role_presets=role_presets,
             grant_role_actions=role_actions,
             grant_role_options=list(role_presets) + list(role_actions),

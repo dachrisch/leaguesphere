@@ -999,3 +999,6 @@ msgstr "Search area …"
 
 msgid "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."
 msgstr "Typing filters the list; pick an option and click “Choose area”."
+
+msgid "Bereich suchen und auswählen."
+msgstr "Search and choose an area."

@@ -1006,3 +1006,6 @@ msgstr "Bereich suchen …"
 
 msgid "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."
 msgstr "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."
+
+msgid "Bereich suchen und auswählen."
+msgstr "Bereich suchen und auswählen."
