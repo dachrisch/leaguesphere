@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.48.10](https://github.com/dachrisch/leaguesphere/compare/v6.48.9...v6.48.10) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency numpy to v2.6.0 ([#3512](https://github.com/dachrisch/leaguesphere/issues/3512)) ([9883f3f](https://github.com/dachrisch/leaguesphere/commit/9883f3f25224b52d6c111cb3b81f0a348b9e67fc))
+* **deps:** update dependency typescript-eslint to v8.79.0 ([#3513](https://github.com/dachrisch/leaguesphere/issues/3513)) ([19d83e9](https://github.com/dachrisch/leaguesphere/commit/19d83e98b3f08a4dd986d63d2da4a8866ceeea17))
+
 ## [6.48.9](https://github.com/dachrisch/leaguesphere/compare/v6.48.8...v6.48.9) (2026-12-28)
 
 
