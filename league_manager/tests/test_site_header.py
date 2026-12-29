@@ -172,7 +172,8 @@ class HeaderMarkupTests(SimpleTestCase):
         assert 'id="access-nav"' in html
         assert reverse("access-my") in html
         assert reverse("access-inbox") in html
-        assert 'id="access-badge">2<' in html
+        assert "access-badge" not in html
+        assert 'class="ls-account__count">2<' in html
         assert "offen" in html
         assert 'id="logout-form"' in html
         assert 'action="/logout/"' in html

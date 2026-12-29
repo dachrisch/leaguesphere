@@ -30,8 +30,8 @@ class TestTransferService(TestCase):
         return TransferService(self.female, self.transferred_team, user=self.user)
 
     def test_handle_pending_releases_the_transfer(self):
-        # +2: the target-season lookup for both teams decides the transfer season
-        with self.assertNumQueries(12):
+        # +1: the target-season lookup for both teams decides the transfer season
+        with self.assertNumQueries(11):
             self.service().handle_transfer("pending", confirmed=True)
         player_to_transfer = PlayerlistTransfer.objects.last()
         assert player_to_transfer.current_team == self.female
@@ -48,8 +48,8 @@ class TestTransferService(TestCase):
             current_team=self.female,
             new_team=self.transferred_team,
         )
-        # 15: the history payload records the status change, not team names.
-        with self.assertNumQueries(15):
+        # 17: the history payload records the status change, not team names.
+        with self.assertNumQueries(17):
             self.service().handle_transfer("approved")
         player_to_transfer = PlayerlistTransfer.objects.first()
         assert player_to_transfer.current_team == self.female
@@ -84,7 +84,7 @@ class TestTransferService(TestCase):
         PlayerlistTransfer.objects.create(
             current_team=sideline_row, new_team=self.transferred_team
         )
-        with self.assertNumQueries(16):
+        with self.assertNumQueries(18):
             TransferService(
                 sideline_row, self.transferred_team, user=self.user
             ).handle_transfer("approved")
@@ -99,7 +99,7 @@ class TestTransferService(TestCase):
             current_team=self.female,
             new_team=self.transferred_team,
         )
-        with self.assertNumQueries(11):
+        with self.assertNumQueries(13):
             self.service().handle_transfer("rejected")
         player_to_transfer = PlayerlistTransfer.objects.first()
         assert player_to_transfer.status == "rejected"

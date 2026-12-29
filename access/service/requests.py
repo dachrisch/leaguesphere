@@ -38,6 +38,7 @@ from access.service import roles
 from access.service.roles import RoleError
 from access.service.rollout import modes_for
 from core.authz import ON, Actor, mode_for
+from notifications.service import notify, resolve
 from gamedays.models import Club, League, Team
 
 # What a user may ask for, per scope type (D44); never SYSTEM_ADMIN.
@@ -190,15 +191,70 @@ def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
         **t.kind,
     )
     if _insert(row):
+        _notify_created(actor, t, row)
         return row
     # an expired row keeps its open_key until the command ran: close it, retry
     now = timezone.now()
+    expired_pks = list(
+        AccessRequest.objects.filter(
+            open_key=row.open_key, expires_at__lte=now
+        ).values_list("pk", flat=True)
+    )
     closed = AccessRequest.objects.filter(
         open_key=row.open_key, expires_at__lte=now
     ).update(state=AccessRequest.EXPIRED, open_key=None, decided_at=now)
+    if closed:
+        for expired_pk in expired_pks:
+            resolve(f"access_request:{expired_pk}")
     if closed and _insert(row):
+        _notify_created(actor, t, row)
         return row
     raise RequestError(_("access.requests.already_requested"))
+
+
+def _right_label(t: Target) -> str:
+    if t.preset:
+        return catalogue.PRESETS[t.preset].label_de
+    return catalogue.ACTIONS[t.action].label_de
+
+
+def _scope_label(t: Target) -> str:
+    if t.club is not None:
+        return t.club.name
+    if t.team is not None:
+        return t.team.description or t.team.name
+    if t.league is not None:
+        return t.league.name
+    return "Plattform"
+
+
+def _notify_created(actor: Actor, t: Target, row: AccessRequest) -> None:
+    approvers = approvers_for(t, requester_id=actor.user_id)
+    requester = getattr(actor.user, "username", "") or ""
+    notify(
+        "access.request_created",
+        users=approvers,
+        params={
+            "requester": requester,
+            "right": _right_label(t),
+            "scope": _scope_label(t),
+        },
+        url="/access/inbox/",
+        subject=f"access_request:{row.pk}",
+        actor=actor.user,
+    )
+
+
+def _notify_decided(actor: Actor, row: AccessRequest, approve: bool) -> None:
+    t = _target_of(row)
+    resolve(f"access_request:{row.pk}")
+    notify(
+        "access.request_approved" if approve else "access.request_denied",
+        users=[row.requester],
+        params={"right": _right_label(t), "scope": _scope_label(t)},
+        url="/access/my/",
+        actor=actor.user,
+    )
 
 
 def _insert(row: AccessRequest) -> bool:
@@ -220,6 +276,7 @@ def withdraw(actor: Actor, pk: int) -> int:
     ).update(state=AccessRequest.WITHDRAWN, open_key=None, decided_at=timezone.now())
     if not changed:
         raise RequestError(_("access.requests.not_open"))
+    resolve(f"access_request:{pk}")
     return pk
 
 
@@ -466,15 +523,24 @@ def decide(actor: Actor, pk: int, approve: bool, note: str = "") -> AccessReques
         row.decided_by, row.decided_at = actor.user, timezone.now()
         row.note = (note or "").strip()[:500]
         row.save(update_fields=["state", "decided_by", "decided_at", "note"])
+        _notify_decided(actor, row, approve)
     return row
 
 
 def expire(now=None) -> int:
     """Close every open request past its 14 days; returns how many."""
     now = now or timezone.now()
-    return AccessRequest.objects.filter(
-        state=AccessRequest.OPEN, expires_at__lte=now
+    pks = list(
+        AccessRequest.objects.filter(
+            state=AccessRequest.OPEN, expires_at__lte=now
+        ).values_list("pk", flat=True)
+    )
+    changed = AccessRequest.objects.filter(
+        pk__in=pks, state=AccessRequest.OPEN, expires_at__lte=now
     ).update(state=AccessRequest.EXPIRED, open_key=None, decided_at=now)
+    for pk in pks:
+        resolve(f"access_request:{pk}")
+    return changed
 
 
 def mine(actor: Actor) -> Tuple[List[Held], List[AccessRequest]]:

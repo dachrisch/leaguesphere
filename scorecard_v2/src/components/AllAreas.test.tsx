@@ -23,6 +23,7 @@ const CATALOGUE: SiteNavigation["catalogue"] = {
     },
   ],
   access: null,
+  notifications: null,
 };
 
 afterEach(() => {

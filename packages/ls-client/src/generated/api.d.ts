@@ -2946,9 +2946,14 @@ export interface components {
             url: string;
             static: boolean;
         };
+        NavCatalogueNotifications: {
+            unread_count: number;
+            url: string;
+        };
         NavCatalogueResponse: {
             sections: components["schemas"]["NavCatalogueSection"][];
             access: components["schemas"]["NavCatalogueAccess"] | null;
+            notifications: components["schemas"]["NavCatalogueNotifications"] | null;
         };
         NavCatalogueSection: {
             key: string;

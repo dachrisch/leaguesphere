@@ -44,6 +44,8 @@ ShadowFn = Callable[[Actor, str, Any, Optional[Any], bool, bool], None]
 WriteAuditFn = Callable[[Actor, str, Any, Optional[Any]], None]
 # (actor, action, obj, league) -> bool: may that write be recorded?
 WriteAuditAppliesFn = Callable[[Actor, str, Any, Optional[Any]], bool]
+# (action, obj, league, legacy thunk) -> QuerySet of active users
+HoldersFn = Callable[[str, Any, Optional[Any], Callable[[], Any]], Any]
 
 _can: Optional[CanFn] = None
 _scopes_for: Optional[ScopesFn] = None
@@ -51,6 +53,7 @@ _rollout: Optional[RolloutFn] = None
 _shadow: Optional[ShadowFn] = None
 _write_audit: Optional[WriteAuditFn] = None
 _write_audit_applies: Optional[WriteAuditAppliesFn] = None
+_holders: Optional[HoldersFn] = None
 
 
 def register_policy(can: CanFn, scopes_for: ScopesFn) -> None:
@@ -119,10 +122,34 @@ def audit_write(
         _write_audit(actor, action, obj, league)
 
 
+def register_holders(fn: Optional[HoldersFn]) -> None:
+    """Install the recipient lookup ``(action, obj, league, legacy) -> QuerySet``."""
+    global _holders
+    _holders = fn
+
+
 def unregister_policy() -> None:
     """Remove the policy and the rollout lookup (tests); the comparator stays."""
     global _can, _scopes_for, _rollout
     _can = _scopes_for = _rollout = None
+
+
+def holders_of(
+    action: str,
+    obj: Any = None,
+    league: Optional[Any] = None,
+    *,
+    legacy: Callable[[], Any],
+) -> Any:
+    """The active users who hold ``action`` at the object's or league's scope.
+
+    Follows the rollout mode like ``decide()``: *on* returns the users whose
+    grants allow the action there (system admins only if nobody closer holds
+    it); *off* and *shadow* return the queryset ``legacy()`` gives.
+    """
+    if _holders is None:
+        raise PolicyNotRegistered("no holders resolver registered")
+    return _holders(action, obj, league, legacy=legacy)
 
 
 def unregister_shadow() -> None:

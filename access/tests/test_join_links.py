@@ -176,7 +176,7 @@ class UseTest(JoinTestBase):
         # the locked link, the creator's R66 and season rule, the request
         # (rollout, grants, stale requests, insert; R4-7's requester row
         # lock and its savepoint), the use, the audit
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(34):
             response = self.post(token, {"role": "TEAM_MANAGER", "reason": "Trainer"})
         assert response.status_code == 303
         assert AccessRequest.objects.get(requester=self.target).preset == "TEAM_MANAGER"

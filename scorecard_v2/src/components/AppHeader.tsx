@@ -13,7 +13,7 @@ import { useSiteNavigation } from "../app/siteNavigation";
 import { BRAND_ASSETS } from "../brand";
 import AccountMenu from "./AccountMenu";
 import AllAreas from "./AllAreas";
-import { ChevronLeft, Grid, Help, Menu, Search } from "./icons";
+import { Bell, ChevronLeft, Grid, Help, Menu, Search } from "./icons";
 
 /** Phones get the scorecard's focus bar instead of the brand bar. */
 const FOCUS_QUERY = "(max-width: 599px)";
@@ -163,6 +163,9 @@ export default function AppHeader({
   // signed-in shell (it has a logout action); a guest has neither.
   const guest = user === null && onLogout === undefined;
 
+  const notifications = useSiteNavigation().catalogue?.notifications ?? null;
+  const unreadNotifications = notifications?.unread_count ?? 0;
+
   const backButton =
     onBack === undefined ? null : (
       <button
@@ -209,6 +212,24 @@ export default function AppHeader({
   const actions = (
     <>
       {focus && inGame ? null : <LivePill liveOnly={focus} />}
+      {guest || notifications === null ? null : (
+        <a
+          aria-label={
+            unreadNotifications > 0
+              ? t("ui:header.notificationsUnread", {
+                  count: unreadNotifications,
+                })
+              : t("ui:header.notifications")
+          }
+          className="ls-icon-btn ls-bell"
+          href={notifications.url}
+        >
+          <Bell size={20} />
+          {unreadNotifications > 0 ? (
+            <span className="ls-bell__count">{unreadNotifications}</span>
+          ) : null}
+        </a>
+      )}
       {desktop || (inGame && !focus) ? (
         <a
           aria-label={t("ui:header.help")}

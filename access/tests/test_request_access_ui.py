@@ -34,15 +34,16 @@ class HeaderTest(RequestTestBase):
         assert reverse("access-inbox") not in body
         body = self.page(self.tm)
         assert reverse("access-inbox") in body
-        assert 'id="access-badge">1<' in body
+        assert "ls-avatar__badge" not in body
+        assert 'class="ls-account__count">1<' in body
         # UI review #3146 finding 1: the access links and Logout live in one
         # account menu instead of three separate navbar entries.
         assert 'id="account-nav"' in body
         assert body.index('id="account-nav"') < body.index('id="access-nav"')
         assert body.index('id="access-nav"') < body.index("logout-form")
-        # an approver with nothing to decide: the link, no badge
+        # an approver with nothing to decide: the link, no count
         body = self.page(self.sa)
-        assert reverse("access-inbox") in body and "access-badge" not in body
+        assert reverse("access-inbox") in body and "ls-account__count" not in body
 
     # query-assertion-exempt: page content only; the header's cost is the cached rollout rows (see test_absent_while_people_is_off)
     def test_absent_for_visitors(self):

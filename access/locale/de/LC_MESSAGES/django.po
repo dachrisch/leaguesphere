@@ -202,6 +202,14 @@ msgstr ""
 "Nicht erlaubt: Eigene Rollen, Rollen über den eigenen hinaus und die letzte "
 "Person mit Rollenverwaltung einer Liga können nicht entfernt werden."
 
+#, python-format
+msgid "access.invite_link.email_sent %(email)s"
+msgstr "Einladungs-E-Mail an %(email)s gesendet."
+
+msgid "access.invite_link.email_failed"
+msgstr ""
+"Einladungs-E-Mail konnte nicht gesendet werden. Bitte kopiere den Link."
+
 msgid "access.display.platform"
 msgstr "Plattform"
 
@@ -264,6 +272,20 @@ msgstr "%(role)s für %(user)s entfernt."
 
 msgid "access.roles.granted"
 msgstr "%(role)s an %(user)s vergeben."
+
+msgid "access.invitations.email_subject"
+msgstr "Einladung zu LeagueSphere"
+
+msgid "access.invitations.email_body"
+msgstr ""
+"Du wurdest zu LeagueSphere eingeladen (Rolle: %(role)s). Mit dem folgenden "
+"Link kannst du die Einladung annehmen."
+
+msgid "access.invitations.email_action"
+msgstr "Einladung annehmen"
+
+msgid "access.invitations.email_reason"
+msgstr "Du erhältst diese E-Mail, weil du zu LeagueSphere eingeladen wurdest."
 
 msgid "access.roles.hours_invalid"
 msgstr "Die Gültigkeit ist eine Zahl von Stunden."
