@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.49.1](https://github.com/dachrisch/leaguesphere/compare/v6.49.0...v6.49.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **designer:** remove the onboarding tour ([7b63f0a](https://github.com/dachrisch/leaguesphere/commit/7b63f0ab0ef0eca69c551e224ab8e2511ddb82d6))
+* **designer:** remove the onboarding tour ([83be75c](https://github.com/dachrisch/leaguesphere/commit/83be75ceef2652e6f85f2d406e3bb1f6421acca0)), refs [#3496](https://github.com/dachrisch/leaguesphere/issues/3496)
+
 ## [6.49.0](https://github.com/dachrisch/leaguesphere/compare/v6.48.10...v6.49.0) (2026-12-29)
 
 
