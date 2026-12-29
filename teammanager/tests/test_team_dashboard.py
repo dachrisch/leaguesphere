@@ -429,6 +429,29 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert expected_link in response.content.decode()
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_stale_live_game_from_the_past_is_not_shown(self):
+        stale_gameday = GamedayFactory(
+            season=self.season,
+            league=self.league,
+            name="Gundbach Bowl I",
+            date=date(2022, 4, 23),
+        )
+        stale_game = GameinfoFactory(
+            gameday=stale_gameday,
+            officials=self.team,
+            status="2. Halbzeit",
+        )
+        GameresultFactory(gameinfo=stale_game, team=self.team, fh=14, sh=7, isHome=True)
+        GameresultFactory(
+            gameinfo=stale_game, team=self.opponent, fh=0, sh=0, isHome=False
+        )
+
+        response = self.client.get(self.url)
+
+        assert response.context["live_games"] == []
+        assert "Gundbach Bowl I" not in response.content.decode()
+
+    # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_standings_show_the_team_position_and_full_table_link(self):
         config = LeagueSeasonConfigFactory(league=self.league, season=self.season)
         config.leagues_for_league_points.add(self.league)

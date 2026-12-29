@@ -451,7 +451,9 @@ def _live_game_cards(team_ids) -> list[LiveGameCard]:
         Gameinfo.objects.filter(
             status__in=LIVE_STATUSES,
             gameresult__team_id__in=team_ids,
+            gameday__date=timezone.localdate(),
         )
+        .exclude(gameday__status=Gameday.STATUS_DRAFT)
         .distinct()
         .select_related("gameday")
         .prefetch_related(
