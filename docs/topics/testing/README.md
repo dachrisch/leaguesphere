@@ -16,6 +16,8 @@ CI test execution is path-scoped — see **[Scoped CI](../deployment/scoped-ci.m
 
 ## Simulations
 
+- [Runbook: matchday user journey](./matchday-journey-runbook.md) – repeatable end-to-end
+  test on demo, with a script for season, gamedays, pass check, scoring and tables.
 - [Matchday simulation 2026-12-25](./matchday-simulation-2026-12-25.md) – three
   matchdays on demo from season setup to the fan pages, with 20 bugs.
 
