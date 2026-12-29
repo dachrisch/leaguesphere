@@ -12,6 +12,7 @@ import datetime
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.urls import reverse
 
 from access import shadow
 from access.service.rollout import set_rollout
@@ -132,3 +133,51 @@ class TestOverview(Base):
 
         with self.assertNumQueries(0):
             assert league_overview(AnonymousUser()).allowed is False
+
+
+class TestClubManager(Base):
+    def _club_manager(self):
+        return self.w.user_with(
+            "club-manager", preset="CLUB_MANAGER", club=self.w.club_a
+        ).user
+
+    def test_on_a_club_manager_without_a_team_gets_the_club_role(self):
+        self.on()
+        context = build_context(self.fresh(self._club_manager()), today=TODAY)
+
+        assert context["role"] == "club"
+        assert context["role_text"] == "Vereinsmanager für World Club A"
+        (card,) = context["cards"]
+        assert card["key"] == "club"
+        assert card["title"] == "Vereinsverwaltung"
+        assert "World Club A" in card["summary"]
+        assert card["links"] == [
+            {
+                "label": "Verein öffnen",
+                "url": reverse("club-detail", kwargs={"slug": self.w.club_a.slug}),
+            }
+        ]
+
+    def test_on_the_club_manager_page_stays_query_flat(self):
+        self.on()
+        user = self.fresh(self._club_manager())
+        with self.assertNumQueries(4):
+            build_context(user, today=TODAY)
+
+    def test_off_keeps_the_guest_message_for_a_club_manager(self):
+        context = build_context(self.fresh(self._club_manager()), today=TODAY)
+
+        assert context["role"] == "guest"
+        assert "kein Team zugeordnet" in context["role_text"]
+
+    # query-assertion-exempt: precedence outcome; the club page query budget is pinned in test_on_the_club_manager_page_stays_query_flat
+    def test_a_team_grant_wins_over_the_club_role(self):
+        from access.models import SYSTEM, Grant
+
+        self.on()
+        user = self._club_manager()
+        Grant.objects.grant(user, preset="TEAM_MANAGER", team=self.w.x, by=SYSTEM)
+        context = build_context(self.fresh(user), today=TODAY)
+
+        assert context["role"] == "team"
+        assert context["team"] == self.w.x
