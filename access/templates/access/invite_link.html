@@ -1,16 +1,16 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 40rem">
-        <h1 class="h4 mb-1">Einladungslink</h1>
+        <h1 class="h4 mb-1">{% translate "Einladungslink" %}</h1>
         <p>
-            Für <strong>{{ invitation.email }}</strong> als <strong>{{ role_label }}</strong>.
-            Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt.
+            {% translate "Für" %} <strong>{{ invitation.email }}</strong> {% translate "als" %} <strong>{{ role_label }}</strong>.
+            {% translate "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt." %}
         </p>
         <div class="input-group mb-3">
             <input class="form-control" id="invite-link" readonly value="{{ link }}">
             <button class="btn btn-outline-secondary" type="button"
-                    onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value)">Kopieren</button>
+                    onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value)">{% translate "Kopieren" %}</button>
         </div>
-        <a class="btn btn-primary w-100" href="{{ back_url }}">Zurück</a>
+        <a class="btn btn-primary w-100" href="{{ back_url }}">{% translate "Zurück" %}</a>
     </div>
 {% endblock %}

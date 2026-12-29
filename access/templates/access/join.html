@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 32rem">
-        <h1 class="h4 mb-1">{{ link.team.name }} beitreten</h1>
-        <p class="mb-4">Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt.</p>
+        <h1 class="h4 mb-1">{{ link.team.description|default:link.team.name }} {% translate "beitreten" %}</h1>
+        <p class="mb-4">{% translate "Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt." %}</p>
         {% if error %}
             <div class="alert alert-danger" role="alert" id="join-error">{{ error }}</div>
         {% endif %}
@@ -11,11 +11,11 @@
                 {% csrf_token %}
                 <input type="hidden" name="token" value="{{ token }}">
                 {% if user.is_authenticated %}
-                    <p>Du bist angemeldet als <strong>{{ user.username }}</strong>.</p>
+                    <p>{% translate "Du bist angemeldet als" %} <strong>{{ user.username }}</strong>.</p>
                 {% else %}
                     <p class="small">
-                        Du hast schon ein Konto?
-                        <a href="{% url 'login' %}?next={% url 'access-join' %}">Melde dich an</a>.
+                        {% translate "Du hast schon ein Konto?" %}
+                        <a href="{% url 'login' %}?next={% url 'access-join' %}">{% translate "Melde dich an" %}</a>.
                     </p>
                     {% for field in form %}
                         <div class="mb-3">
@@ -27,17 +27,25 @@
                     {% endfor %}
                     {% for error in form.non_field_errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
                 {% endif %}
+                {% if presets|length == 1 %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="join-role">Rolle</label>
+                    <span class="form-label fw-semibold d-block">{% translate "Rolle" %}</span>
+                    <span id="join-role">{{ presets.0.1 }}</span>
+                    <input type="hidden" name="role" value="{{ presets.0.0 }}">
+                </div>
+                {% else %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="join-role">{% translate "Rolle" %}</label>
                     <select class="form-select" id="join-role" name="role">
                         {% for key, label in presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
                     </select>
                 </div>
+                {% endif %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="join-reason">Wer bist du? (Begründung)</label>
+                    <label class="form-label fw-semibold" for="join-reason">{% translate "Wer bist du? (Begründung)" %}</label>
                     <textarea class="form-control" id="join-reason" name="reason" rows="2" maxlength="500"></textarea>
                 </div>
-                <button class="btn btn-primary w-100" type="submit">{% if user.is_authenticated %}Beantragen{% else %}Konto anlegen und beantragen{% endif %}</button>
+                <button class="btn btn-primary w-100" type="submit">{% if user.is_authenticated %}{% translate "Beantragen" %}{% else %}{% translate "Konto anlegen und beantragen" %}{% endif %}</button>
             </form>
         {% endif %}
     </div>

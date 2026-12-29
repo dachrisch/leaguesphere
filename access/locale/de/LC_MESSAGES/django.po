@@ -267,3 +267,612 @@ msgstr "%(role)s an %(user)s vergeben."
 
 msgid "access.roles.hours_invalid"
 msgstr "Die Gültigkeit ist eine Zahl von Stunden."
+
+msgid "access.menu.rollen_verwalten"
+msgstr "Rollen-Verwaltung"
+
+msgid "access.menu.liga_verwaltung"
+msgstr "Liga-Verwaltung"
+
+msgid "Abgelehnte Zugriffe"
+msgstr "Abgelehnte Zugriffe"
+
+msgid "Ablehnen"
+msgstr "Ablehnen"
+
+msgid "Aktion"
+msgstr "Aktion"
+
+msgid "Aktive Beitrittslinks"
+msgstr "Aktive Beitrittslinks"
+
+msgid "Aktive Personen mit einer Rolle in diesem Team"
+msgstr "Aktive Personen mit einer Rolle in diesem Team"
+
+msgid "Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. Zum Ansehen oder Entfernen die Person öffnen."
+msgstr "Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. Zum Ansehen oder Entfernen die Person öffnen."
+
+msgid "Alle Rechte anzeigen"
+msgstr "Alle Rechte anzeigen"
+
+msgid "Alle anzeigen"
+msgstr "Alle anzeigen"
+
+msgid "Als Benutzer ansehen"
+msgstr "Als Benutzer ansehen"
+
+msgid "Anfragen"
+msgstr "Anfragen"
+
+msgid "Anmelden"
+msgstr "Anmelden"
+
+msgid "Ansehen"
+msgstr "Ansehen"
+
+msgid "Anzahl"
+msgstr "Anzahl"
+
+msgid "Aus den Demo-Daten übernommen"
+msgstr "Aus den Demo-Daten übernommen"
+
+msgid "Beantragen"
+msgstr "Beantragen"
+
+msgid "Begründung"
+msgstr "Begründung"
+
+msgid "Beitrittslink (mit QR-Code)"
+msgstr "Beitrittslink (mit QR-Code)"
+
+msgid "Beitrittslink benutzt"
+msgstr "Beitrittslink benutzt"
+
+msgid "Beitrittslink erstellt"
+msgstr "Beitrittslink erstellt"
+
+msgid "Beitrittslink erzeugen"
+msgstr "Beitrittslink erzeugen"
+
+msgid "Beitrittslink für"
+msgstr "Beitrittslink für"
+
+msgid "Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt werden."
+msgstr "Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt werden."
+
+msgid "Beitrittslink zurückgezogen"
+msgstr "Beitrittslink zurückgezogen"
+
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr "Benutzername oder E-Mail-Adresse"
+
+msgid "Benutzername, E-Mail oder Name"
+msgstr "Benutzername, E-Mail oder Name"
+
+msgid "Benutzt"
+msgstr "Benutzt"
+
+msgid "Bereich"
+msgstr "Bereich"
+
+msgid "Bereich wählen"
+msgstr "Bereich wählen"
+
+msgid "Bereichsart"
+msgstr "Bereichsart"
+
+msgid "Bisheriges Mitarbeiterkonto"
+msgstr "Bisheriges Mitarbeiterkonto"
+
+msgid "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
+msgstr "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
+
+msgid "Bitte JavaScript einschalten, um die Einladung zu öffnen."
+msgstr "Bitte JavaScript einschalten, um die Einladung zu öffnen."
+
+msgid "Bitte mindestens zwei Zeichen eingeben."
+msgstr "Bitte mindestens zwei Zeichen eingeben."
+
+msgid "Bitte wählen"
+msgstr "Bitte wählen"
+
+msgid "Das Konto bekommt die E-Mail-Adresse"
+msgstr "Das Konto bekommt die E-Mail-Adresse"
+
+msgid "Deine Rollen und Anfragen. Ein fehlendes Recht kannst du hier beantragen."
+msgstr "Deine Rollen und Anfragen. Ein fehlendes Recht kannst du hier beantragen."
+
+msgid "Demo-Daten"
+msgstr "Demo-Daten"
+
+msgid "Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
+msgstr "Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
+
+msgid "Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der Nachricht."
+msgstr "Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der Nachricht."
+
+msgid "Der bisherige Link wird ungültig"
+msgstr "Der bisherige Link wird ungültig"
+
+msgid "Die App wirklich als"
+msgstr "Die App wirklich als"
+
+msgid "Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform."
+msgstr "Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform."
+
+msgid "Die Liga hat noch keine Saison mit Teams."
+msgstr "Die Liga hat noch keine Saison mit Teams."
+
+msgid "Die Person braucht schon ein Konto."
+msgstr "Die Person braucht schon ein Konto."
+
+msgid "Diese Person hat in dieser Liga keine Rechte."
+msgstr "Diese Person hat in dieser Liga keine Rechte."
+
+msgid "Diese Person hat keine Rechte."
+msgstr "Diese Person hat keine Rechte."
+
+msgid "Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt."
+msgstr "Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt."
+
+msgid "Du bist angemeldet als"
+msgstr "Du bist angemeldet als"
+
+msgid "Du hast schon ein Konto?"
+msgstr "Du hast schon ein Konto?"
+
+msgid "E-Mail"
+msgstr "E-Mail"
+
+msgid "E-Mail-Adresse"
+msgstr "E-Mail-Adresse"
+
+msgid "Ein einzelnes Recht statt einer Rolle"
+msgstr "Ein einzelnes Recht statt einer Rolle"
+
+msgid "Eine Person kann mehrere Zeilen haben - eine je Rolle."
+msgstr "Eine Person kann mehrere Zeilen haben - eine je Rolle."
+
+msgid "Eingriffe von Systemadmins"
+msgstr "Eingriffe von Systemadmins"
+
+msgid "Einladung"
+msgstr "Einladung"
+
+msgid "Einladung annehmen"
+msgstr "Einladung annehmen"
+
+msgid "Einladung wirklich zurückziehen? Der Link wird ungültig."
+msgstr "Einladung wirklich zurückziehen? Der Link wird ungültig."
+
+msgid "Einladungslink"
+msgstr "Einladungslink"
+
+msgid "Einladungslink erzeugen"
+msgstr "Einladungslink erzeugen"
+
+msgid "Einzelrecht"
+msgstr "Einzelrecht"
+
+msgid "Entfernen"
+msgstr "Entfernen"
+
+msgid "Ereignis"
+msgstr "Ereignis"
+
+msgid "Erstellt von"
+msgstr "Erstellt von"
+
+msgid "Erweitert: ein einzelnes Recht"
+msgstr "Erweitert: ein einzelnes Recht"
+
+msgid "Für"
+msgstr "Für"
+
+msgid "Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
+msgstr "Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
+
+msgid "Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
+msgstr "Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
+
+msgid "Für diesen Bereich darfst du keine Rolle vergeben."
+msgstr "Für diesen Bereich darfst du keine Rolle vergeben."
+
+msgid "Gefiltert auf Liga"
+msgstr "Gefiltert auf Liga"
+
+msgid "Gefiltert nach"
+msgstr "Gefiltert nach"
+
+msgid "Gemeinsames Konto eines Teams"
+msgstr "Gemeinsames Konto eines Teams"
+
+msgid "Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung"
+msgstr "Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung"
+
+msgid "Gültig"
+msgstr "Gültig"
+
+msgid "Gültig bis"
+msgstr "Gültig bis"
+
+msgid "Herkunft"
+msgstr "Herkunft"
+
+msgid "Herkunft der übernommenen Rolle"
+msgstr "Herkunft der übernommenen Rolle"
+
+msgid "Herkunft:"
+msgstr "Herkunft:"
+
+msgid "Höchstens"
+msgstr "Höchstens"
+
+msgid "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim Abmelden sind Sie wieder"
+msgstr "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim Abmelden sind Sie wieder"
+
+msgid "Keine Anfragen."
+msgstr "Keine Anfragen."
+
+msgid "Keine Einträge."
+msgstr "Keine Einträge."
+
+msgid "Keine offenen Anfragen."
+msgstr "Keine offenen Anfragen."
+
+msgid "Keine passende Person gefunden."
+msgstr "Keine passende Person gefunden."
+
+msgid "Konto anlegen und annehmen"
+msgstr "Konto anlegen und annehmen"
+
+msgid "Konto anlegen und beantragen"
+msgstr "Konto anlegen und beantragen"
+
+msgid "Kopieren"
+msgstr "Kopieren"
+
+msgid "Liga, Team oder Person suchen"
+msgstr "Liga, Team oder Person suchen"
+
+msgid "Liga-Seite"
+msgstr "Liga-Seite"
+
+msgid "Ligen"
+msgstr "Ligen"
+
+msgid "Mein Zugang"
+msgstr "Mein Zugang"
+
+msgid "Meine Anfragen"
+msgstr "Meine Anfragen"
+
+msgid "Meine Rollen"
+msgstr "Meine Rollen"
+
+msgid "Melde dich an"
+msgstr "Melde dich an"
+
+msgid "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen werden."
+msgstr "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen werden."
+
+msgid "Neuer Link"
+msgstr "Neuer Link"
+
+msgid "Neues Konto anlegen"
+msgstr "Neues Konto anlegen"
+
+msgid "Nichts gefunden für"
+msgstr "Nichts gefunden für"
+
+msgid "Noch keine Rollen."
+msgstr "Noch keine Rollen."
+
+msgid "Noch niemand"
+msgstr "Noch niemand"
+
+msgid "Noch niemand hat eine Plattform-Rolle."
+msgstr "Noch niemand hat eine Plattform-Rolle."
+
+msgid "Noch niemand hat hier eine Rolle."
+msgstr "Noch niemand hat hier eine Rolle."
+
+msgid "Notiz (optional)"
+msgstr "Notiz (optional)"
+
+msgid "Nur Rollen, die du in diesem Bereich vergeben darfst."
+msgstr "Nur Rollen, die du in diesem Bereich vergeben darfst."
+
+msgid "Objekt"
+msgstr "Objekt"
+
+msgid "Offen bis"
+msgstr "Offen bis"
+
+msgid "Offene Einladungen"
+msgstr "Offene Einladungen"
+
+msgid "Per E-Mail einladen"
+msgstr "Per E-Mail einladen"
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Personen"
+msgstr "Personen"
+
+msgid "Personen in dieser Liga"
+msgstr "Personen in dieser Liga"
+
+msgid "Plattform"
+msgstr "Plattform"
+
+msgid "Plattform (Schiedsrichter-Koordination)"
+msgstr "Plattform (Schiedsrichter-Koordination)"
+
+msgid "Plattform-Rollen"
+msgstr "Plattform-Rollen"
+
+msgid "Protokoll"
+msgstr "Protokoll"
+
+msgid "Protokoll ansehen"
+msgstr "Protokoll ansehen"
+
+msgid "Recht beantragen"
+msgstr "Recht beantragen"
+
+msgid "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
+msgstr "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
+
+msgid "Rolle"
+msgstr "Rolle"
+
+msgid "Rolle vergeben"
+msgstr "Rolle vergeben"
+
+msgid "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
+msgstr "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
+
+msgid "Rollen"
+msgstr "Rollen"
+
+msgid "Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+msgstr "Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+
+msgid "Rollen und Beitrittslinks"
+msgstr "Rollen und Beitrittslinks"
+
+msgid "Rollen von"
+msgstr "Rollen von"
+
+msgid "Rollen-Verwaltung"
+msgstr "Rollen-Verwaltung"
+
+msgid "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage."
+msgstr "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage."
+
+msgid "Route"
+msgstr "Route"
+
+msgid "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
+msgstr "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
+
+msgid "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt."
+msgstr "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt."
+
+msgid "Schiedsrichter-Koordination"
+msgstr "Schiedsrichter-Koordination"
+
+msgid "Seite"
+msgstr "Seite"
+
+msgid "Seiten"
+msgstr "Seiten"
+
+msgid "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, Maskierung)."
+msgstr "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, Maskierung)."
+
+msgid "Stunden"
+msgstr "Stunden"
+
+msgid "Suchen"
+msgstr "Suchen"
+
+msgid "Tage"
+msgstr "Tage"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Team beitreten"
+msgstr "Team beitreten"
+
+msgid "Teamkonto"
+msgstr "Teamkonto"
+
+msgid "Teams"
+msgstr "Teams"
+
+msgid "Teams der aktuellen Saison"
+msgstr "Teams der aktuellen Saison"
+
+msgid "Verein"
+msgstr "Verein"
+
+msgid "Vereine"
+msgstr "Vereine"
+
+msgid "Vereine der aktuellen Saison"
+msgstr "Vereine der aktuellen Saison"
+
+msgid "Vergeben"
+msgstr "Vergeben"
+
+msgid "Wann"
+msgstr "Wann"
+
+msgid "Was"
+msgstr "Was"
+
+msgid "Weiter"
+msgstr "Weiter"
+
+msgid "Wer"
+msgstr "Wer"
+
+msgid "Wer bist du? (Begründung)"
+msgstr "Wer bist du? (Begründung)"
+
+msgid "Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung gilt."
+msgstr "Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung gilt."
+
+msgid "Wer ihn benutzt, beantragt"
+msgstr "Wer ihn benutzt, beantragt"
+
+msgid "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf."
+msgstr "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf."
+
+msgid "Wo"
+msgstr "Wo"
+
+msgid "Zurück"
+msgstr "Zurück"
+
+msgid "Zurückziehen"
+msgstr "Zurückziehen"
+
+msgid "Zustimmen"
+msgstr "Zustimmen"
+
+msgid "abgelaufen"
+msgstr "abgelaufen"
+
+msgid "access.grant.scope_platform"
+msgstr "Plattform"
+
+msgid "access.grant.type_club"
+msgstr "Verein"
+
+msgid "access.grant.type_league"
+msgstr "Liga"
+
+msgid "access.grant.type_platform"
+msgstr "Plattform"
+
+msgid "access.grant.type_team"
+msgstr "Team"
+
+msgid "als"
+msgstr "als"
+
+msgid "ansehen? Änderungen sind in dieser Ansicht gesperrt."
+msgstr "ansehen? Änderungen sind in dieser Ansicht gesperrt."
+
+msgid "beitreten"
+msgstr "beitreten"
+
+msgid "benutzt"
+msgstr "benutzt"
+
+msgid "bis"
+msgstr "bis"
+
+msgid "bisherige Mitarbeiterkonten"
+msgstr "bisherige Mitarbeiterkonten"
+
+msgid "das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt angezeigt."
+msgstr "das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt angezeigt."
+
+msgid "die Plattform"
+msgstr "die Plattform"
+
+msgid "ein."
+msgstr "ein."
+
+msgid "entzogen"
+msgstr "entzogen"
+
+msgid "für"
+msgstr "für"
+
+msgid "gemeinsames Teamkonto"
+msgstr "gemeinsames Teamkonto"
+
+msgid "höchstens"
+msgstr "höchstens"
+
+msgid "lädt"
+msgstr "lädt"
+
+msgid "mal."
+msgstr "mal."
+
+msgid "möchte"
+msgstr "möchte"
+
+msgid "offen"
+msgstr "offen"
+
+msgid "stehen für die ID."
+msgstr "stehen für die ID."
+
+msgid "und nimm die Einladung danach an."
+msgstr "und nimm die Einladung danach an."
+
+msgid "vergeben"
+msgstr "vergeben"
+
+msgid "von"
+msgstr "von"
+
+msgid "weitere Quellen entsprechend ihrem Altsystem."
+msgstr "weitere Quellen entsprechend ihrem Altsystem."
+
+msgid "Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+msgstr "Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+
+msgid "übernommen"
+msgstr "übernommen"
+
+msgid "„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
+msgstr "„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
+
+msgid "„vergeben“ wurde über diese Seite erteilt."
+msgstr "„vergeben“ wurde über diese Seite erteilt."
+
+msgid "„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
+msgstr "„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
+
+msgid "Ansicht als Benutzer gesperrt"
+msgstr "Ansicht als Benutzer gesperrt"
+
+msgid "Die Ansicht als Benutzer wurde beendet."
+msgstr "Die Ansicht als Benutzer wurde beendet."
+
+msgid "Dieser Benutzer kann nicht angesehen werden."
+msgstr "Dieser Benutzer kann nicht angesehen werden."
+
+msgid "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
+msgstr "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
+
+msgid "Sie sehen die App gerade als"
+msgstr "Sie sehen die App gerade als"
+
+msgid "Systemadmins werden nur über Seed oder Konsole verwaltet."
+msgstr "Systemadmins werden nur über Seed oder Konsole verwaltet."
+
+msgid "Zurück zu"
+msgstr "Zurück zu"
+
+msgid "an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu Ihrem eigenen Konto zurück, um etwas zu ändern."
+msgstr "an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu Ihrem eigenen Konto zurück, um etwas zu ändern."
+
+msgid "Änderungen sind in der Ansicht als Benutzer gesperrt"
+msgstr "Änderungen sind in der Ansicht als Benutzer gesperrt"
+
+msgid "Bereich suchen …"
+msgstr "Bereich suchen …"
+
+msgid "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."
+msgstr "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."

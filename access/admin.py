@@ -10,7 +10,13 @@ from django.utils.functional import lazy
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from access.models import Grant, LeagueRollout, RoleAudit, RolloutAudit
+from access.models import (
+    Grant,
+    ImpersonationAudit,
+    LeagueRollout,
+    RoleAudit,
+    RolloutAudit,
+)
 from access.service.rollout import RolloutError, apply_rollout
 from core.authz import MODES
 
@@ -45,6 +51,25 @@ class RoleAuditAdmin(ReadOnlyAdmin):
     list_display = ("at", "change", "preset_or_action", "scope_key", "subject", "actor")
     list_filter = ("change",)
     list_select_related = ("subject", "actor")
+
+
+@admin.register(ImpersonationAudit)
+class ImpersonationAuditAdmin(ReadOnlyAdmin):
+    """F5 (#3476): the "view as user" trail — who viewed as whom, when."""
+
+    list_display = ("started_at", "admin", "target", "ended_at", "ip")
+    list_filter = ("admin", "target")
+    list_select_related = ("admin", "target")
+    readonly_fields = (
+        "admin",
+        "admin_label",
+        "target",
+        "target_label",
+        "started_at",
+        "ended_at",
+        "ip",
+        "session_key",
+    )
 
 
 @admin.register(RolloutAudit)

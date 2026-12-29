@@ -17,6 +17,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views import View
 from django.views.generic import TemplateView
 
 from access import actions as catalogue
@@ -28,22 +29,23 @@ from gamedays.models import Club, League, Team
 
 PER_PAGE = 25
 
-PRESET_CHOICES = [
-    (key, catalogue.PRESETS[key].label_de)
-    for key in (
-        "TEAM_MANAGER",
-        "CLUB_MANAGER",
-        "SCOREKEEPER",
-        "LEAGUE_ADMIN",
-        "OFFICIALS_COORDINATOR",
-    )
-]
+PRESET_KEYS = (
+    "TEAM_MANAGER",
+    "CLUB_MANAGER",
+    "SCOREKEEPER",
+    "LEAGUE_ADMIN",
+    "OFFICIALS_COORDINATOR",
+)
+
+
+def _preset_choices():
+    return [(key, label_of(key, None)) for key in PRESET_KEYS]
 
 
 def _held_label(held) -> str:
     if held.preset:
-        return catalogue.PRESETS[held.preset].label_de
-    return catalogue.ACTIONS[next(iter(held.actions))].label_de
+        return label_of(held.preset, None)
+    return label_of(None, next(iter(held.actions)))
 
 
 def _int(value) -> int:
@@ -102,6 +104,17 @@ def _scope_types(key: str) -> str:
     return " ".join(getattr(catalogue.ACTIONS.get(key), "scopes", ()))
 
 
+class AccessIndexView(View):
+    """``/access/``: send signed-in users to their own access page; anonymous
+    visitors are sent to the login with that page as the next URL."""
+
+    def get(self, request, *args, **kwargs):
+        target = reverse("access-my")
+        if not request.user.is_authenticated:
+            return redirect_to_login(target)
+        return HttpResponseRedirect(target)
+
+
 class MyAccessView(LoginRequiredMixin, TemplateView):
     """The user's own grants and requests; files and withdraws a request.
 
@@ -135,10 +148,11 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
         scope_type = (
             "platform" if selected_scope == "sys" else selected_scope.partition(":")[0]
         )
+        preset_choices = _preset_choices()
         selected_role = prefill_action or next(
             (
                 key
-                for key, _label in PRESET_CHOICES
+                for key, _label in preset_choices
                 if key in service.REQUESTABLE_PRESETS.get(scope_type, ())
             ),
             "",
@@ -148,10 +162,10 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
             scope_names=_scope_names(held),
             requests=[(row, label_of(row.preset, row.action)) for row in requests],
             scopes=scopes,
-            presets=[(key, label, _scope_types(key)) for key, label in PRESET_CHOICES],
+            presets=[(key, label, _scope_types(key)) for key, label in preset_choices],
             prefill_action=prefill_action,
             prefill_action_label=(
-                catalogue.ACTIONS[prefill_action].label_de
+                label_of(None, prefill_action)
                 if prefill_action in catalogue.ACTIONS
                 else ""
             ),

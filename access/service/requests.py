@@ -335,6 +335,11 @@ def _candidates(actor: Actor):
             | Q(club_id__in=clubs)
             | Q(team__seasonleagueteam__league_id__in=leagues)
             | Q(club__teams__seasonleagueteam__league_id__in=leagues)
+            # F4: a club manager approves team requests for the club's own
+            # teams and the SG teams the club co-owns (approvers_for reaches
+            # them through team_club_ids; the inbox must list them too).
+            | Q(team__club_id__in=clubs)
+            | Q(team__is_sg=True, team__sg_clubs__pk__in=clubs)
         ).distinct()
     return rows.exclude(requester_id=actor.user_id).order_by("created_at", "pk")
 

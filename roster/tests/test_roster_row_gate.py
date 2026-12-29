@@ -88,6 +88,42 @@ class RosterRowGateTest(TestCase):
         assert other.status_code == HTTPStatus.FORBIDDEN
         assert league.status_code == HTTPStatus.OK
 
+    def test_player_create_decides_on_the_requested_team(self):
+        # F10: a personal team manager adds a player to the team from ?team=
+        manager = self.w.user_with("pm-x", preset="TEAM_MANAGER", team=self.w.x).user
+        self.login(manager)
+        url = reverse(ROSTER_PLAYER_CREATE)
+        with self.assertNumQueries(11):
+            own = self.client.get(url + f"?team={self.w.x.pk}")
+        with self.assertNumQueries(7):
+            other = self.client.get(url + f"?team={self.w.y.pk}")
+        with self.assertNumQueries(23):
+            created = self.client.post(
+                url,
+                {
+                    "team": self.w.x.pk,
+                    "first_name": "Neue",
+                    "last_name": "Spielerin",
+                    "year_of_birth": "1995",
+                    "sex": "1",
+                    "pass_number": "4711",
+                    "jersey_number": "23",
+                },
+            )
+        assert own.status_code == HTTPStatus.OK
+        assert own.context["form"].fields["team"].initial.pk == self.w.x.pk
+        assert other.status_code == HTTPStatus.FOUND
+        assert other.url == reverse("roster-team-not-existent")
+        assert created.status_code == HTTPStatus.FOUND
+        assert (
+            self.client.get(url + f"?team={self.w.x.pk}").status_code == HTTPStatus.OK
+        )
+        from roster.models import Playerlist
+
+        assert Playerlist.objects.filter(
+            team=self.w.x, player__person__last_name="Spielerin"
+        ).exists()
+
     def test_player_leave_decides_on_the_rows_team(self):
         self.login(self.team_x)
         with self.assertNumQueries(11):
@@ -205,7 +241,7 @@ class RosterRowGateTest(TestCase):
 
     def test_create_decides_on_the_accounts_team(self):
         self.login(self.team_x)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(11):
             response = self.client.get(reverse(ROSTER_PLAYER_CREATE))
         assert response.status_code == HTTPStatus.OK
 
@@ -214,7 +250,7 @@ class RosterRowGateTest(TestCase):
         staff.is_staff = True
         staff.save(update_fields=["is_staff"])
         self.login(staff)
-        with self.assertNumQueries(13):
+        with self.assertNumQueries(12):
             response = self.client.get(
                 f"{reverse(ROSTER_PLAYER_CREATE)}?team={self.w.x.pk}"
             )

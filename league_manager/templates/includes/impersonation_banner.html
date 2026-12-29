@@ -1,0 +1,10 @@
+{% if impersonation %}
+<div id="impersonation-banner" role="status" style="background: #fff3cd; border-bottom: 2px solid #ffc107; color: #1f2328; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-weight: 600;">
+    <span>Angemeldet als {{ user.get_username }} (Ansicht durch {{ impersonation.admin_username }}). Änderungen sind gesperrt.</span>
+    <form method="post" action="{% url 'access-impersonate-stop' %}" style="display: inline;">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" style="border: 1px solid #1f2328; background: #ffffff; color: #1f2328; padding: 2px 10px; border-radius: 4px; font-weight: 600;">Zurück zu {{ impersonation.admin_username }}</button>
+    </form>
+</div>
+{% endif %}

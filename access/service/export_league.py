@@ -61,6 +61,10 @@ PERSONAL_FIELDS = {
     "access.Invitation": ("email",),  # the invited person's address (R4-2)
     "access.AccessRequest": ("reason", "note"),  # free text (R4-7)
     "access.DenialAudit": ("actor_label",),  # user:<id>, kept after the user goes
+    "access.ImpersonationAudit": (
+        "admin_label",
+        "target_label",
+    ),  # user:<id>, kept after the user goes
     "gamedays.UserProfile": (
         "avatar",
         "firstname",
@@ -282,6 +286,8 @@ _PLATFORM = "global: platform data, no league"
 _OWNER = "global: per-user data, no league"
 
 NOT_EXPORTED: Dict[str, str] = {
+    "access.ImpersonationAudit": "global: platform audit trail of 'view as user'"
+    " sessions (admin and target), no league FK",
     "dbaccess.AccessEvent": _PLATFORM,
     "dbaccess.AccessRequest": _PLATFORM,
     "dbaccess.GrantableTable": _PLATFORM,

@@ -68,7 +68,7 @@ _ACTIONS = (
         PLATFORM,
     ),
     # the field
-    _a("game.score", "Spiel werten", "Score a game", LEAGUE, CLUB, TEAM),
+    _a("game.score", "Scorecard benutzen", "Use scorecard", LEAGUE, CLUB, TEAM),
     _a(
         "game.assign_officials",
         "Schiedsrichter eines Spiels setzen",
@@ -202,7 +202,9 @@ _PRESETS = (
     PresetDef("LEAGUE_ADMIN", "Liga-Admin", "League admin", LEAGUE, _LEAGUE_ADMIN),
     PresetDef("TEAM_MANAGER", "Teammanager", "Team manager", TEAM, _TEAM_MANAGER),
     PresetDef("CLUB_MANAGER", "Vereinsmanager", "Club manager", CLUB, _CLUB_MANAGER),
-    PresetDef("SCOREKEEPER", "Spielwerter", "Scorekeeper", TEAM, _SCOREKEEPER),
+    PresetDef(
+        "SCOREKEEPER", "Scorecard Bediener", "Scorecard operator", TEAM, _SCOREKEEPER
+    ),
     PresetDef("TEAM_ACCOUNT", "Teamkonto", "Team account", TEAM, _TEAM_ACCOUNT),
     PresetDef(
         "OFFICIALS_COORDINATOR",
@@ -304,3 +306,14 @@ ACTION_AREA = {
     "platform.configure": "admin",
     "people.manage": "people",
 }
+
+
+def label_for(definition) -> str:
+    """The action/preset label in the active language (German default, English
+    while an English language is active)."""
+    from django.utils.translation import get_language
+
+    language = (get_language() or "de").lower()
+    if language.startswith("en"):
+        return definition.label_en
+    return definition.label_de

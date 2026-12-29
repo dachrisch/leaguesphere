@@ -86,6 +86,7 @@ from league_manager.views import (
     HelpTopicView,
 )
 from access.league_admin import league_admin_site
+from access.views.impersonation import ImpersonationAwareLogoutView
 from journey.progress_view import GameProgressPageView
 from league_manager.navigation_api import NavCatalogueView, NavSearchView
 from gamedays.venue_map import venue_map_page
@@ -309,7 +310,7 @@ urlpatterns = [
     ),
     path(
         "logout/",
-        auth_view.LogoutView.as_view(template_name="registration/logout.html"),
+        ImpersonationAwareLogoutView.as_view(template_name="registration/logout.html"),
         name="logout",
     ),
     # path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),

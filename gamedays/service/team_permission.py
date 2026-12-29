@@ -1,6 +1,6 @@
 from django.utils.functional import SimpleLazyObject
 
-from core.authz import decide
+from core.authz import ON, can, decide, mode_for
 from gamedays.models import Team
 from gamedays.permissions import authz_actor
 from gamedays.service.team_name_history import team_short_name_matches
@@ -43,13 +43,37 @@ class PermissionHelper:
         )
 
     @staticmethod
-    def get_user_request_permission(request, team_id):
+    def get_user_request_permission(request, team_id, *, use_rbac=True):
+        """Who may read the team's roster unmasked.
+
+        With the ``rosters`` area on, the kernel's ``roster.read`` on the team
+        decides (F1): a grant (``roster.read``, a team manager, a league or club
+        admin) unmasks; staff and a username equal to the team name no longer
+        do on their own (D7). While the area is off or in shadow the legacy
+        rule (staff, or the team's shared account name) answers, as today.
+        A team-name match without a grant does not unmask an area that is on.
+
+        ``use_rbac=False`` skips the kernel answer for callers that decide the
+        read themselves on another object (the pass-check API decides on its
+        game and sets the resulting flags afterwards).
+        """
         user_request = UserRequestPermission()
-        if request.user.is_staff:
+        is_staff = bool(request.user.is_staff)
+        if is_staff:
             user_request.is_staff = True
         try:
             team = Team.objects.get(pk=team_id)
-            user_request.is_user = team_short_name_matches(team, request.user.username)
         except Team.DoesNotExist:
-            pass
+            return user_request
+        matched = team_short_name_matches(team, request.user.username)
+        actor = authz_actor(request) if use_rbac else None
+        if actor is not None and mode_for(actor, "roster.read", team) == ON:
+            allowed = can(actor, "roster.read", team)
+            user_request.is_user = allowed and not is_staff
+        else:
+            allowed = is_staff or matched
+            user_request.is_user = matched
+        # `is_staff` stays the legacy staff flag for the today-only pass-check
+        # guard; with the area on it no longer grants a roster view by itself.
+        user_request.is_staff = is_staff and allowed
         return user_request

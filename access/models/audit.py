@@ -86,6 +86,53 @@ class RolloutAudit(models.Model):
         return f"{self.scope_key} {self.area}: {self.old_mode} -> {self.new_mode}"
 
 
+class ImpersonationAudit(models.Model):
+    """One row per "view as user" session (F5 feature #3476).
+
+    Written by ``access.impersonation.start_impersonation``; ``ended_at`` is
+    set by ``stop_impersonation`` (or stays NULL when the session expired
+    without a stop). ``admin_label``/``target_label`` keep "user:<id>" after a
+    deleted account. The actor column always names the real SYSTEM_ADMIN, never
+    the impersonated user.
+    """
+
+    admin = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    admin_label = models.CharField(max_length=40)
+    target = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    target_label = models.CharField(max_length=40)
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ip = models.CharField(max_length=45, blank=True, default="")
+    session_key = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        indexes = [
+            models.Index(fields=["admin", "-started_at"]),
+            models.Index(fields=["target", "-started_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError("ImpersonationAudit rows are append-only")
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.admin_label} as {self.target_label}"
+
+
 class AuditEvent(models.Model):
     """A write a ``SYSTEM_ADMIN`` made in a league whose area is *on* (D5, R48).
 

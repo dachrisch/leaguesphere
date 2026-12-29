@@ -128,3 +128,4 @@ access.Invitation | league | non-public  # league FK, or a team/club FK scoped t
 access.AccessRequest | league | non-public  # league FK, or a team/club FK scoped through SeasonLeagueTeam; NULL both = a platform preset (R4-7)
 access.JoinLink | derived:slt | non-public  # a team FK, scoped through SeasonLeagueTeam (R4-8)
 access.DenialAudit | league | non-public  # no FK: the league comes from scope_key league:<id> (team:<id> through SeasonLeagueTeam, club:<id> through the club's teams, sys = platform); R4-5
+access.ImpersonationAudit | global | non-public  # platform audit trail of "view as user" sessions (admin and target user ids), no league

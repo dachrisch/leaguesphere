@@ -15,6 +15,10 @@ class TestCatalogue(SimpleTestCase):
         assert c.ACTIONS["league.create"].platform
         assert not c.ACTIONS["game.score"].platform
 
+    def test_game_score_label_wording(self):
+        assert c.ACTIONS["game.score"].label_de == "Scorecard benutzen"
+        assert c.ACTIONS["game.score"].label_en == "Use scorecard"
+
     def test_presets_only_hold_catalogued_grantable_actions(self):
         for p in c.PRESETS.values():
             assert p.actions <= set(c.GRANTABLE_ACTIONS)
