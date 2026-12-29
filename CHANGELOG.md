@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.49.3](https://github.com/dachrisch/leaguesphere/compare/v6.49.2...v6.49.3) (2026-12-29)
+
+
+### Documentation
+
+* **planning:** add notification center and pluggable email plan ([d2a1e5d](https://github.com/dachrisch/leaguesphere/commit/d2a1e5dc2fe88ba6425f94d1cbcf6b122442ca3b))
+* **planning:** add notification center and pluggable email plan ([53b03b1](https://github.com/dachrisch/leaguesphere/commit/53b03b1fea8b35c2e08c746a2f6b087608397b3e))
+* **planning:** note that issue 3520 matches the revised plan ([fe13bcc](https://github.com/dachrisch/leaguesphere/commit/fe13bcceaccd06a91b53526f95527b1c48d532a8))
+* **planning:** simplify the notification plan after review ([557ef27](https://github.com/dachrisch/leaguesphere/commit/557ef2726204821a2bff8604cc3de6236ce3a941))
+* **planning:** simplify the notification plan after review ([4b54c3d](https://github.com/dachrisch/leaguesphere/commit/4b54c3d828ecbcbe599eece6e4cd65af292428f8))
+
 ## [6.49.2](https://github.com/dachrisch/leaguesphere/compare/v6.49.1...v6.49.2) (2026-12-29)
 
 
