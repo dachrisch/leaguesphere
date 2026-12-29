@@ -46,6 +46,7 @@ class SysadminBase(RolesTestBase):
 
 
 class PlatformPageTest(SysadminBase):
+    # query-assertion-exempt: page content outcome; the query budget is pinned in test_platform_page_cost_is_constant
     def test_platform_page_lists_sys_grants_for_a_system_admin(self):
         Grant.objects.grant(self.target, preset="OFFICIALS_COORDINATOR", by=SYSTEM)
         page = self.get(self.sa, self.platform_url())
@@ -283,6 +284,7 @@ class UserPageTest(SysadminBase):
 
 
 class LeaguePeopleTest(SysadminBase):
+    # query-assertion-exempt: page content outcome; the query budget is pinned in test_league_people_cost_is_constant
     def test_league_page_lists_people_with_grants_in_the_league(self):
         Grant.objects.grant(self.target, preset="SCOREKEEPER", team=self.w.x, by=SYSTEM)
         Grant.objects.grant(
