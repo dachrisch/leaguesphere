@@ -41,16 +41,30 @@ class TeammanagerTemplateCatalogTest(SimpleTestCase):
         assert "teammanager.upload_csv" not in german + english
 
     def test_show_teams_page_renders_in_both_languages(self):
-        german = _render("showTeams.html", "de", {"teams": []})
-        english = _render("showTeams.html", "en", {"teams": []})
+        context = {"teams": [], "can_add_team": True}
+        german = _render("showTeams.html", "de", context)
+        english = _render("showTeams.html", "en", context)
 
+        assert "Teams verwalten" in german
+        assert "Wähle ein Team aus" in german
         assert "Ort" in german
         assert "Hinzufügen +" in german
 
+        assert "Manage teams" in english
+        assert "Choose a team" in english
         assert "Location" in english
         assert "Ort" not in english
         assert "add +" in english
         assert "teammanager.show_teams" not in german + english
+
+    def test_show_teams_hides_the_add_button_without_superuser_rights(self):
+        german = _render("showTeams.html", "de", {"teams": [], "can_add_team": False})
+        german_with_button = _render(
+            "showTeams.html", "de", {"teams": [], "can_add_team": True}
+        )
+
+        assert "Hinzufügen +" not in german
+        assert "Hinzufügen +" in german_with_button
 
     def test_club_detail_page_renders_in_both_languages(self):
         context = {

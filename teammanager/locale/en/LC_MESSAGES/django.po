@@ -1074,3 +1074,9 @@ msgstr "The CSV file is empty or cannot be read."
 
 msgid "teammanager.csv.invalid_row"
 msgstr "Line %(line)s is invalid. Nothing was imported."
+
+msgid "teammanager.show_teams.heading"
+msgstr "Manage teams"
+
+msgid "teammanager.show_teams.intro"
+msgstr "Choose a team to manage its roster, members and team data."
