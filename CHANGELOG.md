@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.49.2](https://github.com/dachrisch/leaguesphere/compare/v6.49.1...v6.49.2) (2026-12-29)
+
+
+### Documentation
+
+* **testing:** add a runbook for the matchday user journey ([5bcbaae](https://github.com/dachrisch/leaguesphere/commit/5bcbaaeb5827dd5a6ea0929a4f3d95b6a7ad82fd))
+* **testing:** add a runbook for the matchday user journey ([6fb8ed2](https://github.com/dachrisch/leaguesphere/commit/6fb8ed24c99d7721ef1c63cb1f7cdf677ec3970d))
+* **testing:** compare the exact origin in the journey script ([f70590c](https://github.com/dachrisch/leaguesphere/commit/f70590cd5e58766b2a9c7760c4598988340ec8a7))
+
 ## [6.49.1](https://github.com/dachrisch/leaguesphere/compare/v6.49.0...v6.49.1) (2026-12-29)
 
 
