@@ -33,8 +33,6 @@ interface GamedayContextType {
   setResultsMode: (mode: boolean) => void;
   gameResults: GameResultsDisplay[];
   setGameResults: (results: GameResultsDisplay[]) => void;
-  replayTourA: (() => void) | null;
-  setReplayTourA: (handler: (() => void) | null) => void;
   /**
    * Expert Mode: per-user, local-only (localStorage) toggle that reveals the
    * Progression Inspector — off by default, never persisted server-side or
@@ -58,7 +56,6 @@ export const GamedayProvider: React.FC<GamedayProviderProps> = ({ children, curr
   const [isLocked, setIsLocked] = useState(false);
   const [resultsMode, setResultsMode] = useState(false);
   const [gameResults, setGameResultsInternal] = useState<GameResultsDisplay[]>([]);
-  const [replayTourA, setReplayTourAInternal] = useState<(() => void) | null>(null);
   const [expertMode, setExpertMode] = useExpertMode();
 
   const setGamedayNameCb = useCallback((name: string) => setGamedayName(name), []);
@@ -69,7 +66,6 @@ export const GamedayProvider: React.FC<GamedayProviderProps> = ({ children, curr
     (results: GameResultsDisplay[]) => setGameResultsInternal(results),
     []
   );
-  const setReplayTourA = useCallback((handler: (() => void) | null) => setReplayTourAInternal(handler), []);
 
   const value = useMemo(() => ({
     gamedayName,
@@ -85,11 +81,9 @@ export const GamedayProvider: React.FC<GamedayProviderProps> = ({ children, curr
     setResultsMode,
     gameResults,
     setGameResults,
-    replayTourA,
-    setReplayTourA,
     expertMode,
     setExpertMode,
-  }), [gamedayName, setGamedayNameCb, currentUserId, onOpenTemplates, setOnOpenTemplates, toolbarProps, setToolbarProps, isLocked, setIsLockedCb, resultsMode, gameResults, setGameResults, replayTourA, setReplayTourA, expertMode, setExpertMode]);
+  }), [gamedayName, setGamedayNameCb, currentUserId, onOpenTemplates, setOnOpenTemplates, toolbarProps, setToolbarProps, isLocked, setIsLockedCb, resultsMode, gameResults, setGameResults, expertMode, setExpertMode]);
 
   return (
     <GamedayContext.Provider value={value}>

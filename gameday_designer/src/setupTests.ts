@@ -5,9 +5,3 @@
 import '@testing-library/jest-dom/vitest';
 import './i18n/testConfig';
 
-// Global mock for react-joyride (used by DesignerTour in ListDesignerApp)
-vi.mock('react-joyride', () => ({
-  __esModule: true,
-  Joyride: () => null,
-  STATUS: { FINISHED: 'finished', SKIPPED: 'skipped', RUNNING: 'running' },
-}));

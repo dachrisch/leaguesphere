@@ -61,8 +61,8 @@ actions are in `service/template_actions.py`; the actions are thin adapters.
   forwards to `src/api/*` at call time; component tests mock the hook, not the api module.
 - **Header**: the page extends `base.html`, so the Django site header is the only app bar (brand,
   search, help, account, DE/EN switcher). `src/components/layout/AppHeader.tsx` renders only the
-  designer toolbar below it (`data-testid="app-toolbar"`: back, title, onboarding replay,
-  templates, FlowToolbar). Do not add brand or language controls here;
+  designer toolbar below it (`data-testid="app-toolbar"`: back, title, templates,
+  FlowToolbar). Do not add brand or language controls here;
   `league_manager/tests/test_single_app_bar.py` guards it. `src/i18n/config.ts` takes the language
   from the server-rendered `<html lang>`.
 - **Colours** come from the shared theme (`league_manager/css/brand.css`): use Bootstrap
