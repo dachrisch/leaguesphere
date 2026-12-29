@@ -1,5 +1,39 @@
 # Changelog
 
+## [6.49.0](https://github.com/dachrisch/leaguesphere/compare/v6.48.10...v6.49.0) (2026-12-29)
+
+
+### Features
+
+* **gamedays:** show Swiss standings on the public gameday page ([e5d3a05](https://github.com/dachrisch/leaguesphere/commit/e5d3a05b4e3aad13757aba845292dd9b0a1bdfad))
+* **gamedays:** show Swiss standings on the public gameday page ([0bab414](https://github.com/dachrisch/leaguesphere/commit/0bab414c31e8797edaeef0e3e6367ce2ee2fbc26))
+
+
+### Bug Fixes
+
+* **designer:** do not count the Swiss bye as a game in round timing ([11cc1ab](https://github.com/dachrisch/leaguesphere/commit/11cc1ab571926b89955807ee57ca3d7b8a5a2f5b))
+* **designer:** do not count the Swiss bye as a game in round timing ([ef1ed0f](https://github.com/dachrisch/leaguesphere/commit/ef1ed0ff7efe99362946c2e880fc74f11e3076b2))
+* **designer:** label group-place references in read-only bracket cells ([1ccdda7](https://github.com/dachrisch/leaguesphere/commit/1ccdda73995295db8cf5c7afe597f00c978451d1))
+* **designer:** label group-place references in read-only bracket cells ([46fd430](https://github.com/dachrisch/leaguesphere/commit/46fd430c89723b611fe7055b1dbfdbbb32366c89))
+* **designer:** load stored game results for published gamedays ([06b8cb3](https://github.com/dachrisch/leaguesphere/commit/06b8cb3c2dacb98222d30a8255c39311883a25a4))
+* **designer:** load stored game results for published gamedays ([17fdced](https://github.com/dachrisch/leaguesphere/commit/17fdced77134a8696baf1b6f81fb76615645cc78))
+* **designer:** resolve game result target by node link and gameday ([c01325f](https://github.com/dachrisch/leaguesphere/commit/c01325f062fbd48b712858b217f3fc6f3a58e4da))
+* **designer:** resolve game result target by node link and gameday ([893b46b](https://github.com/dachrisch/leaguesphere/commit/893b46b5d1d67abb6f53108e424222ae5ad371ca))
+* **designer:** spread playoff stages across fields and warn past midnight ([283393e](https://github.com/dachrisch/leaguesphere/commit/283393e1e3470b29bb870c45be6d7b4e238d3676))
+* **designer:** spread playoff stages across fields and warn past midnight ([bc35073](https://github.com/dachrisch/leaguesphere/commit/bc35073ed902bdc12396d962d39bb411bc91baa0))
+* **gamedays:** exclude missed extra points from gameday statistics ([1342e51](https://github.com/dachrisch/leaguesphere/commit/1342e511c52bd35f2d08c84b32f82e962379bd26))
+* **gamedays:** exclude missed extra points from gameday statistics ([5592c7d](https://github.com/dachrisch/leaguesphere/commit/5592c7da07a38d6c457033cd73b0e5df84e5aa9c))
+* **gamedays:** update referee columns without overwriting game status ([bf70511](https://github.com/dachrisch/leaguesphere/commit/bf7051188c2d9bc76570088b6528ca389ab81a0b))
+* **gamedays:** update referee columns without overwriting game status ([46cbd30](https://github.com/dachrisch/leaguesphere/commit/46cbd30cde5ad4fa97f7e3028731e0edc0f32b19))
+* **matchday:** resolve the four small matchday slips ([7602edc](https://github.com/dachrisch/leaguesphere/commit/7602edc383e7c9e798a0b685c33124566749a294))
+* **matchday:** resolve the four small matchday slips ([63d6239](https://github.com/dachrisch/leaguesphere/commit/63d62390633dfb1c3fa5b483de4ddc2ef201b070))
+* **scorecard-v2:** do not prefill touchdown yards from the opening spot ([e6b0e54](https://github.com/dachrisch/leaguesphere/commit/e6b0e54d90d6e4130b8267cfb141b43d5d4f21ac))
+* **scorecard-v2:** do not prefill touchdown yards from the opening spot ([48ea56e](https://github.com/dachrisch/leaguesphere/commit/48ea56e14449cca00cede446278501b980f36f3a))
+* **scorecard-v2:** show one team name throughout the scorecard ([8c6ea0a](https://github.com/dachrisch/leaguesphere/commit/8c6ea0adbe3b68b4f2119035ccb3f5028f2a87c9))
+* **scorecard-v2:** show one team name throughout the scorecard ([c3f1a13](https://github.com/dachrisch/leaguesphere/commit/c3f1a1346d81faa604af1edcfec05fda138ebcc3))
+* **scorecard:** recover the open extra point from the log on reload ([0bd8eac](https://github.com/dachrisch/leaguesphere/commit/0bd8eacbd7640aadbbdb0db6466dfc8168318b6f))
+* **scorecard:** recover the open extra point from the log on reload ([ab29a25](https://github.com/dachrisch/leaguesphere/commit/ab29a253438e56df97455eb417f8adde3fb2a91c))
+
 ## [6.48.10](https://github.com/dachrisch/leaguesphere/compare/v6.48.9...v6.48.10) (2026-12-29)
 
 
