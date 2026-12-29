@@ -1,5 +1,6 @@
 from core.authz.menu import menu_can
 from core.base_menu import BaseMenu, MenuDivider, MenuItem
+from django.conf import settings
 from django.utils.translation import gettext as _
 from gamedays.menu import GamedaysMenuAdmin
 from liveticker.constants import LIVETICKER_V2_HOME
@@ -74,14 +75,17 @@ class PasscheckMenu(BaseMenu):
 
 
 class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
+    """The two roster inboxes: visible to every signed-in account.
+
+    With the RBAC context on, both entries stay in the menu for every
+    signed-in user; the inbox pages mask the rows per team/league instead of
+    hiding the entry. While the flag is off the legacy staff rule remains.
+    """
+
     def get_name(self):
         return GamedaysMenuAdmin.get_name()
 
-    def get_menu_items(self, request):
-        if not menu_can(
-            request, "transfer.approve", legacy=lambda: request.user.is_staff
-        ):
-            return []
+    def _entries(self, include_pass_number: bool) -> list:
         items = [
             MenuItem.create(
                 name=_("passcheck.menu.open_transfers"),
@@ -89,7 +93,7 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
                 key="passcheck.menu.open_transfers",
             ),
         ]
-        if menu_can(request, "league.configure", legacy=lambda: request.user.is_staff):
+        if include_pass_number:
             items.append(
                 MenuItem.create(
                     name=_("passcheck.menu.pass_number_requests"),
@@ -98,3 +102,23 @@ class PasscheckMenuAddEntryToOrgaGameday(BaseMenu):
                 )
             )
         return items
+
+    def get_menu_items(self, request):
+        user = getattr(request, "user", None)
+        if not getattr(settings, "AUTHZ_CONTEXT", False):
+            if not menu_can(
+                request,
+                "transfer.approve",
+                legacy=lambda: getattr(user, "is_staff", False),
+            ):
+                return []
+            return self._entries(
+                menu_can(
+                    request,
+                    "league.configure",
+                    legacy=lambda: getattr(user, "is_staff", False),
+                )
+            )
+        if user is None or not getattr(user, "is_authenticated", False):
+            return []
+        return self._entries(include_pass_number=True)

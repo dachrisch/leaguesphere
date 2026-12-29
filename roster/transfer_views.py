@@ -14,9 +14,10 @@ from roster.gates import RosterReadGate
 class TransferListView(RosterReadGate, ListView):
     model = PlayerlistTransfer
     template_name = "roster/playerlist_transfer_list.html"
-    # A transfer inbox spans teams: any roster.read scope opens it, and the
+    # A transfer inbox spans teams: any signed-in account opens it, and the
     # row masking above decides whose names a reader sees (D26).
     any_scope = True
+    readable_by_signed_in = True
 
     STATUS_TABS = ("pending", "approved", "rejected", "all")
 
@@ -57,9 +58,7 @@ class TransferListView(RosterReadGate, ListView):
             if obj.approved_by_id:
                 username = obj.approved_by.username
                 obj.approver_display = (
-                    username
-                    if user.is_authenticated
-                    else Obfuscator.obfuscate(username)
+                    username if obj.may_decide else Obfuscator.obfuscate(username)
                 )
             if not obj.may_decide:
                 obj.current_team.player.person.first_name = Obfuscator.obfuscate(

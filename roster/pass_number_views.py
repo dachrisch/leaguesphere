@@ -6,6 +6,7 @@ budget; the URLs point here directly. The workflow itself lives in
 the player's request/direct-edit page, the league inbox and the decision page.
 """
 
+from core.serializer_utils import Obfuscator
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,6 +23,7 @@ from roster.service.pass_number_service import PassNumberError, PassNumberServic
 from roster.service.roster_authz import (
     roster_edit_allowed,
     roster_league_edit_allowed,
+    roster_team_read_allowed,
 )
 from roster.gates import RosterEditGate, RosterReadGate, RowTeamObjectMixin
 from roster.views import roster_url
@@ -127,10 +129,16 @@ class PassNumberView(UserPassesTestMixin, RowTeamObjectMixin, RosterEditGate, Vi
 
 
 class PassNumberInboxView(RosterReadGate, ListView):
-    """The league inbox of pass-number requests, with status tabs."""
+    """The league inbox of pass-number requests, with status tabs.
+
+    Every signed-in account may read the list; the rows stay obfuscated unless
+    the reader may read the player's team (D26: the league admin decides).
+    """
 
     model = PassNumberChangeRequest
     template_name = "roster/pass_number_list.html"
+    any_scope = True
+    readable_by_signed_in = True
 
     STATUS_TABS = ("pending", "approved", "rejected", "all")
 
@@ -152,8 +160,9 @@ class PassNumberInboxView(RosterReadGate, ListView):
         context["status_tabs"] = self.STATUS_TABS
         context["status_url_name"] = "roster-pass-number-status"
         rows = list(context["object_list"])
-        # The decide link follows the league scope, not the page: one lookup
-        # per distinct team (not per row), so the inbox stays flat.
+        # The decide link and the unmasked view follow the row's team/league,
+        # not the page: one lookup per distinct team (not per row), so the
+        # inbox stays flat.
         newest_team = {}
         for player_id, team_id in (
             Playerlist.objects.filter(player_id__in={row.player_id for row in rows})
@@ -162,17 +171,59 @@ class PassNumberInboxView(RosterReadGate, ListView):
         ):
             newest_team.setdefault(player_id, team_id)
         leagues = {}
+        readable = {}
+        signed_in = self.request.user.is_authenticated
 
         def league_of(team_id):
             if team_id not in leagues:
                 leagues[team_id] = min(current_league_ids(team_id), default=None)
             return leagues[team_id]
 
+        def the_team_allows(team_id):
+            if not signed_in or team_id is None:
+                return False
+            if team_id not in readable:
+                readable[team_id] = roster_team_read_allowed(self.request, team_id)
+            return readable[team_id]
+
         for row in rows:
+            team_id = newest_team.get(row.player_id)
             row.can_decide = row.status == "pending" and roster_league_edit_allowed(
-                self.request, league_of(newest_team.get(row.player_id))
+                self.request, league_of(team_id)
             )
+            row.unmasked = the_team_allows(team_id)
+            person = row.player.person
+            if row.unmasked:
+                row.player_name = f"{person.first_name} {person.last_name}".strip()
+                row.pass_number = str(row.player.pass_number)
+                row.requested_number_display = row.requested_number
+                row.requested_by_display = (
+                    row.requested_by.username if row.requested_by else ""
+                )
+                row.decided_by_display = (
+                    row.decided_by.username if row.decided_by else ""
+                )
+            else:
+                row.player_name = (
+                    f"{Obfuscator.obfuscate(person.first_name)} "
+                    f"{Obfuscator.obfuscate(person.last_name)}"
+                ).strip()
+                row.pass_number = Obfuscator.obfuscate(str(row.player.pass_number))
+                row.requested_number_display = (
+                    Obfuscator.obfuscate(row.requested_number)
+                    if row.requested_number
+                    else ""
+                )
+                row.requested_by_display = self._user_display(row.requested_by)
+                row.decided_by_display = self._user_display(row.decided_by)
         return context
+
+    def _user_display(self, user):
+        if user is None:
+            return ""
+        if not self.request.user.is_authenticated:
+            return "***"
+        return Obfuscator.obfuscate(user.username)
 
 
 class PassNumberDecideView(UserPassesTestMixin, RosterEditGate, View):
