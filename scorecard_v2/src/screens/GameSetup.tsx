@@ -31,6 +31,7 @@ import { initials } from "../components/initials";
 import { getDeviceId } from "../device";
 import { cachedGet, cachedGetMeta, snapshotKey } from "../offline/snapshot";
 import { lockFrom } from "../session/lock";
+import { teamDisplayNames } from "../app/teamNames";
 import { formatGameTime } from "./GameList";
 import {
   crewProgress,
@@ -83,6 +84,9 @@ export default function GameSetupScreen({
 }: GameSetupScreenProps) {
   const { t } = useTranslation();
   const { id, officialsId, home, away, field, scheduled } = game;
+  const display = teamDisplayNames(game);
+  const homeName = display.home;
+  const awayName = display.away;
   const crewPath = `/api/game/${id}/officials`;
   const setupPath = `/api/game/${id}/setup`;
   const teamPath = `/api/officials/team/${officialsId}/list?game=${id}`;
@@ -288,8 +292,8 @@ export default function GameSetupScreen({
     direction,
     qbHome,
     qbAway,
-    home,
-    away,
+    home: homeName,
+    away: awayName,
     crewLines,
     crewPayload,
     setSaving,
@@ -364,14 +368,14 @@ export default function GameSetupScreen({
             <div className="matchteams">
               <div className="matchteam matchteam-home">
                 <TeamLogo className="teamlogo-match" name={home} />
-                <span className="matchteam-name">{teamLabel(home)}</span>
+                <span className="matchteam-name">{teamLabel(homeName)}</span>
               </div>
               <span aria-hidden="true" className="matchvs">
                 {t("ui:setup.match.vs")}
               </span>
               <div className="matchteam matchteam-away">
                 <TeamLogo className="teamlogo-match" name={away} />
-                <span className="matchteam-name">{teamLabel(away)}</span>
+                <span className="matchteam-name">{teamLabel(awayName)}</span>
               </div>
             </div>
             <p className="matchcontext">
@@ -661,7 +665,10 @@ export default function GameSetupScreen({
                 <Segmented
                   disabled={readOnly || finished}
                   hint={t("ui:setup.tossHint", {
-                    team: away === null ? t("ui:setup.awayTeam") : teamLabel(away),
+                    team:
+                      awayName === null
+                        ? t("ui:setup.awayTeam")
+                        : teamLabel(awayName),
                   })}
                   label={t("ui:setup.toss")}
                   onChange={(value) => {
@@ -669,8 +676,8 @@ export default function GameSetupScreen({
                     resetStartPhases();
                   }}
                   options={[
-                    { value: "home", label: teamLabel(home), tone: "home" },
-                    { value: "away", label: teamLabel(away), tone: "away" },
+                    { value: "home", label: teamLabel(homeName), tone: "home" },
+                    { value: "away", label: teamLabel(awayName), tone: "away" },
                   ]}
                   value={toss}
                 />
@@ -683,8 +690,8 @@ export default function GameSetupScreen({
                     resetStartPhases();
                   }}
                   options={[
-                    { value: "home", label: teamLabel(home), tone: "home" },
-                    { value: "away", label: teamLabel(away), tone: "away" },
+                    { value: "home", label: teamLabel(homeName), tone: "home" },
+                    { value: "away", label: teamLabel(awayName), tone: "away" },
                   ]}
                   value={possession}
                 />
@@ -740,7 +747,7 @@ export default function GameSetupScreen({
                     {t("ui:setup.qb.note")}
                   </p>
                   {(["home", "away"] as const).map((side) => {
-                    const name = side === "home" ? home : away;
+                    const name = side === "home" ? homeName : awayName;
                     const value = side === "home" ? qbHome : qbAway;
                     const change =
                       side === "home" ? setQbHome : setQbAway;
@@ -823,11 +830,11 @@ export default function GameSetupScreen({
 
       {confirmOpen ? (
         <StartConfirmation
-          away={away}
+          away={awayName}
           crew={crewLines}
           direction={direction}
           field={field}
-          home={home}
+          home={homeName}
           licenceIssues={licenceIssues}
           onClose={() => setConfirmOpen(false)}
           onStart={confirmStart}

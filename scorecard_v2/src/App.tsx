@@ -16,6 +16,7 @@ import { CurrentUserProvider, useCurrentUser } from "./app/currentUser";
 import { SiteNavigationProvider } from "./app/siteNavigation";
 import { installLeaveGuard } from "./app/leaveGuard";
 import { TeamLogosProvider } from "./app/teamLogos";
+import { teamDisplayNames, withTeamDisplayNames } from "./app/teamNames";
 import {
   dropGameSnapshots,
   loadGameSummary,
@@ -359,7 +360,8 @@ function Flow() {
           dispatch({ type: "openSetup", gameday: summary.value.gameday, game });
           return;
         }
-        const { value: log, updatedAt } = await loadLogMeta(game.id);
+        const { value: rawLog, updatedAt } = await loadLogMeta(game.id);
+        const log = withTeamDisplayNames(rawLog, teamDisplayNames(game));
         setLogStaleSince(updatedAt);
         setLinkRequest(null);
         dispatch({ type: "open", gameday: summary.value.gameday, game, log });
@@ -550,7 +552,8 @@ function Flow() {
     resumeTarget.current = game;
     setLogRequest({ status: "loading" });
     try {
-      const { value: log, updatedAt } = await loadLogMeta(game.id);
+      const { value: rawLog, updatedAt } = await loadLogMeta(game.id);
+      const log = withTeamDisplayNames(rawLog, teamDisplayNames(game));
       setLogRequest(null);
       setLogStaleSince(updatedAt);
       dispatch({ type: "tracking", game, log });
@@ -590,7 +593,8 @@ function Flow() {
       // data of a new session.
       const game = state.game;
       void loadLogMeta(game.id)
-        .then(({ value: fresh, updatedAt }) => {
+        .then(({ value: rawLog, updatedAt }) => {
+          const fresh = withTeamDisplayNames(rawLog, teamDisplayNames(game));
           setLogStaleSince(updatedAt);
           dispatch({ type: "tracking", game, log: fresh });
         })
@@ -627,7 +631,8 @@ function Flow() {
       ) {
         return null;
       }
-      return await loadLog(game.id);
+      const rawLog = await loadLog(game.id);
+      return withTeamDisplayNames(rawLog, teamDisplayNames(game));
     } catch {
       return null;
     }
@@ -794,10 +799,11 @@ function Flow() {
         game={game}
         onBack={handleBack}
         onLogout={doLogout}
-        onStarted={(startedLog) => {
+        onStarted={(rawLog) => {
           // The start answered with a fresh log; it is not stored data.
           setLogStaleSince(null);
-          dispatch({ type: "tracking", game, log: startedLog });
+          const log = withTeamDisplayNames(rawLog, teamDisplayNames(game));
+          dispatch({ type: "tracking", game, log });
           refreshGamesSnapshot();
         }}
       />

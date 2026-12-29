@@ -114,16 +114,25 @@ export function coercePlayer(value: unknown): number | null {
   return number;
 }
 
+/** The decorated log keeps the team's original short name here. */
+type AliasedTeam = { name: string | null; short_name?: string | null };
+
+function namesTeam(team: AliasedTeam, token: string): boolean {
+  return [team.name, team.short_name].some(
+    (name) => name?.trim().toLowerCase() === token,
+  );
+}
+
 /** Which side of `log` a team *name* names, or `null` when it is in neither. */
 export function sideOfName(name: string | null | undefined, log: GameLog): Side | null {
   const token = name?.trim().toLowerCase();
   if (token === undefined || token === "") {
     return null;
   }
-  if (log.home.name?.trim().toLowerCase() === token) {
+  if (namesTeam(log.home as AliasedTeam, token)) {
     return "home";
   }
-  if (log.away.name?.trim().toLowerCase() === token) {
+  if (namesTeam(log.away as AliasedTeam, token)) {
     return "away";
   }
   return null;

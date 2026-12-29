@@ -357,6 +357,19 @@ describe("sideOfName", () => {
     expect(sideOfName(undefined, LOG)).toBeNull();
     expect(sideOfName("Fremde", LOG)).toBeNull();
   });
+
+  it("still knows the original short name kept by a decorated log", () => {
+    const decorated: GameLog = {
+      ...LOG,
+      home: {
+        ...LOG.home,
+        name: "Lichtenberg Lions",
+        short_name: "Ravens",
+      } as GameLogTeam & { short_name: string },
+    };
+    expect(sideOfName("Ravens", decorated)).toBe("home");
+    expect(sideOfName("Lichtenberg Lions", decorated)).toBe("home");
+  });
 });
 
 

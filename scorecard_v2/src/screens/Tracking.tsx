@@ -28,6 +28,7 @@ import {
   type GameSession,
 } from "../session/gameSession";
 import { getRuntime } from "../session/runtime";
+import { teamDisplayNames } from "../app/teamNames";
 import { useArmed } from "./useArmed";
 import { useTrackingShortcuts } from "./useTrackingShortcuts";
 import { useTrackingLog } from "./tracking-flow/useTrackingLog";
@@ -119,6 +120,7 @@ export default function TrackingScreen({
         gameId: game.id,
         initialLog,
         runtime,
+        displayNames: teamDisplayNames(game),
       }),
   );
   const [possession, setPossession] = useState<string | null>(

@@ -72,8 +72,9 @@ export interface Game {
   home: string | null;
   away: string | null;
   /**
-   * Fan-facing display names (#3267, additive). The games list prefers these;
-   * `home`/`away` stay the full `Team.description` for setup/log logic.
+   * Fan-facing display names (#3267, additive). The games list and the rest
+   * of the scorecard prefer these; `home`/`away` stay the full
+   * `Team.description` of the game row.
    */
   home_display?: string | null;
   away_display?: string | null;
