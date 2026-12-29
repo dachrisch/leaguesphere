@@ -1,376 +1,356 @@
-# Implementation Plan — in-app notification center + pluggable email
+# Implementation Plan: notification center + email
 
-Repo: `dachrisch/leaguesphere` (app code + `container/ansible` deploy unit)
-Issue: #3520 — https://github.com/dachrisch/leaguesphere/issues/3520
-Target: one PR (can be committed as a logical stack of phases; see "Delivery slices")
+Issue: [#3520](https://github.com/dachrisch/leaguesphere/issues/3520)
+Status: Proposed. Revised 2026-12-29 after a design review; where the issue
+text and this plan differ, this plan applies (see "Differences from #3520").
 
-## Architecture in one picture
+## Goal
+
+A signed-in user sees what needs their attention in one place
+(`/notifications/`, a bell with one number in the header) and gets an email for
+the things that should not wait. Adding a new notification is one catalog
+entry, its translations and one function call.
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | One domain-facing call, `notify()`, and an explicit list of kinds. Domain services call it directly; no signals. | Easy to find, no hidden side effects. |
+| D2 | In-app notifications and email deliveries are separate rows. | A league staff mailbox has no `User`. |
+| D3 | Each kind declares its default channels in the catalog. | One-line change, one place to look. |
+| D4 | In-app is always on. Users switch **email** on or off **per category**. | In-app is the reliable record; a switch per kind would keep growing. |
+| D5 | Email uses Django's own `EMAIL_BACKEND`. No backend classes of our own. | Django already has SMTP, console and in-memory backends; an API backend can plug in there later. |
+| D6 | Queued email is sent by one worker container, like `fan-push`. Web requests only write rows. | A slow mail provider must not occupy one of the 8 request slots; a host timer would start a full Django process in `app` every minute. |
+| D7 | Invitation emails are not notifications. The view sends them directly and tells the admin whether it worked. | The token stays out of the database without special cases, and the link is still on screen if sending fails. |
+| D8 | "Who should be told?" has one answer: `holders_of()` behind the `core.authz` port. | Lower layers may not import `access`. |
+| D9 | A notification about an open task has a `subject`. When the task is closed, it is marked read for everybody. | Otherwise other approvers keep unread items for finished work. |
+| D10 | One number in the header: unread notifications, on the bell. Open access requests stay as a line with a count in the account menu. | One request must not be counted twice. |
+| D11 | Links in emails to users go through the notification's own open URL. | Acting from the email also marks it read. |
+
+## Non-goals
+
+- Score, game or liveticker messages (these stay Web Push).
+- Live updates of the bell; it changes on page load.
+- Per-kind user switches, digests, one-click unsubscribe links.
+- Password reset, inbound email, a request-expiry reminder.
+
+## Architecture
 
 ```
-domain event (access / roster / dbaccess / team / gameday)
-    │  notify(kind, recipients, params, url, actor, language)
+access / roster / dbaccess / teammanager / gamedays
+    │  notify(kind, users=…, emails=…, params=…, url=…, subject=…, actor=…)
+    │  resolve(subject)              when the task is closed
     ▼
-notifications.service
-    ├── Notification (user FK, kind, params, url, read_at)        → in-app inbox
-    └── EmailDelivery (recipient_email, kind, params, lang, state) → email channel
-             │
-             ├─ immediate best-effort send after commit
-             └─ manage.py send_notification_emails (host timer) retries due rows
-                         │
-                         ▼
-               NOTIFICATIONS_EMAIL_BACKEND
-               ├── RecordingBackend (dev/stage/demo/test default)
-               ├── SmtpBackend (prod: smtp.resend.com:587)
-               └── Console/Locmem (dev/tests)
+notifications.service                writes rows in the caller's transaction
+    ├── Notification    one per user     → /notifications/ and the bell
+    └── EmailDelivery   one per address  → notifications worker → EMAIL_BACKEND
+
+access/views/roles.py  ──  invitation email, sent directly (D7)
 ```
 
-Key invariants:
+`notifications` sits **below** `gamedays` and above `core` in `.importlinter`:
+it imports only Django and `core`, and every domain app may import it.
 
-- Notification rows belong to exactly one `User`; external addresses have only
-  `EmailDelivery` rows.
-- No mail is sent from inside a DB transaction; writes are atomic, sending is
-  after commit or from the dispatcher command.
-- The kind catalog is an explicit allow-list: adding a notification requires a
-  catalog entry and a wiring call, so game/fan events cannot slip in.
-- Sensitive token mails (invite link, future reset link) produce no persisted
-  token: the delivery row carries kind/status only, the message is rendered and
-  sent immediately after commit. Failure marks it failed so the admin can
-  regenerate/resend.
+## Kinds and channels
 
-## Task 1 — scaffold the `notifications` app
+| Kind | Category | Told | In-app | Email default |
+|---|---|---|---|---|
+| `access.request_created` | access | the request's approvers | yes | on |
+| `access.request_approved`, `access.request_denied` | access | requester | yes | on |
+| `roster.transfer_requested` | roster | league admins | yes | off |
+| | | league staff address | – | on |
+| `roster.transfer_approved`, `roster.transfer_rejected` | roster | league staff address | – | on |
+| `roster.change_requested` | roster | league admins | yes | off |
+| | | league staff address | – | on |
+| `roster.change_approved`, `roster.change_rejected` | roster | team account | yes | on |
+| `dbaccess.request_created` | dbaccess | other users who may approve | yes | on |
+| `dbaccess.request_approved`, `dbaccess.request_rejected` | dbaccess | requester | yes | on |
+| `team.leave_rename_requested` | team | league admins | yes | on |
+| `team.leave_rename_approved`, `team.leave_rename_rejected` | team | requester | yes | on |
+| `gameday.team_application_created` | gameday | organisers | yes | off |
 
-- New package `notifications/` with `apps.py`, `__init__.py`, `models.py`,
-  `service.py`, `catalog.py`, `rendering.py`, `recipients.py`,
-  `email/{__init__,base,recording,smtp,console}.py`, `views.py`, `urls.py`,
-  `templatetags/notification_badge.py`, `templates/notifications/...`,
-  `management/commands/send_notification_emails.py`,
-  `management/commands/send_test_email.py`, `admin.py`, `migrations/0001_initial.py`,
-  `AGENTS.md`, `tests/`.
-- Add to `INSTALLED_APPS` in `league_manager/settings/base.py`.
-- Include `path("notifications/", include("notifications.urls"))` in
-  `league_manager/urls.py`.
-- Add `.circleci/scope-mapping.txt` rules for the new app/templates/tests if the
-  existing generic `**/*.py` rules do not cover them (run
-  `python3 scripts/check_scope_coverage.py`); check `.importlinter` layers so
-  `notifications` may import `core`, `access`? — **no**: domain apps import
-  `notifications`, `notifications` imports only Django + `core` (no upward
-  imports of `access`/`roster`/`gamedays`). Wiring lives in those apps.
+Rule for new kinds: email is on when somebody is waiting for the recipient, or
+the recipient's own request was decided. It is off for things that can arrive in
+bulk, or that already reach the league's staff address.
 
-## Task 2 — models and migration
+A league controls its staff address with the existing
+`LeagueSeasonConfig.staff_notification_email`; empty means no email.
 
-`notifications/models.py`:
+`notify()` decides per user, in this order: the kind's email default, the user's
+choice for the category (if they made one), whether `user.email` is set. An
+explicit user choice wins over the default in both directions. Callers never
+deal with channels.
 
-- `Notification`:
-  - `user` FK `settings.AUTH_USER_MODEL`, `on_delete=CASCADE`, related name `notifications`
-  - `category` CharField (choices or free with catalog validation)
-  - `kind` CharField(64), `params` JSONField(default=dict)
-  - `url` CharField(500, blank), `actor` FK User null/blank `SET_NULL`
-  - `dedup_key` CharField(200, null=True, unique=True)  # nulls don't collide in MariaDB
-  - `created_at`, `read_at` (null index)
-  - Meta ordering `("-created_at", "-pk")`, indexes `(user, read_at)`,
-    `(user, -created_at)`.
-- `EmailDelivery`:
-  - `notification` FK nullable `SET_NULL`, related name `deliveries`
-  - `recipient_email` EmailField, `kind`, `params` JSONField, `language`
-    CharField(10, default="de")
-  - `sensitive` Bool (token-bearing; no retry), `dedup_key` nullable unique
-  - `status` (`pending`, `sending`, `sent`, `failed`, `skipped`, `recorded`)
-  - `attempts`, `next_attempt_at`, `sent_at`, `message_id`, `last_error`
-    (truncated), `created_at`, `updated_at`
-  - indexes `(status, next_attempt_at)`.
-- Migration only creates new tables; no changes to existing tables, safe for
-  blue-green app rollover and `RUN_MIGRATIONS=true`.
+## Data model (`notifications/models.py`)
 
-## Task 3 — kind catalog and rendering
+New tables only, so the blue-green rollover is safe.
 
-- `catalog.py` declares every kind with:
-  - `category`, allowed params (documented), `sensitive` flag,
-    `channels={"in_app": True/False, "email": True/False}`, renderer function.
-- `rendering.py` builds `(title, body, url)` for in-app and
-  `(subject, text_body, html_body)` for email; all strings via
-  `gettext`/`gettext_lazy`; new strings extracted into `locale/de` and `locale/en`
-  (`notifications/locale` and project `locale` as the repo convention dictates).
-- Rendering is deterministic from `kind + params`; params only contain IDs,
-  names/numbers snapshot, dates, and non-secret text. Never tokens/passwords.
-- Registry validation tests: every kind has renderers for supported languages
-  and URL targets resolve where applicable.
-- Email HTML template is a minimal branded wrapper (`templates/notifications/email/base.html`
-  + text base) using existing brand assets and absolute `FRONTEND_URL` links,
-  `Reply-To: info@leaguesphere.app`.
+- **`Notification`**: `user` (CASCADE), `kind`, `params` (JSON), `url`,
+  `subject` (blank), `actor` (SET_NULL), `created_at`, `read_at`.
+  Indexes: `(user, read_at)`, `(user, -created_at)`, `(subject)`.
+- **`EmailDelivery`**: `notification` (nullable, CASCADE), `recipient_email`,
+  `kind`, `params`, `url`, `subject`, `status` (`pending`, `sent`, `failed`,
+  `skipped`, `recorded`), `attempts`, `available_at`, `locked_at`, `sent_at`,
+  `last_error`, `created_at`. Index: `(status, available_at)`.
+- **`EmailPreference`**: `user`, `category`, `enabled`; unique
+  `(user, category)`. Stores only what a user changed.
 
-## Task 4 — recipients and service
+The category is read from the catalog, not stored on the rows. `params` holds
+IDs and display names, never tokens, passwords or already translated text.
 
-`recipients.py` helpers:
+## Service API (`notifications/service.py`)
 
-- `user(user)` → in-app + email (if `user.email`).
-- `email(address)` → external email only, validate address.
-- Domain-specific helpers live in the respective apps, not in `notifications`
-  (e.g. access uses `access.service.requests.approvers_for`; dbaccess queries
-  users with `dbaccess.approve_requests`; team-leave uses league admin actors).
+- **`notify(kind, *, users=(), emails=(), params=None, url="", subject="", actor=None)`**
+  - An unknown kind or a missing parameter raises: that is a programming error.
+  - Users are de-duplicated by primary key, addresses case-insensitively.
+  - Rows are written in the caller's transaction; nothing is sent.
+  - With email disabled, deliveries are written as `recorded`.
+- **`resolve(subject)`** marks unread notifications with that subject read and
+  sets their `pending` deliveries to `skipped`. Call it before the "decided"
+  `notify()`, which carries no subject.
 
-`service.py`:
+Subjects are `<model>:<pk>`, for example `access_request:123`.
 
-- `notify(kind, recipients, params=None, url=None, actor=None, language=None, dedup_key=None)`:
-  - validates kind against catalog; filters channels by catalog and recipient;
-  - dedupes by `dedup_key` (skip silently if already present);
-  - creates rows atomically;
-  - for sensitive kinds: schedules an after-commit immediate send with a
-    transient rendered message (no token in DB);
-  - for normal kinds: schedules best-effort send for newly created pending
-    deliveries via `transaction.on_commit`, catching and recording errors;
-  - returns created objects for tests.
-- `notify_quietly` not needed; callers must stay safe because failures are
-  caught/logged inside the post-commit step.
-- Never raises for mail failures; DB/config errors on row creation still follow
-  normal transaction behaviour.
+## Catalog and texts (`notifications/catalog.py`)
 
-## Task 5 — email backends and settings
+```python
+Kind(
+    "access.request_created",
+    category=ACCESS,
+    params=("requester", "right", "scope"),
+    email=True,
+    title=_("notifications.access_request_created.title"),
+    body=_("notifications.access_request_created.body"),
+)
+```
 
-- `email/base.py`: `EmailMessage` dataclass (to, subject, text, html, reply_to,
-  headers) + `EmailBackend.send(message) -> message_id`; raise
-  `RetryableEmailError` / `FatalEmailError`.
-- Backends:
-  - `RecordingBackend`: logs at debug, returns synthetic id; delivery becomes
-    `recorded`.
-  - `SmtpBackend`: sends with Django `EmailMultiAlternatives` and
-    `get_connection()` configured by `EMAIL_*` env; timeout from settings;
-    maps SMTP/network errors to retryable and 5xx recipient errors to fatal.
-  - `ConsoleBackend`, `LocmemBackend` for local/tests.
-- Settings in `league_manager/settings/base.py` (defaults safe for tests/dev):
-  - `NOTIFICATIONS_EMAIL_BACKEND = "...RecordingBackend"`
-  - `NOTIFICATIONS_EMAIL_ENABLED = False`
-  - `EMAIL_HOST`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=True`, `EMAIL_HOST_USER`,
-    `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_TIMEOUT=10`,
-    `FRONTEND_URL` (for absolute links in email; in-app uses relative URLs).
-- `prod.py`: read env vars; if `NOTIFICATIONS_EMAIL_ENABLED` is truthy select
-  `SmtpBackend`. Extend `_env_guard.py` (or a `notifications/checks.py` called
-  from prod) to fail fast when enabled with missing host/user/password/from.
-- `demo.py` keeps console/recording; `stage.py` stays recording unless later
-  enabled explicitly. Tests force Locmem/Recording and assert no outbound
-  socket.
+- The keys are written out, not built from the kind's name, because
+  `scripts/update_i18n_catalogs.py` extracts only literal strings. Keys follow
+  [ADR 0033](../../architecture/adr/0033-i18n-catalog-keys.md) and live in
+  `notifications/locale/`.
+- There are no renderer functions per kind. One shared email template (text and
+  HTML) shows title, body, a button and a link to the email settings. For a
+  staff address, the settings link is left out.
+- The same title is the email's subject line.
+- **Language:** in-app text is rendered when viewed, in the viewer's language.
+  Emails are German for now: the language lives only in a cookie
+  ([ADR 0032](../../architecture/adr/0032-i18n-strategy.md)), which the worker
+  cannot see. The worker renders inside `translation.override("de")`.
+- Roster texts name the player and the team, not the requested values. The four
+  request kinds of today's `NotificationService` become `roster.change_requested`
+  and the details are on the linked page.
+- Absolute links use `core.url_service.UrlService`, as Web Push does.
 
-## Task 6 — dispatcher, retries and admin
+## Recipients
 
-- `send_notification_emails [--limit N] [--max-attempts 5]`:
-  - selects due `pending`/retryable rows (`next_attempt_at <= now`), claims
-    atomically (`pending → sending`, using a transaction + `select_for_update`
-    / conditional update; safe against concurrent web and timer runs);
-  - renders and sends; on success `sent`; on retryable error sets `pending`
-    with exponential backoff (1m, 5m, 30m, 2h) until max attempts then `failed`;
-    on fatal error `failed`;
-  - `sensitive` rows are not retried by the timer (token not stored);
-  - `skipped` for no address/disabled channel;
-  - prints a concise summary and logs failures without bodies/tokens.
-- `send_test_email <address> [--kind ...]` (or direct management command) for
-  the smoke test in staging/prod.
-- Django admin: read-only list/filters for `Notification` and `EmailDelivery`
-  (status, kind, attempts, last error, timestamps). No body/token display.
-- Optional retention: `purge_notifications --days N` for read notifications and
-  old deliveries (can follow later; note in docs).
+**`holders_of(action, obj=None, league=None, *, legacy)`**, new in
+`core/authz/port.py`, next to `can()` and `decide()`:
 
-## Task 7 — in-app notification center UI
+- `access` registers the implementation in `AccessConfig.ready()`.
+- It follows the rollout mode as `decide()` does. *On*: the active users whose
+  grants allow the action at that scope; system admins only if nobody closer
+  holds it (the rule `approvers_for()` already uses). *Off* or *shadow*: the
+  queryset returned by `legacy`, normally active staff users.
+- The number of queries is constant, whatever the number of candidates.
 
-- Views (`notifications/views.py`, all login-required, owner-scoped):
-  - `NotificationListView` — `/notifications/`: list, `?unread=1`, pagination
-    (25), unread count, "mark all read" POST form (CSRF).
-  - `NotificationOpenView` — `/notifications/<pk>/open/`: only own row, mark
-    `read_at`, validate stored URL is a relative path starting with `/` and not
-    `//`, redirect; otherwise redirect to list.
-  - `NotificationMarkAllReadView` — POST only.
-- Template `notifications/list.html` extends site base; accessible headings,
-  empty state, per-item icon/category label, relative times/timestamps,
-  unread marker, action link; all CSS uses Bootstrap classes + `--ls-*` tokens
-  (no hardcoded colours); add minimal styles to existing site stylesheet if
-  needed (respect `do_not_edit` rules / build pipeline if present).
-- Header integration in `league_manager/templates/includes/site_header.html`:
-  - bell button (icon `bi-bell`) with unread badge linking to `/notifications/`
-    on desktop + mobile, plus account-menu item "Benachrichtigungen/Notifications";
-  - template tag `{% notification_badge as n %}` memoized on the request
-    (mirror `access/templatetags/access_header.py`), one indexed count query for
-    authenticated users; no query for anonymous/disabled;
-  - keep the existing access requests badge separate.
-- i18n: new strings in German source + English translation; templates `icon`
-  via Bootstrap Icons already loaded.
+| Event | Lookup |
+|---|---|
+| Access requests | `access.service.requests.approvers_for()` (exists, stays) |
+| Transfers | `holders_of("transfer.approve", league=…)` |
+| Roster changes | `holders_of("roster.edit", league=…)`, league level only: team holders cannot decide |
+| Team leave/rename | `holders_of("team.manage", league=…)` for each current league of the team |
+| Team applications | `holders_of("gameday.edit", gameday)` |
+| Database access | `User.objects.with_perm("dbaccess.approve_requests")`; includes superusers |
+| Staff address | `NotificationService.recipient_for_season()` (exists, moves) |
+| Team account | `User.username == team.name`, as today |
 
-## Task 8 — wire events
+The person who triggered the event is never told about their own request. While a
+league's area is *off*, `legacy` can mean every staff user; check the numbers on
+stage before switching email on.
 
-Add wiring at the existing service boundaries (keep the domain services free
-of email specifics; they call `notify`):
+## Wiring
 
-1. **access**
-   - `access/service/invitations.py::create()` and `regenerate()`: sensitive
-     `access.invitation` email-only to `row.email`; absolute invite link built
-     from `FRONTEND_URL` + `/access/invite/#<token>` (token only passed in the
-     transient message, never persisted). Respect view flow: create/regenerate
-     return `(row, token)`; sends after commit.
-   - `access/service/requests.py::file()`: `access.request_created` to
-     `approvers_for(target, requester_id)` users, excluding requester and
-     users without email for the email part; link to approver inbox.
-   - `access/service/requests.py::decide()`: `access.request_decided` to
-     requester (link to own access page).
-   - Optional Phase 2: reminder command kind `access.request_expiring` with
-     `dedup_key` per request/recipient.
-2. **roster**
-   - Replace `roster.service.notification_service.RecordingBackend` usage with
-     the new service. Preserve existing `NotificationRecord` model/table as
-     legacy audit (do not backfill into the inbox; document in
-     `roster/AGENTS.md` and keep `NotificationRecord` migration intact).
-   - Map existing events: `transfer_initiated` / `transfer_decided` to league
-     staff email (external, from `recipient_for()`), `player_change_requested`
-     kinds to league staff email, `player_change_decided` to team account User
-     (resolve `User.username == team.name`, in-app + email if present).
-   - Keep existing German subject/body wording via catalog so behaviour is
-     recognisable; update tests that currently assert `NotificationRecord`
-     rows to assert new rows (and keep audit if desired).
-3. **dbaccess**
-   - `dbaccess/views.py` request creation (`state=requested`): notify users
-     with `dbaccess.approve_requests` or superusers (exclude requester) with
-     `dbaccess.request_created`; link to request detail.
-   - Approval/rejection: notify requester `dbaccess.request_decided`.
-4. **team leave/rename** (`gamedays/service/team_leave_rename_service.py`
-   plus views where requests are created/decided):
-   - notify league admins (`team.manage` at league scope) on pending request;
-     notify requester on decision; link to `team-leave/<pk>/`.
-5. **gameday team applications**
-   - `gamedays/service/team_application_service.py::apply()`: notify gameday
-     organisers/league admins (`gamedays.manage` or existing applicant-list
-     permission) with `gameday.team_application_created`; link to organiser
-     list (`gameday_applications` page).
-6. **password reset (future)**: specify `account.password_reset` kind as
-   sensitive email-only in docs/catalog only if the flow is added; do not
-   build the flow here.
+`notify()` and the domain write must share a transaction. `ATOMIC_REQUESTS` is
+off, so the places marked † need an explicit `transaction.atomic()`.
 
-## Task 9 — deploy unit (`container/ansible`, compose, Vaultwarden wiring)
+| App | Where | Call |
+|---|---|---|
+| access | `requests.file()` | created |
+| | `requests.decide()` | resolve + approved/denied |
+| | `requests.withdraw()`, `requests.expire()` and the expiry inside `_file()` | resolve |
+| roster | `transfer_service`, `pass_number_service` | replace the `NotificationService` calls; resolve on every way out of *pending* |
+| dbaccess | `RequestCreateView.form_valid` † | created |
+| | `DecideView.post` †, with `select_for_update()` so two clicks cannot decide twice | resolve + approved/rejected (nothing to tell on a self-approval) |
+| team | `create_team_leave_rename_request()` † | requested |
+| | approve / reject in `team_leave_rename_service` | resolve + approved/rejected |
+| gameday | `team_application_service.apply()` † | created. Keep the `IntegrityError` guard around its own savepoint, so a duplicate still becomes `DuplicateApplicationError` |
+| | `team_application_service.withdraw()` † | resolve |
 
-All inside the leaguesphere repo (this is the LeagueSphere deploy unit; the
-infra repo only executes it):
+`expire()` and the expiry in `_file()` are bulk updates: read the affected keys
+first, then resolve them.
 
-- `.vwsecret.yml`: add `leaguesphere.main.email_resend_api_key` (do not add for
-  stage/demo in this slice).
-- `container/ansible/roles/ls_app/vars/secret_main.yaml`: add
-  `email_resend_api_key: "{{ leaguesphere.main.email_resend_api_key }}"`
-  (tracked ref only), plus mail config values (host `smtp.resend.com`, port
-  `587`, from `LeagueSphere <noreply@leaguesphere.app>`, reply-to
-  `info@leaguesphere.app`) as appropriate.
-- New template `container/ansible/roles/ls_app/templates/ls.mail.env.j2`:
-  ```
-  FRONTEND_URL={{ app.frontend_url }}
-  NOTIFICATIONS_EMAIL_ENABLED={{ 'true' if app.name == 'leaguesphere' else 'false' }}
-  EMAIL_HOST=smtp.resend.com
-  EMAIL_PORT=587
-  EMAIL_USE_TLS=True
-  EMAIL_HOST_USER=resend
-  EMAIL_HOST_PASSWORD='{{ app.email_resend_api_key | default("") }}'
-  DEFAULT_FROM_EMAIL='LeagueSphere <noreply@leaguesphere.app>'
-  EMAIL_REPLY_TO='info@leaguesphere.app'
-  EMAIL_TIMEOUT=10
-  ```
-  (final names match settings; stage retains `NOTIFICATIONS_EMAIL_ENABLED=false`.)
-- `container/ansible/roles/ls_app/tasks/env.yaml`: render the new file to
-  `<container_dir>/<app.container_dir>/ls.mail.env{{ env_suffix }}` with tag
-  `ls.app.env.ls` (or add `ls.app.env.mail` if tag contract requires; keep
-  existing `ls.app.env` umbrella working). **Do not** write the key into
-  `ls.env`, which is also the `db` service's env_file.
-- `deployed/docker-compose.yaml`: `app` service `env_file:` becomes a list
-  `[ls.env, ls.mail.env]`; do not add the mail env to `db`, `www`, or
-  `liveticker-stream`. (Check staging compose too if `ls.mail.env` is rendered
-  for stage; empty/disabled values are safe.)
-- Dispatcher timer: add tasks/templates under `ls_app` role for host-level
-  systemd units (precedent: `ls_maintenance_probe` user timer,
-  `ls_dbeaver_access` system timer; choose the role's existing systemd scope
-  convention for prod host):
-  - `ls-notifications-dispatch.service` oneshot:
-    `docker exec leaguesphere.app python manage.py send_notification_emails --limit 50`
-  - `.timer`: every minute (`OnCalendar=*:*:00` or equivalent), persistent=false.
-  - Install only for the prod stack instance; systemd daemon-reload and
-    enable/start. Document verify command (`systemctl list-timers ...`).
-- Update `container/ansible/roles/ls_app/AGENTS.md` with the new env file,
-  secret, timer and verify commands.
-- Tests: add `container/ansible/tests/ls_app_env/test_mail_env.py` (render with
-  fixture values via Jinja2; assert escaped quotes/structure and that
-  `ls.env.j2` contains no mail secret), update compose tests/checks if any.
+`roster.NotificationRecord` is no longer written. The table stays as history and
+is not copied into the inbox.
 
-## Task 10 — docs, i18n, CI
+## Invitation email (D7)
 
-- Add `notifications/AGENTS.md` (models, service API, catalog, backends,
-  management commands, how to add a kind).
-- Update `roster/AGENTS.md` notification paragraph (new service; old model
-  legacy) and relevant feature docs (`docs/topics/features/...`).
-- Update `docs/topics/deployment/infrastructure-policy.md`? No host changes
-  outside Ansible; add a short "Notifications & email" section to
-  `deployed/README.md` or repo docs if appropriate (the operator runbook lives
-  in servyy-container `docs/leaguesphere-environments.md`).
-- Regenerate translations (`python manage.py makemessages` / `compilemessages`
-  per repo workflow) for de/en.
-- Update `.circleci/scope-mapping.txt` if new paths are uncovered; run
-  `python3 scripts/check_scope_coverage.py`.
-- No committed plan file after merge; record the durable outcome in docs/AGENTS
-  and, for infra steps, the servyy-container history entry.
+In `access/views/roles.py::_invite()`, after the service has committed:
 
-## Verification
+- Send with `EmailMultiAlternatives`, using the link the view already built and
+  the shared email template.
+- Catch mail errors and show the result on `access/invite_link.html`: "sent to
+  …", or "could not be sent, please copy the link". With email disabled the page
+  looks as it does today.
+- Never log the link or the message body. Log only the invitation's primary key
+  and the error class.
+- There is no automatic retry. The admin sees the failure at once and can copy
+  the link or regenerate it.
 
-- Unit/integration: `pytest notifications access roster dbaccess gamedays` (or
-  the repo's targeted suites) plus full `pytest` in CI; add tests for:
-  - model constraints/dedup; catalog renderers de/en;
-  - `notify()` channel/recipient matrix (user with/without email, external
-    address, disabled email), transaction rollback leaves no rows;
-  - sensitive kind: no token in persisted columns; failed immediate send ->
-    status failed, no retry with body;
-  - dispatcher claim concurrency/retry/backoff/max-attempts/fatal errors;
-  - views ownership/404/redirect validation/CSRF/unread badge count; header
-    query count (no N+1);
-  - event wiring for access, roster, dbaccess, team leave/rename, team
-    applications; existing roster notification tests adapted.
-- Formatting/lint: `black .`, flake/pylint as repo requires, import-linter.
-- Ansible template tests: run existing `container/ansible/tests` suite
-  (`ls_app_env` etc.) with new tests; YAML lint.
-- Local manual: run dev server with recording backend, trigger an access
-  invitation/request, confirm badge + center + recorded delivery in admin.
-- Stage: deploy container/stage via RC, confirm recording backend writes rows
-  and still sends NO real emails.
-- Prod smoke (after servyy-container infra): `docker exec leaguesphere.app
-  python manage.py send_test_email <admin>`; trigger an invitation; verify
-  Resend dashboard/logs, delivery row `sent`, email arrives with DKIM/SPF pass;
-  check MariaDB container env does not contain the Resend key.
+## Worker
 
-## Rollout and rollback
+`manage.py run_notification_worker`, with `--once` and `--limit` like
+`run_fan_push_worker`:
 
-1. Merge app PR with `NOTIFICATIONS_EMAIL_ENABLED=false` effective for
-   non-prod (prod env not yet rendered/key absent -> prod either recording
-   backend until flag is turned on, or deploy mail env with
-   `NOTIFICATIONS_EMAIL_ENABLED=false` first). **Order rule:** land code first
-   with email disabled; ensure `_env_guard` requires credentials only when
-   enabled.
-2. Ensure Vaultwarden leaf + DNS records exist (servyy-container lane).
-3. Run deploy-unit play from servyy-container:
-   `cd ansible && ./servyy.sh --limit servy.lehel.xyz --tags ls.app`.
-4. Enable `NOTIFICATIONS_EMAIL_ENABLED=true` for prod (via vars change /
-   deploy-unit run), run `send_test_email`, then smoke a real flow.
-5. Rollback: set `NOTIFICATIONS_EMAIL_ENABLED=false` and redeploy the env
-   (recording continues, in-app unaffected). Schema is additive; reverting the
-   app image leaves unused tables.
+- Claim due rows with `locked_at`, take over abandoned claims, back off and stop
+  after 5 attempts, as in `liveticker/service/push_sender.py`. Move that claim
+  and retry code to `core` and use it from both. If it does not separate cleanly,
+  copy it and say so in the PR.
+- Retry connection errors, timeouts and temporary SMTP replies (4xx). Permanent
+  replies (5xx) fail at once.
+- A delivery older than 3 days is `failed`, not sent, so a long outage does not
+  end in a flood of old mail.
+- With email disabled, the worker turns `pending` rows into `recorded`. This also
+  covers stage, where `ls_db_sync` copies production rows every night.
+- Prune: read notifications after 180 days, all notifications after 365 days,
+  finished deliveries after 90 days. The rows contain names and addresses, so
+  this is part of the first version.
+- `last_error` and logs contain the reason, never the body or a token.
 
-## Delivery slices (suggested commits, one PR)
+`manage.py send_test_email <address>` checks the setup. `Notification` and
+`EmailDelivery` are read-only in the Django admin.
 
-1. `notifications` app core + UI + dispatcher + tests, recording backend,
-   no domain wiring yet (dark launch).
-2. Access permission events wiring + roster bridge; update existing tests.
-3. dbaccess/team/gameday applications wiring.
-4. `container/ansible` mail env + timer + compose changes + tests/docs.
+## User interface
+
+- **`/notifications/`**: own notifications, newest first, 25 per page, unread
+  filter, "mark all read" (POST).
+- **`/notifications/<pk>/open/`**: marks the item read and redirects. Another
+  user's item is a 404. Only relative targets are followed
+  (`url_has_allowed_host_and_scheme` with no allowed hosts). A signed-out user
+  goes through the login first and then arrives here.
+- **`/notifications/settings/`**: one email switch per category, showing the
+  effective state. If the account has no email address, the page says so.
+- **Header**: a bell with the unread count on desktop and mobile. The avatar
+  badge (`#access-badge`) goes away; the account menu keeps the access requests
+  line and its count.
+- **Count**: cached per user for 60 seconds, as in `access_header`, so most pages
+  cost no query. The cache is per process, so the number can lag by a minute.
+- **Navigation**: a `menu.py` entry, so the page appears in "Alle Bereiche" and
+  the omnisearch ([ADR 0034](../../architecture/adr/0034-navigation-catalogue-and-omnisearch.md)).
+- **Scorecard v2** has its own account menu with an avatar badge
+  (`AccountMenu.tsx`). Give it the same number and label in the same PR.
+
+## Settings
+
+| Setting | Default | Note |
+|---|---|---|
+| `NOTIFICATIONS_EMAIL_ENABLED` | `False` | the only switch |
+| `EMAIL_BACKEND` | console in dev/demo, in-memory in tests, SMTP in prod | Django's own |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | – | from the environment |
+| `EMAIL_TIMEOUT` | `10` | seconds |
+| `DEFAULT_FROM_EMAIL` | `LeagueSphere <noreply@leaguesphere.app>` | |
+| `NOTIFICATIONS_REPLY_TO` | `info@leaguesphere.app` | |
+
+`prod.py` refuses to start only when email is **enabled** and the host, user,
+password or sender is missing.
+
+## Deploy unit (`container/ansible`, `deployed/`)
+
+- **`ls.mail.env`**: new template, rendered next to `ls.env` with the same owner,
+  mode and `ls.app.env.ls` tag. The mail secret never goes into `ls.env`, which
+  the database container also reads.
+- **Switch**: `NOTIFICATIONS_EMAIL_ENABLED={{ app.notifications_email_enabled | default(false) | string | lower }}`.
+  It is not derived from the app name, so the first deploy has email off.
+- **Compose**: a `notifications` service modelled on `fan-push` (own process, no
+  HTTP, healthcheck disabled, never migrates), in production and stage. It and
+  `app` read `ls.env` and `ls.mail.env`; `app` needs the credentials for
+  invitation emails. No other service gets the file.
+- **CI**: `.circleci/continue.yml` and `deployed/test-compose-network.sh` replace
+  the literal text `env_file: ls.env`. The list form no longer matches, so update
+  both and provide a mail env file for CI in the same PR.
+- **Secret**: `leaguesphere.main.email_resend_api_key` in `.vwsecret.yml` and
+  `secret_main.yaml`. The Vaultwarden entry must exist before this PR is
+  deployed.
+- **Tests**: `container/ansible/tests/ls_app_env/` checks that the mail secret is
+  not in `ls.env` and that email is off unless the switch is set.
+- Update `ls_app/AGENTS.md`.
+
+Turn off click and open tracking at the mail provider: it would rewrite
+invitation links.
+
+## Delivery: four stacked PRs
+
+1. **Core**: app, models, `notify()`/`resolve()`, catalog, pages, bell, worker
+   command, `EmailPreference`. Also `.importlinter`,
+   `scripts/tenancy_matrix.txt`, `access/service/export_league.py`, scope
+   mapping, `notifications/AGENTS.md`, and an ADR for the decisions above.
+   Keep the avatar badge until PR 2, so no number goes missing in between.
+2. **Access and roster**: `holders_of()`, their events, invitation email, and the
+   switch from the avatar badge to the bell.
+3. **dbaccess, team and gameday** events.
+4. **Deploy unit**, with email off.
+
+Switching email on is a separate one-line change after PR 4. Until the worker is
+deployed nothing is lost: with email off, deliveries are only recorded.
+
+## Tests
+
+- `notify()`: kind default × user choice × address present × staff address; a
+  rollback leaves no rows; duplicate recipients get one notification.
+- `resolve()`: other approvers' items become read, their pending email is
+  skipped, the requester's result stays unread.
+- `holders_of()`: *on*, *shadow* and *off*; escalation to system admins; constant
+  query count.
+- Every kind: German and English texts exist and use only declared parameters.
+- Worker: two workers never send the same row while a claim is fresh, abandoned
+  claims are taken over, retry, permanent failure, age limit, disabled mode,
+  pruning.
+- Views: ownership, external redirect refused, login round trip, CSRF.
+- Header: no query on a cached count, one on a cold cache. Adjust the existing
+  header tests for the removed avatar badge.
+- Events: one test per row of the wiring table, including the rollback cases.
+- Invitation: sent, failed and disabled; the token is in neither rows nor logs.
+- Database-touching tests assert their query count, as `AGENTS.md` requires.
+
+## Rollout
+
+1. Merge and deploy PRs 1–4 with email off. Check on stage that events create the
+   expected items and `recorded` deliveries, and how many people each event
+   reaches.
+2. Confirm the DNS records and the Vaultwarden entry (servyy-container lane).
+3. Set `notifications_email_enabled: true` for production and deploy through
+   Ansible.
+4. Run `send_test_email`, then try one real access request and one invitation.
+   Check SPF/DKIM, and that the database container has no mail secret.
+
+**Rollback:** set the switch to `false` and deploy. In-app notifications keep
+working.
 
 ## Risks
 
-- **Secret scope**: `ls.env` is shared with the DB container; mitigated by the
-  separate app-only `ls.mail.env`.
-- **Blue-green swap + migrations**: new tables only; no writes to existing
-  tables; migration runs on app start.
-- **Token leakage**: never store token in notification/delivery rows; disable
-  provider click/open tracking; never log rendered bodies of sensitive mails.
-- **Free tier quota 100/day**: maintenance volume far below; dispatcher
-  reference-limit and failed rows visible in admin; static template; still
-  backoff caps retries so a stuck row cannot hammer the relay.
-- **Header performance**: unread count is a single indexed query per
-  authenticated request, memoized per request; check existing performance
-  tests/query-count baselines.
-- **Translation regressions**: catalog strings extracted for de/en; tests render
-  both languages.
+| Risk | Answer |
+|---|---|
+| Too many emails | Defaults per kind, switches per category, recipient numbers checked on stage first. The provider's free tier allows 100 a day. |
+| An email is sent twice | Possible if the worker dies between sending and saving. Accepted: rare and harmless. |
+| Mail provider is slow | Only the worker and the inviting admin wait, at most the timeout. |
+| Someone opens a notification after losing the right | The target page checks permissions again. |
+| An open task is never resolved | Every way out of *pending* is in the wiring table and has a test. |
+
+## Differences from #3520
+
+- No `RecordingBackend`/`SmtpBackend`/`ConsoleBackend` classes (D5).
+- A worker container instead of `send_notification_emails` on a host timer (D6).
+- `access.invitation` is not a kind and creates no delivery row (D7).
+- No `dedup_key`: every event fires once, on a guarded state change.
+- Email switches per category are in scope; the issue excluded preferences.
+- League admins also get roster requests in the app, not only the staff address.
+- `access.request_expiring` is dropped.
