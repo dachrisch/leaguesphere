@@ -417,3 +417,9 @@ msgstr "Analytics"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hello"
+
+msgid "league_manager.nav.roles_manage"
+msgstr "Manage roles"
+
+msgid "league_manager.nav.roles_request"
+msgstr "Request roles"

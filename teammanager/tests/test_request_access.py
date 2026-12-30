@@ -54,11 +54,10 @@ class TeamdetailRequestAccessTest(TestCase):
 
     @override_settings(AUTHZ_CONTEXT=True)
     # query-assertion-exempt: template content; the page's cost is counted in test_teamdetail_button
-    def test_a_missing_action_offers_the_request(self):
+    def test_a_missing_action_offers_no_request_on_the_team_page(self):
         set_rollout(league=self.league, area="people", mode="on")
         body = self.page(self.member("member"))
-        assert 'id="request-access"' in body
-        assert f"action=roster.edit&amp;scope=team%3A{self.team.pk}" in body
+        assert 'id="request-access"' not in body
         assert "Bearbeiten" not in body.split("<table")[0]  # no action button
 
     @override_settings(AUTHZ_CONTEXT=True)

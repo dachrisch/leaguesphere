@@ -15,9 +15,9 @@ from django.utils.translation import gettext_lazy as _lazy
 from django.views import View
 from django.views.decorators.http import require_http_methods, require_POST
 
-from core.authz import OFF, ON, SHADOW, can, decide, shadow_compare
+from core.authz import OFF, ON, SHADOW, decide, shadow_compare
 from core.authz.errors import REFUSED_DETAIL
-from core.authz.views import CanRequiredMixin, actor_for, can_required, refusal
+from core.authz.views import CanRequiredMixin, actor_for, can_required
 from gamedays.service.club_history_service import ClubHistoryService
 from gamedays.service.fan_display_service import update_team_display_name
 from gamedays.service.roster_visibility import visible_team_ids
@@ -450,15 +450,6 @@ def teamdetail(request, team_id):
     )
     for member in members:
         member.permissions = member.get_permisions()
-    # R6-7 (D44): a hidden action offers its request instead, while the people
-    # area is on; with the area off this is None and the page is as today. No
-    # offer to someone who holds the right and only sees the legacy answer
-    # (the rosters area off): they get today's page.
-    request_access = None
-    if not allow_button_view:
-        request_access = refusal(actor, "roster.edit", team, league)
-        if request_access is not None and can(actor, "roster.edit", team, league):
-            request_access = None
     return render(
         request,
         "Teamdetail.html",
@@ -466,7 +457,6 @@ def teamdetail(request, team_id):
             "team": team,
             "members": members,
             "allow_button_view": allow_button_view,
-            "request_access": request_access,
             "can_leave_rename": can_request_team_leave_rename(request, team),
         },
     )

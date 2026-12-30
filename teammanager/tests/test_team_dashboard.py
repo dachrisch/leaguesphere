@@ -819,8 +819,8 @@ class TeamDashboardHelpersTest(TestCase):
 
 @override_settings(AUTHZ_CONTEXT=True)
 class TeamDashboardRequestAccessTest(TestCase):
-    # query-assertion-exempt: request-access branch outcome, not a page budget
-    def test_manage_grant_clears_request_access_when_rosters_rollout_is_off(self):
+    # query-assertion-exempt: template outcome, not a page budget
+    def test_the_team_dashboard_does_not_offer_a_request_access_link(self):
         world = World()
         manager = world.user_with(
             "dashboard-manager", preset="TEAM_MANAGER", team=world.x
@@ -834,4 +834,5 @@ class TeamDashboardRequestAccessTest(TestCase):
         response = self.client.get(dashboard_url_for_team(world.x))
 
         assert response.status_code == HTTPStatus.OK
-        assert response.context["request_access"] is None
+        assert "request_access" not in response.context
+        assert 'id="request-access"' not in response.content.decode()

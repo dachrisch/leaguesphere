@@ -1,74 +1,138 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3">
-        <h1 class="h4 mb-1">{% translate "Rollen-Verwaltung" %}</h1>
-        <p class="text-muted small mb-4">
-            {% translate "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf." %}
-        </p>
-        <form method="get" action="{% url 'access-people' %}" role="search" class="mb-4">
-            <label class="form-label fw-semibold" for="scope-search">{% translate "Liga, Team oder Person suchen" %}</label>
-            <div class="input-group">
-                <input class="form-control" id="scope-search" type="search" name="q" value="{{ query }}" autocomplete="off">
-                <button class="btn btn-outline-secondary" type="submit">{% translate "Suchen" %}</button>
-            </div>
-        </form>
-        {% if query and not leagues and not teams and not clubs and not people %}
-            <p class="text-muted">
-                {% translate "Nichts gefunden für" %} „{{ query }}“. <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
+        <h1 class="h4 mb-1">
+            {% if manage_roles %}{% translate "Rollen-Verwaltung" %}{% else %}{% translate "Recht beantragen" %}{% endif %}
+        </h1>
+        {% if manage_roles %}
+            <p class="text-muted small mb-4">
+                {% translate "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf." %}
             </p>
-        {% elif query %}
-            <p class="small text-muted mb-4">
-                {% translate "Gefiltert nach" %} „{{ query }}“ – <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
-            </p>
-        {% endif %}
-        {% if platform %}
-            <h2 class="h6 text-uppercase text-muted">{% translate "Plattform" %}</h2>
-            <ul class="list-group mb-4" id="platform-scope">
-                <li class="list-group-item">
-                    <a href="{% url 'access-roles-platform' %}">{% translate "Plattform (Schiedsrichter-Koordination)" %}</a>
-                </li>
-            </ul>
-        {% endif %}
-        {% if people %}
-            <h2 class="h6 text-uppercase text-muted">{% translate "Personen" %}</h2>
-            <ul class="list-group mb-4" id="people">
-                {% for person in people %}
+            <form method="get" action="{% url 'access-people' %}" role="search" class="mb-4">
+                <label class="form-label fw-semibold" for="scope-search">{% translate "Liga, Team oder Person suchen" %}</label>
+                <div class="input-group">
+                    <input class="form-control" id="scope-search" type="search" name="q" value="{{ query }}" autocomplete="off">
+                    <button class="btn btn-outline-secondary" type="submit">{% translate "Suchen" %}</button>
+                </div>
+            </form>
+            {% if query and not leagues and not teams and not clubs and not people %}
+                <p class="text-muted">
+                    {% translate "Nichts gefunden für" %} „{{ query }}“. <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
+                </p>
+            {% elif query %}
+                <p class="small text-muted mb-4">
+                    {% translate "Gefiltert nach" %} „{{ query }}“ – <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
+                </p>
+            {% endif %}
+            {% if platform %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Plattform" %}</h2>
+                <ul class="list-group mb-4" id="platform-scope">
                     <li class="list-group-item">
-                        <a href="{% url 'access-roles-user' person.pk %}">{{ person.username }}</a>
-                        {% if person.get_full_name %}<span class="text-muted small">({{ person.get_full_name }})</span>{% endif %}
+                        <a href="{% url 'access-roles-platform' %}">{% translate "Plattform (Schiedsrichter-Koordination)" %}</a>
                     </li>
-                {% endfor %}
-            </ul>
+                </ul>
+            {% endif %}
+            {% if people %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Personen" %}</h2>
+                <ul class="list-group mb-4" id="people">
+                    {% for person in people %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-user' person.pk %}">{{ person.username }}</a>
+                            {% if person.get_full_name %}<span class="text-muted small">({{ person.get_full_name }})</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if leagues %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Ligen" %}</h2>
+                <ul class="list-group mb-4">
+                    {% for league in leagues %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-league' league.pk %}">{{ league.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if teams %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Teams" %}</h2>
+                <ul class="list-group mb-4">
+                    {% for team in teams %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-team' team.pk %}">{{ team.description|default:team.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if clubs %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Vereine" %}</h2>
+                <ul class="list-group mb-4">
+                    {% for club in clubs %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-club' club.pk %}">{{ club.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
         {% endif %}
-        {% if leagues %}
-            <h2 class="h6 text-uppercase text-muted">{% translate "Ligen" %}</h2>
-            <ul class="list-group mb-4">
-                {% for league in leagues %}
-                    <li class="list-group-item">
-                        <a href="{% url 'access-roles-league' league.pk %}">{{ league.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-        {% if teams %}
-            <h2 class="h6 text-uppercase text-muted">{% translate "Teams" %}</h2>
-            <ul class="list-group mb-4">
-                {% for team in teams %}
-                    <li class="list-group-item">
-                        <a href="{% url 'access-roles-team' team.pk %}">{{ team.description|default:team.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-        {% if clubs %}
-            <h2 class="h6 text-uppercase text-muted">{% translate "Vereine" %}</h2>
-            <ul class="list-group mb-4">
-                {% for club in clubs %}
-                    <li class="list-group-item">
-                        <a href="{% url 'access-roles-club' club.pk %}">{{ club.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
+        {% if scopes %}
+            {% if manage_roles %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "Recht beantragen" %}</h2>
+            {% else %}
+                <p class="text-muted small mb-4">{% translate "Beantrage hier das Recht, das dir fehlt." %}</p>
+            {% endif %}
+            <form method="post" class="mb-4" id="request-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-scope">{% translate "Wo" %}</label>
+                    <select class="form-select" id="request-scope" name="scope" required>
+                        <optgroup label="{% translate "Plattform" %}">
+                            <option value="sys"{% if selected_scope == "sys" %} selected{% endif %}>{% translate "Schiedsrichter-Koordination" %}</option>
+                        </optgroup>
+                        {% for league_name, choices in scopes %}
+                            <optgroup label="{{ league_name }}">
+                                {% for choice in choices %}<option value="{{ choice.key }}"{% if choice.key == selected_scope %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-role">{% translate "Was" %}</label>
+                    <select class="form-select" id="request-role" name="role" required>
+                        {% if prefill_action_label %}<option value="{{ prefill_action }}" data-scope="{{ prefill_action_scopes }}"{% if prefill_action == selected_role %} selected{% endif %}>{{ prefill_action_label }}</option>{% endif %}
+                        {% for key, label, scope_types in presets %}<option value="{{ key }}" data-scope="{{ scope_types }}"{% if key == selected_role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                    <div class="form-text">{% translate "Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform." %}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="request-reason">{% translate "Begründung" %}</label>
+                    <textarea class="form-control" id="request-reason" name="reason" rows="2" maxlength="500"></textarea>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">{% translate "Beantragen" %}</button>
+            </form>
+            <script>
+                // Progressive enhancement (UI review #3146): disable the roles
+                // that do not fit the chosen scope. Without JS every option
+                // stays visible and the server still validates the pair.
+                (function () {
+                    var scope = document.getElementById("request-scope");
+                    var role = document.getElementById("request-role");
+                    if (!scope || !role) return;
+                    function sync() {
+                        var kind = scope.value === "sys" ? "platform" : scope.value.split(":")[0];
+                        var first = null;
+                        Array.prototype.forEach.call(role.options, function (option) {
+                            var fits = !option.dataset.scope
+                                || option.dataset.scope.split(" ").indexOf(kind) !== -1;
+                            option.disabled = !fits;
+                            if (fits && first === null) first = option;
+                        });
+                        var current = role.options[role.selectedIndex];
+                        if (current && current.disabled && first) first.selected = true;
+                    }
+                    scope.addEventListener("change", sync);
+                    sync();
+                })();
+            </script>
         {% endif %}
     </div>
 {% endblock %}

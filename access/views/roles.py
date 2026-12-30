@@ -30,7 +30,8 @@ from django.views.generic import TemplateView
 
 from access.forms import GrantScopeForm
 from access.service import invitations, join, role_admin, roles
-from access.service.requests import area_on
+from access.service.requests import area_on, requestable_scopes
+from access.views.requests import file_request, request_form_context
 from core.authz import decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
@@ -516,13 +517,13 @@ class UserRolesView(TemplateView):
 
 
 class PeopleIndexView(CanRequiredMixin, TemplateView):
-    """The leagues and teams whose roles the signed-in user manages.
+    """The roles page: request a missing right and manage the roles you can.
 
-    Decided on ``people.manage`` like the scope pages, but per listed league
-    and team instead of once: the page has no single object, and an
-    object-less check would only see the active league (D19). It lists each
-    scope the switch lets through and refuses (403) when none is left, so
-    with the area *off* it refuses everyone, like the scope pages.
+    Every signed-in account may open it while some league's ``people`` area is
+    *on*: the request form (D44, the only place to file a request) is offered
+    from the scopes the account can ask for. A role manager additionally gets
+    the scopes they manage, decided per listed scope like before (D19); with
+    no managed scope and no requestable scope the page refuses (403).
     """
 
     can_action = "people.manage"
@@ -533,6 +534,7 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
         if actor.is_anonymous:
             return redirect_to_login(request.get_full_path())
         self.actor = actor
+        self.scopes = requestable_scopes(actor)
         leagues, teams, clubs = roles.managed_scopes(actor)
         self.leagues = [
             lg
@@ -547,7 +549,8 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
             for club in clubs
             if decide(actor, ACTION, club, None, legacy=_nobody_today)
         ]
-        if not (self.leagues or self.teams or self.clubs):
+        self.manage_roles = bool(self.leagues or self.teams or self.clubs)
+        if not (self.manage_roles or self.scopes):
             raise PermissionDenied(REFUSED_DETAIL)
         self.platform = roles.manages_everywhere(actor)
         # the per-scope decision above replaces the mixin's object-less one
@@ -557,7 +560,7 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
         query = (self.request.GET.get("q") or "").strip()
         leagues, teams, clubs = self.leagues, self.teams, self.clubs
         people = []
-        if query:
+        if query and self.manage_roles:
             needle = query.casefold()
             leagues = [lg for lg in leagues if needle in lg.name.casefold()]
             # F5 follow-up: every role manager searches the scopes and people
@@ -572,5 +575,12 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
             people=people,
             platform=self.platform,
             query=query,
+            manage_roles=self.manage_roles,
+            **request_form_context(self.request, self.scopes),
             **kwargs,
         )
+
+    def post(self, request, *args, **kwargs):
+        actor, _unused = actor_for(request)
+        file_request(actor, request)
+        return HttpResponseRedirect(reverse("access-people"), status=303)

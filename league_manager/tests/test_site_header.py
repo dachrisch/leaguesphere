@@ -189,6 +189,8 @@ class HeaderMarkupTests(SimpleTestCase):
         assert 'id="account-nav"' in html
         assert 'id="access-nav"' in html
         assert reverse("access-my") in html
+        assert 'id="roles-nav"' in html
+        assert reverse("access-people") in html
         assert reverse("requests-inbox") in html
         assert 'id="access-badge">2<' in html
         assert "offen" in html

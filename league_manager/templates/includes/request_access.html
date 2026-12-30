@@ -8,6 +8,6 @@ visitor is anonymous, or the user already holds the action.
 {% if refusal %}
 <p class="mb-0">
     <a class="btn btn-primary" id="request-access"
-       href="{% url 'access-my' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">{% translate "league_manager.access.request_access" %}</a>
+       href="{% url 'access-people' %}?action={{ refusal.action|urlencode }}&amp;scope={{ refusal.scope|urlencode }}">{% translate "league_manager.access.request_access" %}</a>
 </p>
 {% endif %}
