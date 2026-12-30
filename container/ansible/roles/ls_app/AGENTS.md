@@ -59,7 +59,8 @@ ssh <host> 'md5sum /var/jail/home/leaguesphere/container/deployed/.env'   # comp
 - Never put mail credentials in `ls.env`; the database container reads it.
   They belong in `ls.mail.env`, which only `app` and `notifications` read.
 - `notifications_email_enabled` defaults to false: email stays off (deliveries
-  are only recorded) until it is set explicitly.
+  are only recorded) until it is set explicitly (prod sets it true in
+  `vars/secret_main.yaml`; stage stays off).
 - Bind-mounted config dirs (`mysql-conf`, `dba`) are widened to `u=rwX,go=rX`
   because the pull runs with a `0027` umask and the containers drop
   `DAC_OVERRIDE`.
