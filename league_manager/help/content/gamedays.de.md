@@ -38,7 +38,9 @@ Wählst du eine Liga, siehst du die ganze Saison auf einer Seite:
 - **Vergangene Spieltage** und der Stand der **bisherigen Saison**.
 
 Über die Saison-Auswahl wechselst du das Kalenderjahr. Hat das laufende Jahr noch
-keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen.
+keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen. Mit der Berechtigung
+für Spielberichte führt **Spielberichte** oben direkt zu den Berichten der Liga
+und wählt dabei die Liga als aktive Liga aus, sofern du ihr angehörst.
 
 Über **Kalender** abonnierst du alle Spiele der Liga. **Im Kalender
 abonnieren** öffnet deine Kalender-App. Klappt das nicht, nutze **Link

@@ -407,17 +407,11 @@ msgstr "Good afternoon"
 msgid "home.shell.greeting_evening"
 msgstr "Good evening"
 
-msgid "home.nav.gamedays"
-msgstr "Gamedays"
-
-msgid "home.nav.leagues_tables"
-msgstr "Leagues & tables"
+msgid "home.nav.my_teams"
+msgstr "My teams"
 
 msgid "home.nav.officials"
 msgstr "Officials"
-
-msgid "home.nav.team"
-msgstr "Team"
 
 msgid "home.nav.seasons"
 msgstr "Seasons"

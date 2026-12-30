@@ -96,23 +96,31 @@ class TestOverview(Base):
     def test_on_the_league_admin_oversees_their_leagues_published_gamedays(self):
         self.on()
         user = self.fresh(self.la)
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(17):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
         assert context["role_text"] == "Liga-Verwaltung"  # #3146 finding 15
         assert "Saisons" in labels(context)
-        assert context["context_text"].startswith("A")
+        assert context["context_text"] is None
+        assert context["league_links"] == [
+            {
+                "name": "A",
+                "slug": "a",
+                "dashboard_url": "/gamedays/gamedays/2030/A/",
+            }
+        ]
         alone = build_context(self.fresh(self.staff), today=TODAY)
         assert alone["role"] == "guest" and "Saisons" not in labels(alone)
 
     def test_on_the_system_admin_oversees_every_league_without_drafts(self):
         self.on()
         user = self.fresh(self.sa)
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(17):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
         assert context["role_text"] == "System-Administration"  # #3146 finding 15
-        assert context["context_text"].startswith("A")  # B's newer one is a draft
+        assert context["context_text"] is None
+        assert [link["name"] for link in context["league_links"]] == ["A", "B"]
 
     def test_on_the_review_card_counts_the_admins_published_gamedays(self):
         # a past draft of league B in the same season stays out of A's review
@@ -121,10 +129,33 @@ class TestOverview(Base):
         )
         self.on()
         user = self.fresh(self.la)
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(17):
             context = build_context(user, today=TODAY)
         assert context["role"] == "staff"
         assert "draft of B" not in str(context["cards"])
+
+    def test_league_links_cover_empty_override_and_year_fallback(self):
+        from gamedays.models import League, Season
+        from home.service.cards.providers import Overview, _league_links
+        from league_table.models import LeagueSeasonConfig
+
+        League.objects.create(name="Empty League")
+        next_season = Season.objects.create(name="2031", slug="2031")
+        LeagueSeasonConfig.objects.create(
+            league=self.w.a,
+            season=next_season,
+            current_for_league=self.w.a.pk,
+        )
+        with self.assertNumQueries(3):
+            links = _league_links(Overview(True, live=True), TODAY)
+        by_name = {link["name"]: link for link in links}
+        assert by_name["A"]["dashboard_url"] == "/gamedays/gamedays/2031/A/"
+        assert (
+            by_name["Empty League"]["dashboard_url"]
+            == "/gamedays/gamedays/2030/Empty%20League/"
+        )
+        with self.assertNumQueries(0):
+            assert _league_links(Overview(True, frozenset(), live=True), TODAY) == []
 
     def test_the_anonymous_oversee_nothing_for_free(self):
         from django.contrib.auth.models import AnonymousUser
