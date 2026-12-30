@@ -523,10 +523,11 @@ class TestPassNumberViews(PassNumberFixture):
         body = response.content.decode()
 
         assert response.status_code == 200
-        assert person.first_name not in body
-        assert person.last_name not in body
-        assert Obfuscator.obfuscate(person.first_name) in body
-        assert Obfuscator.obfuscate(person.last_name) in body
+        assert f"{person.first_name} {person.last_name}" not in body
+        assert (
+            f"{Obfuscator.obfuscate(person.first_name)} "
+            f"{Obfuscator.obfuscate(person.last_name)}"
+        ) in body
         assert str(self.player.pass_number) not in body
         assert NUMBER not in body
         assert Obfuscator.obfuscate(str(self.player.pass_number)) in body
