@@ -19,7 +19,7 @@ function PlayerLine({playersData: player}: Props) {
             className="badge bg-info text-dark ms-1"
             title={t('ui:playerLine.foreignerTitle')}
           >
-            A
+            {'A'}
           </span>
         )}
         {player.has_youth_pass && (
@@ -27,7 +27,7 @@ function PlayerLine({playersData: player}: Props) {
             className="badge bg-info text-dark ms-1"
             title={t('ui:playerLine.youthTitle')}
           >
-            J
+            {'J'}
           </span>
         )}
       </td>

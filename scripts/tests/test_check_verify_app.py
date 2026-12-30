@@ -52,19 +52,19 @@ def test_unknown_app_fails(module, tmp_path):
 
 def test_missing_package_json_fails(module, tmp_path):
     with pytest.raises(module.VerifyError, match="missing package.json"):
-        module.verify("scorecard", "origin/master", tmp_path)
+        module.verify("scorecard-v2", "origin/master", tmp_path)
 
 
 def test_success_runs_all_steps_and_gate(module, tmp_path, monkeypatch):
     root = make_app(
         tmp_path,
-        "scorecard",
+        "scorecard_v2",
         {"test:coverage": "x", "eslint": "x", "typecheck": "x", "build": "x"},
         coverage=False,
     )
     calls = []
     set_fake_run(module, monkeypatch, calls)
-    module.verify("scorecard", "origin/master", root)
+    module.verify("scorecard-v2", "origin/master", root)
 
     joined = [" ".join(command) for command, _ in calls]
     assert joined[0] == "npm run test:coverage"
@@ -72,16 +72,16 @@ def test_success_runs_all_steps_and_gate(module, tmp_path, monkeypatch):
     assert joined[2] == "npm run typecheck"
     assert joined[3] == "npm run build"
     assert "scripts/check_frontend_branch_coverage.py" in joined[4]
-    assert "--shard scorecard" in joined[4]
+    assert "--shard scorecard-v2" in joined[4]
 
 
 def test_absent_optional_scripts_are_skipped(module, tmp_path, monkeypatch):
     root = make_app(
-        tmp_path, "scorecard", {"test:coverage": "x", "eslint": "x"}, coverage=False
+        tmp_path, "scorecard_v2", {"test:coverage": "x", "eslint": "x"}, coverage=False
     )
     calls = []
     set_fake_run(module, monkeypatch, calls)
-    module.verify("scorecard", "origin/master", root)
+    module.verify("scorecard-v2", "origin/master", root)
 
     joined = [" ".join(command) for command, _ in calls]
     assert joined[0] == "npm run test:coverage"
@@ -92,20 +92,20 @@ def test_absent_optional_scripts_are_skipped(module, tmp_path, monkeypatch):
 
 def test_failing_step_stops(module, tmp_path, monkeypatch):
     root = make_app(
-        tmp_path, "scorecard", {"test:coverage": "x", "eslint": "x"}, coverage=False
+        tmp_path, "scorecard_v2", {"test:coverage": "x", "eslint": "x"}, coverage=False
     )
     calls = []
     set_fake_run(module, monkeypatch, calls, fail_on="npm run eslint")
     with pytest.raises(module.VerifyError, match="step failed"):
-        module.verify("scorecard", "origin/master", root)
+        module.verify("scorecard-v2", "origin/master", root)
 
 
 def test_missing_coverage_json_fails(module, tmp_path, monkeypatch):
-    root = make_app(tmp_path, "scorecard", {"test:coverage": "x"}, coverage=False)
+    root = make_app(tmp_path, "scorecard_v2", {"test:coverage": "x"}, coverage=False)
     calls = []
     set_fake_run(module, monkeypatch, calls, write_coverage=False)
     with pytest.raises(module.VerifyError, match="did not emit"):
-        module.verify("scorecard", "origin/master", root)
+        module.verify("scorecard-v2", "origin/master", root)
 
 
 def test_package_only_skips_gate(module, tmp_path, monkeypatch):
@@ -124,7 +124,7 @@ def test_package_only_skips_gate(module, tmp_path, monkeypatch):
 
 
 def test_main_reports_failure(module, capsys):
-    assert module.main(["--app", "scorecard", "--root", "/nonexistent"]) == 1
+    assert module.main(["--app", "scorecard-v2", "--root", "/nonexistent"]) == 1
     assert "verify FAILED" in capsys.readouterr().err
 
 

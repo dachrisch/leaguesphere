@@ -44,8 +44,8 @@ Passwort nicht abrufen.
 Im Reiter **Main** der Verbindung:
 
 - URL `jdbc:mariadb://127.0.0.1:33063/<datenbank>`
-- Server Host `127.0.0.1`, Port `33063`, Database aus den Verbindungsdetails
-- Username und Password aus **Passwort anzeigen** – der Benutzer
+- Server-Host `127.0.0.1`, Port `33063`, Datenbank aus den Verbindungsdetails
+- Benutzername und Passwort aus **Passwort anzeigen** – der Benutzer
   `dbeaver_prod_<dein Login>_r<Anfrage-Nummer>` gehört nur zu dieser Anfrage;
   gespeicherte Zugangsdaten einer früheren Sitzung funktionieren hier nicht.
 
@@ -57,8 +57,8 @@ Im Reiter **Main** der Verbindung:
 Im Reiter **SSH** schaltest du den Tunnel ein:
 
 - Host/IP `servy.lehel.xyz`, Port `22`
-- User Name `dbeaver_tunnel`
-- Authentication Method **Public Key**, Private Key auf die lokale Datei des
+- Benutzername `dbeaver_tunnel`
+- Authentifizierungsmethode **Öffentlicher Schlüssel**, Privater Schlüssel auf die lokale Datei des
   Schlüssels aus Vaultwarden (`dbeaver prod tunnel key (servy)`)
 
 <figure class="help-figure">
@@ -66,7 +66,7 @@ Im Reiter **SSH** schaltest du den Tunnel ein:
   <figcaption>Reiter <strong>SSH</strong>: Der Tunnel führt zur Datenbank auf <code>127.0.0.1</code>.</figcaption>
 </figure>
 
-**Test Connection** funktioniert erst, wenn der Tunnel steht.
+**Verbindung testen** funktioniert erst, wenn der Tunnel steht.
 
 ## Bevor du schreibst
 

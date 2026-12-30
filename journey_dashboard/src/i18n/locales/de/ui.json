@@ -247,7 +247,8 @@
       "pending_one": "{{count}} Spiel anstehend",
       "pending_other": "{{count}} Spiele anstehend",
       "stale": "Veraltet",
-      "minutesUntil": "{{minutes}} Min bis zum Start"
+      "minutesUntil": "{{minutes}} Min bis zum Start",
+      "liveBadge": "● LIVE"
     },
     "filters": {
       "league": "Liga",

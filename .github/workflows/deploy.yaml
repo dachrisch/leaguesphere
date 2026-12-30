@@ -119,7 +119,7 @@ jobs:
           NEW_VERSION: ${{ steps.version.outputs.new }}
         run: |
           sed -i "s/__version__ = \".*\"/__version__ = \"$NEW_VERSION\"/" league_manager/__init__.py
-          for pkg in liveticker passcheck scorecard scorecard_v2 gameday_designer journey_dashboard help_chat share omnisearch; do
+          for pkg in liveticker passcheck scorecard_v2 gameday_designer journey_dashboard help_chat share omnisearch; do
             sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$NEW_VERSION\"/" "$pkg/package.json"
           done
           sed -i "s/^version = \".*\"/version = \"$NEW_VERSION\"/" pyproject.toml
@@ -145,7 +145,7 @@ jobs:
 
           git add league_manager/__init__.py \
             liveticker/package.json passcheck/package.json \
-            scorecard/package.json scorecard_v2/package.json \
+            scorecard_v2/package.json \
             gameday_designer/package.json \
             journey_dashboard/package.json \
             help_chat/package.json \
@@ -317,7 +317,6 @@ jobs:
             scorecard_v2/js/scorecard_v2.js \
             gameday_designer/js/index.js \
             passcheck/js/passcheck.js \
-            liveticker/js/liveticker.js \
             liveticker/v2/js/liveticker-v2.js; do
             body="$(curl -fsS "http://127.0.0.1:$port/static/$bundle")"
             test -n "$body"

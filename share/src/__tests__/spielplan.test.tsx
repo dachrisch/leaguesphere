@@ -46,7 +46,7 @@ describe('Spielplan', () => {
     expect(screen.getByText('Renegades')).toBeInTheDocument();
     expect(screen.getByText('3 : 1')).toBeInTheDocument();
     expect(screen.getByText('14:00')).toBeInTheDocument();
-    expect(screen.getByText('powered by LeagueSphere')).toBeInTheDocument();
+    expect(screen.getByText('Bereitgestellt von LeagueSphere')).toBeInTheDocument();
   });
 
   it('uses LeagueSphere Bootstrap markup (content-section + table)', () => {
@@ -119,7 +119,7 @@ describe('Spielplan', () => {
 
   it('always shows the LeagueSphere attribution, even with powered=0', () => {
     render(<Spielplan snapshot={makeSnapshot([])} config={config('t=159&powered=0')} />);
-    expect(screen.getByText('powered by LeagueSphere')).toBeInTheDocument();
+    expect(screen.getByText('Bereitgestellt von LeagueSphere')).toBeInTheDocument();
   });
 
   it('renders a club-provided logo only when one is configured', () => {

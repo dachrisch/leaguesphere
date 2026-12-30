@@ -18,6 +18,114 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "access.action.gameday.read.label"
+msgstr "Spieltage ansehen"
+
+msgid "access.action.standings.read.label"
+msgstr "Tabellen ansehen"
+
+msgid "access.action.gameday.read_draft.label"
+msgstr "Entwürfe ansehen"
+
+msgid "access.action.gameday.create.label"
+msgstr "Spieltag anlegen"
+
+msgid "access.action.gameday.edit.label"
+msgstr "Spieltag bearbeiten und veröffentlichen"
+
+msgid "access.action.team.manage.label"
+msgstr "Teams verwalten"
+
+msgid "access.action.club.manage.label"
+msgstr "Verein verwalten"
+
+msgid "access.action.template.share.label"
+msgstr "Vorlage teilen"
+
+msgid "access.action.template.share_global.label"
+msgstr "Vorlage global teilen"
+
+msgid "access.action.team.create_mock.label"
+msgstr "Platzhalter-Teams anlegen"
+
+msgid "access.action.game.score.label"
+msgstr "Spiel werten"
+
+msgid "access.action.game.assign_officials.label"
+msgstr "Schiedsrichter eines Spiels setzen"
+
+msgid "access.action.game.release_lock.label"
+msgstr "Gerätesperre lösen"
+
+msgid "access.action.roster.read.label"
+msgstr "Kader ansehen"
+
+msgid "access.action.roster.edit.label"
+msgstr "Kader bearbeiten"
+
+msgid "access.action.transfer.approve.label"
+msgstr "Transfer bestätigen"
+
+msgid "access.action.passcheck.read.label"
+msgstr "Passkontrolle ansehen"
+
+msgid "access.action.passcheck.run.label"
+msgstr "Passkontrolle durchführen"
+
+msgid "access.action.officials.assign.label"
+msgstr "Schiedsrichter einteilen"
+
+msgid "access.action.officials.read_unmasked.label"
+msgstr "Schiedsrichternamen unmaskiert sehen"
+
+msgid "access.action.officials.manage.label"
+msgstr "Schiedsrichterabteilung"
+
+msgid "access.action.matchreport.read.label"
+msgstr "Spielberichte ansehen"
+
+msgid "access.action.league.overview.label"
+msgstr "Liga-Übersicht"
+
+msgid "access.action.analytics.read.label"
+msgstr "Nutzungsanalyse ansehen"
+
+msgid "access.action.dbaccess.request.label"
+msgstr "Datenbankzugang beantragen"
+
+msgid "access.action.league.configure.label"
+msgstr "Liga konfigurieren"
+
+msgid "access.action.league.create.label"
+msgstr "Liga anlegen"
+
+msgid "access.action.platform.configure.label"
+msgstr "Plattform konfigurieren"
+
+msgid "access.action.people.manage.label"
+msgstr "Rollen verwalten"
+
+msgid "access.preset.SYSTEM_ADMIN.label"
+msgstr "Systemadmin"
+
+msgid "access.preset.LEAGUE_ADMIN.label"
+msgstr "Liga-Admin"
+
+msgid "access.preset.TEAM_MANAGER.label"
+msgstr "Teammanager"
+
+msgid "access.preset.CLUB_MANAGER.label"
+msgstr "Vereinsmanager"
+
+msgid "access.preset.SCOREKEEPER.label"
+msgstr "Spielwerter"
+
+msgid "access.preset.TEAM_ACCOUNT.label"
+msgstr "Teamkonto"
+
+msgid "access.preset.OFFICIALS_COORDINATOR.label"
+msgstr "Schiedsrichter-Koordination"
+
 msgid "access.admin.rows_set_one"
 msgid_plural "access.admin.rows_set_other"
 msgstr[0] "%(count)s Zeile auf %(mode)s gesetzt"
@@ -145,6 +253,9 @@ msgstr "Dieses Recht hast du hier schon."
 msgid "access.requests.already_requested"
 msgstr "Du hast dieses Recht hier schon beantragt; die Anfrage ist noch offen."
 
+msgid "access.display.platform"
+msgstr "Plattform"
+
 msgid "access.requests.not_open"
 msgstr "Diese Anfrage ist nicht mehr offen."
 
@@ -209,9 +320,6 @@ msgstr "Einladungs-E-Mail an %(email)s gesendet."
 msgid "access.invite_link.email_failed"
 msgstr ""
 "Einladungs-E-Mail konnte nicht gesendet werden. Bitte kopiere den Link."
-
-msgid "access.display.platform"
-msgstr "Plattform"
 
 msgid "access.display.this_action"
 msgstr "diese Aktion"

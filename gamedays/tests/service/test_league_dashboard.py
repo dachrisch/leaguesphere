@@ -33,7 +33,7 @@ TODAY = datetime.date(2025, 6, 15)
 YEAR = TODAY.year
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True, TIME_ZONE="Europe/Berlin")
+@override_settings(TIME_ZONE="Europe/Berlin")
 class LeagueDashboardTest(TestCase):
     def setUp(self):
         caches["snapshot"].clear()

@@ -1,4 +1,5 @@
 from django.test import SimpleTestCase
+from django.utils import translation
 
 from access import actions as c
 
@@ -7,9 +8,17 @@ class TestCatalogue(SimpleTestCase):
     def test_every_action_has_labels_and_valid_scopes(self):
         for key, a in c.ACTIONS.items():
             assert a.key == key
-            assert a.label_de and a.label_en
+            assert str(a.label)
             assert set(a.scopes) <= set(c.SCOPE_TYPES)
             assert (a.scopes == ()) == a.public_read
+
+    def test_action_and_preset_labels_follow_the_active_language(self):
+        with translation.override("de"):
+            assert str(c.ACTIONS["gameday.read"].label) == "Spieltage ansehen"
+            assert str(c.PRESETS["LEAGUE_ADMIN"].label) == "Liga-Admin"
+        with translation.override("en"):
+            assert str(c.ACTIONS["gameday.read"].label) == "View gamedays"
+            assert str(c.PRESETS["LEAGUE_ADMIN"].label) == "League admin"
 
     def test_platform_property(self):
         assert c.ACTIONS["league.create"].platform

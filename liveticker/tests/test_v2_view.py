@@ -235,7 +235,6 @@ class TestLivetickerV2LegacyRedirects(TestCase):
         assert response.status_code == 200
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
 class TestTickerUrlBuilders(TestCase):
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
     def test_nav_entry_uses_a_path_without_query(self):
@@ -262,15 +261,3 @@ class TestTickerUrlBuilders(TestCase):
 
         assert url.endswith(f"/liveticker/v2/gameday/{day.pk}/")
         assert "?" not in url
-
-    @override_settings(LIVETICKER_V2_ENABLED=False)
-    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched for the draft-visibility change)
-    def test_gameday_page_link_keeps_the_legacy_query_for_the_legacy_app(self):
-        from liveticker.urls import gameday_ticker_url
-
-        day = make_ticker_fixture()["gameday"]
-
-        url = gameday_ticker_url(day)
-
-        assert "/liveticker/?league=testliga&gameday=" in url
-        assert f"gameday={day.pk}" in url

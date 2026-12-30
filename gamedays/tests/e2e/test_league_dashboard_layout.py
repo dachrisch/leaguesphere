@@ -246,7 +246,6 @@ def test_upcoming_gameday_fits(open_page, size):
 @VIEWPORTS
 def test_live_gameday_fits(open_page, league, settings, size):
     # The live tile comes from the v2 ticker status, which is cached for 30 s.
-    settings.LIVETICKER_V2_ENABLED = True
     caches["snapshot"].clear()
     today = timezone.localdate()
     season = SeasonFactory(name=str(today.year), slug=str(today.year))

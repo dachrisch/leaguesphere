@@ -39,7 +39,7 @@ TODAY = datetime.date(2025, 6, 15)
 YEAR = TODAY.year
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True, TIME_ZONE="Europe/Berlin")
+@override_settings(TIME_ZONE="Europe/Berlin")
 class LeagueDashboardViewTest(TestCase):
     def setUp(self):
         caches["snapshot"].clear()
@@ -254,22 +254,6 @@ class LeagueDashboardViewTest(TestCase):
         plain = " ".join(strip_tags(response.content.decode()).split())
         assert "Field 1: Home Wolves – : – –" in plain
         assert "None" not in plain
-
-    @override_settings(LIVETICKER_V2_ENABLED=False)
-    def test_todays_gameday_keeps_its_place_without_a_ticker_status(self):
-        today = self._gameday(name="Quiet Day")
-        self._game(today, status="1. Halbzeit")
-
-        with self.assertNumQueries(17):
-            response = self._get()
-
-        text = self._text(response)
-        assert "Quiet Day" in text
-        assert "Today" in text
-        assert "Upcoming gamedays" not in text
-        self.assertNotContains(response, "gb gb--")
-        self.assertNotContains(response, "border-danger")
-        self.assertContains(response, reverse(LEAGUE_GAMEDAY_DETAIL, args=[today.pk]))
 
     def test_finished_season_shows_a_note(self):
         self._gameday(month=3, day=1)

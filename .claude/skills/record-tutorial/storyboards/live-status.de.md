@@ -61,12 +61,11 @@ Befunde (v4.38.0, alle live geprüft):
   Rundgang vom Status-Karten **nicht** in die Detailseite (und nicht auf eines
   der Listenelemente, die alle dorthin verlinken), sondern direkt in den
   **Liveticker**.
-- **Liveticker:** `/liveticker/?league=<league-slug>&gameday=<id>` (so baut die
-  Detailseite `info.url_pattern_liveticker`). Zeigt das laufende Spiel mit
+- **Liveticker:** `/liveticker/v2/gameday/<id>/` (so baut die Detailseite
+  `info.url_pattern_liveticker`). Zeigt das laufende Spiel mit
   Team-Beschreibungen, Status („1. Halbzeit"), Punktestand und Event („Spiel
   gestartet"); die Kopfzeile nennt „Letzte Aktualisierung … Uhr" und aktualisiert
-  sich automatisch. Für Spieltag 37:
-  `/liveticker/?league=premier-division&gameday=37`.
+  sich automatisch. Für Spieltag 37: `/liveticker/v2/gameday/37/`.
 
 ## Step 1
 - caption: Startseite
@@ -101,7 +100,7 @@ Befunde (v4.38.0, alle live geprüft):
 ## Step 6
 - caption: Spiel im Liveticker verfolgen
 - action: navigate
-- target: /liveticker/?league=premier-division&gameday=37
+- target: /liveticker/v2/gameday/37/
 - hold: 3
 
 ## Step 7

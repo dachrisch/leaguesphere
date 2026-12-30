@@ -13,15 +13,13 @@ from math import ceil
 from typing import Dict, Optional
 from zoneinfo import ZoneInfo
 
-from django.conf import settings
 from django.core.cache import caches
 from django.db.models import Count, Exists, Min, OuterRef, Q
-from django.urls import reverse
 from django.utils import timezone
 
 from gamedays.models import Gameday, Gameinfo
 from core.url_service import UrlService
-from liveticker.constants import LIVETICKER_HOME, LIVETICKER_V2_HOME
+from liveticker.constants import LIVETICKER_V2_HOME
 from liveticker.service.liveticker_service import LIVE_STATUSES
 from liveticker.urls import gameday_ticker_url
 
@@ -56,9 +54,6 @@ def today_statuses(now: Optional[datetime] = None) -> Dict[int, dict]:
     never reads "beendet". Passing ``now`` bypasses the cache (tests need
     determinism); the normal call site reads or fills the shared snapshot cache.
     """
-    if not _v2_enabled():
-        return {}
-
     if now is not None:
         return _compute_statuses(timezone.localdate(now), now)
 
@@ -79,26 +74,22 @@ def today_statuses(now: Optional[datetime] = None) -> Dict[int, dict]:
     return statuses
 
 
-def legacy_nav_status() -> dict:
-    """The plain legacy ticker link, without touching the database.
+def fallback_nav_status() -> dict:
+    """The header's fallback ticker link when the status cannot be computed.
 
-    Used when the v2 flag is off and as the header's fallback when the status
-    cannot be computed: the site chrome must never break a page.
+    It touches no database: the site chrome must never break a page.
     """
     return {
         "state": "idle",
         "label": "Liveticker",
         "live_count": 0,
-        "href": reverse(LIVETICKER_HOME),
+        "href": UrlService.build_absolute_url(LIVETICKER_V2_HOME),
         "aria_label": "Liveticker öffnen",
     }
 
 
 def nav_status(now: Optional[datetime] = None) -> dict:
     """The single navigation entry derived from the same gameday statuses."""
-    if not _v2_enabled():
-        return legacy_nav_status()
-
     statuses = today_statuses(now)
     live_count = sum(1 for entry in statuses.values() if entry["live"])
     if live_count:
@@ -124,21 +115,17 @@ def nav_status(now: Optional[datetime] = None) -> dict:
 
 def _compute_statuses(today, now) -> Dict[int, dict]:
     """One query for every considered gameday; no query per gameday."""
-    gamedays = (
-        Gameday.objects.filter(date=today, status__in=CONSIDERED_STATUSES)
-        .annotate(
-            game_count=Count("gameinfo"),
-            is_live=Exists(
-                Gameinfo.objects.filter(
-                    gameday=OuterRef("pk"), status__in=LIVE_STATUSES
-                )
-            ),
-            next_time=Min(
-                "gameinfo__scheduled",
-                filter=~Q(gameinfo__status=Gameinfo.STATUS_COMPLETED),
-            ),
-        )
-        .select_related("league")  # legacy gameday_ticker_url reads league.slug
+    gamedays = Gameday.objects.filter(
+        date=today, status__in=CONSIDERED_STATUSES
+    ).annotate(
+        game_count=Count("gameinfo"),
+        is_live=Exists(
+            Gameinfo.objects.filter(gameday=OuterRef("pk"), status__in=LIVE_STATUSES)
+        ),
+        next_time=Min(
+            "gameinfo__scheduled",
+            filter=~Q(gameinfo__status=Gameinfo.STATUS_COMPLETED),
+        ),
     )
 
     statuses = {}
@@ -199,7 +186,3 @@ def _aria_label(state: str, live_count: int, gameday_count: int) -> str:
             return "Liveticker: heute Spieltag"
         return f"Liveticker: heute {gameday_count} Spieltage"
     return "Liveticker öffnen"
-
-
-def _v2_enabled() -> bool:
-    return bool(getattr(settings, "LIVETICKER_V2_ENABLED", False))

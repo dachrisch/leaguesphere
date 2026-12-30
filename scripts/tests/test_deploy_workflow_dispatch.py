@@ -69,7 +69,6 @@ def test_static_proof_pins_the_built_digest_and_named_bundles():
         "scorecard_v2/js/scorecard_v2.js",
         "gameday_designer/js/index.js",
         "passcheck/js/passcheck.js",
-        "liveticker/js/liveticker.js",
         "liveticker/v2/js/liveticker-v2.js",
     ):
         assert bundle in proof

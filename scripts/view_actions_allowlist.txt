@@ -75,13 +75,11 @@ liveticker/api/views.py::LivetickerAPIView
 liveticker/stream/views.py::liveticker_stream unknown
 liveticker/stream/views.py::liveticker_stream_health unknown
 liveticker/views.py::LivetickerV2View
-liveticker/views.py::LivetickerView
 liveticker/views.py::SwissStandingsPublicView
 liveticker/views.py::liveticker_status
 passcheck/views.py::AllTeamListView
 passcheck/views.py::PasscheckView
 passcheck/api/views.py::PasscheckApprovalUrlAPIView
-scorecard/views.py::ScorecardView
 scorecard_v2/views.py::ScorecardV2View
 scorecard_v2/views.py::ServiceWorkerView
 share/views.py::FrameableTemplateView

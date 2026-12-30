@@ -59,10 +59,10 @@
     "vitest": "^5.0.0"
   },
   "scripts": {
-    "start": "vite",
-    "build": "vite build && vite build --config vite.config.v2.mjs",
-    "watch": "vite build --watch",
-    "preview": "vite preview",
+    "start": "vite --config vite.config.v2.mjs",
+    "build": "vite build --config vite.config.v2.mjs",
+    "watch": "vite build --config vite.config.v2.mjs --watch",
+    "preview": "vite preview --config vite.config.v2.mjs",
     "eslint": "eslint ./src",
     "eslint:junit": "eslint ./src --format junit -o /tmp/eslint/js-lint-results-liveticker.xml",
     "eslint:json": "eslint ./src --format json -o js-lint-results-liveticker.json",

@@ -29,7 +29,7 @@ from gamedays.models import Club, League, Team
 PER_PAGE = 25
 
 PRESET_CHOICES = [
-    (key, catalogue.PRESETS[key].label_de)
+    (key, catalogue.PRESETS[key].label)
     for key in (
         "TEAM_MANAGER",
         "CLUB_MANAGER",
@@ -42,8 +42,8 @@ PRESET_CHOICES = [
 
 def _held_label(held) -> str:
     if held.preset:
-        return catalogue.PRESETS[held.preset].label_de
-    return catalogue.ACTIONS[next(iter(held.actions))].label_de
+        return catalogue.PRESETS[held.preset].label
+    return catalogue.ACTIONS[next(iter(held.actions))].label
 
 
 def _int(value) -> int:
@@ -151,7 +151,7 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
             presets=[(key, label, _scope_types(key)) for key, label in PRESET_CHOICES],
             prefill_action=prefill_action,
             prefill_action_label=(
-                catalogue.ACTIONS[prefill_action].label_de
+                catalogue.ACTIONS[prefill_action].label
                 if prefill_action in catalogue.ACTIONS
                 else ""
             ),

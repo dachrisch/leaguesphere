@@ -36,7 +36,6 @@ FILES_AT_BASE = {
     "league_manager/__init__.py": "4.23.0",
     "liveticker/package.json": "4.23.0",
     "passcheck/package.json": "4.23.0",
-    "scorecard/package.json": "4.23.0",
     "scorecard_v2/package.json": "4.23.0",
     "gameday_designer/package.json": "4.23.0",
     "journey_dashboard/package.json": "4.23.0",
@@ -312,7 +311,7 @@ class TestBaseState:
     def test_present_but_unreadable_base_file_fails_closed(self, guard, monkeypatch):
         """A file that exists on master but cannot be read is not 'new'."""
         base_ref = "origin/master"
-        unreadable = "scorecard/package.json"
+        unreadable = "share/package.json"
 
         def fake_git(args):
             if args[0] == "fetch":

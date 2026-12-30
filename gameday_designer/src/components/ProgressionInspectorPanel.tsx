@@ -163,7 +163,7 @@ const ProgressionInspectorPanel: React.FC<ProgressionInspectorPanelProps> = ({
                                     onKeyDown={(e) => handleActivateKeyDown(e, highlightThisGame)}
                                     data-testid={`progression-outcome-${game.id}`}
                                   >
-                                    <strong>{game.data.standing}</strong>: {format(cell.home)} vs {format(cell.away)}
+                                    <strong>{game.data.standing}</strong>: {format(cell.home)} {t('ui:label.vs')} {format(cell.away)}
                                   </li>
                                 );
                               })}

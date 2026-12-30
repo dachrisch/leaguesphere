@@ -55,7 +55,6 @@ deployed/dba/.*
 
 # --- committed test artifacts (regenerated locally, not source) ---
 (.*/)?junit\.xml
-(.*/)?junit-reports/.*
 
 # --- editor config ---
 (.*/)?\.vscode/.*

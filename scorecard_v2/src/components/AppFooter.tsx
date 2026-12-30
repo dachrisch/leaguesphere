@@ -21,6 +21,9 @@ export function appVersion(): string | null {
  * Datenschutz. The links open in a new tab so leaving the field app never
  * discards an in-progress game. Not a control: the screen keeps its CTA.
  */
+const BRAND_LEAGUESPHERE = "LeagueSphere";
+const APP_NAME = "Scorecard v2";
+
 export default function AppFooter() {
   const { t } = useTranslation();
   const version = appVersion();
@@ -29,9 +32,9 @@ export default function AppFooter() {
     <footer className="app-footer">
       <span className="app-footer-brand">
         <Football className="app-footer-icon" size={15} />
-        <span className="app-footer-name">LeagueSphere</span>
+        <span className="app-footer-name">{BRAND_LEAGUESPHERE}</span>
         <span>
-          {" · Scorecard v2"}
+          {` · ${APP_NAME}`}
           {version === null ? null : ` · v${version}`}
         </span>
       </span>

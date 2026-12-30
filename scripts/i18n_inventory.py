@@ -46,10 +46,8 @@ BUNDLE_STATIC_DIRS = {
     "gameday_designer/static/gameday_designer/js",
     "journey/static/journey_dashboard",
     "journey_dashboard/static/journey_dashboard",
-    "liveticker/static/liveticker/js",
     "liveticker/static/liveticker/v2/js",
     "passcheck/static/passcheck/js",
-    "scorecard/static/scorecard/js",
     "scorecard_v2/static/scorecard_v2/js",
     "share/static/share",
 }

@@ -39,12 +39,12 @@ this app's API for the latest game information. Mobile-first, fan-facing viewing
   another host must add it to that setting.
 - `api/` (`views.py`, `serializers.py`, `urls.py`, `push_views.py`) — the polling
   endpoints and the anonymous push config/subscribe/unsubscribe API.
-- `urls.py`: `''` redirects to `v2/` (the legacy page with
-  `LIVETICKER_V2_ENABLED=false`), `v1/` serves the legacy page until its
-  [sunset](../docs/topics/features/legacy-app-sunset.md), `v2/` (and `v2/gameday|game/...`)
-  serves the v2 ticker, `v2/sw.js` the PWA worker, `v2/result-card/<id>.png`
-  the share image, and `calendar/team|league|gameday/<id>.ics`
-  the public calendar subscriptions (deliberately outside the `/liveticker/v2/` PWA scope).
+- `urls.py`: `''` and the retired `v1/` redirect to `v2/` (302, query kept;
+  see [the sunset record](../docs/topics/features/legacy-app-sunset.md)),
+  `v2/` (and `v2/gameday|game/...`) serves the v2 ticker, `v2/sw.js` the PWA
+  worker, `v2/result-card/<id>.png` the share image, and
+  `calendar/team|league|gameday/<id>.ics` the public calendar subscriptions
+  (deliberately outside the `/liveticker/v2/` PWA scope).
 
 ## Fan app (F1-F6)
 
@@ -113,12 +113,11 @@ and push; inspect tables, payloads and logs for PII.
 ---
 
 ## Frontend (React + TypeScript, Context/hooks)
-- The active ticker is the **v2 app** in `src/v2/` (entry `src/v2/main.tsx`),
-  built by `vite.config.v2.mjs` into `static/liveticker/v2/js/`. It replaced the
-  legacy JavaScript/Redux app; do not extend the legacy one.
-- The legacy app (`src/index.jsx`, Redux under `src/actions/` and
-  `src/reducers/`, built by `vite.config.mjs`) still lives in the same folder
-  for `/liveticker/v1/`.
+- The ticker is the **v2 app** in `src/v2/` (entry `src/v2/main.tsx`),
+  built by `vite.config.v2.mjs` into `static/liveticker/v2/js/` (`npm run
+  build`). The legacy JavaScript/Redux app and its `vite.config.mjs` have been
+  removed.
+- Shared i18n config and catalogs live in `src/i18n/` (used by v2).
 - The v2 app is installable: `static/liveticker/v2/manifest.webmanifest` with
   its icons, `app-shell.html` / `offline.html`, and the Django-rendered worker
   at `/liveticker/v2/sw.js` (`LivetickerV2ServiceWorkerView`). Registration is
@@ -147,8 +146,8 @@ and push; inspect tables, payloads and logs for PII.
 ---
 
 ## Conventions & gotchas
-- New ticker work is **TypeScript + Context/hooks** under `src/v2/`; only match
-  the legacy action/reducer pattern when touching the old app.
+- New ticker work is **TypeScript + Context/hooks** under `src/v2/`; the
+  legacy action/reducer app and its `vite.config.mjs` have been removed.
 - The feed is read-heavy and polled — keep endpoints query-flat and cache-friendly (ETag pattern
   from gamedays applies).
 - Live scoring **entry** happens in [scorecard](../scorecard/AGENTS.md); liveticker only displays.
@@ -158,7 +157,7 @@ and push; inspect tables, payloads and logs for PII.
 cd leaguesphere && pytest liveticker          # backend (needs LXC test DB)
 cd leaguesphere/liveticker && npm run test:run # frontend
 cd leaguesphere/liveticker && npm run eslint   # ZERO errors — CI blocks merge
-cd leaguesphere/liveticker && npm run build:v2 # builds the v2 bundle the PWA worker precaches
+cd leaguesphere/liveticker && npm run build # builds the v2 bundle the PWA worker precaches
 ```
 
 

@@ -8,7 +8,7 @@ rendered thousands of times a day.
 
 import logging
 
-from liveticker.service.today_status import legacy_nav_status, nav_status
+from liveticker.service.today_status import fallback_nav_status, nav_status
 
 logger = logging.getLogger(__name__)
 
@@ -19,5 +19,5 @@ def live_nav(request):
         nav = nav_status()
     except Exception:  # noqa: BLE001 - the chrome must not break a page render
         logger.exception("liveticker nav status failed")
-        nav = legacy_nav_status()
+        nav = fallback_nav_status()
     return {"live_nav": nav}

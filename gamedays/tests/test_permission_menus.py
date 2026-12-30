@@ -396,7 +396,7 @@ class TestVenueMenuEntry(TestCase):
         assert GamedaysMenuTeam.get_name() == "Team"
         items = GamedaysMenuTeam().get_menu_items(request)
         assert [item["url"] for item in items] == [reverse("venue-map-page")]
-        assert items[0]["name"] == "Team Map"
+        assert items[0]["name"] == "Teamkarte"
 
 
 class TestGamedayPageOff(MenuBase):

@@ -19,7 +19,7 @@ exports[`PlaySheet steps and payloads (N4 FE4 characterization) > carries the pi
   ],
   "pass/incomplete": [
     {
-      "input": "QB #12 · Deflection #11",
+      "input": "QB #12 · Ablenkung #11",
       "name": "Pass unvollständig",
       "payload": {
         "complete": false,
@@ -111,10 +111,10 @@ exports[`PlaySheet steps and payloads (N4 FE4 characterization) > walks every ty
       },
     ],
     "steps": [
-      "Schritt 1 von 4 · Pass · Complete | Ergebnis",
-      "Schritt 2 von 4 · Pass · Complete | Quarterback | Trikotnummer (Passempfänger, optional)",
-      "Schritt 3 von 4 · Pass · Complete | Tackle Wolves (optional)",
-      "Schritt 4 von 4 · Pass · Complete | Raumgewinn / Verlust | = 2nd & M · A20",
+      "Schritt 1 von 4 · Pass · Vollständig | Ergebnis",
+      "Schritt 2 von 4 · Pass · Vollständig | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 4 · Pass · Vollständig | Tackle Wolves (optional)",
+      "Schritt 4 von 4 · Pass · Vollständig | Raumgewinn / Verlust | = 2nd & M · A20",
     ],
   },
   "pass/incomplete": {
@@ -130,9 +130,9 @@ exports[`PlaySheet steps and payloads (N4 FE4 characterization) > walks every ty
       },
     ],
     "steps": [
-      "Schritt 1 von 3 · Pass · Incomplete | Ergebnis",
-      "Schritt 2 von 3 · Pass · Incomplete | Quarterback | Trikotnummer (Passempfänger, optional)",
-      "Schritt 3 von 3 · Pass · Incomplete | Deflection Wolves (optional)",
+      "Schritt 1 von 3 · Pass · Unvollständig | Ergebnis",
+      "Schritt 2 von 3 · Pass · Unvollständig | Quarterback | Trikotnummer (Passempfänger, optional)",
+      "Schritt 3 von 3 · Pass · Unvollständig | Ablenkung Wolves (optional)",
     ],
   },
   "pass/interception": {

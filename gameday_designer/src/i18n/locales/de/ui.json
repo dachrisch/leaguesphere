@@ -133,7 +133,8 @@
     "progressionAllClear": "Alles in Ordnung",
     "progressionFindings": "Hinweise",
     "progressionOutcome": "Simulierter Verlauf",
-    "expertModeProjectedShort": "projiziert"
+    "expertModeProjectedShort": "projiziert",
+    "vs": "gegen"
   },
   "title": {
     "enterGameResult": "Ergebnis eingeben",

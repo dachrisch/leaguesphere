@@ -38,7 +38,6 @@ import sys
 
 # app directory -> whether the axios restriction is required
 APPS = {
-    "scorecard": False,  # v1 still imports axios directly until N4
     "scorecard_v2": True,
     "liveticker": True,
     "passcheck": True,

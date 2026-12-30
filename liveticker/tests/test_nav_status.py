@@ -25,16 +25,12 @@ from gamedays.models import Gameday, Gameinfo
 from gamedays.tests.setup_factories.factories import GameinfoFactory, GamedayFactory
 from core.url_service import UrlService
 from league_manager.utils.utils import get_menu_items
-from liveticker.constants import (
-    LIVETICKER_HOME,
-    LIVETICKER_STATUS,
-    LIVETICKER_V2_HOME,
-)
+from liveticker.constants import LIVETICKER_STATUS, LIVETICKER_V2_HOME
 from liveticker.context_processors import live_nav
 from liveticker.service.today_status import (
     CACHE_ALIAS,
     CACHE_KEY,
-    legacy_nav_status,
+    fallback_nav_status,
 )
 from liveticker.urls import gameday_ticker_url
 
@@ -93,7 +89,7 @@ class SnapshotCacheMixin:
         self.addCleanup(self.purge_status_cache)
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
+@override_settings(CACHES=ISOLATED_CACHES)
 class TestLiveNavContextProcessor(SnapshotCacheMixin, TestCase):
     def setUp(self):
         super().setUp()
@@ -135,35 +131,18 @@ class TestLiveNavContextProcessor(SnapshotCacheMixin, TestCase):
         assert first == second
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_a_broken_status_falls_back_to_the_legacy_entry(self):
+    def test_a_broken_status_falls_back_to_the_idle_v2_entry(self):
         with mock.patch(
             "liveticker.context_processors.nav_status",
             side_effect=RuntimeError("status down"),
         ):
             nav = live_nav(self.request)["live_nav"]
 
-        assert nav == legacy_nav_status()
-        assert nav["href"] == reverse(LIVETICKER_HOME)
+        assert nav == fallback_nav_status()
+        assert nav["href"] == UrlService.build_absolute_url(LIVETICKER_V2_HOME)
 
 
-@override_settings(LIVETICKER_V2_ENABLED=False)
-class TestLiveNavFlagOff(TestCase):
-    def test_plain_legacy_link_without_touching_the_database(self):
-        make_live_gameday()
-
-        with self.assertNumQueries(0):
-            nav = live_nav(RequestFactory().get("/"))["live_nav"]
-
-        assert nav == {
-            "state": "idle",
-            "label": "Liveticker",
-            "live_count": 0,
-            "href": reverse(LIVETICKER_HOME),
-            "aria_label": "Liveticker öffnen",
-        }
-
-
-@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
+@override_settings(CACHES=ISOLATED_CACHES)
 class TestStatusEndpoint(SnapshotCacheMixin, TestCase):
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_anonymous_get_returns_the_five_nav_keys(self):
@@ -200,23 +179,7 @@ class TestStatusEndpoint(SnapshotCacheMixin, TestCase):
         assert reverse(LIVETICKER_STATUS) == "/liveticker/status/"
 
 
-@override_settings(LIVETICKER_V2_ENABLED=False)
-class TestStatusEndpointFlagOff(TestCase):
-    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_flag_off_returns_idle_and_the_legacy_link(self):
-        response = self.client.get(reverse(LIVETICKER_STATUS))
-
-        assert response.status_code == 200
-        assert response.json() == {
-            "state": "idle",
-            "label": "Liveticker",
-            "live_count": 0,
-            "href": reverse(LIVETICKER_HOME),
-            "aria_label": "Liveticker öffnen",
-        }
-
-
-@override_settings(LIVETICKER_V2_ENABLED=True, CACHES=ISOLATED_CACHES)
+@override_settings(CACHES=ISOLATED_CACHES)
 class TestRenderedHeader(SnapshotCacheMixin, TestCase):
     def setUp(self):
         super().setUp()
@@ -306,21 +269,10 @@ class TestErrorPage(TestCase):
         anchors = ticker_anchors(content)
         assert len(anchors) == 2
         for anchor in anchors:
-            assert anchor["href"] == "/liveticker/"
+            assert anchor["href"] == UrlService.build_absolute_url(LIVETICKER_V2_HOME)
             assert anchor["data-state"] == "idle"
             assert anchor["aria-label"] == "Liveticker öffnen"
         assert content.count('<span class="ls-ticker__label">Liveticker</span>') == 2
-
-    @override_settings(LIVETICKER_V2_ENABLED=True)
-    # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
-    def test_404_page_keeps_a_named_link_with_the_flag_on(self):
-        content = self.client.get("/this-path-does-not-exist/").content.decode()
-
-        anchors = ticker_anchors(content)
-        assert len(anchors) == 2
-        for anchor in anchors:
-            assert anchor["href"], "the error page must not link to nowhere"
-            assert anchor["aria-label"], "the error page must name the link"
 
     # query-assertion-exempt: pre-existing test, not changed by R0-3 (file touched to isolate the shared snapshot cache)
     def test_500_page_is_rendered_without_a_request_and_still_names_the_link(self):

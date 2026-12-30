@@ -1,5 +1,9 @@
 # LeagueSphere hardening harness
 
+> **Status:** archived 2026-12-30 — kept for reference only. This harness is
+> not built or run by CI; the findings it produced live in
+> `docs/topics/testing/hardening-2026-09-25-findings.md`.
+
 Reusable browser + API harness for provoking errors on the public demo
 (`https://demo.leaguesphere.app`) with headless Chrome, driven via
 `playwright-core`. Produced by the 2026-09-25/26 hardening track

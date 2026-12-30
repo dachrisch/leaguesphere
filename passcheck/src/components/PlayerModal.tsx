@@ -129,16 +129,16 @@ function PlayerModal({
                 className="badge bg-info text-dark ms-1"
                 title={t('ui:playerLine.foreignerTitle')}
               >
-                A
-              </span>
+            {'A'}
+          </span>
             )}
             {player.has_youth_pass && (
               <span
                 className="badge bg-info text-dark ms-1"
                 title={t('ui:playerLine.youthTitle')}
               >
-                J
-              </span>
+            {'J'}
+          </span>
             )}
           </Modal.Title>
         </Modal.Header>

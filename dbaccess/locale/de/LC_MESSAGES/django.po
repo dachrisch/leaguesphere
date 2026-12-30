@@ -66,6 +66,33 @@ msgstr "https://… (optional)"
 msgid "dbaccess.form.tables_required"
 msgstr "Wähle mindestens eine Tabelle aus."
 
+msgid "dbaccess.state.draft"
+msgstr "Entwurf"
+
+msgid "dbaccess.state.requested"
+msgstr "wartet auf Freigabe"
+
+msgid "dbaccess.state.approved"
+msgstr "genehmigt"
+
+msgid "dbaccess.state.active"
+msgstr "aktiv"
+
+msgid "dbaccess.state.revoke_requested"
+msgstr "wird widerrufen"
+
+msgid "dbaccess.state.expired"
+msgstr "abgelaufen"
+
+msgid "dbaccess.state.dropped"
+msgstr "entfernt"
+
+msgid "dbaccess.state.rejected"
+msgstr "abgelehnt"
+
+msgid "dbaccess.state.failed"
+msgstr "fehlgeschlagen"
+
 msgid "dbaccess.model.person_help"
 msgstr ""
 "Login, zu dem diese Anfrage gehört; das Konto trägt zusätzlich die Anfrage-ID"
@@ -84,30 +111,6 @@ msgstr "Benutzername oder \"system\""
 
 msgid "dbaccess.privileges.read_update"
 msgstr "Lesen + UPDATE"
-
-msgid "dbaccess.state.active"
-msgstr "aktiv"
-
-msgid "dbaccess.state.approved"
-msgstr "genehmigt"
-
-msgid "dbaccess.state.requested"
-msgstr "wartet auf Freigabe"
-
-msgid "dbaccess.state.revoke_requested"
-msgstr "wird widerrufen"
-
-msgid "dbaccess.state.dropped"
-msgstr "entfernt"
-
-msgid "dbaccess.state.expired"
-msgstr "abgelaufen"
-
-msgid "dbaccess.state.rejected"
-msgstr "abgelehnt"
-
-msgid "dbaccess.state.failed"
-msgstr "fehlgeschlagen"
 
 #, python-format
 msgid "dbaccess.tables.more %(count)s"
@@ -410,16 +413,16 @@ msgid "dbaccess.reveal.intro_suffix"
 msgstr "Jedes Anzeigen wird protokolliert."
 
 msgid "dbaccess.reveal.server_host"
-msgstr "Server Host"
+msgstr "Server-Host"
 
 msgid "dbaccess.reveal.port"
 msgstr "Port"
 
 msgid "dbaccess.reveal.database"
-msgstr "Database"
+msgstr "Datenbank"
 
 msgid "dbaccess.reveal.username"
-msgstr "Username"
+msgstr "Benutzername"
 
 #, python-format
 msgid "dbaccess.reveal.accepted_from <code>%(host)s</code>"
@@ -432,7 +435,7 @@ msgstr ""
 "Sitzung funktionieren hier also nicht."
 
 msgid "dbaccess.reveal.password"
-msgstr "Password"
+msgstr "Passwort"
 
 msgid "dbaccess.reveal.password_note"
 msgstr "Nur für deine Sitzung. Schreibe es nie in ein Ticket oder einen Chat."
@@ -441,16 +444,16 @@ msgid "dbaccess.reveal.host_ip"
 msgstr "Host/IP"
 
 msgid "dbaccess.reveal.user_name"
-msgstr "User Name"
+msgstr "Benutzername"
 
 msgid "dbaccess.reveal.auth_method"
-msgstr "Authentication Method"
+msgstr "Authentifizierungsmethode"
 
 msgid "dbaccess.reveal.public_key"
-msgstr "Public Key"
+msgstr "Öffentlicher Schlüssel"
 
 msgid "dbaccess.reveal.private_key"
-msgstr "Private Key"
+msgstr "Privater Schlüssel"
 
 msgid "dbaccess.reveal.vault_note"
 msgstr ""
@@ -458,7 +461,7 @@ msgstr ""
 "– Benutzername und Passwort oben sind deine Identität."
 
 msgid "dbaccess.reveal.test_connection"
-msgstr "Test Connection"
+msgstr "Verbindung testen"
 
 msgid "dbaccess.reveal.test_note_prefix"
 msgstr ""

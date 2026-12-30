@@ -1,5 +1,5 @@
-from django.conf import settings
 from django.urls import path
+from django.views.generic import RedirectView
 
 from core.url_service import UrlService
 from liveticker.constants import (
@@ -17,10 +17,8 @@ from liveticker.constants import (
     LIVETICKER_V2_SW,
 )
 from liveticker.views import (
-    LivetickerHomeView,
     LivetickerV2ServiceWorkerView,
     LivetickerV2View,
-    LivetickerView,
     SwissStandingsPublicView,
     calendar_feed,
     liveticker_status,
@@ -29,18 +27,9 @@ from liveticker.views import (
 
 
 def gameday_ticker_url(gameday):
-    """Public ticker URL for one gameday, in the form the active app reads.
-
-    The v2 app uses paths (no query parameters); the legacy app still needs
-    its ``league``/``gameday`` query, so the flag picks the shape.
-    """
-    if getattr(settings, "LIVETICKER_V2_ENABLED", False):
-        return UrlService.build_absolute_url(
-            LIVETICKER_V2_GAMEDAY, {"gameday_id": gameday.pk}
-        )
-    return (
-        f"{UrlService.build_absolute_url(LIVETICKER_HOME)}"
-        f"?league={gameday.league.slug}&gameday={gameday.pk}"
+    """Public ticker URL for one gameday (the v2 path form)."""
+    return UrlService.build_absolute_url(
+        LIVETICKER_V2_GAMEDAY, {"gameday_id": gameday.pk}
     )
 
 
@@ -52,11 +41,22 @@ def league_calendar_url(league_id):
 
 
 urlpatterns = [
-    # The public front door: redirects to v2 while LIVETICKER_V2_ENABLED is on.
-    path("", LivetickerHomeView.as_view(), name=LIVETICKER_HOME),
-    # Sunset: the legacy app stays reachable here until it is removed
-    # (docs/topics/features/legacy-app-sunset.md).
-    path("v1/", LivetickerView.as_view(), name=LIVETICKER_V1_HOME),
+    # The public front door and the retired v1 address both redirect to v2.
+    # The redirect is temporary (302) so field devices never cache it.
+    path(
+        "",
+        RedirectView.as_view(
+            pattern_name=LIVETICKER_V2_HOME, permanent=False, query_string=True
+        ),
+        name=LIVETICKER_HOME,
+    ),
+    path(
+        "v1/",
+        RedirectView.as_view(
+            pattern_name=LIVETICKER_V2_HOME, permanent=False, query_string=True
+        ),
+        name=LIVETICKER_V1_HOME,
+    ),
     path("status/", liveticker_status, name=LIVETICKER_STATUS),
     path("v2/", LivetickerV2View.as_view(), name=LIVETICKER_V2_HOME),
     path(

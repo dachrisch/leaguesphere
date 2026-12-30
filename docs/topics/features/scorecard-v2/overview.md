@@ -4,11 +4,11 @@
 the gameday, prepare the game, record the plays, confirm the result. It is a
 login-gated single-page app (Vite + React + TypeScript) served by the Django app
 `scorecard_v2/`, and it writes the same `TeamLog`, `GameSetup` and
-`GameOfficial` rows as the old scorecard, which moved to
-`/scorecard/v1/`.
+`GameOfficial` rows as the old scorecard did.
 
-Status: **default**. `/scorecard/` redirects here; the old app is being sunset
-([plan and rollback](../legacy-app-sunset.md)).
+Status: **the only scorecard app.** `/scorecard/` and the retired
+`/scorecard/v1/` links redirect here; the old app was removed on 2026-12-30
+([sunset record](../legacy-app-sunset.md)).
 
 - Plan and task list:
   [Scorecard v2 plan](../../planning/history/2026-10-26-scorecard-v2.md)
@@ -26,7 +26,7 @@ Status: **default**. `/scorecard/` redirects here; the old app is being sunset
 | `/scorecard/v2/spiel/<id>/`, `/scorecard/v2/?game=<id>` | older links, rewritten to the gameday path once the game is open |
 | `/scorecard/v2/sw.js` | its service worker (scope `/scorecard/v2/`, anonymous, `Cache-Control: no-cache`) |
 | `/scorecard/` | temporary redirect (302) to `/scorecard/v2/`, query kept |
-| `/scorecard/v1/` | the old scorecard with a sunset notice |
+| `/scorecard/v1/` | redirects to `/scorecard/v2/` (old links) |
 
 `league_manager/urls.py` includes `scorecard/v2/` **before** `scorecard/`. The
 worker lives under the app scope on purpose: served from `/static/` it could
@@ -360,22 +360,18 @@ Rules that make it safe:
 The outbox, the sync engine and the snapshot store are pure modules under
 `scorecard_v2/src/offline/`, tested without a browser (`fake-indexeddb`).
 
-## Rolling back
+## Legacy app removal
 
-The old app is not imported, so a single gameday can fall back at once: use
-`/scorecard/v1/`. Both apps write the same rows, so a gameday
-started in v2 can be finished in the old scorecard.
-
-To make the old app the default again, serve `ScorecardView` at `""` in
-`scorecard/urls.py`. The backend additions are optional fields the old app never
-sends (tested explicitly), so they can stay. The removal steps for the old app
-are in [Legacy scorecard and liveticker sunset](../legacy-app-sunset.md).
+The old scorecard app was removed on 2026-12-30; the `scorecard` Django app now
+only redirects `/scorecard/` and `/scorecard/v1/` to `/scorecard/v2/`. The
+compatibility notes and removal record are in
+[Legacy scorecard and liveticker sunset](../legacy-app-sunset.md).
 
 ## CI
 
 | Job | What it covers |
 |---|---|
-| `python-live` | `scorecard_v2/tests/` plus the existing `scorecard/tests.py`; the app shares the `gamedays` APIs |
+| `python-live` | `scorecard_v2/tests/`; the app shares the `gamedays` APIs |
 | `scorecard_v2_js` | `npm run eslint`, `npm run typecheck`, `npm run test:run` (Codecov flag `scorecard-v2`), `npm run build` and the IIFE/`import.meta` guard |
 | `e2e_scorecard_v2` | builds the v2 bundle and runs `scorecard_v2/tests/e2e/` (its own job, in parallel with the other browser suites) |
 | `build_frontend` | `container/nginx.Dockerfile` builds the bundle in a `scorecard-v2-app` node stage |

@@ -57,15 +57,6 @@ msgstr "Cancellation"
 msgid "Hinweis"
 msgstr "Notice"
 
-msgid "liveticker.shell.title"
-msgstr "LeagueSphere - Liveticker"
-
-msgid "liveticker.shell.sunset_notice"
-msgstr "This old version will be switched off soon."
-
-msgid "liveticker.shell.sunset_link"
-msgstr "Go to the new version"
-
 msgid "liveticker.swiss.title"
 msgstr "Swiss standings"
 

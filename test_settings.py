@@ -2,7 +2,7 @@ from league_manager.settings.dev import *
 import os
 
 # live_server with SQLite requires a shared file database, :memory: won't work.
-# Using a single-threaded WSGI server (see scorecard/tests/e2e/conftest.py) to
+# Using a single-threaded WSGI server to
 # serialize concurrent write requests and avoid SQLite's SQLITE_LOCKED errors.
 DATABASES = {
     "default": {

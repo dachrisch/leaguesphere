@@ -18,6 +18,114 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "access.action.gameday.read.label"
+msgstr "View gamedays"
+
+msgid "access.action.standings.read.label"
+msgstr "View standings"
+
+msgid "access.action.gameday.read_draft.label"
+msgstr "View draft gamedays"
+
+msgid "access.action.gameday.create.label"
+msgstr "Create gameday"
+
+msgid "access.action.gameday.edit.label"
+msgstr "Edit and publish gameday"
+
+msgid "access.action.team.manage.label"
+msgstr "Manage teams"
+
+msgid "access.action.club.manage.label"
+msgstr "Manage club"
+
+msgid "access.action.template.share.label"
+msgstr "Share template"
+
+msgid "access.action.template.share_global.label"
+msgstr "Share template globally"
+
+msgid "access.action.team.create_mock.label"
+msgstr "Create placeholder teams"
+
+msgid "access.action.game.score.label"
+msgstr "Score a game"
+
+msgid "access.action.game.assign_officials.label"
+msgstr "Set a game's officials"
+
+msgid "access.action.game.release_lock.label"
+msgstr "Release device lock"
+
+msgid "access.action.roster.read.label"
+msgstr "View roster"
+
+msgid "access.action.roster.edit.label"
+msgstr "Edit roster"
+
+msgid "access.action.transfer.approve.label"
+msgstr "Approve transfer"
+
+msgid "access.action.passcheck.read.label"
+msgstr "View pass check"
+
+msgid "access.action.passcheck.run.label"
+msgstr "Run pass check"
+
+msgid "access.action.officials.assign.label"
+msgstr "Assign officials"
+
+msgid "access.action.officials.read_unmasked.label"
+msgstr "View official names unmasked"
+
+msgid "access.action.officials.manage.label"
+msgstr "Officials department"
+
+msgid "access.action.matchreport.read.label"
+msgstr "View match reports"
+
+msgid "access.action.league.overview.label"
+msgstr "League overview"
+
+msgid "access.action.analytics.read.label"
+msgstr "View usage analytics"
+
+msgid "access.action.dbaccess.request.label"
+msgstr "Request database access"
+
+msgid "access.action.league.configure.label"
+msgstr "Configure league"
+
+msgid "access.action.league.create.label"
+msgstr "Create league"
+
+msgid "access.action.platform.configure.label"
+msgstr "Configure platform"
+
+msgid "access.action.people.manage.label"
+msgstr "Manage roles"
+
+msgid "access.preset.SYSTEM_ADMIN.label"
+msgstr "System admin"
+
+msgid "access.preset.LEAGUE_ADMIN.label"
+msgstr "League admin"
+
+msgid "access.preset.TEAM_MANAGER.label"
+msgstr "Team manager"
+
+msgid "access.preset.CLUB_MANAGER.label"
+msgstr "Club manager"
+
+msgid "access.preset.SCOREKEEPER.label"
+msgstr "Scorekeeper"
+
+msgid "access.preset.TEAM_ACCOUNT.label"
+msgstr "Team account"
+
+msgid "access.preset.OFFICIALS_COORDINATOR.label"
+msgstr "Officials coordinator"
+
 msgid "access.admin.rows_set_one"
 msgid_plural "access.admin.rows_set_other"
 msgstr[0] "%(count)s row set to %(mode)s"
@@ -141,6 +249,9 @@ msgstr "You already hold this right here."
 msgid "access.requests.already_requested"
 msgstr "You have already requested this right here; the request is still open."
 
+msgid "access.display.platform"
+msgstr "Platform"
+
 msgid "access.requests.not_open"
 msgstr "This request is no longer open."
 
@@ -202,9 +313,6 @@ msgstr "Invitation email sent to %(email)s."
 
 msgid "access.invite_link.email_failed"
 msgstr "The invitation email could not be sent. Please copy the link."
-
-msgid "access.display.platform"
-msgstr "Platform"
 
 msgid "access.display.this_action"
 msgstr "this action"

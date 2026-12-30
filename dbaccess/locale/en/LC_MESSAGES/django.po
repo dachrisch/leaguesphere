@@ -66,6 +66,33 @@ msgstr "https://… (optional)"
 msgid "dbaccess.form.tables_required"
 msgstr "Pick at least one table."
 
+msgid "dbaccess.state.draft"
+msgstr "Draft"
+
+msgid "dbaccess.state.requested"
+msgstr "awaiting approval"
+
+msgid "dbaccess.state.approved"
+msgstr "approved"
+
+msgid "dbaccess.state.active"
+msgstr "active"
+
+msgid "dbaccess.state.revoke_requested"
+msgstr "revoking"
+
+msgid "dbaccess.state.expired"
+msgstr "expired"
+
+msgid "dbaccess.state.dropped"
+msgstr "dropped"
+
+msgid "dbaccess.state.rejected"
+msgstr "rejected"
+
+msgid "dbaccess.state.failed"
+msgstr "failed"
+
 msgid "dbaccess.model.person_help"
 msgstr "Login this request belongs to; the account also carries its request id"
 
@@ -83,30 +110,6 @@ msgstr "username, or \"system\""
 
 msgid "dbaccess.privileges.read_update"
 msgstr "Read + UPDATE"
-
-msgid "dbaccess.state.active"
-msgstr "active"
-
-msgid "dbaccess.state.approved"
-msgstr "approved"
-
-msgid "dbaccess.state.requested"
-msgstr "awaiting approval"
-
-msgid "dbaccess.state.revoke_requested"
-msgstr "revoking"
-
-msgid "dbaccess.state.dropped"
-msgstr "dropped"
-
-msgid "dbaccess.state.expired"
-msgstr "expired"
-
-msgid "dbaccess.state.rejected"
-msgstr "rejected"
-
-msgid "dbaccess.state.failed"
-msgstr "failed"
 
 #, python-format
 msgid "dbaccess.tables.more %(count)s"

@@ -63,10 +63,10 @@ class GamedayListBadgesTestBase(TestCase):
         # process-global cache whose other entries xdist shards share.
         self.status_cache = caches[CACHE_ALIAS]
         self.status_cache_key = CACHE_KEY.format(date=self.today.isoformat())
-        self.purge_status_cache()
         self.addCleanup(self.purge_status_cache)
         # Middleware liveness/maintenance probes are process-global caches too.
         pin_request_path_caches()
+        self.purge_status_cache()
 
     def purge_status_cache(self):
         self.status_cache.delete(self.status_cache_key)
@@ -85,7 +85,6 @@ class GamedayListBadgesTestBase(TestCase):
         )
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
 class TestTodayGamedayChips(GamedayListBadgesTestBase):
     def test_live_gameday_renders_one_live_chip_linking_to_its_ticker(self):
         gameday = self.make_gameday(games=[(time(9, 0), "1. Halbzeit")])
@@ -222,15 +221,3 @@ class TestTodayGamedayChips(GamedayListBadgesTestBase):
         assert len(four_rows) == len(one_row)
         assert one_row_statuses.call_count == 1
         assert four_row_statuses.call_count == 1
-
-
-@override_settings(LIVETICKER_V2_ENABLED=False)
-class TestFlagOff(GamedayListBadgesTestBase):
-    def test_no_chip_when_the_v2_flag_is_off(self):
-        gameday = self.make_gameday(games=[(time(9, 0), "1. Halbzeit")])
-
-        response = self.get_list()
-
-        assert chips(response.content.decode()) == []
-        assert response.context["gamedays"][0].today_status is None
-        assert f'href="{gameday_ticker_url(gameday)}"' not in response.content.decode()

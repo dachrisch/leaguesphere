@@ -7,7 +7,7 @@ run anywhere. It fails closed when the `file:` plumbing is incomplete:
 - every app that declares the dependency uses exactly `file:../packages/ls-client`;
 - the frontend Docker image copies the package into the build stage;
 - both GHA npm cache keys include the package manifest;
-- CircleCI scope rules route a package-only change to all seven frontend jobs
+- CircleCI scope rules route a package-only change to all frontend jobs
   plus the image build.
 """
 
@@ -25,7 +25,6 @@ APPS = (
     "passcheck",
     "gameday_designer",
     "liveticker",
-    "scorecard",
     "scorecard_v2",
 )
 FRONTEND_JOBS = (
@@ -34,7 +33,6 @@ FRONTEND_JOBS = (
     "run-passcheck",
     "run-designer",
     "run-liveticker",
-    "run-scorecard",
     "run-scorecard-v2",
     "run-images",
 )

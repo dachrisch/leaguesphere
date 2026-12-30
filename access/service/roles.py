@@ -97,8 +97,8 @@ def scope_of(scope) -> Tuple[Optional[League], Optional[Team], Optional[Club]]:
 
 def label_of(preset: Optional[str], action: Optional[str]) -> str:
     if preset:
-        return catalogue.PRESETS[preset].label_de
-    return catalogue.ACTIONS[action].label_de
+        return catalogue.PRESETS[preset].label
+    return catalogue.ACTIONS[action].label
 
 
 def _people_leagues(actor: Actor) -> Tuple[bool, Set[int], Set[int], Set[int]]:
@@ -247,13 +247,13 @@ def options(actor: Actor, scope) -> Tuple[List[Option], List[Option]]:
         club.pk if club else None,
     )
     presets = [
-        Option(key, catalogue.PRESETS[key].label_de, True)
+        Option(key, catalogue.PRESETS[key].label, True)
         for key in OFFERED_PRESETS
         if catalogue.PRESETS[key].scope == scope_type
         and may_grant(actor, league, team, preset=key, club=club)
     ]
     actions = [
-        Option(key, catalogue.ACTIONS[key].label_de, False)
+        Option(key, catalogue.ACTIONS[key].label, False)
         for key in catalogue.GRANTABLE_ACTIONS
         if scope_type in catalogue.ACTIONS[key].scopes
         and may_grant(actor, league, team, action=key, club=club)

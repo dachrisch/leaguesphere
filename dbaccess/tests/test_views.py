@@ -549,7 +549,7 @@ def test_the_reveal_page_shows_the_whole_dbeaver_config(client, requester, setti
     # ssh tab
     assert "servy.lehel.xyz" in body
     assert "dbeaver_stage" in body
-    assert "Public Key" in body
+    assert "Öffentlicher Schlüssel" in body
     assert "dbeaver stage tunnel key (lehel)" in body
     assert response.context["tunnel"]["ssh_port"] == "22"
 

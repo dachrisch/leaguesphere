@@ -47,7 +47,7 @@ const GamedayCard: React.FC<GamedayCardProps> = ({ gameday, isLive = false }) =>
         <div className={styles.cardHeader}>
           {isLive && (
             isActuallyLive ? (
-              <span className={styles.liveBadge}>● LIVE</span>
+              <span className={styles.liveBadge}>{t('ui:gameProgress.card.liveBadge')}</span>
             ) : isFinished ? (
               <span className={styles.liveBadge}>● {t('ui:gameProgress.card.finishedBadge')}</span>
             ) : (

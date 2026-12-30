@@ -133,7 +133,7 @@ Spieltagsauswahl bis zum abgeschickten Ergebnis. Den Ablauf in Kurzform zeigt
    verschoben, höchstens bis zur halben Distanz zur Endzone; über die
    Mittellinie wird daraus **1st & G**. Eine später eingetragene
    **Feldposition** gewinnt immer: Sie verschiebt den Ball und die
-   eingetragenen **Down**/**Line to gain** – ohne Angabe bleibt der laufende
+   eingetragenen **Down**/**Nötiger Raumgewinn** – ohne Angabe bleibt der laufende
    Versuch stehen – **1st** gibt es erst, wenn die Mittellinie (in Goal-to-go
    die Endzone) erreicht ist oder das Team wechselt.
 
@@ -262,8 +262,8 @@ die Turnierleitung.
 
 **Wo ist die alte Scorecard hin?**
 `/scorecard/` öffnet jetzt die Scorecard v2. Die alte Version ist nur noch
-übergangsweise unter `/scorecard/v1/` erreichbar und wird demnächst
-abgeschaltet. Beide Apps schreiben dieselben Ergebnisse.
+ist nicht mehr vorhanden; alte `/scorecard/v1/`-Links führen zur
+Scorecard v2. Beide Apps schreiben dieselben Ergebnisse.
 
 **Warum lässt sich das Ergebnis nicht abschicken?**
 Solange Einträge warten oder abgelehnt wurden, ist der Knopf gesperrt. Übertrage

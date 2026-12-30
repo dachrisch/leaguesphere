@@ -253,7 +253,7 @@ export default function Sheet({
               onClick={busy ? undefined : onBack}
               type="button"
             >
-              Zurück
+              {t("ui:sheet.back")}
             </button>
           )}
           <h2 className="sheettitle" id={titleId}>

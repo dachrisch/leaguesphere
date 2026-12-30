@@ -755,7 +755,7 @@ msgid "teammanager.team_dashboard.sideline_tab"
 msgstr "Sideline-Personal"
 
 msgid "teammanager.team_dashboard.officials_tab"
-msgstr "Officials"
+msgstr "Offizielle"
 
 msgid "teammanager.team_dashboard.add_person"
 msgstr "Person hinzufügen"

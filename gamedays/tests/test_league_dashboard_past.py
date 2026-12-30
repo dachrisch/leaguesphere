@@ -13,6 +13,7 @@ from gamedays.constants import (
     LEAGUE_GAMEDAY_DETAIL,
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
 )
+from gamedays.tests.setup_factories.request_caches import pin_liveticker_status_cache
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     LeagueFactory,
@@ -46,6 +47,7 @@ class PastGamedaysTileTest(TestCase):
         )
         cache.clear()
         caches["snapshot"].clear()
+        pin_liveticker_status_cache()
         with translation.override(language):
             return self.client.get(url + query, HTTP_ACCEPT_LANGUAGE=language)
 

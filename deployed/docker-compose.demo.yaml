@@ -86,7 +86,6 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.demo
       RUN_MIGRATIONS: true
-      LIVETICKER_V2_ENABLED: "true"
       LIVETICKER_STREAM_ENABLED: "true"
     networks:
       - backend

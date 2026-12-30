@@ -9,7 +9,7 @@ Current features:
 - [Gameday Designer](./gameday-designer/) — Flowchart-based game schedule design
 - [Gameday Live Updates](./liveticker/) — Real-time game progress updates
 - [Scorecard v2](./scorecard-v2/overview.md) — `/scorecard/v2/`: the offline-capable field app and default scorecard
-- [Legacy scorecard and liveticker sunset](./legacy-app-sunset.md) — v2 is the default; where the old apps still live and what is left to remove
+- [Legacy scorecard and liveticker sunset](./legacy-app-sunset.md) — v2 is the only app; old v1 addresses redirect to v2
 - [League Table](./league-table/) — League standings and team statistics
 - [Roster Management](./roster-management/overview.md) - /roster/: per-season player lists, soft delete, audit trail, transfers ([cutover/alpha](./roster-management/cutover.md))
 - [Roster management analytics](./roster-management/analytics.md) — Journey Dashboard adoption, workflow and season readiness metrics

@@ -20,7 +20,6 @@ import sys
 
 # name -> (directory, shard, package_only)
 APPS = {
-    "scorecard": ("scorecard", "scorecard", False),
     "scorecard-v2": ("scorecard_v2", "scorecard-v2", False),
     "liveticker": ("liveticker", "liveticker", False),
     "passcheck": ("passcheck", "passcheck", False),

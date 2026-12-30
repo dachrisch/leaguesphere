@@ -149,7 +149,7 @@ msgid "officials.forms_selfservice.halftime_duration_label"
 msgstr "Halbzeitdauer (Minuten)"
 
 msgid "officials.forms_selfservice.clock_control_label"
-msgstr "Clock Control"
+msgstr "Uhrsteuerung"
 
 msgid "officials.forms_selfservice.international_label"
 msgstr "Internationales Turnier"
@@ -218,7 +218,7 @@ msgid "officials.import_upload.branch_internal_fix"
 msgstr "Interne Korrekturen"
 
 msgid "officials.import_upload.col_official"
-msgstr "Official"
+msgstr "Offizieller"
 
 msgid "officials.import_upload.col_date"
 msgstr "Datum"
@@ -1371,10 +1371,10 @@ msgid "officials.selfservice.halftime_duration"
 msgstr "Halbzeitdauer"
 
 msgid "officials.profile.tooltip_clock_control"
-msgstr "Wurde mit Clock Control gespielt?"
+msgstr "Wurde mit Uhrsteuerung gespielt?"
 
 msgid "officials.selfservice.clock_control"
-msgstr "Clock Control"
+msgstr "Uhrsteuerung"
 
 msgid "officials.profile.tooltip_association"
 msgstr "Unter welchem Verband lief das Spiel?"

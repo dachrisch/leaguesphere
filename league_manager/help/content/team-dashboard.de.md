@@ -8,7 +8,7 @@ Die Teamseite zeigt alles zu einem Team einer Saison auf einer Seite. Du erreich
 - **Liveticker** – läuft gerade ein Spiel dieses Teams, steht hier der Zwischenstand; die Seite lädt ihn alle 30 Sekunden neu.
 - **Kennzahlen** – Offizielle, Spielende, Spieltage und Spiele dieser Saison.
 - **Spieltage** – **Ausblick** zeigt die kommenden Spiele, **Was passiert ist** den letzten Spieltag mit **Sieg**, **Niederlage** oder **Unentschieden**; **Alle Spieltage** öffnet die Liste.
-- **Kader** – die Reiter **Spieler:innen**, **Sideline-Personal** und **Officials**. Ein Klick auf eine Person öffnet ihre Details. Mit der Berechtigung für den Roster erscheinen **Person hinzufügen** und **Spieler importieren**.
+- **Kader** – die Reiter **Spieler:innen**, **Sideline-Personal** und **Offizielle**. Ein Klick auf eine Person öffnet ihre Details. Mit der Berechtigung für den Roster erscheinen **Person hinzufügen** und **Spieler importieren**.
 - **Tabelle** – die Tabelle der Liga mit der eigenen Zeile hervorgehoben; **Tabelle öffnen** führt zur vollständigen [Ligatabelle](/help/league-tables/).
 
 ## Häufige Fragen

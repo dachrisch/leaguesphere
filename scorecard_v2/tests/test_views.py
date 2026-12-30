@@ -58,14 +58,16 @@ class TestScorecardV2View(WebTest):
 
         assert response.location.startswith(f"{reverse('login')}?next=")
 
-    def test_v2_is_the_default_and_the_old_app_moves_to_v1(self):
+    def test_v2_is_the_only_app_and_old_addresses_redirect(self):
         assert reverse("scorecard-home") == "/scorecard/"
         assert reverse("scorecard-v2-home") == "/scorecard/v2/"
-        assert resolve("/scorecard/v1/").func.view_class.__name__ == "ScorecardView"
+        assert resolve("/scorecard/v1/").func.view_class.__name__ == "RedirectView"
 
         response = self.app.get("/scorecard/?game=42", status=302)
-
         assert response.location == "/scorecard/v2/?game=42"
+
+        retired = self.app.get("/scorecard/v1/?game=42", status=302)
+        assert retired.location == "/scorecard/v2/?game=42"
 
     # query-assertion-exempt: pre-existing test; file touched for the v2-by-default change
     def test_page_carries_the_version_for_the_footer(self):

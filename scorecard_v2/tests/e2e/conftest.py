@@ -1,4 +1,4 @@
-# Same reason as scorecard/tests/e2e/conftest.py: the live server runs the
+# The live server runs the
 # SQLite test database in CI-less local runs, and concurrent writes (the start
 # sequence writes setup, possession and the log back to back) would otherwise
 # raise SQLITE_LOCKED — which the busy timeout does not handle. Serializing the

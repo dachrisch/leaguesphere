@@ -8,8 +8,8 @@ const resources = {
   en: { ui: enUi },
 };
 
-// The legacy bundles are IIFE builds, so this module cannot use a top-level
-// await: it exports the init promise and the entry points render once it
+// The v2 bundle is an IIFE build, so this module cannot use a top-level
+// await: it exports the init promise and the entry point renders once it
 // resolves. Detection is the shared cookie -> localStorage -> navigator order
 // (the django_language cookie wins) and the fallback stays German.
 const i18nReady = createI18n({
