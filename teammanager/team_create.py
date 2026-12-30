@@ -15,6 +15,7 @@ from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Association, Club, League
 from gamedays.service.team_leave_rename_service import create_team_for_club
+from gamedays.service.team_urls import team_dashboard_url
 from teammanager.team_leave_rename import TeamLeaveRenameForm
 
 
@@ -121,5 +122,5 @@ class TeamCreateView(LoginRequiredMixin, CanRequiredMixin, View):
                 form.add_error(None, error)
             else:
                 messages.success(request, _("teammanager.team_create.created"))
-                return redirect("teamdetail", team_id=team.pk)
+                return redirect(team_dashboard_url(team, None, club=team.club))
         return render(request, self.template_name, self._context(form))

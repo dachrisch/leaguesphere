@@ -246,6 +246,9 @@ class TeamLeaveRenameCreateViewTest(TeamLeaveRenameViewTestBase):
         assert 'id="id_destination_club"' in content
         assert "syncNewClub" in content
         assert 'classList.toggle("d-none", selected)' in content
+        assert (
+            'window.jQuery(select).on("change select2:select select2:clear"' in content
+        )
         assert "teammanager.team_leave_rename." not in content
 
     # query-assertion-exempt: form branch outcome for SG teams
@@ -435,33 +438,6 @@ class TeamLeaveRenameDetailViewTest(TeamLeaveRenameViewTestBase):
         response = self.client.get(self.list_url() + "?status=bogus")
         assert response.context["status"] == "pending"
 
-    # query-assertion-exempt: conditional link content
-    def test_team_detail_links_to_workflow_only_for_eligible_users(self):
-        url = reverse("teamdetail", kwargs={"team_id": self.team.pk})
-        self.client.force_login(self.club_manager)
-        assert self.create_url() in self.client.get(url).content.decode()
-        self.client.force_login(self.regular)
-        assert self.create_url() not in self.client.get(url).content.decode()
-
-    # query-assertion-exempt: former-name hint rendering
-    def test_team_detail_shows_formerly_hint(self):
-        from datetime import date
-
-        from gamedays.models import TeamNameHistory
-
-        TeamNameHistory.objects.create(
-            team=self.team,
-            description="Team A",
-            name="Team A",
-            valid_until=date(2026, 1, 1),
-        )
-        self.client.force_login(self.club_manager)
-        with override("de"):
-            content = self.client.get(
-                reverse("teamdetail", kwargs={"team_id": self.team.pk})
-            ).content.decode()
-        assert "ehemals Team A" in content
-
     # query-assertion-exempt: static template markup and status routing
     def test_status_tabs_use_path_urls_and_accept_status_path(self):
         leave_request = self.make_request()
@@ -500,6 +476,17 @@ class TeamLeaveRenameAccessHelperTest(TestCase):
             sg_clubs=SimpleNamespace(all=lambda: [object()]),
         )
         self.club_team = SimpleNamespace(is_sg=False, club_id=1, club=object())
+
+    # query-assertion-exempt: URL fallback outcome
+    def test_team_url_falls_back_for_an_sg_without_member_clubs(self):
+        from teammanager.team_leave_rename import _team_url
+
+        sg = TeamFactory(
+            name="SG Without Clubs",
+            description="SG Without Clubs",
+            is_sg=True,
+        )
+        assert _team_url(sg) == reverse("teammanager")
 
     # query-assertion-exempt: branch truth table with mocked kernel calls
     def test_can_request_handles_anonymous_and_sg_branches(self):

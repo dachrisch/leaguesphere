@@ -13,6 +13,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -23,6 +24,7 @@ from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Association, Club, League, Team, TeamLeaveRenameRequest
 from gamedays.service.season import current_league_ids
+from gamedays.service.team_urls import canonical_club_for_team, team_dashboard_url
 from gamedays.service.team_leave_rename_service import (
     CLUB_FIELDS,
     TeamLeaveRenameNotPending,
@@ -233,6 +235,13 @@ def _legacy(request):
     return lambda: bool(getattr(request.user, "is_staff", False))
 
 
+def _team_url(team) -> str:
+    club = canonical_club_for_team(team)
+    if club is None:
+        return reverse("teammanager")
+    return team_dashboard_url(team, None, club=club) or reverse("teammanager")
+
+
 class TeamLeaveRenameAccessMixin(CanRequiredMixin):
     """Declares the workflow's kernel action for the view guard.
 
@@ -306,6 +315,7 @@ class TeamLeaveRenameCreateView(LoginRequiredMixin, TeamLeaveRenameAccessMixin, 
             "form": form,
             "is_sg": team.is_sg,
             "can_decide": can_decide_team_leave_rename(self.request, team),
+            "cancel_url": _team_url(team),
         }
 
     def get(self, request, *args, **kwargs):
@@ -359,6 +369,7 @@ class TeamLeaveRenameDetailView(LoginRequiredMixin, TeamLeaveRenameAccessMixin, 
             "can_decide": can_decide_team_leave_rename(
                 self.request, leave_request.team
             ),
+            "team_url": _team_url(leave_request.team),
             "moodle_results": leave_request.moodle_sync_results or [],
             "error": error,
         }

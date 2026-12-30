@@ -116,7 +116,8 @@ class TeamCreateViewTest(TestCase):
         assert team.club == self.w.club_a
         assert team.association_id == self.w.club_a.association_id
         assert response["Location"] == reverse(
-            "teamdetail", kwargs={"team_id": team.pk}
+            "club-team-dashboard",
+            kwargs={"slug": self.w.club_a.slug, "pk": team.pk},
         )
         row = SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a)
         assert team in row.teams.all()

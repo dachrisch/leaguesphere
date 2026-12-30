@@ -36,6 +36,14 @@ Berechtigte sehen auf der Vereinsseite den Button **Verein bearbeiten** (`/club/
 
 Bearbeiten dürfen der **Vereinsmanager** des eigenen Vereins, Liga-Administratoren der Liga, in der ein Team des Vereins spielt, und Staff. Gäste, normale Konten und Manager anderer Vereine sehen den Link nicht und werden beim direkten Aufruf abgewiesen. Der Vereinsmanager kann auch die Anzeigenamen der Spielgemeinschaften pflegen, an denen sein Verein beteiligt ist; jede Änderung wird im Verlauf aller Mitgliedsvereine protokolliert.
 
+## Team bearbeiten
+
+Berechtigte bearbeiten ein Team direkt unter `/club/<slug>/team/<pk>/edit/`: änderbar sind **Logo**, **Anzeigename**, **Verband**, **Verein** und **Kategorie**; Name, Teamname und Ort werden nur angezeigt. Die Rolle dafür ist `roster.edit` auf dem Team (Teammanager, Vereinsmanager, Liga-Admin). Einen Vereinswechsel mit Genehmigung und Namenshistorie findest du im [Teamwechsel-Workflow](/help/team-leave-rename/).
+
+## Deine Teams
+
+Unter **Meine Teams** (`/teammanager/`) findest du alle Teams und Vereine, die du verwaltest oder zu denen du gehörst – als Liga-Admin nach Ligen gruppiert, als Vereins- oder Teammanager nach Vereinen; ein Umschalter wechselt die Gruppierung. Spielgemeinschaften stehen in der Vereinsansicht einmal unter **Spielgemeinschaften**.
+
 ## Fan-Anzeigenamen
 
 Fans sehen in Liveticker, Ergebnis-Karte, Kalender und Benachrichtigungen den **Anzeigenamen des Teams** (sonst seine `Team.description`). In Spielplan, Widget und Karte erscheint stattdessen eine **Marke** statt der vollständigen Teambeschreibung. Die Marken-Auflösung ist bewusst einfach und deterministisch:
