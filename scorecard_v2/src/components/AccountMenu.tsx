@@ -103,11 +103,7 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
       <button
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={
-          requests > 0
-            ? t("ui:account.triggerRequests", { requests })
-            : t("ui:account.trigger")
-        }
+        aria-label={t("ui:account.trigger")}
         className="ls-avatar"
         onClick={() => setOpen((current) => !current)}
         ref={trigger}
@@ -115,11 +111,6 @@ export default function AccountMenu({ onLogout }: AccountMenuProps) {
         type="button"
       >
         <UserAvatar />
-        {requests > 0 ? (
-          <span aria-hidden="true" className="ls-avatar__badge">
-            {requests}
-          </span>
-        ) : null}
       </button>
 
       {open ? (

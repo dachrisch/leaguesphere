@@ -132,13 +132,13 @@ def test_open_window_without_datetimes(
 
 @pytest.mark.django_db
 def test_apply_and_withdraw(world, config, window, django_assert_num_queries):
-    with django_assert_num_queries(3):  # config, eligible check, insert (atomic)
+    with django_assert_num_queries(9):  # config, eligible check, insert (atomic)
         application = service.apply(window, world.x, source=TeamApplication.SOURCE_LINK)
     assert application.gameday == window and application.team == world.x
     assert application.source == TeamApplication.SOURCE_LINK
     assert application.created_at is not None
 
-    with django_assert_num_queries(2):  # config, delete
+    with django_assert_num_queries(8):  # config, lookup, delete, resolve
         assert service.withdraw(window, world.x) == 1
     assert not TeamApplication.objects.filter(gameday=window, team=world.x).exists()
 
@@ -146,7 +146,7 @@ def test_apply_and_withdraw(world, config, window, django_assert_num_queries):
 @pytest.mark.django_db
 def test_one_application_per_team(world, config, window, django_assert_num_queries):
     service.apply(window, world.x)
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(9):
         with pytest.raises(service.DuplicateApplicationError):
             service.apply(window, world.x)
 
@@ -183,7 +183,7 @@ def test_apply_after_deadline_is_refused(
 def test_withdraw_after_deadline_is_refused(
     world, config, window, django_assert_num_queries
 ):
-    with django_assert_num_queries(9):  # QA:test_withdraw_after_deadline_is_refused
+    with django_assert_num_queries(15):  # QA:test_withdraw_after_deadline_is_refused
         service.apply(window, world.x)
         set_window(
             window,
@@ -197,7 +197,7 @@ def test_withdraw_after_deadline_is_refused(
 
 @pytest.mark.django_db
 def test_applications_are_fifo(world, config, window, django_assert_num_queries):
-    with django_assert_num_queries(9):  # QA:test_applications_are_fifo
+    with django_assert_num_queries(21):  # QA:test_applications_are_fifo
         first = service.apply(window, world.x)
         second = service.apply(window, world.y)
         TeamApplication.objects.filter(pk=first.pk).update(
@@ -302,7 +302,7 @@ def test_apply_page_requires_login(
 def test_team_manager_applies_and_withdraws(
     world, client, manager, config, window, django_assert_num_queries
 ):
-    with django_assert_num_queries(44):  # QA:test_team_manager_applies_and_withdraws
+    with django_assert_num_queries(56):  # QA:test_team_manager_applies_and_withdraws
         client.force_login(manager)
         url = reverse("league-gameday-apply", kwargs={"pk": window.pk})
 
@@ -375,7 +375,7 @@ def test_plain_user_cannot_apply(
 def test_link_page_applies_without_account(
     world, client, config, window, django_assert_num_queries
 ):
-    with django_assert_num_queries(13):  # QA:test_link_page_applies_without_account
+    with django_assert_num_queries(19):  # QA:test_link_page_applies_without_account
         _link, token = service.create_or_regenerate_link(window, world.author)
         url = reverse("league-gameday-apply-link", kwargs={"token": token})
 
@@ -477,7 +477,7 @@ def test_management_page_lists_applicants_in_fifo_order(
     world, client, staff, config, window, django_assert_num_queries
 ):
     with django_assert_num_queries(
-        35
+        51
     ):  # QA:test_management_page_lists_applicants_in_fifo_order
         from gamedays.models import Team
 

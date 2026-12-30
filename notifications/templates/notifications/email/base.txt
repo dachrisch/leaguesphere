@@ -1,0 +1,11 @@
+{% autoescape off %}{{ title }}
+
+{{ body }}
+{% if action_url %}
+{{ action_label }}: {{ action_url }}
+{% endif %}{% if settings_url %}
+{{ settings_label }}: {{ settings_url }}
+{% endif %}
+--
+{{ reason }}
+{% endautoescape %}

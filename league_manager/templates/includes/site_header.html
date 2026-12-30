@@ -1,4 +1,4 @@
-{% load static i18n league_switch access_header %}
+{% load static i18n league_switch access_header notification_bell %}
 {% translate "league_manager.nav.brand_home" as brand_home %}
 {% translate "league_manager.nav.all_areas" as all_areas %}
 {% translate "league_manager.nav.my_area" as my_area %}
@@ -17,6 +17,8 @@
 {% translate "league_manager.nav.view_as_user" as view_as_user %}
 {% translate "league_manager.nav.logout" as logout_label %}
 {% translate "league_manager.nav.sign_in" as sign_in_label %}
+{% translate "league_manager.nav.notifications" as notifications_label %}
+{% translate "league_manager.nav.notifications_unread" as notifications_unread_label %}
 {% translate "league_manager.nav.help" as help_label %}
 {% translate "league_manager.nav.choose_league" as choose_league %}
 {% translate "league_manager.nav.switch_league" as switch_league %}
@@ -24,6 +26,7 @@
 {% translate "league_manager.nav.live_ticker" as live_ticker_label %}
 {% translate "league_manager.nav.live_prefix" as live_prefix %}
 {% access_header as access %}
+{% notification_bell as bell %}
 {% league_switcher as switcher %}
 <link href="{% static 'league_manager/css/site_header.css' %}" rel="stylesheet" type="text/css">
 <header class="site-header" data-site-header>
@@ -54,15 +57,20 @@
         </div>
         <div aria-hidden="true" class="ls-bar__spacer"></div>
         <div class="d-none d-xl-flex align-items-center">{% include "includes/live_nav.html" %}</div>
+        {% if user.is_authenticated %}
+        <a aria-label="{{ notifications_label }}" class="ls-icon-btn ls-bell" data-notification-bell href="{{ bell.url }}">
+            <i aria-hidden="true" class="bi bi-bell"></i>
+            {% if bell.count %}
+            <span class="ls-bell__count">{{ bell.count }}<span class="visually-hidden"> {{ notifications_unread_label }}</span></span>
+            {% endif %}
+        </a>
+        {% endif %}
         <a aria-label="{{ help_label }}" class="ls-icon-btn ls-help" href="{% url 'help-index' %}">
             <i aria-hidden="true" class="bi bi-question-circle"></i>
         </a>
         {% if user.is_authenticated %}
         <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
             <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
-            {% if access.count %}
-            <span class="ls-avatar__badge" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
-            {% endif %}
         </button>
         {% else %}
         <a class="ls-signin" href="{% url 'login' %}">{{ sign_in_label }}</a>
@@ -83,11 +91,14 @@
         </button>
         <div class="d-xl-none me-auto ls-ticker-bar">{% include "includes/live_nav.html" %}</div>
         {% if user.is_authenticated %}
+        <a aria-label="{{ notifications_label }}" class="ls-icon-btn ls-bell" data-notification-bell href="{{ bell.url }}">
+            <i aria-hidden="true" class="bi bi-bell"></i>
+            {% if bell.count %}
+            <span class="ls-bell__count">{{ bell.count }}<span class="visually-hidden"> {{ notifications_unread_label }}</span></span>
+            {% endif %}
+        </a>
         <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
             <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
-            {% if access.count %}
-            <span class="ls-avatar__badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
-            {% endif %}
         </button>
         {% else %}
         <a class="ls-signin ls-signin--mobile" href="{% url 'login' %}">{{ sign_in_label }}</a>

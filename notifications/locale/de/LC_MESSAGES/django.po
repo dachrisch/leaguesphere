@@ -1,0 +1,237 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "notifications.app.verbose_name"
+msgstr "Benachrichtigungen"
+
+msgid "notifications.category.access"
+msgstr "Zugänge"
+
+msgid "notifications.category.roster"
+msgstr "Kader"
+
+msgid "notifications.category.dbaccess"
+msgstr "Datenbankzugriff"
+
+msgid "notifications.category.team"
+msgstr "Teamverwaltung"
+
+msgid "notifications.category.gameday"
+msgstr "Spieltage"
+
+msgid "notifications.kind.access_request_created.title"
+msgstr "Neue Zugriffsanfrage: %(requester)s"
+
+msgid "notifications.kind.access_request_created.body"
+msgstr "%(requester)s bittet um %(right)s für %(scope)s."
+
+msgid "notifications.kind.access_request_approved.title"
+msgstr "Zugriffsanfrage genehmigt: %(right)s"
+
+msgid "notifications.kind.access_request_approved.body"
+msgstr "Deine Anfrage für %(right)s (%(scope)s) wurde genehmigt."
+
+msgid "notifications.kind.access_request_denied.title"
+msgstr "Zugriffsanfrage abgelehnt: %(right)s"
+
+msgid "notifications.kind.access_request_denied.body"
+msgstr "Deine Anfrage für %(right)s (%(scope)s) wurde abgelehnt."
+
+msgid "notifications.kind.roster_transfer_requested.title"
+msgstr "Transfer beantragt: %(player)s"
+
+msgid "notifications.kind.roster_transfer_requested.body"
+msgstr "%(player)s soll von %(current_team)s zu %(new_team)s wechseln."
+
+msgid "notifications.kind.roster_transfer_approved.title"
+msgstr "Transfer genehmigt: %(player)s"
+
+msgid "notifications.kind.roster_transfer_approved.body"
+msgstr ""
+"Der Transfer von %(player)s von %(current_team)s zu %(new_team)s wurde "
+"genehmigt."
+
+msgid "notifications.kind.roster_transfer_rejected.title"
+msgstr "Transfer abgelehnt: %(player)s"
+
+msgid "notifications.kind.roster_transfer_rejected.body"
+msgstr ""
+"Der Transfer von %(player)s von %(current_team)s zu %(new_team)s wurde "
+"abgelehnt."
+
+msgid "notifications.kind.roster_change_requested.title"
+msgstr "Änderung beantragt: %(player)s"
+
+msgid "notifications.kind.roster_change_requested.body"
+msgstr "Für %(player)s (%(team)s) wurde eine Änderung beantragt."
+
+msgid "notifications.kind.roster_change_approved.title"
+msgstr "Änderung genehmigt: %(player)s"
+
+msgid "notifications.kind.roster_change_approved.body"
+msgstr "Die Änderung für %(player)s (%(team)s) wurde genehmigt."
+
+msgid "notifications.kind.roster_change_rejected.title"
+msgstr "Änderung abgelehnt: %(player)s"
+
+msgid "notifications.kind.roster_change_rejected.body"
+msgstr "Die Änderung für %(player)s (%(team)s) wurde abgelehnt."
+
+msgid "notifications.kind.dbaccess_request_created.title"
+msgstr "Neue Datenbank-Zugriffsanfrage: %(requester)s"
+
+msgid "notifications.kind.dbaccess_request_created.body"
+msgstr "%(requester)s beantragt temporären Datenbankzugriff auf %(tables)s."
+
+msgid "notifications.kind.dbaccess_request_approved.title"
+msgstr "Datenbankzugriff genehmigt"
+
+msgid "notifications.kind.dbaccess_request_approved.body"
+msgstr "Dein temporärer Datenbankzugriff auf %(tables)s wurde genehmigt."
+
+msgid "notifications.kind.dbaccess_request_rejected.title"
+msgstr "Datenbankzugriff abgelehnt"
+
+msgid "notifications.kind.dbaccess_request_rejected.body"
+msgstr "Dein temporärer Datenbankzugriff auf %(tables)s wurde abgelehnt."
+
+msgid "notifications.kind.team_leave_rename_requested.title"
+msgstr "Antrag für %(team)s"
+
+msgid "notifications.kind.team_leave_rename_requested.body"
+msgstr "%(team)s hat einen Antrag auf Teamänderung gestellt."
+
+msgid "notifications.kind.team_leave_rename_approved.title"
+msgstr "Antrag genehmigt: %(team)s"
+
+msgid "notifications.kind.team_leave_rename_approved.body"
+msgstr "Der Antrag für %(team)s wurde genehmigt."
+
+msgid "notifications.kind.team_leave_rename_rejected.title"
+msgstr "Antrag abgelehnt: %(team)s"
+
+msgid "notifications.kind.team_leave_rename_rejected.body"
+msgstr "Der Antrag für %(team)s wurde abgelehnt."
+
+msgid "notifications.kind.gameday_team_application_created.title"
+msgstr "Neue Team-Bewerbung: %(team)s"
+
+msgid "notifications.kind.gameday_team_application_created.body"
+msgstr "%(team)s hat sich für %(gameday)s beworben."
+
+msgid "notifications.test_email.subject"
+msgstr "LeagueSphere Test-E-Mail"
+
+msgid "notifications.test_email.body"
+msgstr "Diese E-Mail prüft den E-Mail-Versand von LeagueSphere."
+
+msgid "notifications.menu.section"
+msgstr "Benachrichtigungen"
+
+msgid "notifications.menu.inbox"
+msgstr "Benachrichtigungen"
+
+msgid "notifications.menu.settings"
+msgstr "E-Mail-Einstellungen"
+
+msgid "notifications.email.action"
+msgstr "Benachrichtigung öffnen"
+
+msgid "notifications.email.settings"
+msgstr "E-Mail-Einstellungen ändern"
+
+msgid "notifications.email.reason"
+msgstr ""
+"Du erhältst diese E-Mail, weil du in LeagueSphere benachrichtigt wirst."
+
+msgid "notifications.list.title"
+msgstr "Benachrichtigungen"
+
+msgid "notifications.list.unread_count_one"
+msgid_plural "notifications.list.unread_count_other"
+msgstr[0] "%(counter)s ungelesene Benachrichtigung"
+msgstr[1] "%(counter)s ungelesene Benachrichtigungen"
+
+msgid "notifications.list.settings"
+msgstr "E-Mail-Einstellungen"
+
+msgid "notifications.list.mark_all_read"
+msgstr "Alle als gelesen markieren"
+
+msgid "notifications.list.filter_all"
+msgstr "Alle"
+
+msgid "notifications.list.filter_unread"
+msgstr "Ungelesen"
+
+msgid "notifications.list.empty_unread"
+msgstr "Keine ungelesenen Benachrichtigungen."
+
+msgid "notifications.list.empty"
+msgstr "Keine Benachrichtigungen."
+
+msgid "notifications.list.pagination"
+msgstr "Seiten"
+
+msgid "notifications.list.previous"
+msgstr "Zurück"
+
+msgid "notifications.list.next"
+msgstr "Weiter"
+
+msgid "notifications.settings.title"
+msgstr "Benachrichtigungseinstellungen"
+
+msgid "notifications.settings.intro"
+msgstr ""
+"Lege fest, für welche Bereiche du zusätzlich eine E-Mail erhalten möchtest. "
+"Benachrichtigungen in der App bleiben immer aktiv."
+
+msgid "notifications.settings.no_email"
+msgstr ""
+"Dein Konto hat keine E-Mail-Adresse. Du erhältst Benachrichtigungen daher "
+"nur in der App."
+
+msgid "notifications.settings.state_on"
+msgstr "Eingeschaltet (eigene Wahl)"
+
+msgid "notifications.settings.state_off"
+msgstr "Ausgeschaltet (eigene Wahl)"
+
+msgid "notifications.settings.state_mixed"
+msgstr "Standard: je nach Anlass"
+
+msgid "notifications.settings.state_default_on"
+msgstr "Standard: eingeschaltet"
+
+msgid "notifications.settings.state_default_off"
+msgstr "Standard: ausgeschaltet"
+
+msgid "notifications.settings.save"
+msgstr "Speichern"
+
+msgid "notifications.settings.in_app_always_on"
+msgstr "Benachrichtigungen in der App sind immer eingeschaltet."
+
+msgid "notifications.settings.invalid_category"
+msgstr "Unbekannte Kategorie."
+
+msgid "notifications.settings.saved"
+msgstr "Einstellung gespeichert."

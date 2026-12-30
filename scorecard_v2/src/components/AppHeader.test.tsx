@@ -63,6 +63,7 @@ const NAVIGATION: SiteNavigation = {
       },
     ],
     access: null,
+    notifications: null,
   },
   failed: false,
   live: null,
@@ -153,6 +154,76 @@ describe("AppHeader", () => {
     expect(
       within(bar).getByRole("button", { name: "Konto" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the bell with the unread count and no avatar badge", () => {
+    installMode("desktop");
+    const catalogue = {
+      ...NAVIGATION.catalogue!,
+      notifications: { unread_count: 2, url: "/notifications/" },
+    };
+    const { container, rerender } = render(
+      <CurrentUserProvider user={SIGNED_IN}>
+        <SiteNavigationContext.Provider
+          value={navigation({ catalogue })}
+        >
+          <AppHeader title="Feld 2" />
+        </SiteNavigationContext.Provider>
+      </CurrentUserProvider>,
+    );
+    const bell = screen.getByRole("link", {
+      name: "Benachrichtigungen, 2 ungelesen",
+    });
+    expect(bell).toHaveAttribute("href", "/notifications/");
+    expect(bell).toHaveTextContent("2");
+    expect(container.querySelector(".ls-avatar__badge")).toBeNull();
+
+    rerender(
+      <CurrentUserProvider user={SIGNED_IN}>
+        <SiteNavigationContext.Provider
+          value={navigation({
+            catalogue: {
+              ...catalogue,
+              notifications: { unread_count: 0, url: "/notifications/" },
+            },
+          })}
+        >
+          <AppHeader title="Feld 2" />
+        </SiteNavigationContext.Provider>
+      </CurrentUserProvider>,
+    );
+    const empty = screen.getByRole("link", { name: "Benachrichtigungen" });
+    expect(empty).not.toHaveTextContent("2");
+  });
+
+  it("shows the notification bell with the unread count and hides it without one", () => {
+    const at = (unread: number) => (
+      <CurrentUserProvider user={SIGNED_IN}>
+        <SiteNavigationContext.Provider
+          value={navigation({
+            catalogue: {
+              ...NAVIGATION.catalogue!,
+              notifications: { unread_count: unread, url: "/notifications/" },
+            },
+          })}
+        >
+          <AppHeader title="Feld 2" />
+        </SiteNavigationContext.Provider>
+      </CurrentUserProvider>
+    );
+    const { rerender } = render(at(4));
+
+    const bell = screen.getByRole("link", {
+      name: "Benachrichtigungen, 4 ungelesen",
+    });
+    expect(bell).toHaveAttribute("href", "/notifications/");
+    expect(bell).toHaveTextContent("4");
+    expect(document.querySelector(".ls-avatar__badge")).toBeNull();
+
+    rerender(at(0));
+    const quiet = screen.getByRole("link", { name: "Benachrichtigungen" });
+    expect(quiet).toHaveAttribute("href", "/notifications/");
+    expect(quiet).toHaveTextContent("");
   });
 
   it("shows the live pill as the site does: count, today, nothing when idle", () => {

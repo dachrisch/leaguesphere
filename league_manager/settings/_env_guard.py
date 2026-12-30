@@ -56,3 +56,34 @@ def require_env_vars(module_name, label):
             f"{', '.join(missing)}. For a local run select the dev settings instead "
             "(league_manager=dev or DJANGO_SETTINGS_MODULE=league_manager.settings.dev)."
         )
+
+
+def require_notifications_email_config(
+    module_name,
+    *,
+    enabled,
+    host,
+    user,
+    password,
+    sender,
+):
+    """Production refuses to start only when email is enabled without credentials."""
+    if not is_active_settings_module(module_name):
+        return
+    if not enabled:
+        return
+    missing = [
+        name
+        for name, value in (
+            ("EMAIL_HOST", host),
+            ("EMAIL_HOST_USER", user),
+            ("EMAIL_HOST_PASSWORD", password),
+            ("DEFAULT_FROM_EMAIL", sender),
+        )
+        if not value
+    ]
+    if missing:
+        raise ImproperlyConfigured(
+            "NOTIFICATIONS_EMAIL_ENABLED is on but these email settings are missing: "
+            f"{', '.join(missing)}."
+        )

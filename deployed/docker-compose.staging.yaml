@@ -144,7 +144,9 @@ services:
       # container migrates while blue drains — keep migrations
       # backwards-compatible (expand-then-contract).
       - com.centurylinklabs.watchtower.update-strategy=blue-green
-    env_file: ls.env.staging
+    env_file:
+      - ls.env.staging
+      - ls.mail.env.staging
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.stage
       RUN_MIGRATIONS: true
@@ -189,6 +191,31 @@ services:
     networks:
       - backend
       - db_nonprod_backend
+    restart: unless-stopped
+
+  # Notification email worker (D6); see docker-compose.yaml.
+  notifications:
+    image: leaguesphere/backend:staging
+    container_name: ${COMPOSE_PROJECT_NAME}.notifications
+    command: python manage.py run_notification_worker
+    mem_limit: 192m
+    environment:
+      DJANGO_SETTINGS_MODULE: league_manager.settings.stage
+      RUN_MIGRATIONS: "false"
+    env_file:
+      - ls.env.staging
+      - ls.mail.env.staging
+    healthcheck:
+      disable: true
+    labels:
+      - traefik.enable=false
+      - io.portainer.accesscontrol.teams=leaguesphere
+      - com.centurylinklabs.watchtower.scope=dev
+      - com.centurylinklabs.watchtower.update-strategy=blue-green
+    networks:
+      - backend
+      - db_nonprod_backend
+      - egress
     restart: unless-stopped
 
   # Fan Web Push sender (F2.5); see the prod file. It serves no HTTP, so the

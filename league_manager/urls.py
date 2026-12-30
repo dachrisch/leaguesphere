@@ -242,6 +242,7 @@ urlpatterns = [
     path("api/journey/", include("journey.urls")),
     path("share/", include("share.urls")),
     path("home/", include("home.urls")),
+    path("notifications/", include("notifications.urls")),
     path(
         "gamedays/progress/", GameProgressPageView.as_view(), name="game-progress-page"
     ),

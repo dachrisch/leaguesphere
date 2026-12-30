@@ -331,6 +331,12 @@ msgstr "Rollen beantragen"
 msgid "league_manager.nav.view_as_user"
 msgstr "Als Benutzer ansehen"
 
+msgid "league_manager.nav.notifications"
+msgstr "Benachrichtigungen"
+
+msgid "league_manager.nav.notifications_unread"
+msgstr "ungelesen"
+
 msgid "league_manager.nav.switch_league"
 msgstr "Liga wechseln"
 

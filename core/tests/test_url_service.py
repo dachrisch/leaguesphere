@@ -13,3 +13,8 @@ class TestUrlService(SimpleTestCase):
     def test_localhost_uses_http(self):
         url = UrlService.build_absolute_url("league-gameday-list")
         assert url.startswith("http://localhost:8000/")
+
+    @override_settings(SITEMAP_DOMAIN="leaguesphere.app")
+    def test_absolute_handles_empty_and_relative_paths(self):
+        assert UrlService.absolute("") == ""
+        assert UrlService.absolute("gamedays/") == "https://leaguesphere.app/gamedays/"

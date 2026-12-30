@@ -1,0 +1,236 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 1970-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "notifications.app.verbose_name"
+msgstr "Notifications"
+
+msgid "notifications.category.access"
+msgstr "Access"
+
+msgid "notifications.category.roster"
+msgstr "Roster"
+
+msgid "notifications.category.dbaccess"
+msgstr "Database access"
+
+msgid "notifications.category.team"
+msgstr "Team management"
+
+msgid "notifications.category.gameday"
+msgstr "Gamedays"
+
+msgid "notifications.kind.access_request_created.title"
+msgstr "New access request: %(requester)s"
+
+msgid "notifications.kind.access_request_created.body"
+msgstr "%(requester)s asks for %(right)s on %(scope)s."
+
+msgid "notifications.kind.access_request_approved.title"
+msgstr "Access request approved: %(right)s"
+
+msgid "notifications.kind.access_request_approved.body"
+msgstr "Your request for %(right)s (%(scope)s) was approved."
+
+msgid "notifications.kind.access_request_denied.title"
+msgstr "Access request denied: %(right)s"
+
+msgid "notifications.kind.access_request_denied.body"
+msgstr "Your request for %(right)s (%(scope)s) was denied."
+
+msgid "notifications.kind.roster_transfer_requested.title"
+msgstr "Transfer requested: %(player)s"
+
+msgid "notifications.kind.roster_transfer_requested.body"
+msgstr "%(player)s is to move from %(current_team)s to %(new_team)s."
+
+msgid "notifications.kind.roster_transfer_approved.title"
+msgstr "Transfer approved: %(player)s"
+
+msgid "notifications.kind.roster_transfer_approved.body"
+msgstr ""
+"The transfer of %(player)s from %(current_team)s to %(new_team)s was "
+"approved."
+
+msgid "notifications.kind.roster_transfer_rejected.title"
+msgstr "Transfer rejected: %(player)s"
+
+msgid "notifications.kind.roster_transfer_rejected.body"
+msgstr ""
+"The transfer of %(player)s from %(current_team)s to %(new_team)s was "
+"rejected."
+
+msgid "notifications.kind.roster_change_requested.title"
+msgstr "Change requested: %(player)s"
+
+msgid "notifications.kind.roster_change_requested.body"
+msgstr "A change was requested for %(player)s (%(team)s)."
+
+msgid "notifications.kind.roster_change_approved.title"
+msgstr "Change approved: %(player)s"
+
+msgid "notifications.kind.roster_change_approved.body"
+msgstr "The change for %(player)s (%(team)s) was approved."
+
+msgid "notifications.kind.roster_change_rejected.title"
+msgstr "Change rejected: %(player)s"
+
+msgid "notifications.kind.roster_change_rejected.body"
+msgstr "The change for %(player)s (%(team)s) was rejected."
+
+msgid "notifications.kind.dbaccess_request_created.title"
+msgstr "New database access request: %(requester)s"
+
+msgid "notifications.kind.dbaccess_request_created.body"
+msgstr "%(requester)s requests temporary database access to %(tables)s."
+
+msgid "notifications.kind.dbaccess_request_approved.title"
+msgstr "Database access approved"
+
+msgid "notifications.kind.dbaccess_request_approved.body"
+msgstr "Your temporary database access to %(tables)s was approved."
+
+msgid "notifications.kind.dbaccess_request_rejected.title"
+msgstr "Database access rejected"
+
+msgid "notifications.kind.dbaccess_request_rejected.body"
+msgstr "Your temporary database access to %(tables)s was rejected."
+
+msgid "notifications.kind.team_leave_rename_requested.title"
+msgstr "Request for %(team)s"
+
+msgid "notifications.kind.team_leave_rename_requested.body"
+msgstr "%(team)s submitted a team change request."
+
+msgid "notifications.kind.team_leave_rename_approved.title"
+msgstr "Request approved: %(team)s"
+
+msgid "notifications.kind.team_leave_rename_approved.body"
+msgstr "The request for %(team)s was approved."
+
+msgid "notifications.kind.team_leave_rename_rejected.title"
+msgstr "Request rejected: %(team)s"
+
+msgid "notifications.kind.team_leave_rename_rejected.body"
+msgstr "The request for %(team)s was rejected."
+
+msgid "notifications.kind.gameday_team_application_created.title"
+msgstr "New team application: %(team)s"
+
+msgid "notifications.kind.gameday_team_application_created.body"
+msgstr "%(team)s applied for %(gameday)s."
+
+msgid "notifications.test_email.subject"
+msgstr "LeagueSphere test email"
+
+msgid "notifications.test_email.body"
+msgstr "This email checks LeagueSphere's email delivery."
+
+msgid "notifications.menu.section"
+msgstr "Notifications"
+
+msgid "notifications.menu.inbox"
+msgstr "Notifications"
+
+msgid "notifications.menu.settings"
+msgstr "Email settings"
+
+msgid "notifications.email.action"
+msgstr "Open notification"
+
+msgid "notifications.email.settings"
+msgstr "Change email settings"
+
+msgid "notifications.email.reason"
+msgstr ""
+"You receive this email because your LeagueSphere account is set to notify "
+"you."
+
+msgid "notifications.list.title"
+msgstr "Notifications"
+
+msgid "notifications.list.unread_count_one"
+msgid_plural "notifications.list.unread_count_other"
+msgstr[0] "%(counter)s unread notification"
+msgstr[1] "%(counter)s unread notifications"
+
+msgid "notifications.list.settings"
+msgstr "Email settings"
+
+msgid "notifications.list.mark_all_read"
+msgstr "Mark all as read"
+
+msgid "notifications.list.filter_all"
+msgstr "All"
+
+msgid "notifications.list.filter_unread"
+msgstr "Unread"
+
+msgid "notifications.list.empty_unread"
+msgstr "No unread notifications."
+
+msgid "notifications.list.empty"
+msgstr "No notifications."
+
+msgid "notifications.list.pagination"
+msgstr "Pages"
+
+msgid "notifications.list.previous"
+msgstr "Previous"
+
+msgid "notifications.list.next"
+msgstr "Next"
+
+msgid "notifications.settings.title"
+msgstr "Notification settings"
+
+msgid "notifications.settings.intro"
+msgstr ""
+"Choose which categories should also email you. In-app notifications stay on."
+
+msgid "notifications.settings.no_email"
+msgstr ""
+"Your account has no email address, so you only receive in-app notifications."
+
+msgid "notifications.settings.state_on"
+msgstr "On (your choice)"
+
+msgid "notifications.settings.state_off"
+msgstr "Off (your choice)"
+
+msgid "notifications.settings.state_mixed"
+msgstr "Default: per event"
+
+msgid "notifications.settings.state_default_on"
+msgstr "Default: on"
+
+msgid "notifications.settings.state_default_off"
+msgstr "Default: off"
+
+msgid "notifications.settings.save"
+msgstr "Save"
+
+msgid "notifications.settings.in_app_always_on"
+msgstr "In-app notifications are always on."
+
+msgid "notifications.settings.invalid_category"
+msgstr "Unknown category."
+
+msgid "notifications.settings.saved"
+msgstr "Setting saved."

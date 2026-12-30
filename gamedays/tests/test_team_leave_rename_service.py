@@ -77,7 +77,7 @@ class TeamLeaveRenameApplyTest(TeamLeaveRenameServiceTestBase):
     def test_approval_keeps_pk_updates_identity_and_records_name_history(self):
         original_pk = self.team.pk
         request = self.create_request()
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(24):
             approved = approve_team_leave_rename_request(request, self.decider)
         assert approved.status == "approved"
         assert approved.decided_by == self.decider

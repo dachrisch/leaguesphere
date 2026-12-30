@@ -63,7 +63,7 @@ describe("AccountMenu", () => {
     const access = { my_url: "/access/my/", inbox_url: "/requests/", open_requests: 3 };
     const at = (next: typeof access | { my_url: string; inbox_url: null; open_requests: number }) => {
       const value: SiteNavigation = {
-        catalogue: { sections: [], access: next },
+        catalogue: { sections: [], access: next, notifications: null },
         failed: false,
         live: null,
         reload: () => undefined,
@@ -80,9 +80,7 @@ describe("AccountMenu", () => {
     };
     const { container, rerender } = render(at(access));
 
-    await user.click(
-      screen.getByRole("button", { name: "Konto, offene Anfragen: 3" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Konto" }));
     const menu = screen.getByRole("dialog", { name: "Konto" });
     expect(menu).toHaveTextContent("crew@example.com");
     expect(screen.getByRole("link", { name: "Mein Bereich" })).toHaveAttribute(

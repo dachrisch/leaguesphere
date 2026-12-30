@@ -7,6 +7,10 @@ ENV_NAME="${2:-production}"
 echo "Testing docker-compose network configuration: $COMPOSE_FILE ($ENV_NAME)"
 
 # Create mock environment file
+cat > ls.mail.env.ci <<EOF
+NOTIFICATIONS_EMAIL_ENABLED=false
+EOF
+
 cat > ls.env.ci <<EOF
 SECRET_KEY=ci-test-secret-key
 MYSQL_HOST=mysql-mock.example.com
@@ -31,9 +35,13 @@ EOF
 
 # Create CI compose file with mock env
 if [ "$ENV_NAME" = "staging" ]; then
-  sed 's/env_file: ls.env.staging/env_file: ls.env.ci/g' "$COMPOSE_FILE" > docker-compose.ci.yaml
+  sed -e 's/env_file: ls.env.staging/env_file: ls.env.ci/g' \
+      -e 's/- ls.env.staging/- ls.env.ci/g' \
+      -e 's/- ls.mail.env.staging/- ls.mail.env.ci/g' "$COMPOSE_FILE" > docker-compose.ci.yaml
 else
-  sed 's/env_file: ls.env/env_file: ls.env.ci/g' "$COMPOSE_FILE" > docker-compose.ci.yaml
+  sed -e 's/env_file: ls.env/env_file: ls.env.ci/g' \
+      -e 's/- ls.env/- ls.env.ci/g' \
+      -e 's/- ls.mail.env/- ls.mail.env.ci/g' "$COMPOSE_FILE" > docker-compose.ci.yaml
 fi
 
 # Start stack
@@ -83,6 +91,6 @@ echo "✅ All connectivity tests passed!"
 
 # Cleanup
 docker compose -f docker-compose.ci.yaml down -v
-rm -f docker-compose.ci.yaml ls.env.ci dba.env
+rm -f docker-compose.ci.yaml ls.env.ci ls.mail.env.ci dba.env
 
 exit 0

@@ -14,6 +14,7 @@ DATABASES = {
     }
 }
 SECRET_KEY = "test-secret-key"
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 # Tests never call Nominatim; geocoding tests enable it with mocked HTTP.
 VENUE_GEOCODING_ENABLED = False

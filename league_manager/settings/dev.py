@@ -1,4 +1,5 @@
 import datetime
+import os
 import sys
 
 from .base import *
@@ -7,6 +8,12 @@ if not SECRET_KEY:
     SECRET_KEY = "django-insecure-local-dev-key-set-SECRET_KEY-env-var-in-production"
 
 DEBUG = True
+WEBTEST_AUTHENTICATION_BACKEND = (
+    "notifications.tests.webtest_backend.NotificationsWebtestUserBackend"
+)
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
 MOCK_TEAMS = True
 DEBUG_DATE = datetime.date.today()
 

@@ -33,6 +33,7 @@ root_packages =
     league_table
     liveticker
     matchreport
+    notifications
     officials
     passcheck
     roster
@@ -52,6 +53,7 @@ layers =
     liveticker
     league_table | gameday_designer
     gamedays : gameevents
+    notifications
     core
 ignore_imports =
     **.tests -> **

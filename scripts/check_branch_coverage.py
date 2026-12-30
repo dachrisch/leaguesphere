@@ -42,7 +42,18 @@ OWNERS = (
         ("passcheck", "roster", "gameday_designer", "journey", "matchreport"),
         "python-designer",
     ),
-    (("league_manager", "core", "home", "dbaccess", "share", "access"), "python-core"),
+    (
+        (
+            "league_manager",
+            "core",
+            "home",
+            "dbaccess",
+            "share",
+            "access",
+            "notifications",
+        ),
+        "python-core",
+    ),
     (("scripts", "tests"), "python-cross"),
 )
 PRAGMA = re.compile(r"#\s*pragma:\s*(no branch|no cover)\b(?P<reason>.*)$", re.I)

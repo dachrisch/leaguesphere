@@ -114,20 +114,20 @@ class TestDeadlineBlocks(DeadlineFixture):
 
     def test_a_hardship_note_allows_the_transfer_after_the_deadline(self):
         scenario = self.scenario(TODAY - timedelta(days=1))
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(29):
             transfer = self.approve(scenario, note="Antrag", hardship_note="Umzug")
         assert transfer.status == "approved"
         assert transfer.hardship_note == "Umzug"
 
     def test_before_the_deadline_no_hardship_is_needed(self):
         scenario = self.scenario(TODAY + timedelta(days=1))
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(29):
             transfer = self.approve(scenario)
         assert transfer.status == "approved"
 
     def test_the_deadline_day_itself_is_not_past(self):
         scenario = self.scenario(TODAY)
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(29):
             transfer = self.approve(scenario)
         assert transfer.status == "approved"
 
@@ -172,7 +172,7 @@ class TestDeadlineInTheTransferView(DeadlineViewFixture):
         assert PlayerlistTransfer.objects.get().status == "pending"
 
     def test_the_hardship_note_is_passed_to_the_approval(self):
-        with self.assertNumQueries(51):
+        with self.assertNumQueries(53):
             response = self.client.post(
                 self.url,
                 {"action_type": "league_approve", "hardship_note": "Umzug"},

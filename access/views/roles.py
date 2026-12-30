@@ -13,13 +13,19 @@ refuse everyone, and only *on* lets the kernel decide. Nothing that exists
 changes while the area is *off*.
 """
 
+import logging
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.core.mail import EmailMultiAlternatives
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
@@ -33,6 +39,7 @@ from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Club, League, Team
 
 ACTION = "people.manage"
+logger = logging.getLogger(__name__)
 
 
 def _nobody_today() -> bool:
@@ -169,6 +176,9 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
             + "#"
             + token
         )
+        email_sent = _send_invitation_email(
+            row, roles.label_of(row.preset, row.action), link
+        )
         response = render(
             request,
             "access/invite_link.html",
@@ -177,10 +187,52 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
                 "role_label": roles.label_of(row.preset, row.action),
                 "link": link,
                 "back_url": self.url(),
+                "email_sent": email_sent,
             },
         )
         response["Cache-Control"] = "no-store"  # the link is shown only now
         return response
+
+
+def _send_invitation_email(invitation, role_label: str, link: str):
+    """Send the invitation link directly (D7); ``None`` when email is disabled."""
+    if not settings.NOTIFICATIONS_EMAIL_ENABLED:
+        return None
+    with translation.override("de"):
+        subject = _("access.invitations.email_subject")
+        context = {
+            "title": subject,
+            "body": _("access.invitations.email_body") % {"role": role_label},
+            "action_url": link,
+            "action_label": _("access.invitations.email_action"),
+            "settings_url": "",
+            "settings_label": "",
+            "reason": _("access.invitations.email_reason"),
+        }
+        text_body = render_to_string("notifications/email/base.txt", context)
+        html_body = render_to_string("notifications/email/base.html", context)
+    message = EmailMultiAlternatives(
+        subject=subject,
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[invitation.email],
+        reply_to=(
+            [settings.NOTIFICATIONS_REPLY_TO]
+            if getattr(settings, "NOTIFICATIONS_REPLY_TO", "")
+            else None
+        ),
+    )
+    message.attach_alternative(html_body, "text/html")
+    try:
+        message.send(fail_silently=False)
+    except Exception as error:  # the admin sees the failure; never log the link
+        logger.warning(
+            "access invitation email failed invitation=%s error=%s",
+            invitation.pk,
+            type(error).__name__,
+        )
+        return False
+    return True
 
 
 def _hours(value) -> int:

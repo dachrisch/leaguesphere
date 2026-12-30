@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="py-3">
+    <div class="mb-4">
+        <h1 class="h4 mb-1">{% translate "notifications.settings.title" %}</h1>
+        <p class="text-muted small mb-0">{% translate "notifications.settings.intro" %}</p>
+    </div>
+
+    {% if not has_email %}
+    <div class="alert alert-warning" role="alert">
+        {% translate "notifications.settings.no_email" %}
+    </div>
+    {% endif %}
+
+    <div class="list-group">
+        {% for row in rows %}
+        <div class="list-group-item">
+            <form method="post" action="{% url 'notifications-settings' %}" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="category" value="{{ row.category }}">
+                <div>
+                    <label class="form-check-label fw-semibold" for="email-{{ row.category }}">{{ row.label }}</label>
+                    <div class="small text-muted">
+                        {% if row.has_preference %}
+                            {% if row.enabled %}
+                                {% translate "notifications.settings.state_on" %}
+                            {% else %}
+                                {% translate "notifications.settings.state_off" %}
+                            {% endif %}
+                        {% elif row.mixed %}
+                            {% translate "notifications.settings.state_mixed" %}
+                        {% elif row.enabled %}
+                            {% translate "notifications.settings.state_default_on" %}
+                        {% else %}
+                            {% translate "notifications.settings.state_default_off" %}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" id="email-{{ row.category }}" name="enabled" type="checkbox"{% if row.enabled %} checked{% endif %}>
+                    </div>
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">
+                        {% translate "notifications.settings.save" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="text-muted small mt-3 mb-0">{% translate "notifications.settings.in_app_always_on" %}</p>
+</div>
+{% endblock %}

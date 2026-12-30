@@ -219,7 +219,8 @@ class RequestHubPageTest(RequestHubBase):
         assert "Offene Spieleränderungen" in body
         assert reverse("roster-transfer-list") in body
         assert reverse("roster-pass-number-list") in body
-        assert 'id="access-badge">3<' in body
+        assert "access-badge" not in body
+        assert 'class="ls-account__count">3<' in body
 
     def test_old_access_inbox_url_redirects_permanently(self):
         plain = self.get(self.la, "/access/inbox/")

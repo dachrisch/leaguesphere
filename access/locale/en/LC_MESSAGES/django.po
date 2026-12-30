@@ -469,6 +469,13 @@ msgstr ""
 "Send this link to the person. It is valid for 14 days, once, and is shown "
 "only now."
 
+#, python-format
+msgid "access.invite_link.email_sent %(email)s"
+msgstr "Invitation email sent to %(email)s."
+
+msgid "access.invite_link.email_failed"
+msgstr "The invitation email could not be sent. Please copy the link."
+
 msgid "access.ui.copy"
 msgstr "Copy"
 
@@ -919,6 +926,20 @@ msgstr "%(role)s removed for %(user)s."
 
 msgid "access.roles.granted"
 msgstr "%(role)s granted to %(user)s."
+
+msgid "access.invitations.email_subject"
+msgstr "Invitation to LeagueSphere"
+
+msgid "access.invitations.email_body"
+msgstr ""
+"You were invited to LeagueSphere (role: %(role)s). Use the following link to "
+"accept the invitation."
+
+msgid "access.invitations.email_action"
+msgstr "Accept invitation"
+
+msgid "access.invitations.email_reason"
+msgstr "You receive this email because you were invited to LeagueSphere."
 
 msgid "access.roles.hours_invalid"
 msgstr "The validity is a number of hours."

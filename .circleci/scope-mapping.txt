@@ -50,6 +50,10 @@ league_manager/.* run-images true
 core/.* run-python-core true
 core/.* run-images true
 
+# --- notifications (in-app inbox + email worker): core shard + image ---
+notifications/.* run-python-core true
+notifications/.* run-images true
+
 # --- home (personal home page): presentation only, core shard + image ---
 home/.* run-python-core true
 dbaccess/.* run-python-core true

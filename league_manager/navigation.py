@@ -42,6 +42,7 @@ _SECTION_ORDER = (
     "team",
     "orga",
     "auswertungen",
+    "notifications",
 )
 
 _SECTION_ALIASES = {
@@ -66,6 +67,9 @@ _SECTION_ALIASES = {
     "auswertungen": "auswertungen",
     "analytics": "auswertungen",
     "journey.menu.title": "auswertungen",
+    "notifications": "notifications",
+    "benachrichtigungen": "notifications",
+    "notifications.menu.section": "notifications",
 }
 
 # (section key, label) -> stable label key. The translated label cannot be the
@@ -127,6 +131,10 @@ _LABEL_KEYS = {
     ("orga", "Spielberichtsbogen"): "matchreport.menu.spielberichtsbogen",
     ("orga", "Match report"): "matchreport.menu.spielberichtsbogen",
     ("auswertungen", "Journey Dashboard"): "journey.menu.dashboard",
+    ("notifications", "Benachrichtigungen"): "notifications.menu.inbox",
+    ("notifications", "Notifications"): "notifications.menu.inbox",
+    ("notifications", "E-Mail-Einstellungen"): "notifications.menu.settings",
+    ("notifications", "Email settings"): "notifications.menu.settings",
 }
 
 _NON_WORD = re.compile(r"[^\W_]+", re.UNICODE)

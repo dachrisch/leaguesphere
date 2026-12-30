@@ -8,6 +8,7 @@ the session and clears the caches).
 import json
 
 from django.contrib.auth.models import AnonymousUser, User
+from django.core.cache import cache
 from django.middleware.csrf import get_token
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, TestCase, override_settings
@@ -57,6 +58,7 @@ class SwitchBase(TestCase):
 
     def setUp(self):
         Client().get(PERMISSIONS)  # warm the db-guard and maintenance caches
+        cache.clear()  # cold header caches (rollout, access count, bell count)
         pin_request_path_caches()  # fresh for the counted request, whatever ran before
 
     def switch(self, queries, **data):
@@ -194,13 +196,13 @@ class RenderBase(SwitchBase):
 class TestHeaderSwitcher(RenderBase):
     def test_off_renders_no_switcher_and_costs_no_query(self):
         self.set_mode(self.w.a, "gamedays", "on")
-        html = self.render(HEADER, self.request(self.la, self.w.a), 0)
+        html = self.render(HEADER, self.request(self.la, self.w.a), 1)
         assert "league-switcher" not in html
         assert "switch-league" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_every_area_off_is_hidden_after_one_query(self):
-        html = self.render(HEADER, self.request(self.la), 1)  # the rollout switches
+        html = self.render(HEADER, self.request(self.la), 2)  # rollout switches + bell
         assert "league-switcher" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
@@ -208,14 +210,14 @@ class TestHeaderSwitcher(RenderBase):
         # the test weekend: every area *shadow*, nothing visible changes
         for league in (self.w.a, self.w.b):
             self.set_mode(league, "gamedays", "shadow")
-        html = self.render(HEADER, self.request(self.la), 1)
+        html = self.render(HEADER, self.request(self.la), 2)
         assert "league-switcher" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_one_area_on_shows_the_users_leagues(self):
         self.set_mode(self.w.b, "scoring", "on")
-        # rollout, grants, UNION
-        html = self.render(HEADER, self.request(self.la, self.w.a), 3)
+        # rollout, grants, UNION, bell count
+        html = self.render(HEADER, self.request(self.la, self.w.a), 4)
         assert 'data-testid="league-switcher"' in html
         assert 'name="league" value="a"' in html
         assert 'name="league" value="b"' in html
@@ -229,14 +231,14 @@ class TestHeaderSwitcher(RenderBase):
     @override_settings(AUTHZ_CONTEXT=True)
     def test_without_an_active_league_the_toggle_invites_a_choice(self):
         self.set_mode(self.w.b, "scoring", "on")
-        html = self.render(HEADER, self.request(self.la), 3)
+        html = self.render(HEADER, self.request(self.la), 4)
         assert "</i>Liga wählen\n" in html
         assert 'aria-current="true"' not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_the_active_league_is_marked_with_a_check(self):
         self.set_mode(self.w.b, "scoring", "on")
-        html = self.render(HEADER, self.request(self.la, self.w.a), 3)
+        html = self.render(HEADER, self.request(self.la, self.w.a), 4)
         assert html.count("bi-check2") == 1
         assert 'aria-current="true"' in html
 
@@ -252,7 +254,7 @@ class TestHeaderSwitcher(RenderBase):
     def test_one_league_is_hidden(self):
         user = self.only_a
         self.set_mode(self.w.a, "gamedays", "on")
-        html = self.render(HEADER, self.request(user), 3)
+        html = self.render(HEADER, self.request(user), 4)
         assert "league-switcher" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
@@ -260,7 +262,7 @@ class TestHeaderSwitcher(RenderBase):
         user = self.tm_x_la_b
         # a third league, *on*, that the user is not in
         self.set_mode(self.league_c, "gamedays", "on")
-        html = self.render(HEADER, self.request(user), 3)
+        html = self.render(HEADER, self.request(user), 4)
         assert "league-switcher" not in html
 
     @override_settings(AUTHZ_CONTEXT=True)
@@ -329,13 +331,13 @@ class TestSwitcherReusesTheRequestCache(RenderBase):
     def test_a_page_that_decided_pays_nothing_for_the_hidden_switcher(self):
         # the can() through the switch loads the rollout rows; the header reuses them
         assert "league-switcher" not in self.page(False, 1)
-        assert "league-switcher" not in self.page(True, 1)
+        assert "league-switcher" not in self.page(True, 2)
 
     def test_a_page_that_decided_pays_only_the_union_for_a_shown_switcher(self):
         self.set_mode(self.w.a, "gamedays", "on")
         # with the area on, can() reads rollout and grants; the switcher adds the UNION
         self.page(False, 2)
-        assert 'data-testid="league-switcher"' in self.page(True, 3)
+        assert 'data-testid="league-switcher"' in self.page(True, 4)
 
     @override_settings(ROOT_URLCONF="access.tests.authz_urls")
     def test_the_error_page_uses_the_requests_actor(self):

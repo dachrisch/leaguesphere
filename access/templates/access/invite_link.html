@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}
+{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 40rem">
         <h1 class="h4 mb-1">{% translate "access.invitations.link_title" %}</h1>
@@ -6,6 +7,11 @@
             {% translate "access.ui.for" %} <strong>{{ invitation.email }}</strong> {% translate "access.invitations.as_role" %} <strong>{{ role_label }}</strong>.
             {% translate "access.invitations.link_help" %}
         </p>
+        {% if email_sent is True %}
+        <div class="alert alert-success" role="status">{% blocktranslate with email=invitation.email %}access.invite_link.email_sent {{ email }}{% endblocktranslate %}</div>
+        {% elif email_sent is False %}
+        <div class="alert alert-warning" role="alert">{% translate "access.invite_link.email_failed" %}</div>
+        {% endif %}
         <div class="input-group mb-3">
             <input class="form-control" id="invite-link" readonly value="{{ link }}">
             <button class="btn btn-outline-secondary" type="button"

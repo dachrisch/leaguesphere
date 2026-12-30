@@ -131,8 +131,9 @@ class FileAndDecideTest(RequestTestBase):
     def test_file_then_approve_grants_and_audits(self):
         # the team; savepoint, the requester's row lock, the open-request cap,
         # rollout, its leagues, grants (no D42 check: SCOREKEEPER carries no
-        # people.manage), savepoint, insert, release, release
-        with self.assertNumQueries(11):
+        # people.manage), savepoint, insert, release, release, and the
+        # notification rows for the request and its approvers
+        with self.assertNumQueries(20):
             row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         assert row.is_open and row.open_key
         assert not Grant.objects.filter(user=self.target).exists()
@@ -513,7 +514,7 @@ class ReviewFindingsTest(RequestTestBase):
 
     def test_withdraw_and_expiry_are_stamped(self):
         row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(4):
             service.withdraw(self.actor(self.target), row.pk)
         row.refresh_from_db()
         assert row.decided_at is not None and row.open_key is None

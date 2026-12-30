@@ -177,7 +177,9 @@ class PassNumberService:
                     changes=changes,
                     note=note,
                 )
-            NotificationService.player_change_requested(request, playerlist)
+            NotificationService.player_change_requested(
+                request, playerlist, actor=actor
+            )
         return request
 
     def decide(
