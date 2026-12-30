@@ -27,4 +27,4 @@ promise. "Internal" means unsupported, not secret.
   schema of all internal endpoints stays staff-only at `/api/schema/`.
 - Data licence: CC BY-NC 4.0, served at `/data-license.txt`
 - Agent-facing summary: `/llms-dynamic.txt`, `/facts.json`
-- Decision and design: [planning/current/2026-10-04-snapshot-only-public-api.md](../../planning/current/2026-10-04-snapshot-only-public-api.md)
+- Decision and design: [planning/history/2026-10-04-snapshot-only-public-api.md](../../planning/history/2026-10-04-snapshot-only-public-api.md)

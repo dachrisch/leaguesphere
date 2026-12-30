@@ -1,5 +1,7 @@
 # Spielberichtsbogen vs. Flag-BSO 2026: gap analysis
 
+> **Status:** completed — archived 2026-12-30.
+
 **Date:** 2026-12-13.
 **Rules:** [BSO Flag Football 2026](https://afvd.de/wp-content/uploads/2026/03/Flag-BSO-2026.pdf), Stand 06.01.2026.
 **Compared with:** the sheets of [#3004](https://github.com/dachrisch/leaguesphere/pull/3004)

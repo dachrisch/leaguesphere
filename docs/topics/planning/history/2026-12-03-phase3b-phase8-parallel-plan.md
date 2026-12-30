@@ -599,7 +599,7 @@ more, mostly limited by the stage queue and by review.
 ## 8. Agent brief (copy for each stream)
 
 ```text
-You implement stream <ID> of docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md.
+You implement stream <ID> of docs/topics/planning/history/2026-12-03-phase3b-phase8-parallel-plan.md.
 Read §2 (rules for parallel work) and your stream's section; read the module AGENTS.md of every
 module you touch. Claim the stream on the parent issue (#<N4|N5 issue>) with "claiming <ID>".
 
@@ -624,7 +624,7 @@ module you touch. Claim the stream on the parent issue (#<N4|N5 issue>) with "cl
 Split the large modules Phase 3 did not name, orchestration-only, no UX change; close the gates
 Phase 5 deferred (props budget, complexity, components-without-api, size ratchet).
 
-Plan: docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md §3
+Plan: docs/topics/planning/history/2026-12-03-phase3b-phase8-parallel-plan.md §3
 
 ## Streams (claim with a comment "claiming <ID>")
 - [ ] BE1 officials/selfservice.py -> package (identity / policy / navigation / views)
@@ -652,7 +652,7 @@ Plan: docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md §
 ## Goal
 One API contract and one event vocabulary for the backend and every frontend.
 
-Plan: docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md §4
+Plan: docs/topics/planning/history/2026-12-03-phase3b-phase8-parallel-plan.md §4
 
 ## Streams (claim with a comment "claiming <ID>")
 - [ ] C1 OpenAPI schema (drf-spectacular), committed + CI diff check

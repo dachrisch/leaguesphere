@@ -1,6 +1,6 @@
 # Architecture remediation, Phases 0–4 (2026-11-30)
 
-Outcome record for the [architecture remediation roadmap](../docs/topics/planning/current/2026-11-25-architecture-remediation-roadmap.md).
+Outcome record for the [architecture remediation roadmap](../docs/topics/planning/history/2026-11-25-architecture-remediation-roadmap.md).
 Phases 0–4 are merged; Phase 5 (Enforcement & docs, #2541) remains open. The detailed plans and
 Phase 2 records are archived under
 [docs/topics/planning/history/](../docs/topics/planning/history/).

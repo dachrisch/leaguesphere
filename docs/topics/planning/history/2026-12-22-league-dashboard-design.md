@@ -1,5 +1,7 @@
 # League dashboard: design
 
+> **Status:** completed — archived 2026-12-30.
+
 Approved 2026-12-22 from interactive mockups (desktop, mobile, special cases).
 
 ## Intent

@@ -1,5 +1,7 @@
 # Shared Worktree Environment Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Stop linked LeagueSphere worktrees from each owning a full `.venv`
@@ -794,7 +796,7 @@ git commit -m "feat(worktrees): add CLI, root selection and shared-store GC"
 Review hardening:
 ```bash
 git add scripts/worktree_env.py scripts/tests/test_worktree_env.py \
-  docs/topics/planning/current/2026-12-23-shared-worktree-env.md
+  docs/topics/planning/history/2026-12-23-shared-worktree-env.md
 git commit -m "fix(worktrees): make GC fail closed and cover CLI"
 ```
 

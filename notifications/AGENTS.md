@@ -11,6 +11,11 @@ The in-app notification inbox (`/notifications/`), its header bell, per-category
 - `models.py` — `Notification` (one user), `EmailDelivery` (one address, optional notification), `EmailPreference` (only explicit user choices).
 - `rendering.py` — renders `kind + params` into title/body in the active language and builds the shared email message. Email links for a user go through `/notifications/<pk>/open/` (D11).
 - `worker.py` + `management/commands/run_notification_worker.py` — claims due deliveries with `locked_at`, retries with backoff (max 5), takes over abandoned claims, fails permanent SMTP 5xx at once, fails rows older than 3 days, prunes old rows. With `NOTIFICATIONS_EMAIL_ENABLED` off, pending rows become `recorded`.
+- `management/commands/notification_delivery_status.py` — one-query delivery report
+  (`pending`, `due`, `stuck`, `failed`, `oldest_pending_age`, …); exits non-zero when
+  `failed > 0`, so a cron/monitoring check can alert. `--allow-failures` only prints.
+  `EmailDeliveryAdmin` lists `available_at`, `locked_at` and `last_error` next to the
+  status filter (`/admin/notifications/emaildelivery/?status__exact=failed`).
 - `management/commands/send_test_email.py` — smoke-test email through the configured backend.
 - `views.py`, `urls.py`, `templates/notifications/` — list (25/page, unread filter, mark all read), open (own rows only, 404 otherwise, relative targets only), settings (one email switch per category).
 - `templatetags/notification_bell.py` — the header bell's unread count. Authenticated requests carry it as `user.unread_notification_count` from `auth_backends.NotificationsBackend` (no extra query); other callers use the cached `unread_count()`. The bell markup lives in `league_manager/templates/includes/site_header.html`.

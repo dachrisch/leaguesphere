@@ -1,5 +1,7 @@
 # Scorecard v2 — Field Test Feedback (Game 9316, 1st half)
 
+> **Status:** completed — archived 2026-12-30.
+
 > **Source:** written feedback from an operator who scored the first half of game 9316 with
 > `/scorecard/v2/` (play-by-play, 2026-11). This plan triages every point against the code on
 > `master` (release 5.13.1), names the cause where one is visible, and orders the work into
@@ -7,7 +9,7 @@
 >
 > **Related:** [Rules Validation](./2026-11-05-scorecard-rules-validation.md) (several points are
 > the still-open S2.T5 *try state* and the §9.4 local-rule questions),
-> [Feature Plan](./2026-10-27-scorecard-feature-plan.md), [Overview](../../features/scorecard-v2/overview.md).
+> [Feature Plan](../current/2026-10-27-scorecard-feature-plan.md), [Overview](../../features/scorecard-v2/overview.md).
 
 **Guiding principle (unchanged, meeting 2026-11-05):** *field calls win* — the app may derive,
 suggest and warn, but the operator can always override, and `Feldposition` always wins.

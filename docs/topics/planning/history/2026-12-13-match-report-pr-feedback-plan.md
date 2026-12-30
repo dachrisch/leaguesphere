@@ -1,5 +1,7 @@
 # Match report: PR #3004 review feedback and open items
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** execute natively (superpowers:executing-plans), one review of the
 > whole branch at the end. Test first.
 

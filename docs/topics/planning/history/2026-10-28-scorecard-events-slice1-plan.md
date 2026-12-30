@@ -1,5 +1,7 @@
 # Scorecard Events — Slice 1 Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 **Design:** [Scorecard Event Architecture](./2026-10-28-scorecard-event-architecture.md) (decisions taken 2026-10-28).
 **Goal of this slice:** the scorecard app stops writing game state. Its writes become append-only events; the server projects them into today's `TeamLog` shape and serves a feed the liveticker consumes. No app release is required for any task here.
 

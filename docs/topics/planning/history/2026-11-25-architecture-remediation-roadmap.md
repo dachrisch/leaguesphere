@@ -1,5 +1,7 @@
 # Architecture Remediation Roadmap (agreed, 2026-11-25)
 
+> **Status:** completed — archived 2026-12-30.
+
 > **Status (2026-12-03):** Phases 0–5 (#2536–#2541) and the scan follow-ups Q, 6 and 7
 > (#2624–#2626) are merged and closed. **Next:** Phase 3b (N4) and Phase 8 (N5), planned for
 > parallel agents in [the Phase 3b / Phase 8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md)

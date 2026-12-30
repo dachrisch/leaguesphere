@@ -359,6 +359,32 @@ class TestStaffOnlyHelpTopic(TestCase):
         assert self._topic_url() not in response.content.decode()
 
 
+NEW_SURFACE_TOPICS = ["notifications", "league-dashboard", "team-dashboard"]
+
+
+class TestNewSurfaceTopics(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_topics_render_in_german_and_english(self):
+        for slug in NEW_SURFACE_TOPICS:
+            german = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
+            assert german.status_code == 200, slug
+            assert "<h1" in german.content.decode(), slug
+            self.client.cookies["django_language"] = "en"
+            english = self.client.get(reverse("help-topic", kwargs={"slug": slug}))
+            assert english.status_code == 200, slug
+            assert '<html lang="en">' in english.content.decode(), slug
+            self.client.cookies.clear()
+
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_home_links_the_notifications_topic(self):
+        response = self.client.get(reverse("help-topic", kwargs={"slug": "home"}))
+
+        assert (
+            reverse("help-topic", kwargs={"slug": "notifications"})
+            in response.content.decode()
+        )
+
+
 class TestHelpQueryBudget(TestCase):
     def test_an_anonymous_topic_page_costs_one_query(self):
         # The DB-guard (10 s) and maintenance (30 s) caches are process-global;

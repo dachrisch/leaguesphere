@@ -5,7 +5,7 @@
 | **Status** | Approved setup (Chris, 2026-12-08: decisions X1–X6 in §8). The #2594 checklist (§9) is added when the build starts |
 | **Date** | 2026-12-08 |
 | **Executes** | [Implementation plan v2](./2026-12-01-multi-tenant-rbac-implementation-plan.md) (55 PRs, R0–R7). This doc adds **no** scope: it says who builds which PR, in which order, and how the pieces meet. If the two disagree, the implementation plan wins |
-| **Builds on** | The parallel-work rules of the [Phase 3b/8 plan](./2026-12-03-phase3b-phase8-parallel-plan.md) §2 (file ownership, shared-file protocol, stage queue), which worked for 16 streams |
+| **Builds on** | The parallel-work rules of the [Phase 3b/8 plan](../history/2026-12-03-phase3b-phase8-parallel-plan.md) §2 (file ownership, shared-file protocol, stage queue), which worked for 16 streams |
 | **Summary** | [The plan on one page](./2026-12-08-multi-tenant-rbac-overview.md) |
 
 **In one paragraph.** One **coordinator** session (this RBAC session) owns the order of the PRs

@@ -5,11 +5,14 @@ LeagueSphere follows a modern hybrid architecture, combining a robust Django bac
 ## 🏗 High-Level Architecture
 
 ### Backend: Django 6.1.3 (REST Framework)
-- **Role**: Serves as the central API, manages data persistence, handles authentication (DRF + Knox), and performs complex business logic for tournament management.
+- **Role**: Serves as the central API, manages data persistence, handles authentication (session login, Knox tokens for API clients, Moodle for referees), and performs complex business logic for tournament management.
 - **Key Modules**:
   - `gamedays`: Core scheduling and tournament logic.
   - `gameevents`: Append-only event store and projectors; the source of truth for v2 games.
-  - `accounts`: User authentication and authorization.
+  - `accounts`: User authentication; issues the Knox tokens and session logins.
+  - `access`: Multi-tenant RBAC grant kernel, rollout switches and league administration.
+  - `notifications`: In-app notification inbox and queued email delivery.
+  - `roster`: Season-scoped roster domain (players, participation, transfers).
   - `league_table`: Dynamic standings calculation.
   - `teammanager`: Club and roster management.
   - `core`: Shared kernel (menu, ETag, HTML, serializer and URL helpers); imports no app.
@@ -42,7 +45,7 @@ disagree.
 ### API Communication
 - All frontend apps communicate with the Django backend via a RESTful API.
 - Endpoints follow the `api/` prefix (e.g., `/api/gamedays/`).
-- Authentication is handled via Knox tokens.
+- Authentication uses Django sessions for the web pages and most apps, Knox tokens for API clients, and the Moodle session for referees. Authorization goes through the `core.authz` port with policies registered by `access` (see [ADR 0031](./adr/0031-rbac-grant-model.md)).
 
 ### Static Assets
 - Django's `collectstatic` command aggregates all built frontend assets and project-wide static files for production delivery.

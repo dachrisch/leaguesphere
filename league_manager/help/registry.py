@@ -186,6 +186,39 @@ HELP_TOPICS = [
         order=16,
     ),
     HelpTopic(
+        slug="notifications",
+        group="funktionen",
+        title={"de": "Benachrichtigungen in der App", "en": "In-app notifications"},
+        summary={
+            "de": "Glocke, Posteingang und E-Mail-Schalter für Aufgaben und Änderungen im Konto.",
+            "en": "Bell, inbox and email switches for tasks and changes in your account.",
+        },
+        icon="bi-inbox",
+        order=17,
+    ),
+    HelpTopic(
+        slug="league-dashboard",
+        group="spielbetrieb",
+        title={"de": "Liga-Dashboard", "en": "League dashboard"},
+        summary={
+            "de": "Die Ligaseite mit kommenden und vergangenen Spieltagen, Tabelle, Teams und Statistiken auf einen Blick.",
+            "en": "The league page at a glance: upcoming and past gamedays, table, teams and statistics.",
+        },
+        icon="bi-grid-1x2",
+        order=11,
+    ),
+    HelpTopic(
+        slug="team-dashboard",
+        group="spielbetrieb",
+        title={"de": "Teamseite", "en": "Team dashboard"},
+        summary={
+            "de": "Die öffentliche Seite eines Teams: nächstes Spiel, Kennzahlen, Kader, Spieltage und Tabelle.",
+            "en": "A team's public page: next game, key figures, roster, gamedays and table.",
+        },
+        icon="bi-person-badge",
+        order=13,
+    ),
+    HelpTopic(
         slug="share-widget",
         group="funktionen",
         title={"de": "Website einbinden", "en": "Embed on your website"},

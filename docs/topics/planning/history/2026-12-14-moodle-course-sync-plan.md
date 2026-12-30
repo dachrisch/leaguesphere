@@ -1,5 +1,7 @@
 # Moodle License Course Sign-ups Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Staff sync license course sign-ups from Moodle; the Landesverband officials list and a CSV download show them with level and course day.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Django, `requests`, MariaDB (SQLite locally), pytest, server-rendered templates.
 
-**Spec:** `docs/topics/planning/current/2026-12-14-moodle-course-sync-design.md`
+**Spec:** `docs/topics/planning/history/2026-12-14-moodle-course-sync-design.md`
 
 ## Global Constraints
 

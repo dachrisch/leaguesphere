@@ -28,6 +28,9 @@ class EmailDeliveryAdmin(ReadOnlyAdmin):
         "recipient_email",
         "status",
         "attempts",
+        "available_at",
+        "locked_at",
+        "last_error",
         "created_at",
         "sent_at",
     )

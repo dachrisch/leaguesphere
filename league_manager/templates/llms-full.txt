@@ -41,6 +41,8 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Spieltage](https://leaguesphere.app/help/gamedays/): Spielpläne, Ergebnisse und der Tagesstatus eines Spieltags.
 - [Team-Anmeldung zu Spieltagen](https://leaguesphere.app/help/team-applications/): Teams bewerben sich innerhalb eines Anmeldefensters um die Teilnahme an einem Spieltag; die Organisation plant danach nach Eingangsreihenfolge.
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
+- [Liga-Dashboard](https://leaguesphere.app/help/league-dashboard/): Die Ligaseite mit kommenden und vergangenen Spieltagen, Tabelle, Teams und Statistiken auf einen Blick.
+- [Teamseite](https://leaguesphere.app/help/team-dashboard/): Die öffentliche Seite eines Teams mit nächstem Spiel, Kennzahlen, Kader, Spieltagen und Tabelle.
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
 - [Team verlässt Verein und wird umbenannt](https://leaguesphere.app/help/team-leave-rename/): Vereinswechsel und Umbenennung eines Teams mit Genehmigung, Namenshistorie, Verlauf und Moodle-Abgleich.
 - [Vereine](https://leaguesphere.app/help/clubs/): Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams; Staff sehen den Änderungsverlauf.
@@ -52,6 +54,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Auswertungen](https://leaguesphere.app/help/journey-analytics/): Nur für Staff – Nutzung, Kaderverwaltung und Saisonbereitschaft im Journey Dashboard; dazu Spiel-Fortschritt und Vereinskennzahlen.
 - [Liveticker](https://leaguesphere.app/help/live-ticker/): Live-Ergebnisse und Spielverlauf eines Spieltags, ohne Neuladen.
 - [Benachrichtigungen & Kalender](https://leaguesphere.app/help/fan-notifications/): Teams folgen, Push-Nachrichten und Spieltage als Kalender abonnieren.
+- [Benachrichtigungen in der App](https://leaguesphere.app/help/notifications/): Glocke, Posteingang und E-Mail-Schalter für Aufgaben und Änderungen im Konto.
 - [Einsätze selbst verwalten](https://leaguesphere.app/help/manage-duties/): Offene Einsätze übernehmen, fehlende Spiele nachtragen und eigene Meldungen pflegen.
 - [Website einbinden](https://leaguesphere.app/help/share-widget/): Spielplan, Ergebnisse und Tabellen per Widget auf der eigenen Website zeigen.
 - [Gameday Designer](https://leaguesphere.app/help/gameday-designer/): Spielpläne mit geführtem Start und wiederverwendbaren Vorlagen erstellen.

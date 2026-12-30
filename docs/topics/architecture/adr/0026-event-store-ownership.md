@@ -7,7 +7,7 @@ already final).
 
 **Owner:** the maintainer. In the historical Q1 wording "Leon" owned the
 scorecard scope and his sign-off was still outstanding; that sign-off is no
-longer required. See `docs/topics/planning/current/2026-10-28-scorecard-event-architecture.md`.
+longer required. See `docs/topics/planning/history/2026-10-28-scorecard-event-architecture.md`.
 
 This ADR supersedes Q1 of that document. The old "Leon — default in force"
 wording is historical and is retained there for traceability.
@@ -94,7 +94,7 @@ backfill. This ADR records that decision and makes it discoverable.
 
 ## References
 
-- [Architecture remediation roadmap](../../planning/current/2026-11-25-architecture-remediation-roadmap.md) §4.3–4.5
-- [Scorecard event architecture](../../planning/current/2026-10-28-scorecard-event-architecture.md) — Q1 (superseded)
+- [Architecture remediation roadmap](../../planning/history/2026-11-25-architecture-remediation-roadmap.md) §4.3–4.5
+- [Scorecard event architecture](../../planning/history/2026-10-28-scorecard-event-architecture.md) — Q1 (superseded)
 - [Phase 2 plan](../../planning/history/2026-11-25-phase2-plan.md)
 - [Scorecard events operations guide](../../guides/scorecard-events-operations.md)

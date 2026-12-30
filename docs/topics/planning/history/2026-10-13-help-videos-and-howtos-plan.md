@@ -1,5 +1,7 @@
 # Help Videos & Howtos Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Record four silent, German-captioned walkthrough videos for the headline 2026 features and wire them into the in-app help section, so each `/help/<slug>/` topic shows a YouTube walkthrough alongside its already-written Markdown howto.

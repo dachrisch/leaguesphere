@@ -1,5 +1,7 @@
 # Association List: Links, F4 Legend, Summary and Search — Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** On the Landesverband officials list, link each official to their profile and each team to its officials page, explain licence level F4, show summary numbers above the table and filter it as you type.
