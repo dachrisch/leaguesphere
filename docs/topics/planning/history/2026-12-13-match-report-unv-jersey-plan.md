@@ -1,5 +1,7 @@
 # Jersey numbers of unsportsmanlike conduct on the sheets: fix plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** implement task by task, test first. Spec: finding A1 in the
 > [gap analysis](./2026-12-13-match-report-bso-gap-analysis.md). Lands on
 > `feat/matchreport-sheets` (#3004).

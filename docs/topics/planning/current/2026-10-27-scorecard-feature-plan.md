@@ -106,7 +106,7 @@ The app writes only events; a server-side service derives score, period, penalti
 
 | ID | Idea | Status | Layer / note |
 |---|---|---|---|
-| `I5.1` | Event-only writes with a per-event sequence counter; consumers derive state | `next` | **Designed** ([event architecture](./2026-10-28-scorecard-event-architecture.md)): slice 1 = event store + projection channel + liveticker. Decisions taken 2026-10-28; `Q1`'s default (events lead for v2 games) is in force pending Leon, and slice 1 does not depend on it |
+| `I5.1` | Event-only writes with a per-event sequence counter; consumers derive state | `next` | **Designed** ([event architecture](../history/2026-10-28-scorecard-event-architecture.md)): slice 1 = event store + projection channel + liveticker. Decisions taken 2026-10-28; `Q1`'s default (events lead for v2 games) is in force pending Leon, and slice 1 does not depend on it |
 
 ## §6 v3 — live event capture and statistics
 

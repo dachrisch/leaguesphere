@@ -6,7 +6,7 @@
 Generates **match reports**: the *Spieltagsbericht* (gameday summary), one
 *Spielberichtsbogen* per game in the style of the AFVD sheet, and A4 print views of
 both, saved as PDF from the browser. Design:
-[match report sheets](../docs/topics/planning/current/2026-12-12-match-report-sheets-design.md).
+[match report sheets](../docs/topics/planning/history/2026-12-12-match-report-sheets-design.md).
 
 ## Role in the system
 A thin **service/reporting app** with no models of its own. It reads data owned by

@@ -1,5 +1,7 @@
 # Scorecard v2
 
+> **Status:** completed — archived 2026-12-30.
+
 > **REQUIRED SUB-SKILL:** Use `executing-plans` (or `subagent-driven-development`) to implement this plan task by task.
 
 **Goal:** Build Scorecard v2 as a complete, offline-capable field app served from `/scorecard/v2/` — gameday selection, preparation, live tracking, offline capture and the finalised result — while the existing scorecard keeps running untouched at `/scorecard/`.
@@ -201,7 +203,7 @@ Event names are a wire format shared with ticker, statistics and match report. D
 
 ## Task 0: Workspace and baseline
 
-**Files:** the plan itself (`docs/topics/planning/current/2026-10-26-scorecard-v2.md`), `docs/topics/planning/README.md`.
+**Files:** the plan itself (`docs/topics/planning/history/2026-10-26-scorecard-v2.md`), `docs/topics/planning/README.md`.
 
 **Step 1: Branch from master, not from a feature branch**
 
@@ -217,7 +219,7 @@ cd /root/dev/dachrisch/leaguesphere-scorecard-v2
 
 ```bash
 cp <wherever this file was written>/2026-10-26-scorecard-v2.md docs/topics/planning/current/
-git add docs/topics/planning/current/2026-10-26-scorecard-v2.md docs/topics/planning/README.md
+git add docs/topics/planning/history/2026-10-26-scorecard-v2.md docs/topics/planning/README.md
 git commit -m "docs(scorecard-v2): add the implementation plan"
 ```
 

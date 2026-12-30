@@ -1,5 +1,7 @@
 # Scorecard v2 Offline Scenario Tests Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Show what Scorecard v2 does today when phones go offline, die, return late or compete for a game, using two independent browsers on one laptop, so the team can decide take-over rules (Q4) from evidence.

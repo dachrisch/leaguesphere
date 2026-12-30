@@ -11,7 +11,7 @@ Status: **default**. `/scorecard/` redirects here; the old app is being sunset
 ([plan and rollback](../legacy-app-sunset.md)).
 
 - Plan and task list:
-  [Scorecard v2 plan](../../planning/current/2026-10-26-scorecard-v2.md)
+  [Scorecard v2 plan](../../planning/history/2026-10-26-scorecard-v2.md)
 - Follow-up backlog (every idea from the 2026-10-27 review, with status):
   [Scorecard feature plan](../../planning/current/2026-10-27-scorecard-feature-plan.md)
 - Help topic: [Scorecard v2](/help/scorecard-v2/) (in-app, German)

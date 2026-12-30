@@ -1,5 +1,7 @@
 # League Dashboard Implementation Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:test-driven-development.
 > One task = one GitHub issue = one PR in one `gh stack`.
 

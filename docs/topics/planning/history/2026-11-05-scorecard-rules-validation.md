@@ -1,5 +1,7 @@
 # Scorecard — Rules Validation & Rule Definition Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **Coordinator:** this plan owns the scorecard rules work and the meeting adjustments of
 > 2026-11-05 (§9). Implementation is approved. Every PR stays a **draft** until Christian merges.
 

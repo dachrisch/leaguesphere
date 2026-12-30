@@ -3,7 +3,7 @@
 The scorecard writes append-only `GameEvent` rows; `TeamLog` and `GameState`
 are projections of that log. This guide covers the read side the liveticker
 uses and the two commands that prove (and repair) the projection. Background:
-[slice 1 plan](../planning/current/2026-10-28-scorecard-events-slice1-plan.md).
+[slice 1 plan](../planning/history/2026-10-28-scorecard-events-slice1-plan.md).
 
 ## `GET /api/game/<id>/feed?after=<seq>`
 

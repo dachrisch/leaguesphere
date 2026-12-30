@@ -1,6 +1,6 @@
 # Architecture remediation, Phase 5 and scan follow-ups Q, 6, 7 (2026-12-03)
 
-Outcome record for the [architecture remediation roadmap](../docs/topics/planning/current/2026-11-25-architecture-remediation-roadmap.md).
+Outcome record for the [architecture remediation roadmap](../docs/topics/planning/history/2026-11-25-architecture-remediation-roadmap.md).
 It continues [the Phases 0–4 record](./2026-11-30_architecture-remediation-phases-0-4.md).
 The Phase 5 plan is archived under [docs/topics/planning/history/](../docs/topics/planning/history/).
 
@@ -31,6 +31,6 @@ The Phase 5 plan is archived under [docs/topics/planning/history/](../docs/topic
 
 - **N4, Phase 3b (second split wave)** and **N5, Phase 8 (shared API contract and event
   vocabulary).** Both are re-measured and cut into parallel, file-owned workstreams in
-  [the Phase 3b / Phase 8 plan](../docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md).
+  [the Phase 3b / Phase 8 plan](../docs/topics/planning/history/2026-12-03-phase3b-phase8-parallel-plan.md).
   Their parent issues are drafted there and are not yet filed.
 - **RBAC (#2594)** is planned in its own PR (#2601).

@@ -1,5 +1,7 @@
 # SOLID and Architecture Scan: Proposal (2026-11-28)
 
+> **Status:** completed — archived 2026-12-30.
+
 > **Status (2026-12-03):** partly delivered. N1 → #2624 (Q), N2 → #2625 (Phase 6) and
 > N3 → #2626 (Phase 7) shipped and are closed; the #2540/#2541 scope additions shipped with
 > Phases 4 and 5. **N4 and N5 are not filed yet**: they are re-measured and planned for parallel
@@ -115,7 +117,7 @@ Numbering continues the roadmap. The delivery workflow (refine → `gh stack` �
 ```markdown
 ## Goal
 Fix five small contract and safety defects found by the 2026-11-28 SOLID scan
-(`docs/topics/planning/current/2026-11-28-solid-architecture-scan.md`, B7/B9/F6/F1).
+(`docs/topics/planning/history/2026-11-28-solid-architecture-scan.md`, B7/B9/F6/F1).
 
 ## Scope
 - passcheck validators: `BaseValidator.is_valid -> bool`, but three subclasses raise and two return `False`

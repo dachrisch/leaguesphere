@@ -1,5 +1,7 @@
 # League Management & Result Recording — Help Topics + Videos Plan
 
+> **Status:** completed — archived 2026-12-30.
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Add three new in-app help topics — *Liga & Spieltag verwalten* (staff league lifecycle), *Ergebnisse erfassen* (Scorecard result entry) and *Offizielle: Übersicht & Statistik* — each with a German-captioned walkthrough video wired into `/help/<slug>/`, so the two most important user jobs (running a league, recording results) are documented and shown.

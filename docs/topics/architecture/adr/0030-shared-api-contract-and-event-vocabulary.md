@@ -3,7 +3,7 @@
 ## Status
 
 **Accepted 2026-12-04** (Phase 8, N5; plan approved in #2725,
-`docs/topics/planning/current/2026-12-03-phase3b-phase8-parallel-plan.md` §4).
+`docs/topics/planning/history/2026-12-03-phase3b-phase8-parallel-plan.md` §4).
 Tracking issue: #2730. Implemented by C1/C1b/C2 (contract), C3a–e (adoption),
 V1/V2 (vocabulary), V3a–c (adoption) and gated by G8.
 
