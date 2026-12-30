@@ -62,6 +62,11 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
         self.scope = get_object_or_404(self.model, pk=self.kwargs["pk"])
         return self.scope
 
+    def get_can_league(self, league):
+        # the scope object decides; another active league in the session must
+        # not narrow a league, club or team roles page
+        return None
+
     def get_context_data(self, **kwargs):
         actor, _unused = actor_for(self.request)
         presets, single_actions = roles.options(actor, self.scope)

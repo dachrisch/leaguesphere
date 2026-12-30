@@ -10,6 +10,7 @@
 {% translate "league_manager.nav.open_search" as open_search_label %}
 {% translate "league_manager.nav.close_search" as close_search_label %}
 {% translate "league_manager.nav.account" as account_label %}
+{% translate "league_manager.nav.my_teams" as my_teams_label %}
 {% translate "league_manager.nav.my_accesses" as my_accesses_label %}
 {% translate "league_manager.nav.roles_manage" as roles_manage_label %}
 {% translate "league_manager.nav.roles_request" as roles_request_label %}
@@ -115,6 +116,10 @@
             <a class="ls-account__item" href="{% url 'home' %}">
                 <span>{{ my_area }}</span>
                 <i aria-hidden="true" class="bi bi-person"></i>
+            </a>
+            <a class="ls-account__item" href="{% url 'teammanager' %}" id="teams-nav">
+                <span>{{ my_teams_label }}</span>
+                <i aria-hidden="true" class="bi bi-people"></i>
             </a>
             {% if access.impersonate_url %}
             <a class="ls-account__item" href="{{ access.impersonate_url }}" id="impersonate-nav">

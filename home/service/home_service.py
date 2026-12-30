@@ -37,7 +37,7 @@ from .cards.providers import (  # noqa: F401
     resolve_provider,
 )
 
-CLUB_LIST_URL_NAME = "club-list"
+TEAMMANAGER_URL_NAME = "teammanager"
 OFFICIALS_URL_NAME = "view-officials-list-for-all-teams"
 HELP_URL_NAME = "help-index"
 SEASON_LIST_URL_NAME = "league-season-list"
@@ -132,7 +132,7 @@ def _sections(*, table_url=None, oversees=False) -> list:
             {
                 "label": _("home.nav.team"),
                 "icon": "bi-people",
-                "url": reverse(CLUB_LIST_URL_NAME),
+                "url": reverse(TEAMMANAGER_URL_NAME),
             },
         ]
     )

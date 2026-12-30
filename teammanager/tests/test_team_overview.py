@@ -77,6 +77,14 @@ class TeamOverviewTest(TestCase):
         assert group["roles_url"] == reverse(
             "access-roles-league", kwargs={"pk": self.w.a.pk}
         )
+        assert group["dashboard_url"] == reverse(
+            "league-gameday-list-and-year-and-league",
+            kwargs={"season": 2030, "league": "A"},
+        )
+        assert group["report_url"] == reverse(
+            "matchreport-gameday-list-and-year-and-league",
+            kwargs={"season": 2030, "league": "A"},
+        )
         row = group["teams"][0]
         assert row["view_url"]
         assert row["edit_url"]
@@ -88,6 +96,10 @@ class TeamOverviewTest(TestCase):
         content = response.content.decode()
         assert "Meine Teams" in content
         assert "Gruppieren nach" in content
+        assert f'href="{group["dashboard_url"]}"' in content
+        assert f'href="{group["report_url"]}"' in content
+        assert "Ansehen" not in content
+        assert "Team verschieben" in content
 
     # query-assertion-exempt: rule outcome; the page budget is pinned in test_page_query_count_is_flat
     def test_club_manager_defaults_to_club_groups_with_club_actions(self):
@@ -218,6 +230,26 @@ class TeamOverviewTest(TestCase):
         assert sg_groups[0]["view_url"] == ""
         assert sg_groups[0]["teams"][0]["view_url"]
         assert sg_groups[0]["teams"][0]["edit_url"]
+
+    def test_season_years_helper_handles_empty_override_and_invalid_slug(self):
+        from gamedays.models import League, Season, SeasonLeagueTeam
+        from league_table.models import LeagueSeasonConfig
+        from teammanager.overview import _season_years_by_league
+
+        with self.assertNumQueries(0):
+            assert _season_years_by_league(set()) == {}
+        spring = Season.objects.create(name="Spring", slug="spring")
+        spring_league = League.objects.create(name="Spring League")
+        SeasonLeagueTeam.objects.create(season=spring, league=spring_league)
+        next_season = Season.objects.create(name="2031", slug="2031")
+        LeagueSeasonConfig.objects.create(
+            league=self.w.a,
+            season=next_season,
+            current_for_league=self.w.a.pk,
+        )
+        with self.assertNumQueries(2):
+            years = _season_years_by_league({self.w.a.pk, spring_league.pk})
+        assert years == {self.w.a.pk: 2031}
 
     # query-assertion-exempt: branch outcome with a mock; page budget pinned separately
     def test_profile_teams_without_a_team_or_without_profiles(self):

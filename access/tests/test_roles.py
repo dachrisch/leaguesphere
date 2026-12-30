@@ -313,6 +313,18 @@ class TeamPageTest(RolesTestBase):
         assert Grant.objects.get(user=self.target).preset == "SCOREKEEPER"
         assert self.get(self.tm, self.team_url(self.w.y)).status_code == 403
 
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: rule outcome; the active league must not narrow the scope page
+    def test_scope_pages_ignore_another_active_league(self):
+        self.on()
+        self.client.force_login(self.la)
+        session = self.client.session
+        session["active_league"] = self.w.b.pk
+        session.save()
+        pin_request_path_caches()
+        assert self.client.get(self.team_url()).status_code == 200
+        assert self.client.get(self.league_url()).status_code == 200
+
     def test_team_account_cannot_manage_people(self):
         # D42: TEAM_ACCOUNT holds no people.manage
         assert self.get(self.account, self.team_url()).status_code == 403

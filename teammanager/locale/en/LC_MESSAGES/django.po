@@ -977,8 +977,11 @@ msgstr "Teams and clubs you manage or belong to."
 msgid "teammanager.overview.group_by"
 msgstr "Group by"
 
-msgid "teammanager.overview.action_view"
-msgstr "View"
+msgid "teammanager.overview.action_dashboard"
+msgstr "Dashboard"
+
+msgid "teammanager.overview.action_report"
+msgstr "Reports"
 
 msgid "teammanager.overview.action_edit"
 msgstr "Edit"
@@ -1005,7 +1008,7 @@ msgid "teammanager.overview.sg_badge"
 msgstr "SG"
 
 msgid "teammanager.overview.action_move"
-msgstr "Change club"
+msgstr "Move team"
 
 msgid "teammanager.overview.empty"
 msgstr "No teams or clubs are assigned to you yet."

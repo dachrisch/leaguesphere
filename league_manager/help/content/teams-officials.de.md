@@ -22,7 +22,7 @@ gemacht.
 
 Unter **Meine Teams** (`/teammanager/`) siehst du alle Teams und Vereine, die du verwaltest oder zu denen du gehörst: als Liga-Admin die Teams deiner Ligen (gruppiert nach Liga), als Vereins- oder Teammanager die Teams deines Vereins (gruppiert nach Verein). Ein Umschalter wechselt zwischen Liga- und Vereinsgruppierung; Spielgemeinschaften erscheinen in der Vereinsansicht einmal unter **Spielgemeinschaften**.
 
-Von jedem Team aus erreichst du **Ansehen** (Teamseite mit Kader), **Bearbeiten** (Logo, Anzeigename, Verband, Verein, Kategorie), **Verein wechseln** (Teamwechsel-Workflow), **Historie** (Vereinsverlauf) und **Rollen** (Role-Management, sofern berechtigt). Die Aktionen werden nur angeboten, wenn deine Rolle sie erlaubt.
+Ein Klick auf den Teamnamen öffnet die Teamseite mit Kader. Die Aktionen pro Team sind **Bearbeiten** (Logo, Anzeigename, Verband, Verein, Kategorie), **Team verschieben** (Teamwechsel-Workflow), **Historie** (Vereinsverlauf) und **Rollen** (Role-Management, sofern berechtigt). Die Aktionen werden nur angeboten, wenn deine Rolle sie erlaubt. Im Liga-Header führen **Dashboard** zur Spieltagsübersicht und **Spielberichte** zu den Spielberichten der aktuellen Saison.
 
 ## Offizielle
 
