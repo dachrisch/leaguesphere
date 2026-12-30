@@ -96,8 +96,12 @@ class TeamOverviewTest(TestCase):
         content = response.content.decode()
         assert "Meine Teams" in content
         assert "Gruppieren nach" in content
-        assert f'href="{group["dashboard_url"]}"' in content
-        assert f'href="{group["report_url"]}"' in content
+        assert 'action="/access/switch-league/"' in content
+        assert 'name="league" type="hidden" value="a"' in content
+        assert f'name="next" type="hidden" value="{group["dashboard_url"]}"' in content
+        assert f'name="next" type="hidden" value="{group["report_url"]}"' in content
+        assert f'href="{group["dashboard_url"]}"' not in content
+        assert f'href="{group["report_url"]}"' not in content
         assert "Ansehen" not in content
         assert "Team verschieben" in content
 
@@ -145,6 +149,14 @@ class TeamOverviewTest(TestCase):
         assert row["roles_url"] == reverse(
             "access-roles-team", kwargs={"pk": self.w.x.pk}
         )
+
+    # query-assertion-exempt: rule outcome; the page budget is pinned in test_page_query_count_is_flat
+    def test_league_actions_without_membership_stay_plain_links(self):
+        response = self.page(self.member, "?group=league")
+        group = response.context["groups"][0]
+        content = response.content.decode()
+        assert f'href="{group["dashboard_url"]}"' in content
+        assert f'value="{group["dashboard_url"]}"' not in content
 
     # query-assertion-exempt: rule outcome; the page budget is pinned in test_page_query_count_is_flat
     def test_plain_member_sees_their_team_read_only(self):
