@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Min, Q
 from django.utils import timezone
 
 from notifications.models import EmailDelivery, Notification
@@ -198,6 +198,38 @@ def status_snapshot(now=None) -> dict:
         "due": pending.filter(available_at__lte=now).count(),
         "enabled": bool(getattr(settings, "NOTIFICATIONS_EMAIL_ENABLED", False)),
     }
+
+
+def delivery_report(now=None) -> dict:
+    """Operational snapshot of the email queue in one aggregate query."""
+    now = now or timezone.now()
+    stale_before = now - timedelta(seconds=stale_lock_seconds())
+    counts = EmailDelivery.objects.aggregate(
+        pending=Count("pk", filter=Q(status=EmailDelivery.PENDING)),
+        due=Count(
+            "pk",
+            filter=Q(status=EmailDelivery.PENDING, available_at__lte=now),
+        ),
+        stuck=Count(
+            "pk",
+            filter=Q(
+                status=EmailDelivery.PENDING,
+                locked_at__isnull=False,
+                locked_at__lt=stale_before,
+            ),
+        ),
+        failed=Count("pk", filter=Q(status=EmailDelivery.FAILED)),
+        sent=Count("pk", filter=Q(status=EmailDelivery.SENT)),
+        skipped=Count("pk", filter=Q(status=EmailDelivery.SKIPPED)),
+        recorded=Count("pk", filter=Q(status=EmailDelivery.RECORDED)),
+        oldest_pending_at=Min("created_at", filter=Q(status=EmailDelivery.PENDING)),
+    )
+    oldest = counts.pop("oldest_pending_at")
+    counts["oldest_pending_age_seconds"] = (
+        int((now - oldest).total_seconds()) if oldest is not None else None
+    )
+    counts["enabled"] = bool(getattr(settings, "NOTIFICATIONS_EMAIL_ENABLED", False))
+    return counts
 
 
 def run_once(limit: int | None = None, now=None) -> BatchStats:
