@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.51.0](https://github.com/dachrisch/leaguesphere/compare/v6.50.1...v6.51.0) (2026-12-30)
+
+
+### Features
+
+* **notifications:** add delivery status report and admin failure columns ([4f98129](https://github.com/dachrisch/leaguesphere/commit/4f98129abd3e70240c48baf7b92a2d2d21714769))
+
+
+### Documentation
+
+* **agents:** add access and gameevents module guides ([0ab5cae](https://github.com/dachrisch/leaguesphere/commit/0ab5cae3fde2ee8856a6cd37a2749b4c32a11ca3))
+* help topics, module guides, planning archive and notification delivery status ([2a8964f](https://github.com/dachrisch/leaguesphere/commit/2a8964f58f292bd2824a8239deed9b0d5288f6ec))
+* **help:** add topics for notifications, league dashboard and team dashboard ([1af3f8f](https://github.com/dachrisch/leaguesphere/commit/1af3f8f0107d383ae52eb5eab925851b5ae80052))
+* **planning:** archive completed plans to history ([6848556](https://github.com/dachrisch/leaguesphere/commit/6848556ed3bda40c64ffc31c8151c22185eeece4))
+
 ## [6.50.1](https://github.com/dachrisch/leaguesphere/compare/v6.50.0...v6.50.1) (2026-12-30)
 
 
