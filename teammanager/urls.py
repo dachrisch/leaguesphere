@@ -1,6 +1,6 @@
 from django.urls import path
 
-from teammanager.overview import team_overview
+from teammanager.overview import TeamOverviewView
 from teammanager.team_create import TeamCreateView
 from teammanager.team_leave_rename import (
     TeamLeaveRenameCreateView,
@@ -10,7 +10,7 @@ from teammanager.team_leave_rename import (
 from teammanager.views import showachievements
 
 urlpatterns = [
-    path("", team_overview, name="teammanager"),
+    path("", TeamOverviewView.as_view(), name="teammanager"),
     path("team/new/", TeamCreateView.as_view(), name="team-create"),
     path(
         "team/<int:team_id>/leave-rename/",

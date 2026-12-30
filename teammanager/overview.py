@@ -9,17 +9,18 @@ teams are listed in one ``Spielgemeinschaften`` group in the club view.
 
 from typing import Dict, List, Set
 
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Q
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views import View
 
 from access import actions as catalogue
 from access.policy import grants_for
 from access.service.roles import prime_team_leagues
 from core.authz import Actor, decide
-from core.authz.views import actor_for
+from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Club, League, Team, UserPermissions, UserProfile
 from gamedays.service.club_visibility import public_teams
 from gamedays.service.fan_display import team_display_label
@@ -315,69 +316,86 @@ def _club_groups(actor, rows, legacy_staff) -> List[dict]:
     return groups
 
 
-@login_required
-def team_overview(request):
-    actor, _unused = actor_for(request)
-    user = request.user
-    platform, league_ids, club_ids, grant_team_ids = _held_scopes(actor)
-    profile_team_ids, legacy_manager_ids = _profile_teams(user)
-    teams = _accessible_teams(
-        actor,
-        user,
-        platform,
-        league_ids,
-        club_ids,
-        grant_team_ids,
-        profile_team_ids,
-    )
-    _prime_scope_caches(actor, teams)
+class TeamOverviewView(CanRequiredMixin, View):
+    """The signed-in actor's team overview; the per-team scopes decide actions.
 
-    league_id_set = set()
-    for team in teams:
-        league_id_set.update(actor.cache.get(("current_leagues", team.pk), frozenset()))
-    leagues = League.objects.in_bulk(league_id_set) if league_id_set else {}
-    legacy_staff = lambda: bool(user.is_staff)
-    rows = [
-        _team_row(
+    ``roster.read`` is the declared read action for the overview (R3-1); the
+    view itself filters the actor's teams and decides every action per team.
+    """
+
+    can_action = "roster.read"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        return View.dispatch(self, request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        actor, _unused = actor_for(request)
+        user = request.user
+        platform, league_ids, club_ids, grant_team_ids = _held_scopes(actor)
+        profile_team_ids, legacy_manager_ids = _profile_teams(user)
+        teams = _accessible_teams(
             actor,
-            team,
-            lambda team=team: bool(user.is_superuser or team.pk in legacy_manager_ids),
-            legacy_staff,
+            user,
+            platform,
+            league_ids,
+            club_ids,
+            grant_team_ids,
+            profile_team_ids,
         )
-        for team in teams
-    ]
-    for row in rows:
-        row["leagues"] = [
-            leagues[pk]
-            for pk in sorted(
-                row["current_league_ids"],
-                key=lambda pk: (leagues[pk].name.casefold(), pk),
+        _prime_scope_caches(actor, teams)
+
+        league_id_set = set()
+        for team in teams:
+            league_id_set.update(
+                actor.cache.get(("current_leagues", team.pk), frozenset())
             )
+        leagues = League.objects.in_bulk(league_id_set) if league_id_set else {}
+        legacy_staff = lambda: bool(user.is_staff)
+        rows = [
+            _team_row(
+                actor,
+                team,
+                lambda team=team: bool(
+                    user.is_superuser or team.pk in legacy_manager_ids
+                ),
+                legacy_staff,
+            )
+            for team in teams
         ]
-    requested = request.GET.get("group")
-    default_group = "league" if platform or league_ids else "club"
-    group_by = requested if requested in ("league", "club") else default_group
-    if group_by == "league":
-        groups = _league_groups(actor, rows, leagues, legacy_staff)
-    else:
-        groups = _club_groups(actor, rows, legacy_staff)
-    return render(
-        request,
-        "team_overview.html",
-        {
-            "groups": groups,
-            "group_by": group_by,
-            "group_options": [
-                {
-                    "key": "league",
-                    "label": _("teammanager.overview.group_league"),
-                    "active": group_by == "league",
-                },
-                {
-                    "key": "club",
-                    "label": _("teammanager.overview.group_club"),
-                    "active": group_by == "club",
-                },
-            ],
-        },
-    )
+        for row in rows:
+            row["leagues"] = [
+                leagues[pk]
+                for pk in sorted(
+                    row["current_league_ids"],
+                    key=lambda pk: (leagues[pk].name.casefold(), pk),
+                )
+            ]
+        requested = request.GET.get("group")
+        default_group = "league" if platform or league_ids else "club"
+        group_by = requested if requested in ("league", "club") else default_group
+        if group_by == "league":
+            groups = _league_groups(actor, rows, leagues, legacy_staff)
+        else:
+            groups = _club_groups(actor, rows, legacy_staff)
+        return render(
+            request,
+            "team_overview.html",
+            {
+                "groups": groups,
+                "group_by": group_by,
+                "group_options": [
+                    {
+                        "key": "league",
+                        "label": _("teammanager.overview.group_league"),
+                        "active": group_by == "league",
+                    },
+                    {
+                        "key": "club",
+                        "label": _("teammanager.overview.group_club"),
+                        "active": group_by == "club",
+                    },
+                ],
+            },
+        )
