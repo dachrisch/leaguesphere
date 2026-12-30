@@ -1,9 +1,12 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n league_switch %}
 
 {% block title %}{% translate "teammanager.overview.title" %}{% endblock %}
 
 {% block content %}
+{% if group_by == "league" %}
+    {% member_league_slugs as switchable_league_slugs %}
+{% endif %}
 <div class="py-3">
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
         <div>
@@ -35,10 +38,28 @@
                 </h2>
                 <div class="d-flex flex-wrap gap-1">
                     {% if group.dashboard_url %}
-                        <a class="btn btn-sm btn-outline-primary" href="{{ group.dashboard_url }}">{% translate "teammanager.overview.action_dashboard" %}</a>
+                        {% if group.league.slug in switchable_league_slugs %}
+                            <form action="{% url 'switch-league' %}" class="d-inline" method="post">
+                                {% csrf_token %}
+                                <input name="league" type="hidden" value="{{ group.league.slug }}">
+                                <input name="next" type="hidden" value="{{ group.dashboard_url }}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit">{% translate "teammanager.overview.action_dashboard" %}</button>
+                            </form>
+                        {% else %}
+                            <a class="btn btn-sm btn-outline-primary" href="{{ group.dashboard_url }}">{% translate "teammanager.overview.action_dashboard" %}</a>
+                        {% endif %}
                     {% endif %}
                     {% if group.report_url %}
-                        <a class="btn btn-sm btn-outline-secondary" href="{{ group.report_url }}">{% translate "teammanager.overview.action_report" %}</a>
+                        {% if group.league.slug in switchable_league_slugs %}
+                            <form action="{% url 'switch-league' %}" class="d-inline" method="post">
+                                {% csrf_token %}
+                                <input name="league" type="hidden" value="{{ group.league.slug }}">
+                                <input name="next" type="hidden" value="{{ group.report_url }}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "teammanager.overview.action_report" %}</button>
+                            </form>
+                        {% else %}
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ group.report_url }}">{% translate "teammanager.overview.action_report" %}</a>
+                        {% endif %}
                     {% endif %}
                     {% if group.edit_url %}
                         <a class="btn btn-sm btn-outline-primary" href="{{ group.edit_url }}">{% translate "teammanager.overview.action_edit" %}</a>
