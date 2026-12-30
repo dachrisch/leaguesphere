@@ -199,7 +199,10 @@ guide in this repo; there are no platform-specific variants.
 **Core backend**
 - [gamedays/](gamedays/AGENTS.md) — **core domain**: Season/League/Team/Gameday/Gameresult + scheduling & results logic, club venues/geocoding and the public venue map (most apps depend on it)
 - [league_manager/](league_manager/AGENTS.md) — Django **project config**: settings, root URLs, middleware, shared utils
-- [accounts/](accounts/AGENTS.md) — authentication; issues the **Knox tokens** all API clients use
+- [accounts/](accounts/AGENTS.md) — authentication; session login and the **Knox tokens** API clients use
+- [access/](access/AGENTS.md) — **multi-tenant RBAC**: grant kernel, tenant context, rollout switches, `/access/` pages, `/league-admin/`, audit and league export
+- [gameevents/](gameevents/AGENTS.md) — **append-only event store**: v2 events, pure projector + replay, feed API, reconciliation/rebuild
+- [notifications/](notifications/AGENTS.md) — **notification center**: catalog kinds, in-app inbox, email delivery queue and worker
 - [league_table/](league_table/AGENTS.md) — standings, rankings, tie-break rulesets
 - [officials/](officials/AGENTS.md) — referees: licensing, signups, assignments (+ Moodle report)
 - [teammanager/](teammanager/AGENTS.md) — team/club/roster CRUD (uses gamedays models)
@@ -215,13 +218,14 @@ guide in this repo; there are no platform-specific variants.
 - [scorecard/](scorecard/AGENTS.md) — on-field scoring entry (JS, Redux; thin backend)
 
 **Frontend-only**
+- [share/](share/AGENTS.md) — public team/league widget and its embed surface
 - [journey_dashboard/](journey_dashboard/AGENTS.md) — React app for the `journey` progress dashboard (TS)
 - [scorecard_v2/](scorecard_v2/AGENTS.md) — the **default** PWA field app; `scorecard/` is legacy and being sunset ([status](docs/topics/features/legacy-app-sunset.md))
 - [help_chat/](help_chat/AGENTS.md) — global in-app chat client (React/Vite, built into Django static; API in `league_manager/chat_agent/`)
 - [omnisearch/](omnisearch/AGENTS.md) — header omnisearch widget (React/Vite TS, built into Django static; consumes `/api/nav/search/` through `packages/ls-client`)
 
 **Installed apps without a module guide yet**
-- `gameevents/` — append-only event store + projectors (the "legacy" code here is active compatibility code)
+- `core/` — shared kernel: menu base, ETag, HTML/serializer/URL helpers and the `core.authz` port (imports no app)
 - `dbaccess/` — temporary prod DB access requests, approvals, audit trail and credential reveal
 - `container/`, `deployed/` — infrastructure (Docker/nginx/compose), not Django apps
 
