@@ -27,11 +27,18 @@
                     {% if group.kind == "league" %}<i aria-hidden="true" class="bi bi-trophy"></i>{% endif %}
                     {% if group.kind == "club" %}<i aria-hidden="true" class="bi bi-house-door"></i>{% endif %}
                     {% if group.kind == "sg" %}<i aria-hidden="true" class="bi bi-people"></i>{% endif %}
-                    {{ group.title }}
+                    {% if group.view_url %}
+                        <a class="text-reset text-decoration-none" href="{{ group.view_url }}">{{ group.title }}</a>
+                    {% else %}
+                        {{ group.title }}
+                    {% endif %}
                 </h2>
                 <div class="d-flex flex-wrap gap-1">
-                    {% if group.view_url %}
-                        <a class="btn btn-sm btn-outline-primary" href="{{ group.view_url }}">{% translate "teammanager.overview.action_view" %}</a>
+                    {% if group.dashboard_url %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ group.dashboard_url }}">{% translate "teammanager.overview.action_dashboard" %}</a>
+                    {% endif %}
+                    {% if group.report_url %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ group.report_url }}">{% translate "teammanager.overview.action_report" %}</a>
                     {% endif %}
                     {% if group.edit_url %}
                         <a class="btn btn-sm btn-outline-primary" href="{{ group.edit_url }}">{% translate "teammanager.overview.action_edit" %}</a>
@@ -87,9 +94,6 @@
                                 {% endif %}
                             </td>
                             <td class="text-end text-nowrap">
-                                {% if row.view_url %}
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ row.view_url }}">{% translate "teammanager.overview.action_view" %}</a>
-                                {% endif %}
                                 {% if row.edit_url %}
                                     <a class="btn btn-sm btn-outline-primary" href="{{ row.edit_url }}">{% translate "teammanager.overview.action_edit" %}</a>
                                 {% endif %}

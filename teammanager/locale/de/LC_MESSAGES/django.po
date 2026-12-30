@@ -989,8 +989,11 @@ msgstr "Teams und Vereine, die du verwaltest oder zu denen du gehörst."
 msgid "teammanager.overview.group_by"
 msgstr "Gruppieren nach"
 
-msgid "teammanager.overview.action_view"
-msgstr "Ansehen"
+msgid "teammanager.overview.action_dashboard"
+msgstr "Dashboard"
+
+msgid "teammanager.overview.action_report"
+msgstr "Spielberichte"
 
 msgid "teammanager.overview.action_edit"
 msgstr "Bearbeiten"
@@ -1017,7 +1020,7 @@ msgid "teammanager.overview.sg_badge"
 msgstr "SG"
 
 msgid "teammanager.overview.action_move"
-msgstr "Verein wechseln"
+msgstr "Team verschieben"
 
 msgid "teammanager.overview.empty"
 msgstr "Dir sind noch keine Teams oder Vereine zugeordnet."

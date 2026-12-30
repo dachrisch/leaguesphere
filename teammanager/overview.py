@@ -18,11 +18,20 @@ from django.views import View
 
 from core.authz import Actor, decide, scopes_for
 from core.authz.views import CanRequiredMixin, actor_for
-from gamedays.models import Club, League, Team, UserPermissions, UserProfile
+from core.years import parse_year
+from gamedays.models import (
+    Club,
+    League,
+    SeasonLeagueTeam,
+    Team,
+    UserPermissions,
+    UserProfile,
+)
 from gamedays.service.club_visibility import public_teams
 from gamedays.service.fan_display import team_display_label
 from gamedays.service.season import current_league_ids_by_team, teams_currently_in
 from gamedays.service.team_urls import canonical_club_for_team, team_dashboard_url
+from league_table.models import LeagueSeasonConfig
 
 MANAGE_ACTIONS = (
     "team.manage",
@@ -215,7 +224,31 @@ def _league_allows_roles(actor: Actor, league: League) -> bool:
     return bool(decide(actor, "people.manage", league, None, legacy=lambda: False))
 
 
-def _league_groups(actor, rows, leagues, legacy_staff) -> List[dict]:
+def _season_years_by_league(league_ids) -> Dict[int, int]:
+    """The current season year of each league (D10) in two flat queries."""
+    if not league_ids:
+        return {}
+    newest: Dict[int, str] = {}
+    for league_id, slug in SeasonLeagueTeam.objects.filter(
+        league_id__in=league_ids
+    ).values_list("league_id", "season__slug"):
+        newest[league_id] = max(newest.get(league_id, ""), slug)
+    overrides = dict(
+        LeagueSeasonConfig.objects.filter(
+            current_for_league__in=league_ids
+        ).values_list("current_for_league", "season__slug")
+    )
+    for league_id, slug in overrides.items():
+        newest[league_id] = max(newest.get(league_id, ""), slug)
+    years: Dict[int, int] = {}
+    for league_id, slug in newest.items():
+        year = parse_year(slug)
+        if year is not None:
+            years[league_id] = year
+    return years
+
+
+def _league_groups(actor, rows, leagues, season_years, legacy_staff) -> List[dict]:
     grouped: Dict[tuple, dict] = {}
     for row in rows:
         ids = sorted(
@@ -255,6 +288,20 @@ def _league_groups(actor, rows, leagues, legacy_staff) -> List[dict]:
     )
     for group in groups:
         league = group.get("league")
+        dashboard_url = report_url = ""
+        if league is not None and league.pk in season_years:
+            season = season_years[league.pk]
+            dashboard_url = reverse(
+                "league-gameday-list-and-year-and-league",
+                kwargs={"season": season, "league": league.name},
+            )
+            if decide(actor, "matchreport.read", league, None, legacy=legacy_staff):
+                report_url = reverse(
+                    "matchreport-gameday-list-and-year-and-league",
+                    kwargs={"season": season, "league": league.name},
+                )
+        group["dashboard_url"] = dashboard_url
+        group["report_url"] = report_url
         group["roles_url"] = (
             reverse("access-roles-league", kwargs={"pk": league.pk})
             if league is not None and _league_allows_roles(actor, league)
@@ -366,7 +413,8 @@ class TeamOverviewView(CanRequiredMixin, View):
         default_group = "league" if platform or league_ids else "club"
         group_by = requested if requested in ("league", "club") else default_group
         if group_by == "league":
-            groups = _league_groups(actor, rows, leagues, legacy_staff)
+            season_years = _season_years_by_league(league_id_set)
+            groups = _league_groups(actor, rows, leagues, season_years, legacy_staff)
         else:
             groups = _club_groups(actor, rows, legacy_staff)
         return render(

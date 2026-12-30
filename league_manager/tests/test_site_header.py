@@ -212,6 +212,20 @@ class HeaderMarkupTests(SimpleTestCase):
         ]
         assert order == sorted(order)
 
+    def test_account_menu_links_my_teams_in_both_languages(self):
+        with ExitStack() as stack:
+            _access_context(stack)
+            user = User(username="member")
+            with translation.override("de"):
+                german = _render(user)
+            with translation.override("en"):
+                english = _render(user)
+        assert 'id="teams-nav"' in german
+        assert f'href="{reverse("teammanager")}"' in german
+        assert "Meine Teams" in german
+        assert "Meine Teams" not in english
+        assert "My teams" in english
+
     def test_account_menu_without_email_or_access_header(self):
         with mock.patch(
             "access.templatetags.access_header._compute_access_header",

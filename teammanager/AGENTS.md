@@ -51,7 +51,8 @@ primary human-facing entry point for team data that scheduling and scoring then 
 - `overview.py` — the `/teammanager/` overview (`teammanager`): clubs and teams the
   actor manages or belongs to (league-admin leagues, club/team grants, team profile
   membership), grouped by league for league admins and by club otherwise, with a
-  group-by switch, per-row view/edit/move/history/roles actions and a separate SG
+  group-by switch, linked team names, per-row edit/move/history/roles actions,
+  league-header dashboard/report links for the current season and a separate SG
   group; SG teams appear once.
 - `team_edit.py` — the standalone team edit page at
   `/club/<slug>/team/<pk>/edit/` (`team-edit`, `roster.edit`): only logo, display
