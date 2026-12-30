@@ -1,5 +1,29 @@
 # Changelog
 
+## [6.50.0](https://github.com/dachrisch/leaguesphere/compare/v6.49.3...v6.50.0) (2026-12-30)
+
+
+### Features
+
+* **notifications:** access, roster and invitation emails ([54b62d6](https://github.com/dachrisch/leaguesphere/commit/54b62d649d16bdb0b2f59ceb50c38471f4188644))
+* **notifications:** add notification center core with email channel ([0f5494f](https://github.com/dachrisch/leaguesphere/commit/0f5494f4e3fa2dc31801077a7fdcca35dfeecf8e))
+* **notifications:** dbaccess, team and gameday events ([4c02c16](https://github.com/dachrisch/leaguesphere/commit/4c02c16d85e2c3f264f9d02bc4462993b85bb772))
+* **notifications:** mail env, worker container and deploy wiring ([a75cd5f](https://github.com/dachrisch/leaguesphere/commit/a75cd5f2054d3521e378d9cd7211b5f7f6fbe356))
+* **notifications:** notification center core, catalog and email worker ([6afb328](https://github.com/dachrisch/leaguesphere/commit/6afb3280407fc3273c7a2872790f189f02b80247))
+* **notifications:** wire access, roster and invitation emails ([9fb21dc](https://github.com/dachrisch/leaguesphere/commit/9fb21dc211bcff35609a9add1b511749794ac952))
+* **notifications:** wire dbaccess, team and gameday events ([56a37d7](https://github.com/dachrisch/leaguesphere/commit/56a37d72c69582edafb3887d8dec26cbab3e03ca))
+
+
+### Bug Fixes
+
+* **notifications:** carry unread count on the authenticated user ([43dffec](https://github.com/dachrisch/leaguesphere/commit/43dffec92ffcc0439cabe88e2504c1f7c26cb0ef))
+
+
+### Documentation
+
+* **planning:** remove implemented notifications plan ([4f3bd0f](https://github.com/dachrisch/leaguesphere/commit/4f3bd0ff7e3eeedbad0706b0f3d9a3b082da1ec9))
+* **planning:** remove notification center plan after implementation ([4b69926](https://github.com/dachrisch/leaguesphere/commit/4b69926d63077e237b17f49853eb09a57f0c2838))
+
 ## [6.49.3](https://github.com/dachrisch/leaguesphere/compare/v6.49.2...v6.49.3) (2026-12-29)
 
 
