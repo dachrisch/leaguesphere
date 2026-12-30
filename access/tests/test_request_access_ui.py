@@ -31,9 +31,12 @@ class HeaderTest(RequestTestBase):
         )
         body = self.page(self.target)
         assert 'id="access-nav"' in body and reverse("access-my") in body
+        assert 'id="roles-nav"' in body and reverse("access-people") in body
+        assert "Rollen beantragen" in body
         assert reverse("requests-inbox") not in body
         body = self.page(self.tm)
         assert reverse("requests-inbox") in body
+        assert "Rollen verwalten" in body
         assert 'id="access-badge">1<' in body
         # UI review #3146 finding 1: the access links and Logout live in one
         # account menu instead of three separate navbar entries.

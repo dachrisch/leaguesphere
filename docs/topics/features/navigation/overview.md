@@ -46,13 +46,17 @@ refreshes the pill from `/liveticker/status/`.
 - the help icon links to `/help/` (`aria-label="Hilfe"`);
 - signed-in users get an avatar with initials and, when the access header has
   an open-request count, a coral badge and an account menu (username and email, Mein Bereich, Meine Zugänge,
-  Anfragen where the requests hub applies, language DE/EN, Abmelden; the league
-  switcher also lives here when `AUTHZ_CONTEXT` is on). Guests see
-  **Anmelden** instead. The Anfragen count is the total of open access
-  requests, open player transfers and open player change requests the actor
-  may act on; the entry opens the requests hub at `/requests/` (the old
-  `/access/inbox/` redirects there), whose cards show the three counts and
-  link to the roster inboxes (`/roster/transfer/list/`,
+  Rollen verwalten (or Rollen beantragen for requesters) opening
+  `/access/people/`, Anfragen where the requests hub applies, language DE/EN,
+  Abmelden; the league switcher also lives here when `AUTHZ_CONTEXT` is on).
+  Guests see **Anmelden** instead. The roles page manages the scopes the actor
+  can administer and is the only place to file an access request for the
+  scopes the actor may ask for; `/access/my/` shows the actor's own roles and
+  requests (with withdraw) and has no request form. The Anfragen count is the
+  total of open access requests, open player transfers and open player change
+  requests the actor may act on; the entry opens the requests hub at
+  `/requests/` (the old `/access/inbox/` redirects there), whose cards show
+  the three counts and link to the roster inboxes (`/roster/transfer/list/`,
   `/roster/player-change-request/list/`). An account with only one league
   gets that league as the active one implicitly (the switcher stays hidden
   because there is nothing to choose), so its league-scoped menu entries and
@@ -97,8 +101,9 @@ The catalogue has two views:
   `keywords`) for every menu page plus quick `action` entries (Saison wechseln,
   Liga wählen, Neuen Spieltag anlegen when the request may create gamedays)
   and `account` entries (Sprache wechseln for the other enabled language,
-  Hilfe, Anmelden/Abmelden and, when signed in and available, Meine Zugänge and
-  Anfragen). Abmelden carries `"method": "post"`.
+  Hilfe, Anmelden/Abmelden and, when signed in and available, Meine Zugänge,
+  Rollen verwalten/Rollen beantragen and Anfragen). Abmelden carries
+  `"method": "post"`.
 
 ### Adding an entry from an app
 

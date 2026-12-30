@@ -903,3 +903,9 @@ msgstr "Spieleränderungen öffnen"
 
 msgid "Keine offenen Zugriffsanfragen."
 msgstr "Keine offenen Zugriffsanfragen."
+
+msgid "Deine Rollen und deine gestellten Anfragen."
+msgstr "Deine Rollen und deine gestellten Anfragen."
+
+msgid "Beantrage hier das Recht, das dir fehlt."
+msgstr "Beantrage hier das Recht, das dir fehlt."

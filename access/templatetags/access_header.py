@@ -1,11 +1,12 @@
 """The header's "Mein Zugang" link and the approver badge (R6-6; R70, D34).
 
 ``{% access_header as access %}`` gives ``None`` or
-``{"my_url", "inbox_url", "count"}``: the link to the user's own access page
-for every signed-in user, and for an approver the requests hub with the total
-number of open requests they may act on (access requests, open player
-transfers and open player changes; 0 hides the badge, not the link). The count
-is cached per user for a minute (it may lag a decision by that much).
+``{"my_url", "roles_url", "manage_roles", "inbox_url", "count"}``: the link to
+the user's own access page and the roles page for every signed-in user, and
+for an approver the requests hub with the total number of open requests they
+may act on (access requests, open player transfers and open player changes; 0
+hides the badge, not the link). The count is cached per user for a minute (it
+may lag a decision by that much).
 
 Inert while ``AUTHZ_CONTEXT`` is off (no query) and while no league's
 ``people`` area is *on* (the cached rollout rows only, which the league
@@ -57,6 +58,8 @@ def _compute_access_header(request) -> Optional[Dict]:
     approver = requests.manages_people(actor)
     result = {
         "my_url": reverse("access-my"),
+        "roles_url": reverse("access-people"),
+        "manage_roles": approver,
         "inbox_url": reverse("requests-inbox") if approver else None,
         "count": _count(actor) if approver else 0,
     }

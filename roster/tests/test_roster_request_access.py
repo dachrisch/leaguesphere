@@ -30,10 +30,9 @@ class RosterRequestAccessTest(TestCase):
         return response.content.decode()
 
     # query-assertion-exempt: template content; the page's cost is the view's, counted in test_views
-    def test_a_missing_action_offers_the_request(self):
+    def test_a_missing_action_offers_no_request_on_the_team_page(self):
         body = self.page(DBSetup().create_new_user("plain", is_staff=False))
-        assert 'id="request-access"' in body
-        assert f"action=roster.edit&amp;scope=team%3A{self.team.pk}" in body
+        assert 'id="request-access"' not in body
         assert "Person hinzufügen" not in body
 
     # query-assertion-exempt: template content; the page's cost is the view's, counted in test_views

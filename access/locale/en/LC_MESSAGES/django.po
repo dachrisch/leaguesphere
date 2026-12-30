@@ -897,3 +897,9 @@ msgstr "Open player changes"
 
 msgid "Keine offenen Zugriffsanfragen."
 msgstr "No open access requests."
+
+msgid "Deine Rollen und deine gestellten Anfragen."
+msgstr "Your roles and the requests you filed."
+
+msgid "Beantrage hier das Recht, das dir fehlt."
+msgstr "Request the right you are missing here."

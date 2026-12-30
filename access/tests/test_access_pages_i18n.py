@@ -55,7 +55,12 @@ class AccessPagesEnglishTest(TestCase):
         body = self.get(self.sa, reverse("access-people")).content.decode()
         assert "Role management" in body
         assert "Search league, team or person" in body
+        assert "Request a right" in body
         assert "Rollen-Verwaltung" not in body
+        # a non-manager gets the request form only
+        plain = self.get(self.target, reverse("access-people")).content.decode()
+        assert "Request a right" in plain and 'id="request-form"' in plain
+        assert "Role management" not in plain
 
     # query-assertion-exempt: translated bytes only
     def test_user_profile_page_is_english(self):

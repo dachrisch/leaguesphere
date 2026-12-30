@@ -64,7 +64,6 @@
     {% endfor %}
     </table>
     </div>
-    {% include "includes/request_access.html" with refusal=request_access %}
     {% if can_leave_rename %}
     <p class="mt-2">
         <a class="btn btn-outline-secondary" href="{% url 'team-leave-rename-create' team_id=team.pk %}">
