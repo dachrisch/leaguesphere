@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -89,8 +90,8 @@ def test_season_break_is_explained_and_offers_chores(client):
     main = content.split("<main", 1)[1].split("</main>", 1)[0]
     assert "Keine Spieltage geplant" in main
     assert "Kader &amp; Transfers" in main
-    # One link per destination: the gameday list is offered by the strip only.
-    assert main.count(f'href="{reverse("league-gameday-list")}"') == 1
+    # One link per destination: the strip replaces the old gameday badge.
+    assert main.count(f'href="{reverse("teammanager")}"') == 1
 
 
 @pytest.mark.django_db
@@ -199,11 +200,49 @@ def test_home_links_onwards_to_the_other_sections(client):
     content = client.get(reverse("home")).content.decode()
 
     assert "home-pill" in content
-    assert 'class="bi bi-calendar3"' in content
-    assert reverse("league-gameday-list") in content
+    assert f'class="home-pill" href="{reverse("teammanager")}"' in content
+    assert "Meine Teams" in content
     assert reverse("view-officials-list-for-all-teams") in content
-    assert reverse("teammanager") in content
     assert reverse("help-index") in content
+
+
+@pytest.mark.django_db
+# query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
+@pytest.mark.django_db
+@override_settings(AUTHZ_CONTEXT=True)
+# query-assertion-exempt: page content outcome; the home page's query budgets are pinned in test_home_service_characterization
+def test_home_welcome_lists_all_overseen_leagues_linked_to_their_dashboard(client):
+    from access.models import SYSTEM, Grant
+    from access.service.rollout import set_rollout
+
+    season = SeasonFactory(name="2026")
+    first = LeagueFactory(name="DKB DFFL")
+    second = LeagueFactory(name="DKB DFFLF")
+    for league in (first, second):
+        SeasonLeagueTeam.objects.create(season=season, league=league)
+    user = UserFactory(username="two_leagues")
+    for league in (first, second):
+        Grant.objects.grant(user, preset="LEAGUE_ADMIN", league=league, by=SYSTEM)
+    set_rollout(league="all", area="all", mode="on")
+    client.force_login(user)
+
+    response = client.get(reverse("home"))
+
+    links = response.context["league_links"]
+    assert [link["name"] for link in links] == ["DKB DFFL", "DKB DFFLF"]
+    expected = [
+        reverse(
+            "league-gameday-list-and-year-and-league",
+            kwargs={"season": 2026, "league": name},
+        )
+        for name in ("DKB DFFL", "DKB DFFLF")
+    ]
+    assert [link["dashboard_url"] for link in links] == expected
+    content = response.content.decode()
+    for link in links:
+        assert link["name"] in content
+        assert f'name="league" type="hidden" value="{link["slug"]}"' in content
+        assert f'name="next" type="hidden" value="{link["dashboard_url"]}"' in content
 
 
 @pytest.mark.django_db

@@ -389,6 +389,10 @@ class LeagueDashboardViewTest(TestCase):
     def test_manage_seasons_button_is_for_admins(self):
         self._gameday()
         url = reverse(LEAGUE_SEASON_LIST)
+        reports_url = reverse(
+            "matchreport-gameday-list-and-year-and-league",
+            kwargs={"season": YEAR, "league": LEAGUE},
+        )
 
         with self.assertNumQueries(16):
             visitor = self._get()
@@ -400,6 +404,60 @@ class LeagueDashboardViewTest(TestCase):
         self.assertContains(staff, '<i class="bi bi-calendar3" aria-hidden="true">')
         assert f'href="{url}"' not in body(visitor)
         assert f'href="{url}"' in body(staff)
+        assert f'href="{reports_url}"' in body(staff)
+        assert "Reports" not in body(visitor)
+        staff_body = body(staff)
+        assert (
+            staff_body.index("Seasons")
+            < staff_body.index("Reports")
+            < staff_body.index("League:")
+        )
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: reports button permission and league-context switch outcome; page budgets are pinned above
+    def test_reports_button_switches_league_context_for_a_league_admin(self):
+        from access.models import SYSTEM, Grant
+        from access.service.rollout import set_rollout
+
+        self._gameday()
+        set_rollout(league="all", area="all", mode="on")
+        user = UserFactory(username="league_admin_reports")
+        Grant.objects.grant(user, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM)
+        self.client.force_login(user)
+
+        response = self._get()
+
+        reports_url = reverse(
+            "matchreport-gameday-list-and-year-and-league",
+            kwargs={"season": YEAR, "league": LEAGUE},
+        )
+        body = response.content.decode().split("</header>", 1)[-1]
+        assert 'action="/access/switch-league/"' in body
+        assert f'name="league" type="hidden" value="{self.league.slug}"' in body
+        assert f'name="next" type="hidden" value="{reports_url}"' in body
+        assert f'href="{reports_url}"' not in body
+
+    # query-assertion-exempt: unknown-league reports outcome; page budgets are pinned in the dashboard view tests
+    def test_logged_in_unknown_league_has_no_reports_button(self):
+        self.client.force_login(UserFactory(username="unknown_league_reader"))
+
+        response = self._get(self._url(league="nope"))
+
+        assert response.status_code == 200
+        assert "Reports" not in response.content.decode()
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: reports button hidden outcome; page budgets are pinned in test_header_shows_league_dates_counts_and_season_drop_down
+    def test_reports_button_requires_matchreport_permission(self):
+        from access.service.rollout import set_rollout
+
+        self._gameday()
+        set_rollout(league="all", area="all", mode="on")
+        self.client.force_login(UserFactory(username="no_report_rights"))
+
+        response = self._get()
+
+        assert "Reports" not in response.content.decode()
 
     def test_statistics_context_for_the_tiles(self):
         gameinfo = self._game(self._gameday())

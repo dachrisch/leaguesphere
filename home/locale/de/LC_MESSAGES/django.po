@@ -408,17 +408,11 @@ msgstr "Guten Tag"
 msgid "home.shell.greeting_evening"
 msgstr "Guten Abend"
 
-msgid "home.nav.gamedays"
-msgstr "Spieltage"
-
-msgid "home.nav.leagues_tables"
-msgstr "Ligen & Tabellen"
+msgid "home.nav.my_teams"
+msgstr "Meine Teams"
 
 msgid "home.nav.officials"
 msgstr "Offizielle"
-
-msgid "home.nav.team"
-msgstr "Team"
 
 msgid "home.nav.seasons"
 msgstr "Saisons"

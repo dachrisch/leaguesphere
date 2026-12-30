@@ -21,6 +21,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from core.authz import OFF, ON, mode_for, scopes_for, shadow_compare
+from core.years import parse_year
 from gamedays.constants import LEAGUE_GAMEDAY_CREATE
 from gamedays.permissions import user_actor
 from gamedays.models import (
@@ -29,13 +30,13 @@ from gamedays.models import (
     Gameresult,
     Gameinfo,
     GameOfficial,
+    League,
     Season,
     SeasonLeagueTeam,
     TeamLog,
 )
 from gamedays.service.gamelog import SCORING_EVENTS
 from gameday_designer.models import ScheduleTemplate
-from league_table.constants import LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE
 from league_table.models import LeagueSeasonConfig
 from league_table.service.league_table_service import LeagueTableService
 from officials.models import Official, OfficialGamedaySignup
@@ -83,18 +84,6 @@ def designer_url(*, season_id=None, league_id=None) -> str:
     if league_id is not None:
         params["league"] = league_id
     return f"{base}?{urlencode(params)}" if params else base
-
-
-def _table_url(membership) -> str | None:
-    if not membership:
-        return None
-    return reverse(
-        LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,
-        kwargs={
-            "league": membership["league__slug"],
-            "season": membership["season__slug"],
-        },
-    )
 
 
 class CardProvider:
@@ -195,7 +184,6 @@ def _team_context(team, today) -> dict:
         "team": team,
         "role_text": _("home.providers.team_role") % {"team": team.description},
         "context_text": " · ".join(context_parts) or None,
-        "table_url": _table_url(memberships[0] if memberships else None),
         "cards": [card for card in cards if card is not None],
     }
 
@@ -598,7 +586,46 @@ def _staff_role_text(overview) -> str:
     return _("home.providers.staff_role")
 
 
+def _league_links(overview, today) -> list:
+    """Every overseen league, linked to its current-season dashboard."""
+    if overview is None or not overview.live:
+        return []
+    if overview.league_ids is EVERY_LEAGUE:
+        leagues = list(League.objects.order_by("name", "pk"))
+    else:
+        leagues = list(
+            League.objects.filter(pk__in=overview.league_ids).order_by("name", "pk")
+        )
+    if not leagues:
+        return []
+    league_ids = [league.pk for league in leagues]
+    season_slugs = {}
+    for league_id, slug in SeasonLeagueTeam.objects.filter(
+        league_id__in=league_ids
+    ).values_list("league_id", "season__slug"):
+        season_slugs[league_id] = max(season_slugs.get(league_id, ""), slug)
+    for league_id, slug in LeagueSeasonConfig.objects.filter(
+        current_for_league__in=league_ids
+    ).values_list("current_for_league", "season__slug"):
+        season_slugs[league_id] = max(season_slugs.get(league_id, ""), slug)
+    links = []
+    for league in leagues:
+        year = parse_year(season_slugs.get(league.pk, "")) or today.year
+        links.append(
+            {
+                "name": league.name,
+                "slug": league.slug,
+                "dashboard_url": reverse(
+                    "league-gameday-list-and-year-and-league",
+                    kwargs={"season": year, "league": league.name},
+                ),
+            }
+        )
+    return links
+
+
 def _staff_context(today, overview=None) -> dict:
+    league_links = _league_links(overview, today)
     gamedays = Gameday.objects.select_related("league", "season")
     if overview is not None and overview.live:
         # the actor's leagues, published gamedays only (R3-9)
@@ -610,6 +637,7 @@ def _staff_context(today, overview=None) -> dict:
         return {
             "role_text": _staff_role_text(overview),
             "context_text": None,
+            "league_links": league_links,
             "cards": [
                 info_card(
                     "staff_empty",
@@ -662,12 +690,13 @@ def _staff_context(today, overview=None) -> dict:
 
     return {
         "role_text": _staff_role_text(overview),
-        "context_text": _("home.providers.staff_context")
-        % {"league": league.name, "season": latest.season.name},
-        "table_url": reverse(
-            LEAGUE_TABLE_OVERALL_TABLE_BY_SLUG_AND_LEAGUE,
-            kwargs={"league": league.slug, "season": latest.season.slug},
+        "context_text": (
+            None
+            if league_links
+            else _("home.providers.staff_context")
+            % {"league": league.name, "season": latest.season.name}
         ),
+        "league_links": league_links,
         "cards": [card for card in cards if card is not None],
     }
 

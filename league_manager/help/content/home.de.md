@@ -16,6 +16,11 @@ Je nachdem, wer du bist, steht etwas anderes auf der Seite:
   fehlen.
 - **Staff** – die Bereitschaft des nächsten Spieltags, oder – wenn nichts
   geplant ist – die Kette **Saison → Spieltag**, um den nächsten anzulegen.
+  Als Liga-Admin listet die Seite außerdem alle deine Ligen mit Links zu ihren
+  Dashboards; ein Klick wechselt die aktive Liga, sofern du ihr angehörst.
+
+Die Badges am Seitenende führen zu **Meine Teams**, **Offizielle**, **Saisons**
+(für Staff) und **Hilfe**.
 
 ## Vor dem Spieltag
 

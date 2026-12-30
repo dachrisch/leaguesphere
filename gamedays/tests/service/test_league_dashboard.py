@@ -129,6 +129,7 @@ class LeagueDashboardTest(TestCase):
         assert dashboard.years == []
         assert dashboard.today == dashboard.upcoming == dashboard.past == []
         assert dashboard.teams == dashboard.standings == []
+        assert dashboard.league_id is None
         assert (dashboard.league_slug, dashboard.season_slug) == ("", "")
 
     def test_the_calendar_feed_stays_for_an_empty_non_current_year(self):
@@ -160,6 +161,7 @@ class LeagueDashboardTest(TestCase):
         assert dashboard.first_date == datetime.date(YEAR, 3, 1)
         assert dashboard.last_date == datetime.date(YEAR, 9, 1)
         assert dashboard.gameday_count == 2
+        assert dashboard.league_id == self.league.pk
         assert dashboard.league_slug == self.league.slug
         assert dashboard.season_slug == self.season.slug
 

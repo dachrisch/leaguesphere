@@ -40,6 +40,11 @@
                transition: background-color .12s ease, border-color .12s ease; }
   .home-pill:hover { background: #f2f6f8; border-color: #b9c6cf; color: #2f4553; }
   .home-pill i { font-size: 1rem; color: #5f788a; }
+  .home-leagues { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .home-league-link { background: none; border: 0; padding: 0; color: #41586a; font: inherit;
+                      font-size: .9rem; cursor: pointer; text-decoration: none;
+                      border-bottom: 1px solid #cbd6de; }
+  .home-league-link:hover { color: #2f4553; border-bottom-color: #5f788a; }
   @media (max-width: 767px) { .home-row { flex-direction: column; gap: .15rem; } }
 </style>
 
@@ -54,7 +59,9 @@
   <div class="flex-grow-1">
     <h1 class="h4 mb-1">{{ heading }}</h1>
     <div class="text-muted">{{ role_text }}</div>
-    {% if context_text %}<div class="text-muted small">{{ context_text }}</div>{% endif %}
+    {% if league_links %}
+      {% include "home/partials/league_links.html" %}
+    {% elif context_text %}<div class="text-muted small">{{ context_text }}</div>{% endif %}
   </div>
 </div>
 

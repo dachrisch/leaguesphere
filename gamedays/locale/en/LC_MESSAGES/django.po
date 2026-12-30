@@ -943,6 +943,9 @@ msgstr "Manage seasons, leagues and teams"
 msgid "gamedays.list.seasons"
 msgstr "Seasons"
 
+msgid "gamedays.dashboard.reports"
+msgstr "Reports"
+
 msgid "gamedays.dashboard.past"
 msgstr "Past gamedays"
 
