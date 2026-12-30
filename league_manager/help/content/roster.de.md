@@ -2,7 +2,8 @@
 
 Der Roster ist der Kader eines Teams: wer mitspielt, mit welcher Trikotnummer,
 seit wann und in welcher Saison. Du erreichst ihn über **Team → Übersicht** und
-dann das Team.
+dann das Team; die [Teamseite](/help/team-dashboard/) zeigt den Kader zusammen
+mit Spieltagen, Kennzahlen und Tabelle.
 
 ## Kader pflegen
 

@@ -37,6 +37,8 @@ Wählst du eine Liga, siehst du die ganze Saison auf einer Seite:
   zwischen den Listen über Reiter.
 - **Vergangene Spieltage** und der Stand der **bisherigen Saison**.
 
+Mehr zur Seite: [Liga-Dashboard](/help/league-dashboard/).
+
 Über die Saison-Auswahl wechselst du das Kalenderjahr. Hat das laufende Jahr noch
 keinen Spieltag, öffnet sich das letzte Jahr mit Spieltagen.
 

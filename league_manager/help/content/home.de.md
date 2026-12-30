@@ -43,5 +43,4 @@ Bereiche, die für dich zutreffen.
 [Spieltage](/help/gamedays/) und [Ligatabellen](/help/league-tables/).
 
 **Bekomme ich hier Benachrichtigungen?**
-Nein. Die Seite rechnet bei jedem Aufruf aus den vorhandenen Daten – es gibt
-keine E-Mails und kein „seit deinem letzten Besuch".
+Die Seite selbst schickt keine eigenen Nachrichten. Benachrichtigungen zu Aufgaben und Änderungen findest du über die Glocke im Kopfbereich – mehr dazu unter [Benachrichtigungen in der App](/help/notifications/).
