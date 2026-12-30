@@ -245,7 +245,7 @@ class TeamOverviewTest(TestCase):
         self.client.force_login(self.cm_a)
         pin_request_path_caches()
         self.client.get(reverse("teammanager"))  # warm rollout/path caches
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(14):
             response = self.client.get(reverse("teammanager"))
         assert response.status_code == 200
         assert "Extra Team" in response.content.decode()

@@ -16,26 +16,21 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views import View
 
-from access import actions as catalogue
-from access.policy import grants_for
-from access.service.roles import prime_team_leagues
-from core.authz import Actor, decide
+from core.authz import Actor, decide, scopes_for
 from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Club, League, Team, UserPermissions, UserProfile
 from gamedays.service.club_visibility import public_teams
 from gamedays.service.fan_display import team_display_label
-from gamedays.service.season import teams_currently_in
+from gamedays.service.season import current_league_ids_by_team, teams_currently_in
 from gamedays.service.team_urls import canonical_club_for_team, team_dashboard_url
 
-MANAGE_ACTIONS = frozenset(
-    {
-        "team.manage",
-        "club.manage",
-        "roster.read",
-        "roster.edit",
-        "transfer.approve",
-        "people.manage",
-    }
+MANAGE_ACTIONS = (
+    "team.manage",
+    "club.manage",
+    "roster.read",
+    "roster.edit",
+    "transfer.approve",
+    "people.manage",
 )
 
 
@@ -46,17 +41,12 @@ def _held_scopes(actor: Actor) -> tuple:
     leagues: Set[int] = set()
     clubs: Set[int] = set()
     teams: Set[int] = set()
-    for held in grants_for(actor):
-        if MANAGE_ACTIONS.isdisjoint(held.actions):
-            continue
-        if held.scope == catalogue.PLATFORM:
-            platform = True
-        elif held.scope == catalogue.LEAGUE and held.league_id is not None:
-            leagues.add(held.league_id)
-        elif held.scope == catalogue.CLUB and held.club_id is not None:
-            clubs.add(held.club_id)
-        else:
-            teams.add(held.team_id)
+    for action in MANAGE_ACTIONS:
+        scopes = scopes_for(actor, action)
+        platform = platform or scopes.platform
+        leagues.update(scopes.league_ids)
+        clubs.update(scopes.club_ids)
+        teams.update(scopes.team_ids)
     return platform, leagues, clubs, teams
 
 
@@ -112,20 +102,21 @@ def _accessible_teams(
     )
 
 
-def _prime_scope_caches(actor: Actor, teams) -> None:
+def _prime_scope_caches(actor: Actor, teams, current_by_team) -> None:
     """Prime the actor's league/club caches for the per-team decisions."""
-    prime_team_leagues(actor.cache, [team.pk for team in teams])
+    club_leagues: Dict[int, Set[int]] = {}
     for team in teams:
+        current = current_by_team.get(team.pk, frozenset())
+        actor.cache[("current_leagues", team.pk)] = current
         if team.is_sg:
             team_club_ids = frozenset(club.pk for club in team.sg_clubs.all())
         else:
             team_club_ids = frozenset({team.club_id})
         actor.cache[("team_club_ids", team.pk)] = team_club_ids
-        current = actor.cache.get(("current_leagues", team.pk), frozenset())
         for club_id in team_club_ids:
-            existing = actor.cache.get(("club_leagues", club_id), set())
-            existing = set(existing) | set(current)
-            actor.cache[("club_leagues", club_id)] = frozenset(existing)
+            club_leagues.setdefault(club_id, set()).update(current)
+    for club_id, current in club_leagues.items():
+        actor.cache[("club_leagues", club_id)] = frozenset(current)
 
 
 def _can_move_team(
@@ -344,13 +335,12 @@ class TeamOverviewView(CanRequiredMixin, View):
             grant_team_ids,
             profile_team_ids,
         )
-        _prime_scope_caches(actor, teams)
+        current_by_team = current_league_ids_by_team([team.pk for team in teams])
+        _prime_scope_caches(actor, teams, current_by_team)
 
         league_id_set = set()
         for team in teams:
-            league_id_set.update(
-                actor.cache.get(("current_leagues", team.pk), frozenset())
-            )
+            league_id_set.update(current_by_team.get(team.pk, frozenset()))
         leagues = League.objects.in_bulk(league_id_set) if league_id_set else {}
         legacy_staff = lambda: bool(user.is_staff)
         rows = [
