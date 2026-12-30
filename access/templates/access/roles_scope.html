@@ -68,10 +68,17 @@
                 <li class="breadcrumb-item active" aria-current="page">{{ scope.name }}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+            <h1 class="h4 mb-0">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
+            {% if kind == "league" and is_platform_admin %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'access-audit-league' scope.pk %}">
+                    <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
+                </a>
+            {% endif %}
+        </div>
         <p class="text-muted small mb-4">
             {% translate "access.ui.changes_effective_next_request" %}
-            {% if kind == "league" %}<a href="{% url 'access-audit-league' scope.pk %}">{% translate "access.roles_scope.view_audit_link" %}</a>{% endif %}
+            {% if kind == "league" and not is_platform_admin %}<a href="{% url 'access-audit-league' scope.pk %}">{% translate "access.roles_scope.view_audit_link" %}</a>{% endif %}
         </p>
 
         <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.ui.roles" %}</h2>

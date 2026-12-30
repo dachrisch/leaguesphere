@@ -277,16 +277,16 @@ class LeagueRolesView(_ScopeRolesView):
         for team in teams:
             if team.club_id:
                 clubs[team.club_id] = team.club
+        is_platform_admin = roles.manages_everywhere(actor)
         league_people = (
-            roles.users_in_league(actor, self.scope)
-            if roles.manages_everywhere(actor)
-            else []
+            roles.users_in_league(actor, self.scope) if is_platform_admin else []
         )
         return super().get_context_data(
             kind="league",
             teams=teams,
             clubs=sorted(clubs.values(), key=lambda club: club.name),
             league_people=league_people,
+            is_platform_admin=is_platform_admin,
             **kwargs,
         )
 

@@ -115,6 +115,17 @@ class LeaguePageTest(RolesTestBase):
         assert all(r.revoke_reason for r in response.context["grants"])
         assert "Eigene Rolle" in body
 
+    # query-assertion-exempt: template link only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_system_admin_gets_a_prominent_audit_link_on_the_league_page(self):
+        sa = User.objects.create_user("sa-audit-link")
+        Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
+        response = self.get(sa, self.league_url())
+        assert response.status_code == 200
+        audit_url = reverse("access-audit-league", kwargs={"pk": self.w.a.pk})
+        body = response.content.decode()
+        assert f'class="btn btn-sm btn-outline-secondary" href="{audit_url}"' in body
+        assert body.count(f'href="{audit_url}"') == 1
+
     # query-assertion-exempt: template label only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
     def test_league_page_shows_the_full_team_name(self):
         # F11: the league page names a team by its description (full name)
