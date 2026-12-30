@@ -432,8 +432,9 @@ class NavCatalogueTests(NavSearchBase):
 
         assert response.status_code == 200
         body = response.json()
-        assert set(body) == {"sections", "access"}
+        assert set(body) == {"sections", "access", "notifications"}
         assert body["access"] is None
+        assert body["notifications"] is None
         keys = [section["key"] for section in body["sections"]]
         assert "spieltage" in keys
         assert "orga" not in keys
@@ -484,4 +485,8 @@ class NavCatalogueTests(NavSearchBase):
             "my_url": "/m/",
             "inbox_url": "/i/",
             "open_requests": 3,
+        }
+        assert body["notifications"] == {
+            "unread_count": 0,
+            "url": "/notifications/",
         }

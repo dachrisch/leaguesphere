@@ -10,11 +10,14 @@ class AccessConfig(AppConfig):
         from access import audit, policy, shadow
         from access.service import rollout
         from access.authentication import OfficialSessionAuthentication
-        from core.authz import register_policy, register_rollout
+        from core.authz import register_holders, register_policy, register_rollout
         from core.authz.drf import register_official_authentication
         from gamedays.models import League
 
+        from access.service.holders import holders_of
+
         register_policy(policy.can, policy.scopes_for)
+        register_holders(holders_of)
         register_rollout(rollout.rollout_mode_for)
         register_official_authentication(OfficialSessionAuthentication)
         shadow.install()

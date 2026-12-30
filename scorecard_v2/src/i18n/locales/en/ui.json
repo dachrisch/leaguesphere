@@ -220,7 +220,9 @@
     "openMenu": "Open menu",
     "search": "Search",
     "searchPlaceholder": "Search: pages, teams, gamedays, actions",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {{count}} unread"
   },
   "info": {
     "direction": "Play direction",

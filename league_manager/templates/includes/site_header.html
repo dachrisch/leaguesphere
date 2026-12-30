@@ -68,9 +68,6 @@
         {% if user.is_authenticated %}
         <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
             <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
-            {% if access.count %}
-            <span class="ls-avatar__badge" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
-            {% endif %}
         </button>
         {% else %}
         <a class="ls-signin" href="{% url 'login' %}">{{ sign_in_label }}</a>
@@ -99,9 +96,6 @@
         </a>
         <button aria-controls="account-nav" aria-expanded="false" aria-haspopup="true" aria-label="{{ account_label }}" class="ls-avatar" data-account-toggle type="button">
             <span aria-hidden="true" class="ls-avatar__initials">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{% firstof user.get_full_name user.username as display_name %}{{ display_name|slice:":2"|upper }}{% endif %}</span>
-            {% if access.count %}
-            <span class="ls-avatar__badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
-            {% endif %}
         </button>
         {% else %}
         <a class="ls-signin ls-signin--mobile" href="{% url 'login' %}">{{ sign_in_label }}</a>

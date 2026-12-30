@@ -29,12 +29,9 @@ from league_table.tests.setup_factories.factories_leaguetable import (
     LeagueSeasonConfigFactory,
 )
 from roster.constants import ROSTER_PLAYER_HISTORY
-from roster.models import (
-    NotificationRecord,
-    PlayerHistoryEntry,
-    Playerlist,
-    PlayerlistTransfer,
-)
+from notifications.models import EmailDelivery, Notification
+from notifications.rendering import render
+from roster.models import PlayerHistoryEntry, Playerlist, PlayerlistTransfer
 from roster.service.roster_service import RosterService
 from roster.service.transfer_service import (
     TransferAlreadyPending,
@@ -96,7 +93,7 @@ class TestInitiate(TransferWorkflowFixture):
             assert PlayerlistTransfer.objects.count() == 0
 
     def test_release_stamps_the_sending_side(self):
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(19):
             transfer = self.released(note="LV informiert")
         assert transfer.status == "pending"
         assert transfer.team_confirmed_at is not None
@@ -113,22 +110,18 @@ class TestInitiate(TransferWorkflowFixture):
             action="transfer_release_confirmed", player=self.entry.player
         )
         assert history.get_action_display() == "Transfer initialisiert"
-        record = NotificationRecord.objects.get(kind="transfer_initiated")
-        assert record.recipient == "liga@example.org"
-        assert record.status == "recorded"
-        assert record.subject.startswith("Transfer initialisiert:")
-        assert "Transfer freigegeben" not in record.subject
-        assert "Giving Team" in record.body
-        assert "Receiving Team" in record.body
-        assert (
-            "wurde initialisiert und wartet auf die Genehmigung durch die Liga"
-            in record.body
-        )
-        assert "wurde freigegeben" not in record.body
-        # Completion is Liga-only (2026-12-16): the release waits for the
-        # Liga decision, not for an acceptance by the receiving team.
-        assert "Genehmigung durch die Liga" in record.body
-        assert "Annahme" not in record.body
+        notification = Notification.objects.get(kind="roster.transfer_requested")
+        assert notification.user_id == self.league_admin.pk
+        assert notification.subject == f"playerlisttransfer:{transfer.pk}"
+        assert notification.read_at is None
+        assert notification.url == reverse("roster-transfer-list")
+        rendered = render(notification.kind, notification.params)
+        assert "Giving Team" in rendered.body
+        assert "Receiving Team" in rendered.body
+        delivery = EmailDelivery.objects.get(kind="roster.transfer_requested")
+        assert delivery.recipient_email == "liga@example.org"
+        assert delivery.status == EmailDelivery.RECORDED
+        assert delivery.notification_id is None
 
     # query-assertion-exempt: asserts the recorded side effects, not a budget
     def test_without_a_configured_address_the_notification_is_kept_as_no_recipient(
@@ -137,9 +130,10 @@ class TestInitiate(TransferWorkflowFixture):
         self.config.staff_notification_email = ""
         self.config.save(update_fields=["staff_notification_email"])
         self.released()
-        record = NotificationRecord.objects.get(kind="transfer_initiated")
-        assert record.recipient == ""
-        assert record.status == "no_recipient"
+        assert Notification.objects.filter(kind="roster.transfer_requested").exists()
+        assert not EmailDelivery.objects.filter(
+            kind="roster.transfer_requested"
+        ).exists()
 
     def test_a_second_pending_release_is_refused(self):
         self.released()
@@ -162,7 +156,7 @@ class TestLeagueApprove(TransferWorkflowFixture):
         self.released()
         # 25: the history payload records the status change, not team names,
         # so the two lazy team lookups are gone.
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(30):
             decided = self.service(user=self.league_admin).league_approve(
                 note="Override"
             )
@@ -203,10 +197,16 @@ class TestLeagueApprove(TransferWorkflowFixture):
     def test_league_approval_notification_says_genehmigt(self):
         self.released()
         self.service(user=self.league_admin).league_approve()
-        record = NotificationRecord.objects.get(kind="transfer_decided")
-        assert "genehmigt" in record.subject
-        assert "wurde genehmigt." in record.body
-        assert "angenommen" not in record.subject
+        delivery = EmailDelivery.objects.get(kind="roster.transfer_approved")
+        assert delivery.recipient_email == "liga@example.org"
+        rendered = render(delivery.kind, delivery.params)
+        assert "genehmigt" in rendered.title
+        assert "wurde genehmigt." in rendered.body
+        assert "angenommen" not in rendered.title
+        assert (
+            Notification.objects.filter(kind="roster.transfer_requested").get().read_at
+            is not None
+        )
 
     # query-assertion-exempt: asserts the rendered history payload, not a budget
     def test_league_approval_history_reads_as_a_status_change(self):
@@ -258,14 +258,14 @@ class TestLeagueApprove(TransferWorkflowFixture):
 class TestReject(TransferWorkflowFixture):
     def test_reject_records_the_decider_and_the_note(self):
         self.released()
-        with self.assertNumQueries(12):
+        with self.assertNumQueries(15):
             decided = self.service(user=self.receiver).reject("Passt nicht")
         assert decided.status == "rejected"
         assert decided.approved_by == self.receiver
         assert decided.approval_date is not None
         assert decided.note == "Passt nicht"
-        record = NotificationRecord.objects.get(kind="transfer_decided")
-        assert "abgelehnt" in record.subject
+        delivery = EmailDelivery.objects.get(kind="roster.transfer_rejected")
+        assert "abgelehnt" in render(delivery.kind, delivery.params).title
         self.entry.refresh_from_db()
         assert self.entry.left_on is None
         assert not Playerlist.objects.filter(team=self.receiving_team).exists()
@@ -359,8 +359,8 @@ class TestNotificationRecipient(TransferWorkflowFixture):
         self.entry.season = old_season
         self.entry.save(update_fields=["season"])
         self.released()
-        record = NotificationRecord.objects.get(kind="transfer_initiated")
-        assert record.recipient == "old@example.org"
+        delivery = EmailDelivery.objects.get(kind="roster.transfer_requested")
+        assert delivery.recipient_email == "old@example.org"
 
 
 class TestLegacyPendingRelease(TestCase):

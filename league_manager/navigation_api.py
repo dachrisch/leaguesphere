@@ -86,9 +86,15 @@ class NavCatalogueAccessSerializer(serializers.Serializer):
     open_requests = serializers.IntegerField()
 
 
+class NavCatalogueNotificationsSerializer(serializers.Serializer):
+    unread_count = serializers.IntegerField()
+    url = serializers.CharField()
+
+
 class NavCatalogueResponseSerializer(serializers.Serializer):
     sections = NavCatalogueSectionSerializer(many=True)
     access = NavCatalogueAccessSerializer(allow_null=True)
+    notifications = NavCatalogueNotificationsSerializer(allow_null=True)
 
 
 _QUERY_PARAMETERS = [
@@ -310,7 +316,16 @@ class NavCatalogueView(APIView):
 
     @extend_schema(responses={200: NavCatalogueResponseSerializer})
     def get(self, request):
+        from notifications.service import unread_count
+
         access = access_header({"request": request})
+        user = getattr(request, "user", None)
+        notifications = None
+        if user is not None and getattr(user, "is_authenticated", False):
+            notifications = {
+                "unread_count": unread_count(user),
+                "url": reverse("notifications-list"),
+            }
         serializer = NavCatalogueResponseSerializer(
             {
                 "sections": build_nav_catalogue(request).sections,
@@ -320,6 +335,7 @@ class NavCatalogueView(APIView):
                     "inbox_url": access["inbox_url"],
                     "open_requests": access["count"],
                 },
+                "notifications": notifications,
             }
         )
         return Response(serializer.data)

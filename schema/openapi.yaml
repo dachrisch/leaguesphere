@@ -5724,6 +5724,16 @@ components:
       - label
       - static
       - url
+    NavCatalogueNotifications:
+      type: object
+      properties:
+        unread_count:
+          type: integer
+        url:
+          type: string
+      required:
+      - unread_count
+      - url
     NavCatalogueResponse:
       type: object
       properties:
@@ -5735,8 +5745,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/NavCatalogueAccess'
           nullable: true
+        notifications:
+          allOf:
+          - $ref: '#/components/schemas/NavCatalogueNotifications'
+          nullable: true
       required:
       - access
+      - notifications
       - sections
     NavCatalogueSection:
       type: object

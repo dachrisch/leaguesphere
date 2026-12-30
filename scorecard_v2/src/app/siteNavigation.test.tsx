@@ -41,7 +41,7 @@ beforeEach(() => {
     online
       ? Promise.resolve(
           path === CATALOGUE_PATH
-            ? { sections: [{}, {}], access: null }
+            ? { sections: [{}, {}], access: null, notifications: null }
             : { state: "live", live_count: 3 },
         )
       : Promise.reject(new Error("offline")),
