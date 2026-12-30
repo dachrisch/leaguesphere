@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% load i18n access_display %}
 {% block content %}
     <div class="py-3">
-        <h1 class="h4 mb-1">{% translate "Mein Zugang" %}</h1>
-        <p class="text-muted small mb-4">{% translate "Deine Rollen und deine gestellten Anfragen." %}</p>
+        <h1 class="h4 mb-1">{% translate "access.my_access.title" %}</h1>
+        <p class="text-muted small mb-4">{% translate "access.my_access.intro" %}</p>
 
-        <h2 class="h6 text-uppercase text-muted">{% translate "Meine Rollen" %}</h2>
+        <h2 class="h6 text-uppercase text-muted">{% translate "access.my_access.roles_heading" %}</h2>
         {% if grants %}
             <ul class="list-group mb-4" id="my-grants">
                 {% for label, held in grants %}
@@ -15,10 +15,10 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="text-muted">{% translate "Noch keine Rollen." %}</p>
+            <p class="text-muted">{% translate "access.my_access.no_roles" %}</p>
         {% endif %}
 
-        <h2 class="h6 text-uppercase text-muted">{% translate "Meine Anfragen" %}</h2>
+        <h2 class="h6 text-uppercase text-muted">{% translate "access.my_access.requests_heading" %}</h2>
         {% if requests %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle" id="my-requests">
@@ -26,13 +26,13 @@
                     {% for row, label in requests %}
                         <tr data-request="{{ row.pk }}">
                             <td>{{ label }}</td>
-                            <td>{% if row.club %}{{ row.club.name }}{% elif row.team %}{{ row.team.description|default:row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}{% translate "Plattform" %}{% endif %}</td>
-                            <td><span class="badge bg-light text-dark border">{% if row.is_open %}{% translate "offen" %}{% elif row.state == "open" %}{% translate "abgelaufen" %}{% else %}{{ row.get_state_display }}{% endif %}</span>{% if row.note %} <span class="small text-muted">{{ row.note }}</span>{% endif %}</td>
+                            <td>{% if row.club %}{{ row.club.name }}{% elif row.team %}{{ row.team.description|default:row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}{% translate "access.ui.platform" %}{% endif %}</td>
+                            <td><span class="badge bg-light text-dark border">{% if row.is_open %}{% translate "access.my_access.state_open" %}{% elif row.state == "open" %}{% translate "access.ui.expired" %}{% else %}{{ row.get_state_display }}{% endif %}</span>{% if row.note %} <span class="small text-muted">{{ row.note }}</span>{% endif %}</td>
                             <td class="text-end">
                                 {% if row.is_open %}
                                     <form method="post" class="d-inline">
                                         {% csrf_token %}
-                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ row.pk }}">{% translate "Zurückziehen" %}</button>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ row.pk }}">{% translate "access.ui.withdraw" %}</button>
                                     </form>
                                 {% endif %}
                             </td>
@@ -42,7 +42,7 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">{% translate "Keine Anfragen." %}</p>
+            <p class="text-muted">{% translate "access.my_access.no_requests" %}</p>
         {% endif %}
     </div>
 {% endblock %}

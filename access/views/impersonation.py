@@ -99,13 +99,12 @@ class ImpersonationStartView(View):
         if target is None or not impersonation.can_be_impersonated(
             target, actor_user_id=self.actor.user_id
         ):
-            messages.error(request, _("Dieser Benutzer kann nicht angesehen werden."))
+            messages.error(request, _("access.impersonate.error_cannot_view"))
             return HttpResponseRedirect(_next(request, fallback), status=303)
         impersonation.start_impersonation(request, self.actor.user, target)
         messages.info(
             request,
-            _("Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt.")
-            % {"user": target.get_username()},
+            _("access.impersonate.started %(user)s") % {"user": target.get_username()},
         )
         return HttpResponseRedirect(_next(request, reverse("home")), status=303)
 
@@ -126,7 +125,7 @@ class ImpersonationStopView(View):
                 return redirect_to_login(request.get_full_path())
             return HttpResponseRedirect(reverse("home"), status=303)
         impersonation.stop_impersonation(request)
-        messages.info(request, _("Die Ansicht als Benutzer wurde beendet."))
+        messages.info(request, _("access.impersonate.stopped"))
         return HttpResponseRedirect(_next(request, reverse("home")), status=303)
 
 
@@ -143,6 +142,6 @@ class ImpersonationAwareLogoutView(LogoutView):
     def post(self, request, *args, **kwargs):
         if impersonation.is_impersonating(request):
             impersonation.stop_impersonation(request)
-            messages.info(request, _("Die Ansicht als Benutzer wurde beendet."))
+            messages.info(request, _("access.impersonate.stopped"))
             return HttpResponseRedirect(reverse("home"))
         return super().post(request, *args, **kwargs)

@@ -1,16 +1,16 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 40rem">
-        <h1 class="h4 mb-1">{% translate "Einladungslink" %}</h1>
+        <h1 class="h4 mb-1">{% translate "access.invitations.link_title" %}</h1>
         <p>
-            {% translate "Für" %} <strong>{{ invitation.email }}</strong> {% translate "als" %} <strong>{{ role_label }}</strong>.
-            {% translate "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt." %}
+            {% translate "access.ui.for" %} <strong>{{ invitation.email }}</strong> {% translate "access.invitations.as_role" %} <strong>{{ role_label }}</strong>.
+            {% translate "access.invitations.link_help" %}
         </p>
         <div class="input-group mb-3">
             <input class="form-control" id="invite-link" readonly value="{{ link }}">
             <button class="btn btn-outline-secondary" type="button"
-                    onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value)">{% translate "Kopieren" %}</button>
+                    onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value)">{% translate "access.ui.copy" %}</button>
         </div>
-        <a class="btn btn-primary w-100" href="{{ back_url }}">{% translate "Zurück" %}</a>
+        <a class="btn btn-primary w-100" href="{{ back_url }}">{% translate "access.ui.back" %}</a>
     </div>
 {% endblock %}

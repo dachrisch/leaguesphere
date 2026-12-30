@@ -334,7 +334,7 @@ def _revoke_reason(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> s
     if grant.preset == "SYSTEM_ADMIN":
         # F5: the platform admin preset is managed by seed/console only (no
         # last-platform-admin guard in the kernel); German like the templates
-        return _("Systemadmins werden nur über Seed oder Konsole verwaltet.")
+        return _("access.roles.systemadmins_seed_only")
     if holders is not None and grant.pk in holders and not holders - {grant.pk}:
         return _("access.roles.revoke_reason_last")
     return _("access.roles.revoke_reason_generic")

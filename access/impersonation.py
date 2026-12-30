@@ -259,16 +259,11 @@ class ImpersonationMiddleware:
         from django.utils.translation import get_language
 
         lang = escape((get_language() or "de")[:2])
-        title = escape(_("Ansicht als Benutzer gesperrt"))
-        heading = escape(_("Änderungen sind in der Ansicht als Benutzer gesperrt"))
-        lead = escape(_("Sie sehen die App gerade als"))
-        rules = escape(
-            _(
-                "an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie "
-                "zuerst zu Ihrem eigenen Konto zurück, um etwas zu ändern."
-            )
-        )
-        back = escape(_("Zurück zu"))
+        title = escape(_("access.impersonation.blocked_title"))
+        heading = escape(_("access.impersonation.blocked_heading"))
+        lead = escape(_("access.impersonation.blocked_lead"))
+        rules = escape(_("access.impersonation.blocked_rules"))
+        back = escape(_("access.impersonation.blocked_back"))
         body = (
             f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"

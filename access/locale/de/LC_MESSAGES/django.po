@@ -26,29 +26,27 @@ msgstr[1] "%(count)s Zeilen auf %(mode)s gesetzt"
 msgid "access.admin.set_mode"
 msgstr "Ausgewählte Zeilen auf %(mode)s setzen"
 
-msgid "Bereich"
+msgid "access.ui.area"
 msgstr "Bereich"
 
-msgid "Bereich suchen …"
+msgid "access.forms.area_placeholder"
 msgstr "Bereich suchen …"
 
-msgid "Ansicht als Benutzer gesperrt"
+msgid "access.impersonation.blocked_title"
 msgstr "Ansicht als Benutzer gesperrt"
 
-msgid "Änderungen sind in der Ansicht als Benutzer gesperrt"
+msgid "access.impersonation.blocked_heading"
 msgstr "Änderungen sind in der Ansicht als Benutzer gesperrt"
 
-msgid "Sie sehen die App gerade als"
+msgid "access.impersonation.blocked_lead"
 msgstr "Sie sehen die App gerade als"
 
-msgid ""
-"an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu "
-"Ihrem eigenen Konto zurück, um etwas zu ändern."
+msgid "access.impersonation.blocked_rules"
 msgstr ""
 "an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu "
 "Ihrem eigenen Konto zurück, um etwas zu ändern."
 
-msgid "Zurück zu"
+msgid "access.impersonation.blocked_back"
 msgstr "Zurück zu"
 
 msgid "access.admin.delete_blocked"
@@ -213,7 +211,7 @@ msgid "access.roles.revoke_reason_own"
 msgstr ""
 "Eigene Rolle - eine andere Person mit Rollenverwaltung kann sie entfernen."
 
-msgid "Systemadmins werden nur über Seed oder Konsole verwaltet."
+msgid "access.roles.systemadmins_seed_only"
 msgstr "Systemadmins werden nur über Seed oder Konsole verwaltet."
 
 msgid "access.roles.revoke_reason_last"
@@ -251,658 +249,619 @@ msgid "access.roles.ambiguous_account"
 msgstr ""
 "Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
 
-msgid "Protokoll"
+msgid "access.audit.title"
 msgstr "Protokoll"
 
-msgid ""
-"Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte "
-"Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 "
-"Tage."
+msgid "access.audit.intro"
 msgstr ""
 "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte "
 "Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 "
 "Tage."
 
-msgid "Rollen und Beitrittslinks"
+msgid "access.audit.roles_heading"
 msgstr "Rollen und Beitrittslinks"
 
-msgid "Wann"
+msgid "access.audit.column_when"
 msgstr "Wann"
 
-msgid "Wer"
+msgid "access.audit.column_who"
 msgstr "Wer"
 
-msgid "Was"
+msgid "access.ui.what"
 msgstr "Was"
 
-msgid "Für"
+msgid "access.ui.for"
 msgstr "Für"
 
-msgid "vergeben"
+msgid "access.ui.granted"
 msgstr "vergeben"
 
-msgid "entzogen"
+msgid "access.audit.change_revoked"
 msgstr "entzogen"
 
-msgid "Beitrittslink erstellt"
+msgid "access.audit.event_join_created"
 msgstr "Beitrittslink erstellt"
 
-msgid "Beitrittslink benutzt"
+msgid "access.audit.event_join_used"
 msgstr "Beitrittslink benutzt"
 
-msgid "Beitrittslink zurückgezogen"
+msgid "access.audit.event_join_revoked"
 msgstr "Beitrittslink zurückgezogen"
 
-msgid "Ereignis"
+msgid "access.audit.event_generic"
 msgstr "Ereignis"
 
-msgid "Herkunft der übernommenen Rolle"
+msgid "access.audit.source_title"
 msgstr "Herkunft der übernommenen Rolle"
 
-msgid "Keine Einträge."
+msgid "access.audit.empty"
 msgstr "Keine Einträge."
 
-msgid "Eingriffe von Systemadmins"
+msgid "access.audit.admin_actions_heading"
 msgstr "Eingriffe von Systemadmins"
 
-msgid "Aktion"
+msgid "access.ui.action"
 msgstr "Aktion"
 
-msgid "Objekt"
+msgid "access.audit.column_object"
 msgstr "Objekt"
 
-msgid "Abgelehnte Zugriffe"
+msgid "access.audit.denials_heading"
 msgstr "Abgelehnte Zugriffe"
 
-msgid "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
+msgid "access.audit.denials_route_prefix"
 msgstr "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
 
-msgid "stehen für die ID."
+msgid "access.audit.denials_route_suffix"
 msgstr "stehen für die ID."
 
-msgid "Route"
+msgid "access.audit.column_route"
 msgstr "Route"
 
-msgid "Rollen-Verwaltung"
+msgid "access.ui.role_management"
 msgstr "Rollen-Verwaltung"
 
-msgid "Als Benutzer ansehen"
+msgid "access.impersonate.title"
 msgstr "Als Benutzer ansehen"
 
-msgid ""
-"Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, "
-"Maskierung)."
+msgid "access.impersonate.intro"
 msgstr ""
 "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, "
 "Maskierung)."
 
-msgid ""
-"In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim "
-"Abmelden sind Sie wieder"
+msgid "access.impersonate.locked_note"
 msgstr ""
 "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim "
 "Abmelden sind Sie wieder"
 
-msgid "Benutzername, E-Mail oder Name"
+msgid "access.impersonate.search_label"
 msgstr "Benutzername, E-Mail oder Name"
 
-msgid "Suchen"
+msgid "access.ui.search"
 msgstr "Suchen"
 
-msgid ""
-"Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen "
-"werden."
+msgid "access.impersonate.search_help"
 msgstr ""
 "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen "
 "werden."
 
-msgid "Bitte mindestens zwei Zeichen eingeben."
+msgid "access.impersonate.search_too_short"
 msgstr "Bitte mindestens zwei Zeichen eingeben."
 
-msgid "Person"
+msgid "access.ui.person"
 msgstr "Person"
 
-msgid "E-Mail"
+msgid "access.ui.email"
 msgstr "E-Mail"
 
-msgid "Die App wirklich als"
+msgid "access.impersonate.confirm_prefix"
 msgstr "Die App wirklich als"
 
-msgid "ansehen? Änderungen sind in dieser Ansicht gesperrt."
+msgid "access.impersonate.confirm_suffix"
 msgstr "ansehen? Änderungen sind in dieser Ansicht gesperrt."
 
-msgid "Ansehen"
+msgid "access.impersonate.submit"
 msgstr "Ansehen"
 
-msgid "Keine passende Person gefunden."
+msgid "access.impersonate.no_results"
 msgstr "Keine passende Person gefunden."
 
-msgid "Anfragen"
+msgid "access.inbox.title"
 msgstr "Anfragen"
 
-msgid "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
+msgid "access.inbox.intro"
 msgstr "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
 
-msgid "Zugriffsanfragen"
+msgid "access.inbox.access_requests_title"
 msgstr "Zugriffsanfragen"
 
-msgid "Anfragen ansehen"
+msgid "access.inbox.access_requests_link"
 msgstr "Anfragen ansehen"
 
-msgid "Offene Spielerwechsel"
+msgid "access.inbox.transfers_title"
 msgstr "Offene Spielerwechsel"
 
-msgid "Spielerwechsel öffnen"
+msgid "access.inbox.transfers_link"
 msgstr "Spielerwechsel öffnen"
 
-msgid "Offene Spieleränderungen"
+msgid "access.inbox.pass_numbers_title"
 msgstr "Offene Spieleränderungen"
 
-msgid "Spieleränderungen öffnen"
+msgid "access.inbox.pass_numbers_link"
 msgstr "Spieleränderungen öffnen"
 
-msgid ""
-"Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung "
-"gilt."
+msgid "access.inbox.access_requests_intro"
 msgstr ""
 "Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung "
 "gilt."
 
-msgid "möchte"
+msgid "access.inbox.requester_wants"
 msgstr "möchte"
 
-msgid "für"
+msgid "access.ui.for_scope"
 msgstr "für"
 
-msgid "die Plattform"
+msgid "access.inbox.for_platform"
 msgstr "die Plattform"
 
-msgid "Offen bis"
+msgid "access.inbox.open_until"
 msgstr "Offen bis"
 
-msgid "Notiz (optional)"
+msgid "access.inbox.note_label"
 msgstr "Notiz (optional)"
 
-msgid "Zustimmen"
+msgid "access.inbox.approve"
 msgstr "Zustimmen"
 
-msgid "Ablehnen"
+msgid "access.inbox.deny"
 msgstr "Ablehnen"
 
-msgid "Seiten"
+msgid "access.inbox.pagination_label"
 msgstr "Seiten"
 
-msgid "Zurück"
+msgid "access.ui.back"
 msgstr "Zurück"
 
-msgid "Seite"
+msgid "access.inbox.page"
 msgstr "Seite"
 
-msgid "von"
+msgid "access.ui.of"
 msgstr "von"
 
-msgid "Weiter"
+msgid "access.inbox.next"
 msgstr "Weiter"
 
-msgid "Keine offenen Zugriffsanfragen."
+msgid "access.inbox.empty"
 msgstr "Keine offenen Zugriffsanfragen."
 
-msgid "Einladung"
+msgid "access.invitations.title"
 msgstr "Einladung"
 
-msgid "lädt"
+msgid "access.invitations.inviter_verb"
 msgstr "lädt"
 
-msgid "als"
+msgid "access.invitations.as_role"
 msgstr "als"
 
-msgid "ein."
+msgid "access.invitations.invitee_suffix"
 msgstr "ein."
 
-msgid "Anmelden"
+msgid "access.invitations.login_button"
 msgstr "Anmelden"
 
-msgid "Du bist angemeldet als"
+msgid "access.ui.signed_in_as"
 msgstr "Du bist angemeldet als"
 
-msgid "Einladung annehmen"
+msgid "access.invitations.accept_button"
 msgstr "Einladung annehmen"
 
-msgid "Du hast schon ein Konto?"
+msgid "access.ui.have_account"
 msgstr "Du hast schon ein Konto?"
 
-msgid "Melde dich an"
+msgid "access.ui.login_link"
 msgstr "Melde dich an"
 
-msgid "und nimm die Einladung danach an."
+msgid "access.invitations.login_then_accept"
 msgstr "und nimm die Einladung danach an."
 
-msgid "Neues Konto anlegen"
+msgid "access.invitations.create_account_heading"
 msgstr "Neues Konto anlegen"
 
-msgid "Das Konto bekommt die E-Mail-Adresse"
+msgid "access.invitations.account_email_prefix"
 msgstr "Das Konto bekommt die E-Mail-Adresse"
 
-msgid "Konto anlegen und annehmen"
+msgid "access.invitations.create_and_accept"
 msgstr "Konto anlegen und annehmen"
 
-msgid "Einladungslink"
+msgid "access.invitations.link_title"
 msgstr "Einladungslink"
 
-msgid ""
-"Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur "
-"jetzt angezeigt."
+msgid "access.invitations.link_help"
 msgstr ""
 "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur "
 "jetzt angezeigt."
 
-msgid "Kopieren"
+msgid "access.ui.copy"
 msgstr "Kopieren"
 
-msgid "Bitte JavaScript einschalten, um die Einladung zu öffnen."
+msgid "access.invitations.open_noscript"
 msgstr "Bitte JavaScript einschalten, um die Einladung zu öffnen."
 
-msgid ""
-"Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der "
-"Nachricht."
+msgid "access.invitations.open_incomplete"
 msgstr ""
 "Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der "
 "Nachricht."
 
-msgid "beitreten"
+msgid "access.join.title_suffix"
 msgstr "beitreten"
 
-msgid ""
-"Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem "
-"Team oder der Liga zustimmt."
+msgid "access.join.intro"
 msgstr ""
 "Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem "
 "Team oder der Liga zustimmt."
 
-msgid "Rolle"
+msgid "access.ui.role"
 msgstr "Rolle"
 
-msgid "Wer bist du? (Begründung)"
+msgid "access.join.reason_label"
 msgstr "Wer bist du? (Begründung)"
 
-msgid "Beantragen"
+msgid "access.requests.submit"
 msgstr "Beantragen"
 
-msgid "Konto anlegen und beantragen"
+msgid "access.join.create_and_request"
 msgstr "Konto anlegen und beantragen"
 
-msgid "Beitrittslink für"
+msgid "access.join.link_title_prefix"
 msgstr "Beitrittslink für"
 
-msgid "Gültig bis"
+msgid "access.ui.valid_until"
 msgstr "Gültig bis"
 
-msgid "höchstens"
+msgid "access.join.max_uses_prefix"
 msgstr "höchstens"
 
-msgid "mal."
+msgid "access.join.max_uses_suffix"
 msgstr "mal."
 
-msgid "Wer ihn benutzt, beantragt"
+msgid "access.join.link_grants_prefix"
 msgstr "Wer ihn benutzt, beantragt"
 
-msgid ""
-"das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt "
-"angezeigt."
+msgid "access.join.link_grants_suffix"
 msgstr ""
 "das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt "
 "angezeigt."
 
-msgid "Team beitreten"
+msgid "access.join.open_title"
 msgstr "Team beitreten"
 
-msgid "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
+msgid "access.join.open_noscript"
 msgstr "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
 
-msgid ""
-"Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
+msgid "access.join.open_incomplete"
 msgstr ""
 "Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
 
-msgid "Mein Zugang"
+msgid "access.my_access.title"
 msgstr "Mein Zugang"
 
-msgid "Deine Rollen und deine gestellten Anfragen."
+msgid "access.my_access.intro"
 msgstr "Deine Rollen und deine gestellten Anfragen."
 
-msgid "Meine Rollen"
+msgid "access.my_access.roles_heading"
 msgstr "Meine Rollen"
 
-msgid "Noch keine Rollen."
+msgid "access.my_access.no_roles"
 msgstr "Noch keine Rollen."
 
-msgid "Meine Anfragen"
+msgid "access.my_access.requests_heading"
 msgstr "Meine Anfragen"
 
-msgid "Plattform"
+msgid "access.ui.platform"
 msgstr "Plattform"
 
-msgid "offen"
+msgid "access.my_access.state_open"
 msgstr "offen"
 
-msgid "abgelaufen"
+msgid "access.ui.expired"
 msgstr "abgelaufen"
 
-msgid "Zurückziehen"
+msgid "access.ui.withdraw"
 msgstr "Zurückziehen"
 
-msgid "Keine Anfragen."
+msgid "access.my_access.no_requests"
 msgstr "Keine Anfragen."
 
-msgid ""
-"Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten "
-"Seitenaufruf und werden protokolliert."
+msgid "access.platform_roles.intro"
 msgstr ""
 "Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten "
 "Seitenaufruf und werden protokolliert."
 
-msgid "Plattform-Rollen"
+msgid "access.platform_roles.title"
 msgstr "Plattform-Rollen"
 
-msgid "Herkunft"
+msgid "access.ui.source"
 msgstr "Herkunft"
 
-msgid "Vergeben"
+msgid "access.ui.granted_at"
 msgstr "Vergeben"
 
-msgid "übernommen"
+msgid "access.ui.imported"
 msgstr "übernommen"
 
-msgid "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
+msgid "access.ui.confirm_revoke"
 msgstr "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
 
-msgid "Entfernen"
+msgid "access.ui.remove"
 msgstr "Entfernen"
 
-msgid "Noch niemand hat eine Plattform-Rolle."
+msgid "access.platform_roles.empty"
 msgstr "Noch niemand hat eine Plattform-Rolle."
 
-msgid "Rolle vergeben"
+msgid "access.ui.grant_role_title"
 msgstr "Rolle vergeben"
 
-msgid "Benutzername oder E-Mail-Adresse"
+msgid "access.ui.username_or_email_label"
 msgstr "Benutzername oder E-Mail-Adresse"
 
-msgid "Die Person braucht schon ein Konto."
+msgid "access.ui.account_required_help"
 msgstr "Die Person braucht schon ein Konto."
 
-msgid "Recht beantragen"
+msgid "access.roles_index.request_title"
 msgstr "Recht beantragen"
 
-msgid ""
-"Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab "
-"dem nächsten Seitenaufruf."
+msgid "access.roles_index.intro"
 msgstr ""
 "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab "
 "dem nächsten Seitenaufruf."
 
-msgid "Liga, Team oder Person suchen"
+msgid "access.roles_index.search_label"
 msgstr "Liga, Team oder Person suchen"
 
-msgid "Nichts gefunden für"
+msgid "access.roles_index.no_results_prefix"
 msgstr "Nichts gefunden für"
 
-msgid "Alle anzeigen"
+msgid "access.roles_index.show_all"
 msgstr "Alle anzeigen"
 
-msgid "Gefiltert nach"
+msgid "access.roles_index.filtered_by"
 msgstr "Gefiltert nach"
 
-msgid "Plattform (Schiedsrichter-Koordination)"
+msgid "access.roles_index.platform_scope_option"
 msgstr "Plattform (Schiedsrichter-Koordination)"
 
-msgid "Personen"
+msgid "access.ui.people"
 msgstr "Personen"
 
-msgid "Ligen"
+msgid "access.roles_index.leagues_heading"
 msgstr "Ligen"
 
-msgid "Teams"
+msgid "access.roles_index.teams_heading"
 msgstr "Teams"
 
-msgid "Vereine"
+msgid "access.roles_index.clubs_heading"
 msgstr "Vereine"
 
-msgid "Beantrage hier das Recht, das dir fehlt."
+msgid "access.roles_index.request_intro"
 msgstr "Beantrage hier das Recht, das dir fehlt."
 
-msgid "Wo"
+msgid "access.roles_index.scope_label"
 msgstr "Wo"
 
-msgid "Schiedsrichter-Koordination"
+msgid "access.roles_index.officials_coordination_option"
 msgstr "Schiedsrichter-Koordination"
 
-msgid ""
-"Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt "
-"es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, "
-"die Schiedsrichter-Koordination für die Plattform."
+msgid "access.roles_index.role_help"
 msgstr ""
 "Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt "
 "es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, "
 "die Schiedsrichter-Koordination für die Plattform."
 
-msgid "Begründung"
+msgid "access.roles_index.reason_label"
 msgstr "Begründung"
 
-msgid "Verein"
+msgid "access.ui.club"
 msgstr "Verein"
 
-msgid "Team"
+msgid "access.ui.team"
 msgstr "Team"
 
-msgid ""
-"Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+msgid "access.ui.changes_effective_next_request"
 msgstr ""
 "Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
 
-msgid "Protokoll ansehen"
+msgid "access.roles_scope.view_audit_link"
 msgstr "Protokoll ansehen"
 
-msgid "Rollen"
+msgid "access.ui.roles"
 msgstr "Rollen"
 
-msgid "Eine Person kann mehrere Zeilen haben - eine je Rolle."
+msgid "access.roles_scope.rows_help"
 msgstr "Eine Person kann mehrere Zeilen haben - eine je Rolle."
 
-msgid "Ein einzelnes Recht statt einer Rolle"
+msgid "access.ui.single_right_tooltip"
 msgstr "Ein einzelnes Recht statt einer Rolle"
 
-msgid "Einzelrecht"
+msgid "access.ui.single_right_badge"
 msgstr "Einzelrecht"
 
-msgid ""
-"Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der "
-"Rollenverwaltung"
+msgid "access.ui.team_account_tooltip"
 msgstr ""
 "Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der "
 "Rollenverwaltung"
 
-msgid "Teamkonto"
+msgid "access.ui.team_account_badge"
 msgstr "Teamkonto"
 
-msgid "Herkunft:"
+msgid "access.roles_scope.source_legend_title"
 msgstr "Herkunft:"
 
-msgid "„vergeben“ wurde über diese Seite erteilt."
+msgid "access.roles_scope.source_legend_granted"
 msgstr "„vergeben“ wurde über diese Seite erteilt."
 
-msgid ""
-"„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
+msgid "access.roles_scope.source_legend_imported"
 msgstr ""
 "„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
 
-msgid "Aus den Demo-Daten übernommen"
+msgid "access.roles_scope.source_legend_demo_title"
 msgstr "Aus den Demo-Daten übernommen"
 
-msgid "Demo-Daten"
+msgid "access.roles_scope.source_legend_demo"
 msgstr "Demo-Daten"
 
-msgid "Gemeinsames Konto eines Teams"
+msgid "access.roles_scope.source_legend_team_account_title"
 msgstr "Gemeinsames Konto eines Teams"
 
-msgid "gemeinsames Teamkonto"
+msgid "access.roles_scope.source_legend_team_account"
 msgstr "gemeinsames Teamkonto"
 
-msgid "Bisheriges Mitarbeiterkonto"
+msgid "access.roles_scope.source_legend_staff_title"
 msgstr "Bisheriges Mitarbeiterkonto"
 
-msgid "bisherige Mitarbeiterkonten"
+msgid "access.roles_scope.source_legend_staff"
 msgstr "bisherige Mitarbeiterkonten"
 
-msgid "weitere Quellen entsprechend ihrem Altsystem."
+msgid "access.roles_scope.source_legend_other"
 msgstr "weitere Quellen entsprechend ihrem Altsystem."
 
-msgid "Noch niemand hat hier eine Rolle."
+msgid "access.roles_scope.empty"
 msgstr "Noch niemand hat hier eine Rolle."
 
-msgid "Erweitert: ein einzelnes Recht"
+msgid "access.ui.single_right_optgroup"
 msgstr "Erweitert: ein einzelnes Recht"
 
-msgid "Per E-Mail einladen"
+msgid "access.roles_scope.invite_heading"
 msgstr "Per E-Mail einladen"
 
-msgid "E-Mail-Adresse"
+msgid "access.roles_scope.invite_email_label"
 msgstr "E-Mail-Adresse"
 
-msgid ""
-"Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
+msgid "access.roles_scope.invite_help"
 msgstr ""
 "Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
 
-msgid "Einladungslink erzeugen"
+msgid "access.roles_scope.invite_submit"
 msgstr "Einladungslink erzeugen"
 
-msgid "Offene Einladungen"
+msgid "access.roles_scope.invitations_heading"
 msgstr "Offene Einladungen"
 
-msgid ""
-"„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
+msgid "access.roles_scope.invitations_help"
 msgstr ""
 "„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
 
-msgid "Gültig"
+msgid "access.ui.valid"
 msgstr "Gültig"
 
-msgid "bis"
+msgid "access.ui.until"
 msgstr "bis"
 
-msgid "Der bisherige Link wird ungültig"
+msgid "access.roles_scope.regenerate_title"
 msgstr "Der bisherige Link wird ungültig"
 
-msgid "Neuer Link"
+msgid "access.roles_scope.regenerate_button"
 msgstr "Neuer Link"
 
-msgid "Einladung wirklich zurückziehen? Der Link wird ungültig."
+msgid "access.roles_scope.withdraw_invitation_confirm"
 msgstr "Einladung wirklich zurückziehen? Der Link wird ungültig."
 
-msgid "Beitrittslink (mit QR-Code)"
+msgid "access.roles_scope.join_links_heading"
 msgstr "Beitrittslink (mit QR-Code)"
 
-msgid ""
-"Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und "
-"beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
+msgid "access.roles_scope.join_links_help"
 msgstr ""
 "Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und "
 "beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
 
-msgid "Stunden"
+msgid "access.roles_scope.hours_option"
 msgstr "Stunden"
 
-msgid "Tage"
+msgid "access.roles_scope.days_option"
 msgstr "Tage"
 
-msgid "Höchstens"
+msgid "access.roles_scope.max_uses_label"
 msgstr "Höchstens"
 
-msgid "Beitrittslink erzeugen"
+msgid "access.roles_scope.join_link_submit"
 msgstr "Beitrittslink erzeugen"
 
-msgid "Aktive Beitrittslinks"
+msgid "access.roles_scope.active_join_links_heading"
 msgstr "Aktive Beitrittslinks"
 
-msgid "Erstellt von"
+msgid "access.roles_scope.join_link_created_by"
 msgstr "Erstellt von"
 
-msgid "Benutzt"
+msgid "access.roles_scope.join_link_uses_heading"
 msgstr "Benutzt"
 
-msgid "benutzt"
+msgid "access.roles_scope.join_link_uses_suffix"
 msgstr "benutzt"
 
-msgid ""
-"Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt "
-"werden."
+msgid "access.roles_scope.withdraw_join_link_confirm"
 msgstr ""
 "Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt "
 "werden."
 
-msgid "Teams der aktuellen Saison"
+msgid "access.roles_scope.season_teams_heading"
 msgstr "Teams der aktuellen Saison"
 
-msgid "Aktive Personen mit einer Rolle in diesem Team"
+msgid "access.roles_scope.team_holders_title"
 msgstr "Aktive Personen mit einer Rolle in diesem Team"
 
-msgid "Noch niemand"
+msgid "access.roles_scope.team_no_holders"
 msgstr "Noch niemand"
 
-msgid "Die Liga hat noch keine Saison mit Teams."
+msgid "access.roles_scope.no_season_teams"
 msgstr "Die Liga hat noch keine Saison mit Teams."
 
-msgid "Vereine der aktuellen Saison"
+msgid "access.roles_scope.season_clubs_heading"
 msgstr "Vereine der aktuellen Saison"
 
-msgid "Personen in dieser Liga"
+msgid "access.roles_scope.league_people_heading"
 msgstr "Personen in dieser Liga"
 
-msgid ""
-"Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. "
-"Zum Ansehen oder Entfernen die Person öffnen."
+msgid "access.roles_scope.league_people_intro"
 msgstr ""
 "Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. "
 "Zum Ansehen oder Entfernen die Person öffnen."
 
-msgid "Anzahl"
+msgid "access.roles_scope.people_count_heading"
 msgstr "Anzahl"
 
-msgid "Rollen von"
+msgid "access.user_roles.title_prefix"
 msgstr "Rollen von"
 
-msgid "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
+msgid "access.user_roles.scope_intro"
 msgstr "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
 
-msgid "Gefiltert auf Liga"
+msgid "access.user_roles.filtered_by_league"
 msgstr "Gefiltert auf Liga"
 
-msgid "Alle Rechte anzeigen"
+msgid "access.user_roles.show_all"
 msgstr "Alle Rechte anzeigen"
 
-msgid "Liga-Seite"
+msgid "access.user_roles.league_page_link"
 msgstr "Liga-Seite"
 
-msgid "Diese Person hat in dieser Liga keine Rechte."
+msgid "access.user_roles.no_rights_league"
 msgstr "Diese Person hat in dieser Liga keine Rechte."
 
-msgid "Diese Person hat keine Rechte."
+msgid "access.user_roles.no_rights"
 msgstr "Diese Person hat keine Rechte."
 
-msgid "Bereichsart"
+msgid "access.user_roles.scope_type_label"
 msgstr "Bereichsart"
 
-msgid "Bereich suchen und auswählen."
+msgid "access.user_roles.scope_search_help"
 msgstr "Bereich suchen und auswählen."
 
-msgid "Bereich wählen"
+msgid "access.user_roles.scope_select_button"
 msgstr "Bereich wählen"
 
-msgid "Nur Rollen, die du in diesem Bereich vergeben darfst."
+msgid "access.user_roles.allowed_roles_help"
 msgstr "Nur Rollen, die du in diesem Bereich vergeben darfst."
 
-msgid "Für diesen Bereich darfst du keine Rolle vergeben."
+msgid "access.user_roles.no_roles_for_scope"
 msgstr "Für diesen Bereich darfst du keine Rolle vergeben."
 
 msgid "access.display.platform"
@@ -923,14 +882,14 @@ msgstr "gelöschter Benutzer #%(id)s"
 msgid "access.audit.official"
 msgstr "Offizielle:r #%(id)s"
 
-msgid "Dieser Benutzer kann nicht angesehen werden."
+msgid "access.impersonate.error_cannot_view"
 msgstr "Dieser Benutzer kann nicht angesehen werden."
 
 #, python-format
-msgid "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
+msgid "access.impersonate.started %(user)s"
 msgstr "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
 
-msgid "Die Ansicht als Benutzer wurde beendet."
+msgid "access.impersonate.stopped"
 msgstr "Die Ansicht als Benutzer wurde beendet."
 
 msgid "access.signup.first_name"

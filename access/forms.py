@@ -15,10 +15,10 @@ class GrantScopeForm(forms.Form):
 
     grant_scope = forms.ChoiceField(
         required=False,
-        label=_("Bereich"),
+        label=_("access.ui.area"),
         widget=autocomplete.Select2(
             attrs={
-                "data-placeholder": _("Bereich suchen …"),
+                "data-placeholder": _("access.forms.area_placeholder"),
                 "data-width": "100%",
                 "data-minimum-input-length": 0,
                 "id": "grant-scope",

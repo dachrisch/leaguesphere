@@ -50,79 +50,79 @@
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small">
                 <li class="breadcrumb-item"><a href="{{ back_url }}">{{ league.name }}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{% translate "Protokoll" %}</li>
+                <li class="breadcrumb-item active" aria-current="page">{% translate "access.audit.title" %}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% translate "Protokoll" %} {{ league.name }}</h1>
-        <p class="text-muted small mb-4">{% translate "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage." %}</p>
+        <h1 class="h4 mb-1">{% translate "access.audit.title" %} {{ league.name }}</h1>
+        <p class="text-muted small mb-4">{% translate "access.audit.intro" %}</p>
 
-        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "Rollen und Beitrittslinks" %}</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "access.audit.roles_heading" %}</h2>
         {% if changes %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-changes">
-                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Was" %}</th><th>{% translate "Für" %}</th><th>{% translate "Bereich" %}</th></tr></thead>
+                    <thead><tr><th>{% translate "access.audit.column_when" %}</th><th>{% translate "access.audit.column_who" %}</th><th>{% translate "access.ui.what" %}</th><th>{% translate "access.ui.for" %}</th><th>{% translate "access.ui.area" %}</th></tr></thead>
                     <tbody>
                     {% for row, label in changes %}
                         <tr>
-                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
-                            <td data-label="{% translate "Was" %}">
-                                {% if row.change == "grant" %}{% translate "vergeben" %}{% elif row.change == "revoke" %}{% translate "entzogen" %}{% elif row.source == "join_create" %}{% translate "Beitrittslink erstellt" %}{% elif row.source == "join_use" %}{% translate "Beitrittslink benutzt" %}{% elif row.source == "join_revoke" %}{% translate "Beitrittslink zurückgezogen" %}{% else %}{% translate "Ereignis" %}{% endif %}:
+                            <td data-label="{% translate "access.audit.column_when" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "access.audit.column_who" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "access.ui.what" %}">
+                                {% if row.change == "grant" %}{% translate "access.ui.granted" %}{% elif row.change == "revoke" %}{% translate "access.audit.change_revoked" %}{% elif row.source == "join_create" %}{% translate "access.audit.event_join_created" %}{% elif row.source == "join_use" %}{% translate "access.audit.event_join_used" %}{% elif row.source == "join_revoke" %}{% translate "access.audit.event_join_revoked" %}{% else %}{% translate "access.audit.event_generic" %}{% endif %}:
                                 {{ label }}
-                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border" title="{% translate "Herkunft der übernommenen Rolle" %}">{{ row.source }}</span>{% endif %}
+                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border" title="{% translate "access.audit.source_title" %}">{{ row.source }}</span>{% endif %}
                             </td>
-                            <td data-label="{% translate "Für" %}">{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
-                            <td data-label="{% translate "Bereich" %}" class="small text-muted" title="{{ row.scope_key }}">{{ row.scope_label }}</td>
+                            <td data-label="{% translate "access.ui.for" %}">{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
+                            <td data-label="{% translate "access.ui.area" %}" class="small text-muted" title="{{ row.scope_key }}">{{ row.scope_label }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">{% translate "Keine Einträge." %}</p>
+            <p class="text-muted">{% translate "access.audit.empty" %}</p>
         {% endif %}
 
-        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "Eingriffe von Systemadmins" %}</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "access.audit.admin_actions_heading" %}</h2>
         {% if writes %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-writes">
-                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Aktion" %}</th><th>{% translate "Objekt" %}</th></tr></thead>
+                    <thead><tr><th>{% translate "access.audit.column_when" %}</th><th>{% translate "access.audit.column_who" %}</th><th>{% translate "access.ui.action" %}</th><th>{% translate "access.audit.column_object" %}</th></tr></thead>
                     <tbody>
                     {% for row in writes %}
                         <tr>
-                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
-                            <td data-label="{% translate "Aktion" %}">{{ row.action_label }} <span class="small text-muted">({{ row.action }})</span></td>
-                            <td data-label="{% translate "Objekt" %}" class="small text-muted">{{ row.object_ref }}</td>
+                            <td data-label="{% translate "access.audit.column_when" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "access.audit.column_who" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "access.ui.action" %}">{{ row.action_label }} <span class="small text-muted">({{ row.action }})</span></td>
+                            <td data-label="{% translate "access.audit.column_object" %}" class="small text-muted">{{ row.object_ref }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">{% translate "Keine Einträge." %}</p>
+            <p class="text-muted">{% translate "access.audit.empty" %}</p>
         {% endif %}
 
-        <h2 class="h5 fw-semibold audit-heading mb-2 mt-4">{% translate "Abgelehnte Zugriffe" %}</h2>
-        <p class="small text-muted mb-3">{% translate "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie" %} <code>&lt;int:pk&gt;</code> {% translate "stehen für die ID." %}</p>
+        <h2 class="h5 fw-semibold audit-heading mb-2 mt-4">{% translate "access.audit.denials_heading" %}</h2>
+        <p class="small text-muted mb-3">{% translate "access.audit.denials_route_prefix" %} <code>&lt;int:pk&gt;</code> {% translate "access.audit.denials_route_suffix" %}</p>
         {% if denials %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-denials">
-                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Aktion" %}</th><th>{% translate "Route" %}</th></tr></thead>
+                    <thead><tr><th>{% translate "access.audit.column_when" %}</th><th>{% translate "access.audit.column_who" %}</th><th>{% translate "access.ui.action" %}</th><th>{% translate "access.audit.column_route" %}</th></tr></thead>
                     <tbody>
                     {% for row, label in denials %}
                         <tr>
-                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
-                            <td data-label="{% translate "Aktion" %}">{{ label }}</td>
-                            <td data-label="{% translate "Route" %}" class="small text-muted audit-route"><code>{{ row.route|wrap_route }}</code></td>
+                            <td data-label="{% translate "access.audit.column_when" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "access.audit.column_who" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "access.ui.action" %}">{{ label }}</td>
+                            <td data-label="{% translate "access.audit.column_route" %}" class="small text-muted audit-route"><code>{{ row.route|wrap_route }}</code></td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">{% translate "Keine Einträge." %}</p>
+            <p class="text-muted">{% translate "access.audit.empty" %}</p>
         {% endif %}
     </div>
 {% endblock %}
