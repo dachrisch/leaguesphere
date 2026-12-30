@@ -1,13 +1,13 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 32rem">
-        <h1 class="h4 mb-1">{% translate "Einladung" %}</h1>
+        <h1 class="h4 mb-1">{% translate "access.invitations.title" %}</h1>
         <form method="post" id="invite-open">
             {% csrf_token %}
             <input type="hidden" name="step" value="open">
             <input type="hidden" name="token" id="invite-token">
-            <noscript><p>{% translate "Bitte JavaScript einschalten, um die Einladung zu öffnen." %}</p></noscript>
-            <p id="invite-missing" hidden>{% translate "Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der Nachricht." %}</p>
+            <noscript><p>{% translate "access.invitations.open_noscript" %}</p></noscript>
+            <p id="invite-missing" hidden>{% translate "access.invitations.open_incomplete" %}</p>
         </form>
     </div>
     <script>

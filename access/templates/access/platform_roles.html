@@ -3,41 +3,41 @@
     <div class="py-3">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small">
-                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "Rollen-Verwaltung" %}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{% translate "Plattform" %}</li>
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "access.ui.role_management" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{% translate "access.ui.platform" %}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% translate "Plattform" %}</h1>
+        <h1 class="h4 mb-1">{% translate "access.ui.platform" %}</h1>
         <p class="text-muted small mb-4">
-            {% translate "Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert." %}
+            {% translate "access.platform_roles.intro" %}
         </p>
 
-        <h2 class="h5 fw-semibold mb-2 mt-4">{% translate "Plattform-Rollen" %}</h2>
+        <h2 class="h5 fw-semibold mb-2 mt-4">{% translate "access.platform_roles.title" %}</h2>
         {% if grants %}
             <div class="table-responsive mb-2">
                 <table class="table table-sm align-middle" id="grants">
                     <thead>
                     <tr>
-                        <th>{% translate "Person" %}</th>
-                        <th>{% translate "Rolle" %}</th>
-                        <th>{% translate "Herkunft" %}</th>
-                        <th>{% translate "Vergeben" %}</th>
-                        <th><span class="visually-hidden">{% translate "Aktion" %}</span></th>
+                        <th>{% translate "access.ui.person" %}</th>
+                        <th>{% translate "access.ui.role" %}</th>
+                        <th>{% translate "access.ui.source" %}</th>
+                        <th>{% translate "access.ui.granted_at" %}</th>
+                        <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {% for row in grants %}
                         <tr data-grant="{{ row.pk }}">
-                            <td data-label="{% translate "Person" %}"><a href="{% url 'access-roles-user' row.user_id %}">{{ row.username }}</a>{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
-                            <td data-label="{% translate "Rolle" %}">{{ row.label }}</td>
-                            <td data-label="{% translate "Herkunft" %}" class="small text-muted">{% if row.source %}{% translate "übernommen" %} ({{ row.source }}){% else %}{% translate "vergeben" %}{% endif %}</td>
-                            <td data-label="{% translate "Vergeben" %}" class="small text-muted">{% if row.created_at %}{{ row.created_at|date:"d.m.Y H:i" }}{% if row.granted_by %} {% translate "von" %} {{ row.granted_by }}{% endif %}{% endif %}</td>
+                            <td data-label="{% translate "access.ui.person" %}"><a href="{% url 'access-roles-user' row.user_id %}">{{ row.username }}</a>{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
+                            <td data-label="{% translate "access.ui.role" %}">{{ row.label }}</td>
+                            <td data-label="{% translate "access.ui.source" %}" class="small text-muted">{% if row.source %}{% translate "access.ui.imported" %} ({{ row.source }}){% else %}{% translate "access.ui.granted" %}{% endif %}</td>
+                            <td data-label="{% translate "access.ui.granted_at" %}" class="small text-muted">{% if row.created_at %}{{ row.created_at|date:"d.m.Y H:i" }}{% if row.granted_by %} {% translate "access.ui.of" %} {{ row.granted_by }}{% endif %}{% endif %}</td>
                             <td class="text-end">
                                 {% if row.revocable %}
                                     <form method="post" action="{{ form_url }}" class="d-inline">
                                         {% csrf_token %}
                                         <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}"
-                                                onclick="return confirm('{% translate "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen." %}');">{% translate "Entfernen" %}</button>
+                                                onclick="return confirm('{% translate "access.ui.confirm_revoke" %}');">{% translate "access.ui.remove" %}</button>
                                     </form>
                                 {% elif row.revoke_reason %}
                                     <span class="small text-muted">{{ row.revoke_reason }}</span>
@@ -49,25 +49,25 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">{% translate "Noch niemand hat eine Plattform-Rolle." %}</p>
+            <p class="text-muted">{% translate "access.platform_roles.empty" %}</p>
         {% endif %}
 
         {% if presets %}
-            <h2 class="h5 fw-semibold mb-3 mt-4">{% translate "Rolle vergeben" %}</h2>
+            <h2 class="h5 fw-semibold mb-3 mt-4">{% translate "access.ui.grant_role_title" %}</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="grant-form">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="grant-user">{% translate "Benutzername oder E-Mail-Adresse" %}</label>
+                    <label class="form-label fw-semibold" for="grant-user">{% translate "access.ui.username_or_email_label" %}</label>
                     <input class="form-control" id="grant-user" name="user" required autocomplete="off">
-                    <div class="form-text">{% translate "Die Person braucht schon ein Konto." %}</div>
+                    <div class="form-text">{% translate "access.ui.account_required_help" %}</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="grant-role">{% translate "Rolle" %}</label>
+                    <label class="form-label fw-semibold" for="grant-role">{% translate "access.ui.role" %}</label>
                     <select class="form-select" id="grant-role" name="role" required>
                         {% for option in presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
                     </select>
                 </div>
-                <button class="btn btn-primary w-100" type="submit">{% translate "Rolle vergeben" %}</button>
+                <button class="btn btn-primary w-100" type="submit">{% translate "access.ui.grant_role_title" %}</button>
             </form>
         {% endif %}
     </div>

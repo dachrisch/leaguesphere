@@ -3,34 +3,34 @@
     <div class="py-3">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small">
-                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "Rollen-Verwaltung" %}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{% translate "Als Benutzer ansehen" %}</li>
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "access.ui.role_management" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{% translate "access.impersonate.title" %}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% translate "Als Benutzer ansehen" %}</h1>
+        <h1 class="h4 mb-1">{% translate "access.impersonate.title" %}</h1>
         <p class="text-muted small mb-4">
-            {% translate "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, Maskierung)." %}
-            {% translate "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim Abmelden sind Sie wieder" %} <strong>{{ user.get_username }}</strong>.
+            {% translate "access.impersonate.intro" %}
+            {% translate "access.impersonate.locked_note" %} <strong>{{ user.get_username }}</strong>.
         </p>
         <form method="get" action="{% url 'access-impersonate' %}" role="search" class="mb-4">
-            <label class="form-label fw-semibold" for="impersonate-search">{% translate "Benutzername, E-Mail oder Name" %}</label>
+            <label class="form-label fw-semibold" for="impersonate-search">{% translate "access.impersonate.search_label" %}</label>
             <div class="input-group">
                 <input class="form-control" id="impersonate-search" type="search" name="q" value="{{ query }}" autocomplete="off" required minlength="2">
-                <button class="btn btn-outline-secondary" type="submit">{% translate "Suchen" %}</button>
+                <button class="btn btn-outline-secondary" type="submit">{% translate "access.ui.search" %}</button>
             </div>
-            <div class="form-text">{% translate "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen werden." %}</div>
+            <div class="form-text">{% translate "access.impersonate.search_help" %}</div>
         </form>
         {% if too_short %}
-            <p class="text-muted">{% translate "Bitte mindestens zwei Zeichen eingeben." %}</p>
+            <p class="text-muted">{% translate "access.impersonate.search_too_short" %}</p>
         {% elif query %}
             {% if results %}
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="impersonate-results">
                         <thead>
                         <tr>
-                            <th>{% translate "Person" %}</th>
-                            <th>{% translate "E-Mail" %}</th>
-                            <th><span class="visually-hidden">{% translate "Aktion" %}</span></th>
+                            <th>{% translate "access.ui.person" %}</th>
+                            <th>{% translate "access.ui.email" %}</th>
+                            <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
                         </tr>
                         </thead>
                         <tbody>
@@ -43,7 +43,7 @@
                                         {% csrf_token %}
                                         <input type="hidden" name="user" value="{{ person.pk }}">
                                         <button class="btn btn-sm btn-outline-primary" type="submit"
-                                                onclick="return confirm('{% translate "Die App wirklich als" %} {{ person.username|escapejs }} {% translate "ansehen? Änderungen sind in dieser Ansicht gesperrt." %}');">{% translate "Ansehen" %}</button>
+                                                onclick="return confirm('{% translate "access.impersonate.confirm_prefix" %} {{ person.username|escapejs }} {% translate "access.impersonate.confirm_suffix" %}');">{% translate "access.impersonate.submit" %}</button>
                                     </form>
                                 </td>
                             </tr>
@@ -52,7 +52,7 @@
                     </table>
                 </div>
             {% else %}
-                <p class="text-muted">{% translate "Keine passende Person gefunden." %}</p>
+                <p class="text-muted">{% translate "access.impersonate.no_results" %}</p>
             {% endif %}
         {% endif %}
     </div>
