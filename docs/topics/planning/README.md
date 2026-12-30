@@ -7,7 +7,6 @@ Project plans, tracks, and roadmap documentation.
 ### Active Plans
 See [current/](./current/) for active planning work.
 
-- [2026-12-29 Notification Center & Email](./current/2026-12-29-notifications-plan.md): in-app notification center with email as a second channel (defaults per kind, user switches per category), sent by a worker container; four stacked PRs. Proposed.
 - [2026-12-25 Scorecard v2 — Shared App Bar](./current/2026-12-25-scorecard-v2-shared-app-bar-plan.md): v2 adopts the site header's stylesheet and menu catalogue while keeping its own theme choice, offline shell and logout; the account menu gains username, email and "Mein Bereich" on the site and in v2. Implemented; stage check open.
 - [2026-12-22 League Dashboard — Design](./current/2026-12-22-league-dashboard-design.md): the league page becomes a dashboard and the statistics page is rebuilt.
 - [2026-12-22 League Dashboard — Implementation Plan](./current/2026-12-22-league-dashboard-plan.md): eight tasks, one issue and one stacked PR each.
