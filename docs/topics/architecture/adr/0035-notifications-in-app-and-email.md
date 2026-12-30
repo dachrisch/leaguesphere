@@ -44,8 +44,10 @@ delivery record.
   (`<model>:<pk>`). `resolve(subject)` marks it read for every approver and
   skips its pending deliveries once the task is decided, withdrawn or expires.
 - **D10** One unread number in the header, on the bell. Open access requests
-  stay a line with a count in the account menu. The unread count is cached per
-  process for 60 seconds, like `access_header`.
+  stay a line with a count in the account menu. The unread count travels on the
+  authenticated user loaded for the request (a correlated subquery, so the
+  header costs no extra query); direct callers use a 60-second per-user cache,
+  like `access_header`.
 - **D11** Email links to a user go through `/notifications/<pk>/open/`, so
   acting from the email also marks the item read. Only relative targets are
   followed.

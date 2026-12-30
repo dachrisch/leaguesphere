@@ -1,9 +1,10 @@
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AnonymousUser, User
 from django.db import transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 
 from notifications import catalog
 from notifications.models import EmailDelivery, EmailPreference, Notification
+from notifications.rendering import build_email
 from notifications.service import notify, resolve, unread_count
 
 PARAMS = {"requester": "Ada", "right": "Admin", "scope": "Liga"}
@@ -138,6 +139,38 @@ class NotifyTests(TestCase):
             self.assertEqual(unread_count(self.user), 1)
         with self.assertNumQueries(0):
             self.assertEqual(unread_count(self.user), 1)
+
+    def test_unread_count_is_zero_for_anonymous_users(self):
+        with self.assertNumQueries(0):
+            self.assertEqual(unread_count(None), 0)
+            self.assertEqual(unread_count(AnonymousUser()), 0)
+
+    def test_notify_skips_missing_and_unsaved_users(self):
+        with self.assertNumQueries(0):
+            self.assertEqual(
+                notify(
+                    "access.request_created",
+                    users=[None, User(username="unsaved")],
+                    params=PARAMS,
+                ),
+                [],
+            )
+
+    def test_resolve_without_subject_is_a_no_op(self):
+        with self.assertNumQueries(0):
+            self.assertEqual(resolve(""), (0, 0))
+
+    def test_build_email_without_notification_uses_the_delivery_url(self):
+        delivery = EmailDelivery(
+            kind="access.request_created",
+            params=PARAMS,
+            recipient_email="staff@example.com",
+            url="/access/inbox/",
+        )
+        with self.assertNumQueries(0):
+            message = build_email(delivery)
+        self.assertIn("/access/inbox/", message.body)
+        self.assertNotIn("/notifications/settings/", message.body)
 
 
 class RollbackTests(TransactionTestCase):

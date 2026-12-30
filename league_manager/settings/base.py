@@ -102,6 +102,8 @@ MIDDLEWARE = [
 ]
 # RBAC request context (R1-7): the middleware above sets the core.authz actor and
 # active league only when this is on. Off = today's behaviour; removed in R7-2.
+AUTHENTICATION_BACKENDS = ["notifications.auth_backends.NotificationsBackend"]
+
 AUTHZ_CONTEXT = os.environ.get("AUTHZ_CONTEXT", "false") == "true"
 
 # RBAC R2-2: link a Django account to its official on Moodle sign-in and act as

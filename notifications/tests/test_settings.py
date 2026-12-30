@@ -41,3 +41,27 @@ class EmailConfigGuardTests(SimpleTestCase):
             )
         self.assertIn("EMAIL_HOST_USER", str(excinfo.value))
         self.assertIn("EMAIL_HOST_PASSWORD", str(excinfo.value))
+
+    def test_active_production_with_credentials_passes_and_disabled_passes(self):
+        import os
+        from unittest import mock
+
+        with mock.patch.dict(
+            os.environ, {"DJANGO_SETTINGS_MODULE": "league_manager.settings.prod"}
+        ):
+            require_notifications_email_config(
+                "league_manager.settings.prod",
+                enabled=False,
+                host="",
+                user="",
+                password="",
+                sender="",
+            )
+            require_notifications_email_config(
+                "league_manager.settings.prod",
+                enabled=True,
+                host="smtp.resend.com",
+                user="resend",
+                password="secret",
+                sender="LeagueSphere <noreply@leaguesphere.app>",
+            )

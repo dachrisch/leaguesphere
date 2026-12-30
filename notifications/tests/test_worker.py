@@ -3,6 +3,7 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.management import call_command
@@ -122,6 +123,46 @@ class WorkerTests(TestCase):
         self.assertEqual(delivery.status, EmailDelivery.FAILED)
         self.assertIn("too old", delivery.last_error)
 
+    def test_permanent_error_classification(self):
+        with self.assertNumQueries(0):
+            self.assertTrue(
+                worker._is_permanent(
+                    smtplib.SMTPRecipientsRefused({"x@example.com": (550, b"no")})
+                )
+            )
+            self.assertFalse(
+                worker._is_permanent(
+                    smtplib.SMTPRecipientsRefused({"x@example.com": (450, b"later")})
+                )
+            )
+            self.assertFalse(
+                worker._is_permanent(smtplib.SMTPConnectError(421, b"down"))
+            )
+            self.assertFalse(
+                worker._is_permanent(smtplib.SMTPServerDisconnected("closed"))
+            )
+            self.assertTrue(worker._is_permanent(ValueError("bad template")))
+
+    @override_settings(NOTIFICATIONS_EMAIL_ENABLED=True)
+    def test_run_once_counts_skipped_outcomes(self):
+        with (
+            mock.patch("notifications.worker.claim_due", return_value=[object()]),
+            mock.patch("notifications.worker.deliver", return_value="skipped"),
+            mock.patch("notifications.worker.prune", return_value=0),
+            self.assertNumQueries(0),
+        ):
+            stats = worker.run_once(now=self.now)
+        self.assertEqual(stats.skipped, 1)
+
+    def test_run_forever_stops_after_max_batches_and_sleeps_between(self):
+        sleeps = []
+        with mock.patch("notifications.worker.run_once") as run_once:
+            with self.assertNumQueries(0):
+                worker.run_forever(max_batches=2, limit=5, sleep=sleeps.append)
+        self.assertEqual(run_once.call_count, 2)
+        run_once.assert_called_with(limit=5)
+        self.assertEqual(sleeps, [settings.NOTIFICATIONS_EMAIL_POLL_SECONDS])
+
     @override_settings(NOTIFICATIONS_EMAIL_ENABLED=True)
     # query-assertion-exempt: claim mechanics are asserted by state, not a budget
     def test_abandoned_claim_is_taken_over_and_fresh_claim_is_not(self):
@@ -194,6 +235,20 @@ class CommandTests(TestCase):
             call_command("send_test_email", "ops@example.com", stdout=out)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["ops@example.com"])
+
+    @override_settings(NOTIFICATIONS_EMAIL_ENABLED=False)
+    def test_worker_command_runs_forever_without_once(self):
+        out = StringIO()
+        with (
+            mock.patch(
+                "notifications.worker.status_snapshot", return_value={"pending": 0}
+            ),
+            mock.patch("notifications.worker.run_forever") as run_forever,
+            self.assertNumQueries(0),
+        ):
+            call_command("run_notification_worker", stdout=out)
+        run_forever.assert_called_once_with(max_batches=None, limit=None)
+        self.assertIn("notification worker:", out.getvalue())
 
     @override_settings(NOTIFICATIONS_EMAIL_ENABLED=False)
     def test_worker_command_once(self):

@@ -25,9 +25,17 @@ def _cache_key(user_id: int) -> str:
 
 
 def unread_count(user) -> int:
-    """The user's unread count, cached per process for ``UNREAD_COUNT_TTL``."""
+    """The user's unread count, cached per process for ``UNREAD_COUNT_TTL``.
+
+    A user loaded through the auth backend already carries the count as
+    ``unread_notification_count`` (one subquery on the user row); use it
+    instead of issuing a second query.
+    """
     if user is None or not getattr(user, "is_authenticated", False):
         return 0
+    annotated = getattr(user, "unread_notification_count", None)
+    if annotated is not None:
+        return annotated
     key = _cache_key(user.pk)
     count = cache.get(key)
     if count is None:

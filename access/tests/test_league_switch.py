@@ -30,7 +30,7 @@ ERROR_PAGE = 1
 SWITCHED = 7
 # session, user, grants, the UNION, then the 403/404 page and its header's
 # switcher check (the rollout rows: this view never read them)
-REFUSED = 4 + ERROR_PAGE + 2
+REFUSED = 4 + ERROR_PAGE + 1
 
 
 class SwitchBase(TestCase):
@@ -72,7 +72,7 @@ class TestSwitchView(SwitchBase):
     def test_off_the_route_is_404(self):
         self.client.force_login(self.la)
         # refused before the view: the 404 page's header loads session and user
-        with self.assertNumQueries(3 + ERROR_PAGE):
+        with self.assertNumQueries(2 + ERROR_PAGE):
             response = self.client.post(SWITCH, {"league": "a"})
         assert response.status_code == 404
         assert SESSION_KEY not in self.client.session
@@ -346,9 +346,8 @@ class TestSwitcherReusesTheRequestCache(RenderBase):
         tm = self.tm_x_la_b
         self.set_mode(self.w.b, "gamedays", "on")
         self.client.force_login(tm)
-        # session, gameday, user, grants, the 403 page's menu, rollout, UNION,
-        # notification bell count
-        with self.assertNumQueries(8):
+        # session, gameday, user, grants, the 403 page's menu, rollout, UNION
+        with self.assertNumQueries(7):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         assert b'data-testid="league-switcher"' in response.content

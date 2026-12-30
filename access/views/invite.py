@@ -147,5 +147,5 @@ class AcceptInvitationView(View):
                 invitations.accept(self.invitation, user)
         except invitations.InvitationError as error:
             return self.refused(request, error)
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        login(request, user, backend="notifications.auth_backends.NotificationsBackend")
         return HttpResponseRedirect(reverse("home"), status=303)

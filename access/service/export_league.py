@@ -105,6 +105,8 @@ PERSONAL_FIELDS = {
     "roster.PlayerBan": ("note",),
     # the staff address a transfer notification is sent to
     "league_table.LeagueSeasonConfig": ("staff_notification_email",),
+    "notifications.Notification": ("params",),
+    "notifications.EmailDelivery": ("recipient_email", "params"),
     "passcheck.PasscheckVerification": ("official_name", "note"),
 }
 
@@ -350,6 +352,9 @@ NOT_EXPORTED: Dict[str, str] = {
     "officials.MoodleRememberToken": "credential: login tokens are never exported (R52)",
     "officials.OfficialLicense": _SHARED,
     "officials.OfficialSelfServiceEvent": _PLATFORM,
+    "notifications.Notification": _OWNER,
+    "notifications.EmailDelivery": _OWNER,
+    "notifications.EmailPreference": _OWNER,
 }
 
 

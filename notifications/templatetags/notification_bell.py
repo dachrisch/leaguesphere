@@ -18,7 +18,10 @@ def notification_bell(context):
         # An unsaved user (template unit tests) has no notifications and must
         # not trigger a database query.
         return {"count": 0, "url": ""}
+    count = getattr(user, "unread_notification_count", None)
+    if count is None:
+        count = unread_count(user)
     return {
-        "count": unread_count(user),
+        "count": count,
         "url": reverse("notifications-list"),
     }

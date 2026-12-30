@@ -52,7 +52,7 @@ class NotificationPageTests(TestCase):
     def test_list_is_paginated_25_per_page(self):
         for _ in range(30):
             self.add()
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(5):
             response = self.client.get(reverse("notifications-list"))
         self.assertEqual(len(response.context["notifications"]), 25)
         self.assertTrue(response.context["is_paginated"])
@@ -90,7 +90,7 @@ class NotificationPageTests(TestCase):
 
     def test_open_other_users_notification_is_404(self):
         notification = self.add(user=self.other)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(4):
             response = self.client.get(
                 reverse("notifications-open", kwargs={"pk": notification.pk})
             )
@@ -106,7 +106,7 @@ class NotificationPageTests(TestCase):
         self.assertEqual(response["Location"], reverse("notifications-list"))
 
     def test_settings_shows_categories_and_stores_only_changed_choice(self):
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(4):
             response = self.client.get(reverse("notifications-settings"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -124,6 +124,13 @@ class NotificationPageTests(TestCase):
             list(EmailPreference.objects.values_list("user_id", "category", "enabled")),
             [(self.user.pk, "roster", True)],
         )
+
+    def test_settings_rejects_an_unknown_category(self):
+        with self.assertNumQueries(2):
+            response = self.client.post(
+                reverse("notifications-settings"), {"category": "nope"}
+            )
+        self.assertRedirects(response, reverse("notifications-settings"))
 
     def test_settings_shows_no_email_notice(self):
         self.user.email = ""

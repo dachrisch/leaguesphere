@@ -18,6 +18,9 @@ from notifications.service import invalidate_unread_count, unread_count
 
 
 class NotificationListView(LoginRequiredMixin, ListView):
+    """Lists the signed-in user's own notifications."""
+
+    self_service = True
     template_name = "notifications/list.html"
     context_object_name = "notifications"
     paginate_by = 25
@@ -42,7 +45,9 @@ class NotificationListView(LoginRequiredMixin, ListView):
 
 
 class NotificationOpenView(LoginRequiredMixin, View):
-    """Mark one own notification read and redirect to its internal target."""
+    """Marks one of the signed-in user's own notifications read and redirects."""
+
+    self_service = True
 
     def get(self, request, pk):
         notification = get_object_or_404(Notification, pk=pk, user=request.user)
@@ -59,6 +64,9 @@ class NotificationOpenView(LoginRequiredMixin, View):
 
 
 class MarkAllReadView(LoginRequiredMixin, View):
+    """Marks all of the signed-in user's own notifications read."""
+
+    self_service = True
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
@@ -70,6 +78,9 @@ class MarkAllReadView(LoginRequiredMixin, View):
 
 
 class NotificationSettingsView(LoginRequiredMixin, TemplateView):
+    """Shows and stores the signed-in user's own email preferences."""
+
+    self_service = True
     template_name = "notifications/settings.html"
 
     def get_context_data(self, **kwargs):

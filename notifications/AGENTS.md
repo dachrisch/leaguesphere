@@ -13,7 +13,7 @@ The in-app notification inbox (`/notifications/`), its header bell, per-category
 - `worker.py` + `management/commands/run_notification_worker.py` — claims due deliveries with `locked_at`, retries with backoff (max 5), takes over abandoned claims, fails permanent SMTP 5xx at once, fails rows older than 3 days, prunes old rows. With `NOTIFICATIONS_EMAIL_ENABLED` off, pending rows become `recorded`.
 - `management/commands/send_test_email.py` — smoke-test email through the configured backend.
 - `views.py`, `urls.py`, `templates/notifications/` — list (25/page, unread filter, mark all read), open (own rows only, 404 otherwise, relative targets only), settings (one email switch per category).
-- `templatetags/notification_bell.py` — the header bell's unread count. The bell markup lives in `league_manager/templates/includes/site_header.html`.
+- `templatetags/notification_bell.py` — the header bell's unread count. Authenticated requests carry it as `user.unread_notification_count` from `auth_backends.NotificationsBackend` (no extra query); other callers use the cached `unread_count()`. The bell markup lives in `league_manager/templates/includes/site_header.html`.
 - `menu.py` — navigation/omnisearch entries.
 
 ## Conventions & gotchas
