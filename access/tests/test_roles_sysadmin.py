@@ -1,13 +1,17 @@
 """F5 (#3475): SYSTEM_ADMIN grant management — Plattform page, per-user grants,
 league persons list and the person search on the role index."""
 
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.test import override_settings
 from django.urls import reverse
 
 from access.models import SYSTEM, Grant, RoleAudit
+from access.service import role_admin, roles
 from access.service.rollout import set_rollout
 from access.tests.test_roles import RolesTestBase
+from core.authz import Actor
 from gamedays.models import Club, League, SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
@@ -604,3 +608,125 @@ class ScopedManagerTest(SysadminBase):
         assert page.context["link_users"] is True
         assert self.user_url(self.target) in body
         assert self.user_url(self.la) in body
+
+
+class RoleAdminServiceBranchTests(SysadminBase):
+    # query-assertion-exempt: helper branch outcomes only
+    def test_search_and_scope_helpers_handle_empty_and_invalid_inputs(self):
+        la = Actor(user=self.la)
+        assert role_admin.search_teams(la, "  ") == []
+        assert role_admin.search_clubs(la, "") == []
+        assert role_admin.search_people(la, "") == []
+        assert role_admin.scope_by_key("platform") == "platform"
+        assert role_admin.scope_by_key("") is None
+        assert role_admin.scope_by_key("league:999999") is None
+        assert role_admin.scope_by_key("nope:1") is None
+        presets, actions = role_admin.scope_role_groups(Actor(user=self.sa), "platform")
+        assert presets and actions == []
+        assert role_admin.scope_role_groups(la, "league:999999") == ([], [])
+        assert role_admin.scope_role_groups(la, "bad") == ([], [])
+
+    # query-assertion-exempt: result sets only
+    def test_club_manager_reaches_club_scopes_and_teams(self):
+        manager = User.objects.create_user("clubmgr")
+        Grant.objects.grant(
+            manager, preset="CLUB_MANAGER", club=self.w.club_a, by=SYSTEM
+        )
+        actor = Actor(user=manager)
+        leagues, teams, clubs = role_admin._reachable_scope_ids(actor)
+        assert leagues == set()
+        assert {self.w.x.pk, self.w.y.pk} <= teams
+        assert clubs == {self.w.club_a.pk}
+        keys = [entry["key"] for entry in role_admin.grant_catalog(actor)]
+        assert keys == ["team", "club"]
+
+    # query-assertion-exempt: helper branch outcome with no reachable scopes
+    def test_scoped_search_people_with_no_reachable_scope_returns_empty(self):
+        with mock.patch.object(
+            role_admin, "_reachable_scope_ids", return_value=(set(), set(), set())
+        ):
+            assert role_admin.search_people(Actor(user=self.la), "target") == []
+
+    # query-assertion-exempt: helper branch outcome with an empty reachable catalog
+    def test_grant_catalog_omits_empty_scope_types(self):
+        with mock.patch.object(
+            role_admin, "_reachable_scope_ids", return_value=(set(), set(), set())
+        ):
+            assert role_admin.grant_catalog(Actor(user=self.la)) == []
+
+    # query-assertion-exempt: helper branch outcome without sys grants
+    def test_platform_grants_in_returns_empty_without_rows(self):
+        empty = mock.MagicMock()
+        empty.select_related.return_value = empty
+        empty.order_by.return_value = empty
+        empty.__iter__.return_value = iter([])
+        with mock.patch.object(roles.Grant.objects, "filter", return_value=empty):
+            assert roles.platform_grants_in(Actor(user=self.sa)) == []
+
+    # query-assertion-exempt: revoke outcome; no query budget in this branch test
+    def test_revoke_grant_handles_a_club_scoped_grant(self):
+        grant = Grant.objects.grant(
+            self.target, preset="CLUB_MANAGER", club=self.w.club_a, by=SYSTEM
+        )[0]
+        Grant.objects.grant(
+            User.objects.create_user("club-peer"),
+            preset="CLUB_MANAGER",
+            club=self.w.club_a,
+            by=SYSTEM,
+        )
+        row = roles.revoke_grant(Actor(user=self.sa), grant.pk)
+        assert row.pk == grant.pk
+        assert not Grant.objects.filter(pk=grant.pk).exists()
+
+    # query-assertion-exempt: helper result only
+    def test_league_scope_includes_sg_member_clubs(self):
+        sg = Team.objects.create(name="SG", description="SG", location="x", is_sg=True)
+        sg.sg_clubs.add(self.w.club_b)
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a).teams.add(
+            sg
+        )
+        team_ids, club_ids = roles._league_scope(self.w.a)
+        assert sg.pk in team_ids
+        assert self.w.club_b.pk in club_ids
+
+    # query-assertion-exempt: result rows only
+    def test_grants_of_reuses_the_holder_cache_for_repeated_scopes(self):
+        Grant.objects.grant(
+            self.target, preset="LEAGUE_ADMIN", league=self.w.a, by=SYSTEM
+        )
+        Grant.objects.grant(
+            self.target, action="people.manage", league=self.w.a, by=SYSTEM
+        )
+        Grant.objects.grant(
+            self.target, preset="CLUB_MANAGER", club=self.w.club_a, by=SYSTEM
+        )
+        Grant.objects.grant(
+            self.target, action="people.manage", club=self.w.club_a, by=SYSTEM
+        )
+        rows = roles.grants_of(Actor(user=self.sa), self.target)
+        kinds = [row.scope_kind for row in rows]
+        assert kinds.count("league") == 2
+        assert kinds.count("club") == 2
+
+    # query-assertion-exempt: context result only
+    def test_league_page_lists_a_team_without_a_club(self):
+        clubless = Team.objects.create(
+            name="Clubless", description="Clubless", location="x", is_sg=True
+        )
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a).teams.add(
+            clubless
+        )
+        page = self.get(self.sa, self.league_url())
+        assert page.status_code == 200
+        assert "Clubless" in [team.name for team in page.context["teams"]]
+
+    # query-assertion-exempt: refused outcome only
+    def test_user_page_refuses_an_unknown_grant_scope(self):
+        subject = User.objects.create_user("empty-profile")
+        response = self.post(
+            self.sa,
+            self.user_url(subject),
+            {"grant": "league:999999|LEAGUE_ADMIN"},
+        )
+        assert response.status_code == 303
+        assert not Grant.objects.filter(user=subject).exists()

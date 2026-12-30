@@ -105,9 +105,6 @@ msgstr "Konto"
 msgid "league_manager.nav.my_accesses"
 msgstr "Meine Zugänge"
 
-msgid "league_manager.nav.view_as_user"
-msgstr "Als Benutzer ansehen"
-
 msgid "league_manager.nav.requests"
 msgstr "Anfragen"
 
@@ -325,6 +322,15 @@ msgstr "Suche schließen"
 msgid "league_manager.nav.account"
 msgstr "Mein Konto"
 
+msgid "league_manager.nav.roles_manage"
+msgstr "Rollen verwalten"
+
+msgid "league_manager.nav.roles_request"
+msgstr "Rollen beantragen"
+
+msgid "league_manager.nav.view_as_user"
+msgstr "Als Benutzer ansehen"
+
 msgid "league_manager.nav.switch_league"
 msgstr "Liga wechseln"
 
@@ -417,9 +423,3 @@ msgstr "Auswertungen"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hallo"
-
-msgid "league_manager.nav.roles_manage"
-msgstr "Rollen verwalten"
-
-msgid "league_manager.nav.roles_request"
-msgstr "Rollen beantragen"

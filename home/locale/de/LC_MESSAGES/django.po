@@ -326,6 +326,20 @@ msgstr "%(reason)s Kein Spieltag mit Datum ab heute."
 msgid "home.providers.roster_link"
 msgstr "Kader & Transfers"
 
+msgid "home.providers.club_role"
+msgstr "Vereinsmanager für %(club)s"
+
+msgid "home.providers.club_title"
+msgstr "Vereinsverwaltung"
+
+msgid "home.providers.club_summary"
+msgstr ""
+"Du verwaltest den Verein %(club)s. Vereinsdaten, Teams und Rollen findest du "
+"auf der Vereinsseite."
+
+msgid "home.providers.club_link"
+msgstr "Verein öffnen"
+
 msgid "home.providers.official_role"
 msgstr "Schiedsrichter:in · keinem Team zugeordnet"
 
@@ -427,15 +441,3 @@ msgstr "Öffnen"
 #, python-format
 msgid "home.cards.fallback %(label)s"
 msgstr "oder %(label)s"
-
-msgid "home.providers.club_role"
-msgstr "Vereinsmanager für %(club)s"
-
-msgid "home.providers.club_title"
-msgstr "Vereinsverwaltung"
-
-msgid "home.providers.club_summary"
-msgstr "Du verwaltest den Verein %(club)s. Vereinsdaten, Teams und Rollen findest du auf der Vereinsseite."
-
-msgid "home.providers.club_link"
-msgstr "Verein öffnen"

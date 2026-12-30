@@ -103,9 +103,6 @@ msgstr "Account"
 msgid "league_manager.nav.my_accesses"
 msgstr "My access"
 
-msgid "league_manager.nav.view_as_user"
-msgstr "View as user"
-
 msgid "league_manager.nav.requests"
 msgstr "Requests"
 
@@ -319,6 +316,15 @@ msgstr "Close search"
 msgid "league_manager.nav.account"
 msgstr "My account"
 
+msgid "league_manager.nav.roles_manage"
+msgstr "Manage roles"
+
+msgid "league_manager.nav.roles_request"
+msgstr "Request roles"
+
+msgid "league_manager.nav.view_as_user"
+msgstr "View as user"
+
 msgid "league_manager.nav.switch_league"
 msgstr "Switch league"
 
@@ -411,9 +417,3 @@ msgstr "Analytics"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hello"
-
-msgid "league_manager.nav.roles_manage"
-msgstr "Manage roles"
-
-msgid "league_manager.nav.roles_request"
-msgstr "Request roles"

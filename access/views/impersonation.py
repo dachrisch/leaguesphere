@@ -36,8 +36,13 @@ def _next(request, fallback: str) -> str:
 
 
 class ImpersonationPickerView(TemplateView):
-    """Search an eligible account and start viewing as it (active SYSTEM_ADMIN)."""
+    """Search an eligible account and start viewing as it (active SYSTEM_ADMIN).
 
+    Self-service for the signed-in SYSTEM_ADMIN's own view-as session: the
+    dispatch checks ``may_impersonate`` and the start action checks the target.
+    """
+
+    self_service = True
     template_name = "access/impersonate.html"
 
     def dispatch(self, request, *args, **kwargs):
@@ -62,8 +67,14 @@ class ImpersonationPickerView(TemplateView):
 
 
 class ImpersonationStartView(View):
-    """POST ``user``: start viewing the app as that account (read-only)."""
+    """POST ``user``: start viewing the app as that account (read-only).
 
+    Self-service for the signed-in SYSTEM_ADMIN's own view-as session: the
+    dispatch checks ``may_impersonate`` and the target is checked against the
+    SYSTEM_ADMIN, superuser and inactive-account rules.
+    """
+
+    self_service = True
     http_method_names = ["post"]
 
     def dispatch(self, request, *args, **kwargs):
@@ -100,8 +111,13 @@ class ImpersonationStartView(View):
 
 
 class ImpersonationStopView(View):
-    """POST: end the view-as session and return to the admin account."""
+    """POST: end the view-as session and return to the admin account.
 
+    Self-service for the signed-in admin's own view-as session: the session
+    state is the proof that this is the impersonation it ends.
+    """
+
+    self_service = True
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
@@ -116,7 +132,13 @@ class ImpersonationStopView(View):
 
 class ImpersonationAwareLogoutView(LogoutView):
     """Logout during a view-as session stops the view-as session instead of
-    ending the admin's session (defaults: logout while impersonating = stop)."""
+    ending the admin's session (defaults: logout while impersonating = stop).
+
+    Self-service for the signed-in user's own session: the session state
+    decides whether this logs out or only ends the view-as session.
+    """
+
+    self_service = True
 
     def post(self, request, *args, **kwargs):
         if impersonation.is_impersonating(request):

@@ -26,6 +26,31 @@ msgstr[1] "%(count)s rows set to %(mode)s"
 msgid "access.admin.set_mode"
 msgstr "Set selected rows to %(mode)s"
 
+msgid "Bereich"
+msgstr "Area"
+
+msgid "Bereich suchen …"
+msgstr "Search area …"
+
+msgid "Ansicht als Benutzer gesperrt"
+msgstr "View as user locked"
+
+msgid "Änderungen sind in der Ansicht als Benutzer gesperrt"
+msgstr "Changes are locked in view as user mode"
+
+msgid "Sie sehen die App gerade als"
+msgstr "You are currently viewing the app as"
+
+msgid ""
+"an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu "
+"Ihrem eigenen Konto zurück, um etwas zu ändern."
+msgstr ""
+"In this view only read-only pages are allowed. Return to your own account "
+"first to change anything."
+
+msgid "Zurück zu"
+msgstr "Back to"
+
 msgid "access.admin.delete_blocked"
 msgstr "At least one selected object cannot be deleted; nothing was deleted."
 
@@ -60,6 +85,12 @@ msgstr "A team with a club cannot become a Spielgemeinschaft."
 
 msgid "access.admin.sg_clubs_require_sg"
 msgstr "Only an explicitly marked Spielgemeinschaft has member clubs."
+
+msgid "access.menu.rollen_verwalten"
+msgstr "Role management"
+
+msgid "access.menu.liga_verwaltung"
+msgstr "League administration"
 
 msgid "access.invitations.not_allowed"
 msgstr "Not allowed: you cannot grant this role here."
@@ -156,28 +187,35 @@ msgstr "League: %(name)s"
 msgid "access.requests.scope_team"
 msgstr "Team: %(name)s"
 
+msgid "access.grant.type_league"
+msgstr "League"
+
+msgid "access.grant.type_team"
+msgstr "Team"
+
+msgid "access.grant.type_club"
+msgstr "Club"
+
+msgid "access.grant.type_platform"
+msgstr "Platform"
+
+msgid "access.grant.scope_platform"
+msgstr "Platform"
+
 msgid "access.roles.not_allowed"
 msgstr "Not allowed: you cannot grant this role here."
 
 msgid "access.roles.revoke_reason_own"
 msgstr "Your own role - another person with role management can remove it."
 
+msgid "Systemadmins werden nur über Seed oder Konsole verwaltet."
+msgstr "System admins are managed only through seed data or the console."
+
 msgid "access.roles.revoke_reason_last"
 msgstr "Last person with role management in this league."
 
 msgid "access.roles.revoke_reason_generic"
 msgstr "Your rights are not enough for this role."
-
-msgid "access.roles.shared_account"
-msgstr ""
-"A shared team or association account does not get role management: invite "
-"the person with their own account."
-
-msgid "access.roles.identifier_required"
-msgstr "Please enter a username or email address."
-
-msgid "access.roles.ambiguous_account"
-msgstr "No unique active account with this name or email address."
 
 msgid "access.roles.role_not_offered"
 msgstr "This role cannot be granted here."
@@ -195,6 +233,660 @@ msgid "access.roles.revoke_not_allowed"
 msgstr ""
 "Not allowed: your own roles, roles beyond your own, and the last person with "
 "role management of a league cannot be removed."
+
+msgid "access.roles.shared_account"
+msgstr ""
+"A shared team or association account does not get role management: invite "
+"the person with their own account."
+
+msgid "access.roles.identifier_required"
+msgstr "Please enter a username or email address."
+
+msgid "access.roles.ambiguous_account"
+msgstr "No unique active account with this name or email address."
+
+msgid "Protokoll"
+msgstr "Audit log"
+
+msgid ""
+"Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte "
+"Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 "
+"Tage."
+msgstr ""
+"Role changes, join links, system admin writes and denied access. Roles and "
+"writes are kept for 12 months, denied access for 90 days."
+
+msgid "Rollen und Beitrittslinks"
+msgstr "Roles and join links"
+
+msgid "Wann"
+msgstr "When"
+
+msgid "Wer"
+msgstr "Who"
+
+msgid "Was"
+msgstr "What"
+
+msgid "Für"
+msgstr "For"
+
+msgid "vergeben"
+msgstr "granted"
+
+msgid "entzogen"
+msgstr "revoked"
+
+msgid "Beitrittslink erstellt"
+msgstr "Join link created"
+
+msgid "Beitrittslink benutzt"
+msgstr "Join link used"
+
+msgid "Beitrittslink zurückgezogen"
+msgstr "Join link revoked"
+
+msgid "Ereignis"
+msgstr "Event"
+
+msgid "Herkunft der übernommenen Rolle"
+msgstr "Origin of the imported role"
+
+msgid "Keine Einträge."
+msgstr "No entries."
+
+msgid "Eingriffe von Systemadmins"
+msgstr "System admin writes"
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Objekt"
+msgstr "Object"
+
+msgid "Abgelehnte Zugriffe"
+msgstr "Denied access"
+
+msgid "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
+msgstr "Route = internal path of the denied request; placeholders like"
+
+msgid "stehen für die ID."
+msgstr "stand for the ID."
+
+msgid "Route"
+msgstr "Route"
+
+msgid "Rollen-Verwaltung"
+msgstr "Role management"
+
+msgid "Als Benutzer ansehen"
+msgstr "View as user"
+
+msgid ""
+"Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, "
+"Maskierung)."
+msgstr "See the app as a specific person sees it (menus, rights, masking)."
+
+msgid ""
+"In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim "
+"Abmelden sind Sie wieder"
+msgstr ""
+"Changes are locked in this view; use \"Back\" at the top or log out to "
+"switch back to"
+
+msgid "Benutzername, E-Mail oder Name"
+msgstr "Username, email or name"
+
+msgid "Suchen"
+msgstr "Search"
+
+msgid ""
+"Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen "
+"werden."
+msgstr ""
+"At least two characters. System admins and superusers cannot be viewed."
+
+msgid "Bitte mindestens zwei Zeichen eingeben."
+msgstr "Please enter at least two characters."
+
+msgid "Person"
+msgstr "Person"
+
+msgid "E-Mail"
+msgstr "Email"
+
+msgid "Die App wirklich als"
+msgstr "Really view the app as"
+
+msgid "ansehen? Änderungen sind in dieser Ansicht gesperrt."
+msgstr "view? Changes are locked in this view."
+
+msgid "Ansehen"
+msgstr "View"
+
+msgid "Keine passende Person gefunden."
+msgstr "No matching person found."
+
+msgid "Anfragen"
+msgstr "Requests"
+
+msgid "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
+msgstr "Open requests you can edit or decide."
+
+msgid "Zugriffsanfragen"
+msgstr "Access requests"
+
+msgid "Anfragen ansehen"
+msgstr "View requests"
+
+msgid "Offene Spielerwechsel"
+msgstr "Open player transfers"
+
+msgid "Spielerwechsel öffnen"
+msgstr "Open player transfers"
+
+msgid "Offene Spieleränderungen"
+msgstr "Open player changes"
+
+msgid "Spieleränderungen öffnen"
+msgstr "Open player changes"
+
+msgid ""
+"Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung "
+"gilt."
+msgstr "Who requested a right you may grant. The first decision stands."
+
+msgid "möchte"
+msgstr "requests"
+
+msgid "für"
+msgstr "for"
+
+msgid "die Plattform"
+msgstr "the platform"
+
+msgid "Offen bis"
+msgstr "Open until"
+
+msgid "Notiz (optional)"
+msgstr "Note (optional)"
+
+msgid "Zustimmen"
+msgstr "Approve"
+
+msgid "Ablehnen"
+msgstr "Deny"
+
+msgid "Seiten"
+msgstr "Pages"
+
+msgid "Zurück"
+msgstr "Back"
+
+msgid "Seite"
+msgstr "Page"
+
+msgid "von"
+msgstr "by"
+
+msgid "Weiter"
+msgstr "Next"
+
+msgid "Keine offenen Zugriffsanfragen."
+msgstr "No open access requests."
+
+msgid "Einladung"
+msgstr "Invitation"
+
+msgid "lädt"
+msgstr "invites"
+
+msgid "als"
+msgstr "as"
+
+msgid "ein."
+msgstr "."
+
+msgid "Anmelden"
+msgstr "Log in"
+
+msgid "Du bist angemeldet als"
+msgstr "You are logged in as"
+
+msgid "Einladung annehmen"
+msgstr "Accept invitation"
+
+msgid "Du hast schon ein Konto?"
+msgstr "Already have an account?"
+
+msgid "Melde dich an"
+msgstr "Log in"
+
+msgid "und nimm die Einladung danach an."
+msgstr "and then accept the invitation."
+
+msgid "Neues Konto anlegen"
+msgstr "Create a new account"
+
+msgid "Das Konto bekommt die E-Mail-Adresse"
+msgstr "The account gets the email address"
+
+msgid "Konto anlegen und annehmen"
+msgstr "Create account and accept"
+
+msgid "Einladungslink"
+msgstr "Invitation link"
+
+msgid ""
+"Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur "
+"jetzt angezeigt."
+msgstr ""
+"Send this link to the person. It is valid for 14 days, once, and is shown "
+"only now."
+
+msgid "Kopieren"
+msgstr "Copy"
+
+msgid "Bitte JavaScript einschalten, um die Einladung zu öffnen."
+msgstr "Please enable JavaScript to open the invitation."
+
+msgid ""
+"Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der "
+"Nachricht."
+msgstr ""
+"The invitation link is incomplete. Please open it again from the message."
+
+msgid "beitreten"
+msgstr "join"
+
+msgid ""
+"Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem "
+"Team oder der Liga zustimmt."
+msgstr ""
+"You request a role in the team. You get it once someone from the team or "
+"league approves."
+
+msgid "Rolle"
+msgstr "Role"
+
+msgid "Wer bist du? (Begründung)"
+msgstr "Who are you? (reason)"
+
+msgid "Beantragen"
+msgstr "Request"
+
+msgid "Konto anlegen und beantragen"
+msgstr "Create account and request"
+
+msgid "Beitrittslink für"
+msgstr "Join link for"
+
+msgid "Gültig bis"
+msgstr "Valid until"
+
+msgid "höchstens"
+msgstr "at most"
+
+msgid "mal."
+msgstr "times."
+
+msgid "Wer ihn benutzt, beantragt"
+msgstr "Whoever uses it requests"
+
+msgid ""
+"das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt "
+"angezeigt."
+msgstr ""
+"the right is granted only after approval. Link and QR code are shown only "
+"now."
+
+msgid "Team beitreten"
+msgstr "Join team"
+
+msgid "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
+msgstr "Please enable JavaScript to open the join link."
+
+msgid ""
+"Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
+msgstr "The join link is incomplete. Please scan the QR code again."
+
+msgid "Mein Zugang"
+msgstr "My access"
+
+msgid "Deine Rollen und deine gestellten Anfragen."
+msgstr "Your roles and the requests you filed."
+
+msgid "Meine Rollen"
+msgstr "My roles"
+
+msgid "Noch keine Rollen."
+msgstr "No roles yet."
+
+msgid "Meine Anfragen"
+msgstr "My requests"
+
+msgid "Plattform"
+msgstr "Platform"
+
+msgid "offen"
+msgstr "open"
+
+msgid "abgelaufen"
+msgstr "expired"
+
+msgid "Zurückziehen"
+msgstr "Withdraw"
+
+msgid "Keine Anfragen."
+msgstr "No requests."
+
+msgid ""
+"Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten "
+"Seitenaufruf und werden protokolliert."
+msgstr ""
+"Roles for the whole platform. Changes take effect on the next page view and "
+"are audited."
+
+msgid "Plattform-Rollen"
+msgstr "Platform roles"
+
+msgid "Herkunft"
+msgstr "Origin"
+
+msgid "Vergeben"
+msgstr "Granted"
+
+msgid "übernommen"
+msgstr "imported"
+
+msgid "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
+msgstr "Really remove the role? This cannot be undone."
+
+msgid "Entfernen"
+msgstr "Remove"
+
+msgid "Noch niemand hat eine Plattform-Rolle."
+msgstr "No one has a platform role yet."
+
+msgid "Rolle vergeben"
+msgstr "Grant role"
+
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr "Username or email address"
+
+msgid "Die Person braucht schon ein Konto."
+msgstr "The person needs an existing account."
+
+msgid "Recht beantragen"
+msgstr "Request a right"
+
+msgid ""
+"Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab "
+"dem nächsten Seitenaufruf."
+msgstr ""
+"Who has which role in your league or team. Changes take effect on the next "
+"page view."
+
+msgid "Liga, Team oder Person suchen"
+msgstr "Search league, team or person"
+
+msgid "Nichts gefunden für"
+msgstr "Nothing found for"
+
+msgid "Alle anzeigen"
+msgstr "Show all"
+
+msgid "Gefiltert nach"
+msgstr "Filtered by"
+
+msgid "Plattform (Schiedsrichter-Koordination)"
+msgstr "Platform (officials coordination)"
+
+msgid "Personen"
+msgstr "People"
+
+msgid "Ligen"
+msgstr "Leagues"
+
+msgid "Teams"
+msgstr "Teams"
+
+msgid "Vereine"
+msgstr "Clubs"
+
+msgid "Beantrage hier das Recht, das dir fehlt."
+msgstr "Request the right you are missing here."
+
+msgid "Wo"
+msgstr "Where"
+
+msgid "Schiedsrichter-Koordination"
+msgstr "Officials coordination"
+
+msgid ""
+"Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt "
+"es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, "
+"die Schiedsrichter-Koordination für die Plattform."
+msgstr ""
+"The choices follow \"Where\": team manager and scorecard operator exist for "
+"a team, club manager for a club, league admin for a league, officials "
+"coordination for the platform."
+
+msgid "Begründung"
+msgstr "Reason"
+
+msgid "Verein"
+msgstr "Club"
+
+msgid "Team"
+msgstr "Team"
+
+msgid ""
+"Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+msgstr "Changes take effect on the next page view and are audited."
+
+msgid "Protokoll ansehen"
+msgstr "View audit log"
+
+msgid "Rollen"
+msgstr "Roles"
+
+msgid "Eine Person kann mehrere Zeilen haben - eine je Rolle."
+msgstr "One person can have several rows - one per role."
+
+msgid "Ein einzelnes Recht statt einer Rolle"
+msgstr "A single right instead of a role"
+
+msgid "Einzelrecht"
+msgstr "Single right"
+
+msgid ""
+"Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der "
+"Rollenverwaltung"
+msgstr ""
+"Shared team account: all rights of a team manager except role management"
+
+msgid "Teamkonto"
+msgstr "Team account"
+
+msgid "Herkunft:"
+msgstr "Origin:"
+
+msgid "„vergeben“ wurde über diese Seite erteilt."
+msgstr "\"granted\" was issued on this page."
+
+msgid ""
+"„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
+msgstr ""
+"\"imported (source)\" comes from legacy data; the source names the way:"
+
+msgid "Aus den Demo-Daten übernommen"
+msgstr "Taken from demo data"
+
+msgid "Demo-Daten"
+msgstr "Demo data"
+
+msgid "Gemeinsames Konto eines Teams"
+msgstr "Shared account of a team"
+
+msgid "gemeinsames Teamkonto"
+msgstr "shared team account"
+
+msgid "Bisheriges Mitarbeiterkonto"
+msgstr "Former staff account"
+
+msgid "bisherige Mitarbeiterkonten"
+msgstr "former staff accounts"
+
+msgid "weitere Quellen entsprechend ihrem Altsystem."
+msgstr "further sources according to their legacy system."
+
+msgid "Noch niemand hat hier eine Rolle."
+msgstr "No one has a role here yet."
+
+msgid "Erweitert: ein einzelnes Recht"
+msgstr "Advanced: a single right"
+
+msgid "Per E-Mail einladen"
+msgstr "Invite by email"
+
+msgid "E-Mail-Adresse"
+msgstr "Email address"
+
+msgid ""
+"Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
+msgstr ""
+"For people without an account: they create one via the link with their own "
+"password."
+
+msgid "Einladungslink erzeugen"
+msgstr "Create invitation link"
+
+msgid "Offene Einladungen"
+msgstr "Open invitations"
+
+msgid ""
+"„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
+msgstr ""
+"\"New link\" creates a new invitation link; the previous one becomes invalid."
+
+msgid "Gültig"
+msgstr "Valid"
+
+msgid "bis"
+msgstr "until"
+
+msgid "Der bisherige Link wird ungültig"
+msgstr "The previous link becomes invalid"
+
+msgid "Neuer Link"
+msgstr "New link"
+
+msgid "Einladung wirklich zurückziehen? Der Link wird ungültig."
+msgstr "Really withdraw the invitation? The link becomes invalid."
+
+msgid "Beitrittslink (mit QR-Code)"
+msgstr "Join link (with QR code)"
+
+msgid ""
+"Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und "
+"beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
+msgstr ""
+"For people without an account, e.g. on gameday: they create an account and "
+"request a role; the right is granted only after approval."
+
+msgid "Stunden"
+msgstr "hours"
+
+msgid "Tage"
+msgstr "days"
+
+msgid "Höchstens"
+msgstr "At most"
+
+msgid "Beitrittslink erzeugen"
+msgstr "Create join link"
+
+msgid "Aktive Beitrittslinks"
+msgstr "Active join links"
+
+msgid "Erstellt von"
+msgstr "Created by"
+
+msgid "Benutzt"
+msgstr "Used"
+
+msgid "benutzt"
+msgstr "used"
+
+msgid ""
+"Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt "
+"werden."
+msgstr "Really revoke the join link? It cannot be used afterwards."
+
+msgid "Teams der aktuellen Saison"
+msgstr "Teams of the current season"
+
+msgid "Aktive Personen mit einer Rolle in diesem Team"
+msgstr "Active people with a role in this team"
+
+msgid "Noch niemand"
+msgstr "No one yet"
+
+msgid "Die Liga hat noch keine Saison mit Teams."
+msgstr "The league has no season with teams yet."
+
+msgid "Vereine der aktuellen Saison"
+msgstr "Clubs of the current season"
+
+msgid "Personen in dieser Liga"
+msgstr "People in this league"
+
+msgid ""
+"Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. "
+"Zum Ansehen oder Entfernen die Person öffnen."
+msgstr ""
+"All people with rights in this league or one of its teams or clubs. Open a "
+"person to view or remove rights."
+
+msgid "Anzahl"
+msgstr "Count"
+
+msgid "Rollen von"
+msgstr "Roles of"
+
+msgid "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
+msgstr "Rights at platform, league, club and team level."
+
+msgid "Gefiltert auf Liga"
+msgstr "Filtered to league"
+
+msgid "Alle Rechte anzeigen"
+msgstr "Show all rights"
+
+msgid "Liga-Seite"
+msgstr "League page"
+
+msgid "Diese Person hat in dieser Liga keine Rechte."
+msgstr "This person has no rights in this league."
+
+msgid "Diese Person hat keine Rechte."
+msgstr "This person has no rights."
+
+msgid "Bereichsart"
+msgstr "Area type"
+
+msgid "Bereich suchen und auswählen."
+msgstr "Search and choose an area."
+
+msgid "Bereich wählen"
+msgstr "Choose area"
+
+msgid "Nur Rollen, die du in diesem Bereich vergeben darfst."
+msgstr "Only roles you may grant in this area."
+
+msgid "Für diesen Bereich darfst du keine Rolle vergeben."
+msgstr "You may not grant a role in this area."
 
 msgid "access.display.platform"
 msgstr "Platform"
@@ -214,6 +906,16 @@ msgstr "deleted user #%(id)s"
 msgid "access.audit.official"
 msgstr "Official #%(id)s"
 
+msgid "Dieser Benutzer kann nicht angesehen werden."
+msgstr "This user cannot be viewed."
+
+#, python-format
+msgid "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
+msgstr "You are now viewing the app as %(user)s. Changes are locked."
+
+msgid "Die Ansicht als Benutzer wurde beendet."
+msgstr "The view as user mode has ended."
+
 msgid "access.signup.first_name"
 msgstr "First name"
 
@@ -229,14 +931,14 @@ msgstr "This join link is no longer valid."
 msgid "access.join.username_taken"
 msgstr "This username is already taken."
 
-msgid "access.requests.withdrawn"
-msgstr "Request withdrawn."
-
 msgid "access.requests.scope_not_offered"
 msgstr "This league or team cannot be selected here."
 
 msgid "access.requests.filed"
 msgstr "%(role)s requested. You will get the right once someone approves."
+
+msgid "access.requests.withdrawn"
+msgstr "Request withdrawn."
 
 msgid "access.requests.approved_verb"
 msgstr "approved"
@@ -261,645 +963,3 @@ msgstr "%(role)s granted to %(user)s."
 
 msgid "access.roles.hours_invalid"
 msgstr "The validity is a number of hours."
-
-msgid "access.menu.rollen_verwalten"
-msgstr "Role management"
-
-msgid "access.menu.liga_verwaltung"
-msgstr "League administration"
-
-msgid "Abgelehnte Zugriffe"
-msgstr "Denied access"
-
-msgid "Ablehnen"
-msgstr "Deny"
-
-msgid "Aktion"
-msgstr "Action"
-
-msgid "Aktive Beitrittslinks"
-msgstr "Active join links"
-
-msgid "Aktive Personen mit einer Rolle in diesem Team"
-msgstr "Active people with a role in this team"
-
-msgid "Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. Zum Ansehen oder Entfernen die Person öffnen."
-msgstr "All people with rights in this league or one of its teams or clubs. Open a person to view or remove rights."
-
-msgid "Alle Rechte anzeigen"
-msgstr "Show all rights"
-
-msgid "Alle anzeigen"
-msgstr "Show all"
-
-msgid "Als Benutzer ansehen"
-msgstr "View as user"
-
-msgid "Anfragen"
-msgstr "Requests"
-
-msgid "Anmelden"
-msgstr "Log in"
-
-msgid "Ansehen"
-msgstr "View"
-
-msgid "Anzahl"
-msgstr "Count"
-
-msgid "Aus den Demo-Daten übernommen"
-msgstr "Taken from demo data"
-
-msgid "Beantragen"
-msgstr "Request"
-
-msgid "Begründung"
-msgstr "Reason"
-
-msgid "Beitrittslink (mit QR-Code)"
-msgstr "Join link (with QR code)"
-
-msgid "Beitrittslink benutzt"
-msgstr "Join link used"
-
-msgid "Beitrittslink erstellt"
-msgstr "Join link created"
-
-msgid "Beitrittslink erzeugen"
-msgstr "Create join link"
-
-msgid "Beitrittslink für"
-msgstr "Join link for"
-
-msgid "Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt werden."
-msgstr "Really revoke the join link? It cannot be used afterwards."
-
-msgid "Beitrittslink zurückgezogen"
-msgstr "Join link revoked"
-
-msgid "Benutzername oder E-Mail-Adresse"
-msgstr "Username or email address"
-
-msgid "Benutzername, E-Mail oder Name"
-msgstr "Username, email or name"
-
-msgid "Benutzt"
-msgstr "Used"
-
-msgid "Bereich"
-msgstr "Area"
-
-msgid "Bereich wählen"
-msgstr "Choose area"
-
-msgid "Bereichsart"
-msgstr "Area type"
-
-msgid "Bisheriges Mitarbeiterkonto"
-msgstr "Former staff account"
-
-msgid "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
-msgstr "Please enable JavaScript to open the join link."
-
-msgid "Bitte JavaScript einschalten, um die Einladung zu öffnen."
-msgstr "Please enable JavaScript to open the invitation."
-
-msgid "Bitte mindestens zwei Zeichen eingeben."
-msgstr "Please enter at least two characters."
-
-msgid "Bitte wählen"
-msgstr "Please choose"
-
-msgid "Das Konto bekommt die E-Mail-Adresse"
-msgstr "The account gets the email address"
-
-msgid "Deine Rollen und Anfragen. Ein fehlendes Recht kannst du hier beantragen."
-msgstr "Your roles and requests. You can request a missing right here."
-
-msgid "Demo-Daten"
-msgstr "Demo data"
-
-msgid "Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
-msgstr "The join link is incomplete. Please scan the QR code again."
-
-msgid "Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der Nachricht."
-msgstr "The invitation link is incomplete. Please open it again from the message."
-
-msgid "Der bisherige Link wird ungültig"
-msgstr "The previous link becomes invalid"
-
-msgid "Die App wirklich als"
-msgstr "Really view the app as"
-
-msgid "Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, die Schiedsrichter-Koordination für die Plattform."
-msgstr "The choices follow \"Where\": team manager and scorecard operator exist for a team, club manager for a club, league admin for a league, officials coordination for the platform."
-
-msgid "Die Liga hat noch keine Saison mit Teams."
-msgstr "The league has no season with teams yet."
-
-msgid "Die Person braucht schon ein Konto."
-msgstr "The person needs an existing account."
-
-msgid "Diese Person hat in dieser Liga keine Rechte."
-msgstr "This person has no rights in this league."
-
-msgid "Diese Person hat keine Rechte."
-msgstr "This person has no rights."
-
-msgid "Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem Team oder der Liga zustimmt."
-msgstr "You request a role in the team. You get it once someone from the team or league approves."
-
-msgid "Du bist angemeldet als"
-msgstr "You are logged in as"
-
-msgid "Du hast schon ein Konto?"
-msgstr "Already have an account?"
-
-msgid "E-Mail"
-msgstr "Email"
-
-msgid "E-Mail-Adresse"
-msgstr "Email address"
-
-msgid "Ein einzelnes Recht statt einer Rolle"
-msgstr "A single right instead of a role"
-
-msgid "Eine Person kann mehrere Zeilen haben - eine je Rolle."
-msgstr "One person can have several rows - one per role."
-
-msgid "Eingriffe von Systemadmins"
-msgstr "System admin writes"
-
-msgid "Einladung"
-msgstr "Invitation"
-
-msgid "Einladung annehmen"
-msgstr "Accept invitation"
-
-msgid "Einladung wirklich zurückziehen? Der Link wird ungültig."
-msgstr "Really withdraw the invitation? The link becomes invalid."
-
-msgid "Einladungslink"
-msgstr "Invitation link"
-
-msgid "Einladungslink erzeugen"
-msgstr "Create invitation link"
-
-msgid "Einzelrecht"
-msgstr "Single right"
-
-msgid "Entfernen"
-msgstr "Remove"
-
-msgid "Ereignis"
-msgstr "Event"
-
-msgid "Erstellt von"
-msgstr "Created by"
-
-msgid "Erweitert: ein einzelnes Recht"
-msgstr "Advanced: a single right"
-
-msgid "Für"
-msgstr "For"
-
-msgid "Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
-msgstr "For people without an account, e.g. on gameday: they create an account and request a role; the right is granted only after approval."
-
-msgid "Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
-msgstr "For people without an account: they create one via the link with their own password."
-
-msgid "Für diesen Bereich darfst du keine Rolle vergeben."
-msgstr "You may not grant a role in this area."
-
-msgid "Gefiltert auf Liga"
-msgstr "Filtered to league"
-
-msgid "Gefiltert nach"
-msgstr "Filtered by"
-
-msgid "Gemeinsames Konto eines Teams"
-msgstr "Shared account of a team"
-
-msgid "Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung"
-msgstr "Shared team account: all rights of a team manager except role management"
-
-msgid "Gültig"
-msgstr "Valid"
-
-msgid "Gültig bis"
-msgstr "Valid until"
-
-msgid "Herkunft"
-msgstr "Origin"
-
-msgid "Herkunft der übernommenen Rolle"
-msgstr "Origin of the imported role"
-
-msgid "Herkunft:"
-msgstr "Origin:"
-
-msgid "Höchstens"
-msgstr "At most"
-
-msgid "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim Abmelden sind Sie wieder"
-msgstr "Changes are locked in this view; use \"Back\" at the top or log out to switch back to"
-
-msgid "Keine Anfragen."
-msgstr "No requests."
-
-msgid "Keine Einträge."
-msgstr "No entries."
-
-msgid "Keine offenen Anfragen."
-msgstr "No open requests."
-
-msgid "Keine passende Person gefunden."
-msgstr "No matching person found."
-
-msgid "Konto anlegen und annehmen"
-msgstr "Create account and accept"
-
-msgid "Konto anlegen und beantragen"
-msgstr "Create account and request"
-
-msgid "Kopieren"
-msgstr "Copy"
-
-msgid "Liga, Team oder Person suchen"
-msgstr "Search league, team or person"
-
-msgid "Liga-Seite"
-msgstr "League page"
-
-msgid "Ligen"
-msgstr "Leagues"
-
-msgid "Mein Zugang"
-msgstr "My access"
-
-msgid "Meine Anfragen"
-msgstr "My requests"
-
-msgid "Meine Rollen"
-msgstr "My roles"
-
-msgid "Melde dich an"
-msgstr "Log in"
-
-msgid "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen werden."
-msgstr "At least two characters. System admins and superusers cannot be viewed."
-
-msgid "Neuer Link"
-msgstr "New link"
-
-msgid "Neues Konto anlegen"
-msgstr "Create a new account"
-
-msgid "Nichts gefunden für"
-msgstr "Nothing found for"
-
-msgid "Noch keine Rollen."
-msgstr "No roles yet."
-
-msgid "Noch niemand"
-msgstr "No one yet"
-
-msgid "Noch niemand hat eine Plattform-Rolle."
-msgstr "No one has a platform role yet."
-
-msgid "Noch niemand hat hier eine Rolle."
-msgstr "No one has a role here yet."
-
-msgid "Notiz (optional)"
-msgstr "Note (optional)"
-
-msgid "Nur Rollen, die du in diesem Bereich vergeben darfst."
-msgstr "Only roles you may grant in this area."
-
-msgid "Objekt"
-msgstr "Object"
-
-msgid "Offen bis"
-msgstr "Open until"
-
-msgid "Offene Einladungen"
-msgstr "Open invitations"
-
-msgid "Per E-Mail einladen"
-msgstr "Invite by email"
-
-msgid "Person"
-msgstr "Person"
-
-msgid "Personen"
-msgstr "People"
-
-msgid "Personen in dieser Liga"
-msgstr "People in this league"
-
-msgid "Plattform"
-msgstr "Platform"
-
-msgid "Plattform (Schiedsrichter-Koordination)"
-msgstr "Platform (officials coordination)"
-
-msgid "Plattform-Rollen"
-msgstr "Platform roles"
-
-msgid "Protokoll"
-msgstr "Audit log"
-
-msgid "Protokoll ansehen"
-msgstr "View audit log"
-
-msgid "Recht beantragen"
-msgstr "Request a right"
-
-msgid "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
-msgstr "Rights at platform, league, club and team level."
-
-msgid "Rolle"
-msgstr "Role"
-
-msgid "Rolle vergeben"
-msgstr "Grant role"
-
-msgid "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
-msgstr "Really remove the role? This cannot be undone."
-
-msgid "Rollen"
-msgstr "Roles"
-
-msgid "Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
-msgstr "Roles for the whole platform. Changes take effect on the next page view and are audited."
-
-msgid "Rollen und Beitrittslinks"
-msgstr "Roles and join links"
-
-msgid "Rollen von"
-msgstr "Roles of"
-
-msgid "Rollen-Verwaltung"
-msgstr "Role management"
-
-msgid "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage."
-msgstr "Role changes, join links, system admin writes and denied access. Roles and writes are kept for 12 months, denied access for 90 days."
-
-msgid "Route"
-msgstr "Route"
-
-msgid "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
-msgstr "Route = internal path of the denied request; placeholders like"
-
-msgid "Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur jetzt angezeigt."
-msgstr "Send this link to the person. It is valid for 14 days, once, and is shown only now."
-
-msgid "Schiedsrichter-Koordination"
-msgstr "Officials coordination"
-
-msgid "Seite"
-msgstr "Page"
-
-msgid "Seiten"
-msgstr "Pages"
-
-msgid "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, Maskierung)."
-msgstr "See the app as a specific person sees it (menus, rights, masking)."
-
-msgid "Stunden"
-msgstr "hours"
-
-msgid "Suchen"
-msgstr "Search"
-
-msgid "Tage"
-msgstr "days"
-
-msgid "Team"
-msgstr "Team"
-
-msgid "Team beitreten"
-msgstr "Join team"
-
-msgid "Teamkonto"
-msgstr "Team account"
-
-msgid "Teams"
-msgstr "Teams"
-
-msgid "Teams der aktuellen Saison"
-msgstr "Teams of the current season"
-
-msgid "Verein"
-msgstr "Club"
-
-msgid "Vereine"
-msgstr "Clubs"
-
-msgid "Vereine der aktuellen Saison"
-msgstr "Clubs of the current season"
-
-msgid "Vergeben"
-msgstr "Granted"
-
-msgid "Wann"
-msgstr "When"
-
-msgid "Was"
-msgstr "What"
-
-msgid "Weiter"
-msgstr "Next"
-
-msgid "Wer"
-msgstr "Who"
-
-msgid "Wer bist du? (Begründung)"
-msgstr "Who are you? (reason)"
-
-msgid "Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung gilt."
-msgstr "Who requested a right you may grant. The first decision stands."
-
-msgid "Wer ihn benutzt, beantragt"
-msgstr "Whoever uses it requests"
-
-msgid "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf."
-msgstr "Who has which role in your league or team. Changes take effect on the next page view."
-
-msgid "Wo"
-msgstr "Where"
-
-msgid "Zurück"
-msgstr "Back"
-
-msgid "Zurückziehen"
-msgstr "Withdraw"
-
-msgid "Zustimmen"
-msgstr "Approve"
-
-msgid "abgelaufen"
-msgstr "expired"
-
-msgid "access.grant.scope_platform"
-msgstr "Platform"
-
-msgid "access.grant.type_club"
-msgstr "Club"
-
-msgid "access.grant.type_league"
-msgstr "League"
-
-msgid "access.grant.type_platform"
-msgstr "Platform"
-
-msgid "access.grant.type_team"
-msgstr "Team"
-
-msgid "als"
-msgstr "as"
-
-msgid "ansehen? Änderungen sind in dieser Ansicht gesperrt."
-msgstr "view? Changes are locked in this view."
-
-msgid "beitreten"
-msgstr "join"
-
-msgid "benutzt"
-msgstr "used"
-
-msgid "bis"
-msgstr "until"
-
-msgid "bisherige Mitarbeiterkonten"
-msgstr "former staff accounts"
-
-msgid "das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt angezeigt."
-msgstr "the right is granted only after approval. Link and QR code are shown only now."
-
-msgid "die Plattform"
-msgstr "the platform"
-
-msgid "ein."
-msgstr "."
-
-msgid "entzogen"
-msgstr "revoked"
-
-msgid "für"
-msgstr "for"
-
-msgid "gemeinsames Teamkonto"
-msgstr "shared team account"
-
-msgid "höchstens"
-msgstr "at most"
-
-msgid "lädt"
-msgstr "invites"
-
-msgid "mal."
-msgstr "times."
-
-msgid "möchte"
-msgstr "requests"
-
-msgid "offen"
-msgstr "open"
-
-msgid "stehen für die ID."
-msgstr "stand for the ID."
-
-msgid "und nimm die Einladung danach an."
-msgstr "and then accept the invitation."
-
-msgid "vergeben"
-msgstr "granted"
-
-msgid "von"
-msgstr "by"
-
-msgid "weitere Quellen entsprechend ihrem Altsystem."
-msgstr "further sources according to their legacy system."
-
-msgid "Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
-msgstr "Changes take effect on the next page view and are audited."
-
-msgid "übernommen"
-msgstr "imported"
-
-msgid "„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
-msgstr "\"New link\" creates a new invitation link; the previous one becomes invalid."
-
-msgid "„vergeben“ wurde über diese Seite erteilt."
-msgstr "\"granted\" was issued on this page."
-
-msgid "„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
-msgstr "\"imported (source)\" comes from legacy data; the source names the way:"
-
-msgid "Ansicht als Benutzer gesperrt"
-msgstr "View as user locked"
-
-msgid "Die Ansicht als Benutzer wurde beendet."
-msgstr "The view as user mode has ended."
-
-msgid "Dieser Benutzer kann nicht angesehen werden."
-msgstr "This user cannot be viewed."
-
-msgid "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
-msgstr "You are now viewing the app as %(user)s. Changes are locked."
-
-msgid "Sie sehen die App gerade als"
-msgstr "You are currently viewing the app as"
-
-msgid "Systemadmins werden nur über Seed oder Konsole verwaltet."
-msgstr "System admins are managed only through seed data or the console."
-
-msgid "Zurück zu"
-msgstr "Back to"
-
-msgid "an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu Ihrem eigenen Konto zurück, um etwas zu ändern."
-msgstr "In this view only read-only pages are allowed. Return to your own account first to change anything."
-
-msgid "Änderungen sind in der Ansicht als Benutzer gesperrt"
-msgstr "Changes are locked in view as user mode"
-
-msgid "Bereich suchen …"
-msgstr "Search area …"
-
-msgid "Tippen filtert die Liste; eine Option auswählen und „Bereich wählen“ klicken."
-msgstr "Typing filters the list; pick an option and click “Choose area”."
-
-msgid "Bereich suchen und auswählen."
-msgstr "Search and choose an area."
-
-msgid "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
-msgstr "Open requests you can edit or decide."
-
-msgid "Zugriffsanfragen"
-msgstr "Access requests"
-
-msgid "Anfragen ansehen"
-msgstr "View requests"
-
-msgid "Offene Spielerwechsel"
-msgstr "Open player transfers"
-
-msgid "Spielerwechsel öffnen"
-msgstr "Open player transfers"
-
-msgid "Offene Spieleränderungen"
-msgstr "Open player changes"
-
-msgid "Spieleränderungen öffnen"
-msgstr "Open player changes"
-
-msgid "Keine offenen Zugriffsanfragen."
-msgstr "No open access requests."
-
-msgid "Deine Rollen und deine gestellten Anfragen."
-msgstr "Your roles and the requests you filed."
-
-msgid "Beantrage hier das Recht, das dir fehlt."
-msgstr "Request the right you are missing here."

@@ -425,9 +425,6 @@ msgstr "Abgelehnt"
 msgid "roster.player_change_request.action_decide"
 msgstr "Entscheiden"
 
-msgid "roster.player_change_request.action_view"
-msgstr "Ansehen"
-
 msgid "roster.player_change_request.empty"
 msgstr "Keine Anträge in dieser Ansicht."
 

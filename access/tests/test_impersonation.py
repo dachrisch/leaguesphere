@@ -1,8 +1,11 @@
 """F5 feature (#3476): SYSTEM_ADMIN "view as user" (session swap, read-only)."""
 
+from types import SimpleNamespace
+
 from django.contrib.admin.sites import site
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.core.exceptions import PermissionDenied
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from knox.models import AuthToken
 
@@ -11,6 +14,7 @@ from access.admin import ImpersonationAuditAdmin
 from access.models import SYSTEM, Grant, ImpersonationAudit
 from access.service.rollout import set_rollout
 from access.tests.world import World
+from access.views.impersonation import ImpersonationStartView
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 from officials import identity as official_identity
 from officials.constants import MOODLE_LOGGED_IN_USER
@@ -225,6 +229,14 @@ class MiddlewareTest(ImpersonationBase):
         assert audit.ended_at is not None
         assert impersonation.SESSION_KEY not in self.client.session
 
+    # query-assertion-exempt: logout outcome without an impersonation session
+    def test_plain_logout_still_ends_the_session(self):
+        self.client.force_login(self.sa)
+        response = self.client.post(self.url("logout"))
+        assert response.status_code == 200
+        assert "_auth_user_id" not in self.client.session
+        assert self.whoami() != self.sa
+
     # query-assertion-exempt: rule outcomes on the stop route
     def test_stop_without_impersonation(self):
         self.client.force_login(self.sa)
@@ -328,3 +340,20 @@ class IntegrationTest(ImpersonationBase):
         response = self.client.get(self.url("access-my"))
         assert response.context["impersonation"] is None
         assert self.client.post(self.url("access-impersonate-stop")).status_code == 303
+
+    # query-assertion-exempt: direct helper branch outcomes
+    def test_state_of_and_close_audit_handle_missing_values(self):
+        assert impersonation.state_of(SimpleNamespace()) is None
+        assert impersonation.state_of(SimpleNamespace(session={})) is None
+        impersonation._close_audit(None)
+        assert impersonation.stop_impersonation(SimpleNamespace()) is False
+
+    # query-assertion-exempt: direct view branch; middleware normally refuses the POST first
+    def test_start_view_post_refuses_an_impersonating_session_directly(self):
+        request = RequestFactory().post(
+            self.url("access-impersonate-start"), {"user": self.target.pk}
+        )
+        request.user = self.sa
+        request.session = {impersonation.SESSION_KEY: {"admin_id": self.sa.pk}}
+        with self.assertRaises(PermissionDenied):
+            ImpersonationStartView.as_view()(request)

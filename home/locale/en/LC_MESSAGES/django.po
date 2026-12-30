@@ -326,6 +326,20 @@ msgstr "%(reason)s No gameday dated today or later."
 msgid "home.providers.roster_link"
 msgstr "Roster & transfers"
 
+msgid "home.providers.club_role"
+msgstr "Club manager for %(club)s"
+
+msgid "home.providers.club_title"
+msgstr "Club administration"
+
+msgid "home.providers.club_summary"
+msgstr ""
+"You manage the club %(club)s. Find club details, teams and roles on the club "
+"page."
+
+msgid "home.providers.club_link"
+msgstr "Open club"
+
 msgid "home.providers.official_role"
 msgstr "Official · not assigned to a team"
 
@@ -426,15 +440,3 @@ msgstr "Open"
 #, python-format
 msgid "home.cards.fallback %(label)s"
 msgstr "or %(label)s"
-
-msgid "home.providers.club_role"
-msgstr "Club manager for %(club)s"
-
-msgid "home.providers.club_title"
-msgstr "Club administration"
-
-msgid "home.providers.club_summary"
-msgstr "You manage the club %(club)s. Find club details, teams and roles on the club page."
-
-msgid "home.providers.club_link"
-msgstr "Open club"
