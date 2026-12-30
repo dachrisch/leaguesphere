@@ -52,7 +52,7 @@ def test_submitting_a_request_records_it_and_the_event(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(14):
         response = client.post(
             reverse("dbaccess-create"),
             {
@@ -266,7 +266,7 @@ def test_a_request_defaults_to_read_and_update_only(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(13):
         response = _post_request(client, grantable)
 
     assert response.status_code == 302
@@ -284,7 +284,7 @@ def test_a_request_can_ask_for_insert(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(13):
         _post_request(client, grantable, may_insert="on")
 
     created = AccessRequest.objects.get()
@@ -303,7 +303,7 @@ def test_a_request_can_ask_for_delete(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(13):
         _post_request(client, grantable, may_delete="on")
 
     created = AccessRequest.objects.get()
@@ -322,7 +322,7 @@ def test_a_request_can_ask_for_both_and_the_event_records_both(
     client.force_login(staff)
 
     pin_request_path_caches()
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(13):
         _post_request(client, grantable, may_insert="on", may_delete="on")
 
     created = AccessRequest.objects.get()
@@ -478,7 +478,7 @@ def test_a_decision_on_an_already_decided_request_is_refused(
     client.force_login(approver)
 
     pin_request_path_caches()
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(8):
         response = client.post(
             reverse("dbaccess-decide", args=[access_request.pk]),
             {"decision": "approve"},

@@ -10,7 +10,9 @@ Errors mirror the officials signup precedent (``SignupClosedError``): the views
 translate them into a message, the service never decides HTTP.
 """
 
-from django.db import IntegrityError
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -20,6 +22,8 @@ from gamedays.models import (
     hash_application_token,
 )
 from gamedays.service import league_table_hooks
+from core.authz import holders_of
+from notifications.service import notify, resolve
 
 DISABLED = "disabled"
 NOT_CONFIGURED = "not_configured"
@@ -116,26 +120,56 @@ def _check_window(gameday):
         raise ApplicationWindowClosedError(_("gamedays.applications.window_closed"))
 
 
+def _application_subject(pk: int) -> str:
+    return f"teamapplication:{pk}"
+
+
+def _active_staff():
+    return get_user_model().objects.filter(is_active=True, is_staff=True)
+
+
 def apply(gameday, team, *, user=None, source=TeamApplication.SOURCE_SIGN_IN):
     """Apply for ``team``; raises a TeamApplicationError subclass on refusal."""
     _check_window(gameday)
     if not eligible_teams(gameday).filter(pk=team.pk).exists():
         raise TeamNotEligibleError(_("gamedays.applications.team_not_registered"))
-    try:
-        return TeamApplication.objects.create(
-            gameday=gameday,
-            team=team,
-            created_by=user,
-            source=source,
+    with transaction.atomic():
+        try:
+            with transaction.atomic():
+                application = TeamApplication.objects.create(
+                    gameday=gameday,
+                    team=team,
+                    created_by=user,
+                    source=source,
+                )
+        except IntegrityError:
+            raise DuplicateApplicationError(_("gamedays.applications.duplicate"))
+        notify(
+            "gameday.team_application_created",
+            users=holders_of("gameday.edit", gameday, legacy=_active_staff),
+            params={
+                "team": team.description or team.name,
+                "gameday": gameday.name,
+            },
+            url=reverse("league-gameday-applications", kwargs={"pk": gameday.pk}),
+            subject=_application_subject(application.pk),
+            actor=user,
         )
-    except IntegrityError:
-        raise DuplicateApplicationError(_("gamedays.applications.duplicate"))
+    return application
 
 
 def withdraw(gameday, team):
     """Withdraw while the window is open; returns the deleted row count."""
     _check_window(gameday)
-    deleted, _ = TeamApplication.objects.filter(gameday=gameday, team=team).delete()
+    with transaction.atomic():
+        pks = list(
+            TeamApplication.objects.filter(gameday=gameday, team=team).values_list(
+                "pk", flat=True
+            )
+        )
+        deleted, _ = TeamApplication.objects.filter(gameday=gameday, team=team).delete()
+        for pk in pks:
+            resolve(_application_subject(pk))
     return deleted
 
 

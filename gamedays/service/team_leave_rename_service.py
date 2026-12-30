@@ -12,9 +12,11 @@ player transfer and creates no ``PlayerlistTransfer``/``PlayerBan`` rows.
 import logging
 from dataclasses import dataclass
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from gamedays.models import (
@@ -24,9 +26,11 @@ from gamedays.models import (
     TeamLeaveRenameRequest,
     TeamNameHistory,
 )
+from core.authz import holders_of
 from gamedays.service.club_history_service import ClubHistoryService
 from gamedays.service.fan_display import normalize_display_name
 from gamedays.service.season import current_season
+from notifications.service import notify, resolve
 from gamedays.service.team_name_history import (
     validate_effective_date,
     validate_name_history,
@@ -68,6 +72,40 @@ class TeamLeaveRenameOutcome:
     renamed: bool
     club_changed: bool
     moodle_results: list
+
+
+def _request_subject(pk: int) -> str:
+    return f"teamleaverenamerequest:{pk}"
+
+
+def _active_staff():
+    return get_user_model().objects.filter(is_active=True, is_staff=True)
+
+
+def _team_label(team) -> str:
+    return team.description or team.name
+
+
+def _notify_requested(request_obj, actor) -> None:
+    notify(
+        "team.leave_rename_requested",
+        users=holders_of("team.manage", request_obj.team, legacy=_active_staff),
+        params={"team": _team_label(request_obj.team)},
+        url=reverse("team-leave-rename-detail", kwargs={"pk": request_obj.pk}),
+        subject=_request_subject(request_obj.pk),
+        actor=actor,
+    )
+
+
+def _notify_decided(request_obj, actor, approved: bool) -> None:
+    resolve(_request_subject(request_obj.pk))
+    notify(
+        "team.leave_rename_approved" if approved else "team.leave_rename_rejected",
+        users=[request_obj.requested_by] if request_obj.requested_by_id else [],
+        params={"team": _team_label(request_obj.team)},
+        url=reverse("team-leave-rename-detail", kwargs={"pk": request_obj.pk}),
+        actor=actor,
+    )
 
 
 def _require_reason(reason):
@@ -257,18 +295,21 @@ def create_team_leave_rename_request(
         effective_date=effective_date,
         today=today,
     )
-    return TeamLeaveRenameRequest.objects.create(
-        team=team,
-        source_club=team.club,
-        destination_club=values["destination_club"],
-        new_club_data=values["new_club_data"],
-        new_name=values["name"],
-        new_description=values["description"],
-        new_display_name=values["display_name"],
-        reason=values["reason"],
-        effective_date=values["effective_date"],
-        requested_by=actor,
-    )
+    with transaction.atomic():
+        row = TeamLeaveRenameRequest.objects.create(
+            team=team,
+            source_club=team.club,
+            destination_club=values["destination_club"],
+            new_club_data=values["new_club_data"],
+            new_name=values["name"],
+            new_description=values["description"],
+            new_display_name=values["display_name"],
+            reason=values["reason"],
+            effective_date=values["effective_date"],
+            requested_by=actor,
+        )
+        _notify_requested(row, actor)
+    return row
 
 
 def create_team_for_club(
@@ -542,6 +583,7 @@ def approve_team_leave_rename_request(
                 "decision_note",
             ]
         )
+        _notify_decided(locked, actor, approved=True)
     moodle_results = _sync_moodle(team, values["description"] != old_description)
     if moodle_results:
         locked.moodle_sync_results = moodle_results
@@ -569,4 +611,5 @@ def reject_team_leave_rename_request(request_obj, actor, *, note=""):
         locked.save(
             update_fields=["status", "decided_by", "decided_at", "decision_note"]
         )
+        _notify_decided(locked, actor, approved=False)
     return locked

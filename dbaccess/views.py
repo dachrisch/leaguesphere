@@ -9,10 +9,13 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import connection, transaction
+from django.db.models import Q
 from django.http import HttpResponseForbidden
-from django.db import connection
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.generic import DetailView, ListView
 from django.views.generic.edit import CreateView
@@ -20,6 +23,7 @@ from django.views.generic.edit import CreateView
 from core.authz.views import CanRequiredMixin
 from dbaccess.forms import AccessRequestForm
 from dbaccess.models import AccessRequest, access_handle
+from notifications.service import notify, resolve
 
 APPROVE_PERMISSION = "dbaccess.approve_requests"
 
@@ -27,6 +31,63 @@ APPROVE_PERMISSION = "dbaccess.approve_requests"
 def can_approve(user) -> bool:
     return user.is_authenticated and (
         user.has_perm(APPROVE_PERMISSION) or user.is_superuser
+    )
+
+
+def _subject(access_request) -> str:
+    return f"dbaccessrequest:{access_request.pk}"
+
+
+def _tables_label(access_request) -> str:
+    return ", ".join(access_request.tables()) or "-"
+
+
+def approvers(*, exclude_id=None):
+    """Active users who may approve: the permission, its groups, superusers."""
+    users = (
+        get_user_model()
+        .objects.filter(is_active=True)
+        .filter(
+            Q(is_superuser=True)
+            | Q(
+                user_permissions__codename="approve_requests",
+                user_permissions__content_type__app_label="dbaccess",
+            )
+            | Q(
+                groups__permissions__codename="approve_requests",
+                groups__permissions__content_type__app_label="dbaccess",
+            )
+        )
+    )
+    if exclude_id is not None:
+        users = users.exclude(pk=exclude_id)
+    return users.distinct()
+
+
+def _notify_created(access_request, actor) -> None:
+    notify(
+        "dbaccess.request_created",
+        users=approvers(exclude_id=actor.pk),
+        params={
+            "requester": actor.username,
+            "tables": _tables_label(access_request),
+        },
+        url=reverse("dbaccess-detail", kwargs={"pk": access_request.pk}),
+        subject=_subject(access_request),
+        actor=actor,
+    )
+
+
+def _notify_decided(access_request, actor, approved: bool) -> None:
+    resolve(_subject(access_request))
+    if access_request.requester_id == actor.pk:
+        return
+    notify(
+        "dbaccess.request_approved" if approved else "dbaccess.request_rejected",
+        users=[access_request.requester],
+        params={"tables": _tables_label(access_request)},
+        url=reverse("dbaccess-detail", kwargs={"pk": access_request.pk}),
+        actor=actor,
     )
 
 
@@ -108,20 +169,22 @@ class RequestCreateView(StaffRequiredMixin, CreateView):
             )
             return self.form_invalid(form)
 
-        request_obj = form.save(commit=False)
-        request_obj.person = handle
-        request_obj.requester = self.request.user
-        request_obj.state = AccessRequest.State.REQUESTED
-        request_obj.save()
-        request_obj.log(
-            self.request.user.username,
-            "requested",
-            detail=(
-                f"tables: {request_obj.tables_csv}; ttl: {request_obj.ttl_hours}h; "
-                f"{_privileges_detail(request_obj)}"
-            ),
-            from_ip=_ip(self.request),
-        )
+        with transaction.atomic():
+            request_obj = form.save(commit=False)
+            request_obj.person = handle
+            request_obj.requester = self.request.user
+            request_obj.state = AccessRequest.State.REQUESTED
+            request_obj.save()
+            request_obj.log(
+                self.request.user.username,
+                "requested",
+                detail=(
+                    f"tables: {request_obj.tables_csv}; ttl: {request_obj.ttl_hours}h; "
+                    f"{_privileges_detail(request_obj)}"
+                ),
+                from_ip=_ip(self.request),
+            )
+            _notify_created(request_obj, self.request.user)
         messages.success(self.request, _("dbaccess.views.request_submitted"))
         return redirect("dbaccess-detail", pk=request_obj.pk)
 
@@ -166,54 +229,63 @@ class DecideView(StaffRequiredMixin, DetailView):
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        access_request = get_object_or_404(AccessRequest, pk=kwargs["pk"])
         decision = request.POST.get("decision")
         reason = (request.POST.get("reason") or "").strip()
 
         if not can_approve(request.user):
+            access_request = get_object_or_404(AccessRequest, pk=kwargs["pk"])
             return _forbidden(
                 request,
                 _("dbaccess.forbidden.title"),
                 _("dbaccess.forbidden.detail"),
+                access_request=access_request,
             )
-        if access_request.state != AccessRequest.State.REQUESTED:
-            messages.error(request, _("dbaccess.views.only_requested_decidable"))
-            return redirect("dbaccess-detail", pk=access_request.pk)
-
-        is_mine = access_request.requester_id == request.user.id
-        approving = decision == "approve"
-
-        # Self-approval is allowed for whoever may approve, but it is the only
-        # remaining brake on this flow: without a written reason there is no
-        # record of why a production credential needed no second person.
-        if is_mine and approving and not reason:
-            messages.error(
-                request,
-                _("dbaccess.views.self_approval_reason_required"),
+        with transaction.atomic():
+            access_request = get_object_or_404(
+                AccessRequest.objects.select_for_update(), pk=kwargs["pk"]
             )
-            return redirect("dbaccess-detail", pk=access_request.pk)
+            if access_request.state != AccessRequest.State.REQUESTED:
+                messages.error(request, _("dbaccess.views.only_requested_decidable"))
+                return redirect("dbaccess-detail", pk=access_request.pk)
 
-        access_request.state = (
-            AccessRequest.State.APPROVED if approving else AccessRequest.State.REJECTED
-        )
-        # Never write the requester into `approver`: the database constraint
-        # forbids it, and an empty approver is exactly what marks a self-approval.
-        if not is_mine:
-            access_request.approver = request.user
-        access_request.save(update_fields=["state", "approver", "updated_at"])
-        detail = reason[:500]
-        if approving:
-            detail = (
-                f"{_privileges_detail(access_request)}; {detail}"
-                if detail
-                else (_privileges_detail(access_request))
+            is_mine = access_request.requester_id == request.user.id
+            approving = decision == "approve"
+
+            # Self-approval is allowed for whoever may approve, but it is the only
+            # remaining brake on this flow: without a written reason there is no
+            # record of why a production credential needed no second person.
+            if is_mine and approving and not reason:
+                messages.error(
+                    request,
+                    _("dbaccess.views.self_approval_reason_required"),
+                )
+                return redirect("dbaccess-detail", pk=access_request.pk)
+
+            access_request.state = (
+                AccessRequest.State.APPROVED
+                if approving
+                else AccessRequest.State.REJECTED
             )
-        access_request.log(
-            request.user.username,
-            "self-approved" if (approving and is_mine) else (decision or "unknown"),
-            detail=detail,
-            from_ip=_ip(request),
-        )
+            # Never write the requester into `approver`: the database constraint
+            # forbids it, and an empty approver is exactly what marks a
+            # self-approval.
+            if not is_mine:
+                access_request.approver = request.user
+            access_request.save(update_fields=["state", "approver", "updated_at"])
+            detail = reason[:500]
+            if approving:
+                detail = (
+                    f"{_privileges_detail(access_request)}; {detail}"
+                    if detail
+                    else (_privileges_detail(access_request))
+                )
+            access_request.log(
+                request.user.username,
+                "self-approved" if (approving and is_mine) else (decision or "unknown"),
+                detail=detail,
+                from_ip=_ip(request),
+            )
+            _notify_decided(access_request, request.user, approving)
         return redirect("dbaccess-detail", pk=access_request.pk)
 
 
