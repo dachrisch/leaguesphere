@@ -697,6 +697,12 @@ class TeamAdmin(TenantModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False  # D40: create, rename and logo only
 
+    def get_fields(self, request, obj=None):
+        fields = list(super().get_fields(request, obj))
+        if obj is not None and "league" in fields:
+            fields.remove("league")
+        return fields
+
     def get_form(self, request, obj=None, change=False, **kwargs):
         form_class = super().get_form(request, obj, change, **kwargs)
         league_ids = self.editable_leagues(request)
