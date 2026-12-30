@@ -136,5 +136,5 @@ class JoinTeamView(View):
         except IntegrityError:  # the same username, saved meanwhile by another
             form.add_error("username", _("access.join.username_taken"))
             return self.render_page(request, status=400, form=form)
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        login(request, user, backend="notifications.auth_backends.NotificationsBackend")
         return HttpResponseRedirect(reverse("access-my"), status=303)

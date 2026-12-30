@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;color:#1f2937;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;padding:32px 28px;">
+          <tr>
+            <td style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;padding-bottom:12px;">LeagueSphere</td>
+          </tr>
+          <tr>
+            <td style="font-size:20px;font-weight:700;line-height:1.3;padding-bottom:12px;">{{ title }}</td>
+          </tr>
+          <tr>
+            <td style="font-size:15px;line-height:1.55;white-space:pre-line;padding-bottom:24px;">{{ body }}</td>
+          </tr>
+          {% if action_url %}
+          <tr>
+            <td style="padding-bottom:24px;">
+              <a href="{{ action_url }}" style="display:inline-block;background:#16294b;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:6px;">{{ action_label }}</a>
+            </td>
+          </tr>
+          {% endif %}
+          {% if settings_url %}
+          <tr>
+            <td style="font-size:13px;color:#6b7280;padding-bottom:16px;">
+              <a href="{{ settings_url }}" style="color:#6b7280;">{{ settings_label }}</a>
+            </td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td style="font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:16px;">{{ reason }}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

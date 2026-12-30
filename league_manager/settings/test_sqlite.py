@@ -1,6 +1,7 @@
 from .dev import *
 
 SECRET_KEY = "django-insecure-test-key-for-sqlite"
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 DATABASES = {
     "default": {
