@@ -133,10 +133,8 @@ SCROLLING = [
     "roster/season_carryover.html",
     "roster/player_history.html",
     "roster/pass_number_decide.html",
-    "Teamdetail.html",
     "club_detail.html",
-    "uploadplayerscsv.html",
-    "showTeams.html",
+    "team_overview.html",
     "team_leave_rename_detail.html",
     "gamedays/wizard_form/gameinfos.html",
 ]

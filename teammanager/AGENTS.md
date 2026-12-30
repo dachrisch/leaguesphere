@@ -48,14 +48,28 @@ primary human-facing entry point for team data that scheduling and scoring then 
   (`/club/<slug>/referees/reassign/`, `club.manage` on the club, ownership of official
   and destination team rechecked server-side; SG seam lives in
   `officials.service.club_referees` for #3243).
+- `overview.py` — the `/teammanager/` overview (`teammanager`): clubs and teams the
+  actor manages or belongs to (league-admin leagues, club/team grants, team profile
+  membership), grouped by league for league admins and by club otherwise, with a
+  group-by switch, per-row view/edit/move/history/roles actions and a separate SG
+  group; SG teams appear once.
+- `team_edit.py` — the standalone team edit page at
+  `/club/<slug>/team/<pk>/edit/` (`team-edit`, `roster.edit`): only logo, display
+  name, association, club and category are editable; name, description and location
+  are read-only. The old `/teammanager/team/<id>`, `editteam`, `createuser`,
+  `edituser`, `deleteuser`, `uploadplayers`, `deleteteam`, `addteam` and
+  `playerdetail` pages were removed (roster players are edited on the public team
+  dashboard/roster app; team creation stays at `/teammanager/team/new/`).
 - `forms.py` — team/user/player forms.
 - `urls.py` — routes below.
 
 ## Routes (`urls.py`)
-Team CRUD: `addteam/`, `team/<id>`, `editteam/<id>`, `deleteteam/<id>`
-(POST only; a team with games is kept and the page says why).
-User CRUD: `createuser/<team_id>`, `edituser/<user_id>`, `deleteuser/<user_id>`.
-Players: `playerdetail/<player_id>`, `uploadplayers/<team_id>` (bulk upload), `achievements/`.
+Team overview: `/teammanager/` (`teammanager`).
+Team creation for league managers: `/teammanager/team/new/` (`team-create`).
+Team leave-club + rename workflow: `team/<id>/leave-rename/`, `team-leave/`,
+`team-leave/status/<status>/`, `team-leave/<pk>/`.
+Team edit: `/club/<slug>/team/<pk>/edit/` (`team-edit`, mounted from `league_manager/urls.py`).
+Achievements admin: `achievements/`.
 Public club index: `club/` (`club-list`, same root mount as the profile).
 Public club profile: `club/<slug>/` (`club-detail`, mounted from the root URLconf in
 `league_manager/urls.py`, not under `/teammanager/`); its history page is

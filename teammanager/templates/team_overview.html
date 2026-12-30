@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "teammanager.overview.title" %}{% endblock %}
+
+{% block content %}
+<div class="py-3">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">{% translate "teammanager.overview.title" %}</h1>
+            <p class="text-muted mb-0">{% translate "teammanager.overview.intro" %}</p>
+        </div>
+        <nav class="nav nav-pills" aria-label="{% translate 'teammanager.overview.group_by' %}">
+            <span class="nav-link disabled text-muted">{% translate "teammanager.overview.group_by" %}:</span>
+            {% for option in group_options %}
+                <a class="nav-link{% if option.active %} active{% endif %}"
+                   href="{% url 'teammanager' %}?group={{ option.key }}"
+                   {% if option.active %}aria-current="page"{% endif %}>{{ option.label }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% for group in groups %}
+        <section class="card mb-3" aria-labelledby="team-group-{{ group.key }}">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 class="h5 mb-0" id="team-group-{{ group.key }}">
+                    {% if group.kind == "league" %}<i aria-hidden="true" class="bi bi-trophy"></i>{% endif %}
+                    {% if group.kind == "club" %}<i aria-hidden="true" class="bi bi-house-door"></i>{% endif %}
+                    {% if group.kind == "sg" %}<i aria-hidden="true" class="bi bi-people"></i>{% endif %}
+                    {{ group.title }}
+                </h2>
+                <div class="d-flex flex-wrap gap-1">
+                    {% if group.view_url %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ group.view_url }}">{% translate "teammanager.overview.action_view" %}</a>
+                    {% endif %}
+                    {% if group.edit_url %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ group.edit_url }}">{% translate "teammanager.overview.action_edit" %}</a>
+                    {% endif %}
+                    {% if group.history_url %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ group.history_url }}">{% translate "teammanager.overview.action_history" %}</a>
+                    {% endif %}
+                    {% if group.roles_url %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ group.roles_url }}">{% translate "teammanager.overview.action_roles" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.overview.column_team" %}</th>
+                        {% if group_by == "league" or group.kind == "sg" %}
+                            <th scope="col">{% translate "teammanager.overview.column_club" %}</th>
+                        {% else %}
+                            <th scope="col">{% translate "teammanager.overview.column_league" %}</th>
+                        {% endif %}
+                        <th scope="col" class="text-end">{% translate "teammanager.overview.column_actions" %}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in group.teams %}
+                        <tr>
+                            <td>
+                                {% if row.view_url %}
+                                    <a href="{{ row.view_url }}"><strong>{{ row.label }}</strong></a>
+                                {% else %}
+                                    <strong>{{ row.label }}</strong>
+                                {% endif %}
+                                {% if row.team.is_sg %}
+                                    <span class="badge bg-secondary">{% translate "teammanager.overview.sg_badge" %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if group_by == "league" or group.kind == "sg" %}
+                                    {% for club in row.clubs %}
+                                        {% if not forloop.first %}, {% endif %}
+                                        <a href="{% url 'club-detail' slug=club.slug %}">{{ club.name }}</a>
+                                    {% empty %}
+                                        <span class="text-muted">—</span>
+                                    {% endfor %}
+                                {% else %}
+                                    {% for league in row.leagues %}
+                                        <span class="badge bg-light text-dark border">{{ league.name }}</span>
+                                    {% empty %}
+                                        <span class="text-muted">—</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if row.view_url %}
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ row.view_url }}">{% translate "teammanager.overview.action_view" %}</a>
+                                {% endif %}
+                                {% if row.edit_url %}
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ row.edit_url }}">{% translate "teammanager.overview.action_edit" %}</a>
+                                {% endif %}
+                                {% if row.move_url %}
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ row.move_url }}">{% translate "teammanager.overview.action_move" %}</a>
+                                {% endif %}
+                                {% if row.history_url %}
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ row.history_url }}">{% translate "teammanager.overview.action_history" %}</a>
+                                {% endif %}
+                                {% if row.roles_url %}
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ row.roles_url }}">{% translate "teammanager.overview.action_roles" %}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% empty %}
+        <div class="alert alert-info" role="alert">{% translate "teammanager.overview.empty" %}</div>
+    {% endfor %}
+</div>
+{% endblock %}

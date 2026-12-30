@@ -18,6 +18,12 @@ Aus Datenschutzgründen sind Spielernamen und Passnummern nur für angemeldete
 Nutzer vollständig sichtbar. Für Gäste und Suchmaschinen werden sie unkenntlich
 gemacht.
 
+## Meine Teams
+
+Unter **Meine Teams** (`/teammanager/`) siehst du alle Teams und Vereine, die du verwaltest oder zu denen du gehörst: als Liga-Admin die Teams deiner Ligen (gruppiert nach Liga), als Vereins- oder Teammanager die Teams deines Vereins (gruppiert nach Verein). Ein Umschalter wechselt zwischen Liga- und Vereinsgruppierung; Spielgemeinschaften erscheinen in der Vereinsansicht einmal unter **Spielgemeinschaften**.
+
+Von jedem Team aus erreichst du **Ansehen** (Teamseite mit Kader), **Bearbeiten** (Logo, Anzeigename, Verband, Verein, Kategorie), **Verein wechseln** (Teamwechsel-Workflow), **Historie** (Vereinsverlauf) und **Rollen** (Role-Management, sofern berechtigt). Die Aktionen werden nur angeboten, wenn deine Rolle sie erlaubt.
+
 ## Offizielle
 
 Die Statistik zeigt, wer wie viele Spiele geleitet hat – aufgeschlüsselt nach

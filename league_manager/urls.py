@@ -102,6 +102,7 @@ from teammanager.club_index import club_index
 from teammanager.team_dashboard import team_dashboard
 from teammanager.club_lists import club_season_games, club_venue_gamedays
 from teammanager.club_referees import ClubRefereeReassignView
+from teammanager.team_edit import TeamEditView
 from teammanager.views import ClubEditView, ClubVenueGeocodeView
 from league_manager.sitemaps import (
     StaticViewSitemap,
@@ -260,6 +261,11 @@ urlpatterns = [
         name="club-venue-geocode",
     ),
     path("club/<slug:slug>/edit/", ClubEditView.as_view(), name="club-edit"),
+    path(
+        "club/<slug:slug>/team/<int:pk>/edit/",
+        TeamEditView.as_view(),
+        name="team-edit",
+    ),
     path(
         "club/<slug:slug>/gamedays/",
         club_venue_gamedays,
