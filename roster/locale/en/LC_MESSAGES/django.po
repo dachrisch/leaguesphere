@@ -334,9 +334,6 @@ msgstr "Rejected"
 msgid "roster.player_change_request.action_decide"
 msgstr "Decide"
 
-msgid "roster.player_change_request.action_view"
-msgstr "View"
-
 msgid "roster.player_change_request.empty"
 msgstr "No requests in this view."
 

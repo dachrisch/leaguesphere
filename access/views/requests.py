@@ -172,7 +172,12 @@ def file_request(actor, request) -> None:
 
 class AccessIndexView(View):
     """``/access/``: send signed-in users to their own access page; anonymous
-    visitors are sent to the login with that page as the next URL."""
+    visitors are sent to the login with that page as the next URL.
+
+    Public entry point: a safe redirect only, no data or state is exposed.
+    """
+
+    public_read = True
 
     def get(self, request, *args, **kwargs):
         target = reverse("access-my")

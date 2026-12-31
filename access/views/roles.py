@@ -326,7 +326,7 @@ class TeamRolesView(_ScopeRolesView):
         )
 
 
-class PlatformRolesView(TemplateView):
+class PlatformRolesView(CanRequiredMixin, TemplateView):
     """F5: the platform grants (``sys``) for a ``SYSTEM_ADMIN``.
 
     Decided like the inbox: the ``people`` area is *on* and the actor holds
@@ -334,6 +334,7 @@ class PlatformRolesView(TemplateView):
     officials coordination preset; ``SYSTEM_ADMIN`` rows are listed read-only.
     """
 
+    can_action = "people.manage"
     template_name = "access/platform_roles.html"
 
     def dispatch(self, request, *args, **kwargs):
@@ -343,7 +344,8 @@ class PlatformRolesView(TemplateView):
         if not area_on(actor, None) or not roles.manages_everywhere(actor):
             raise PermissionDenied(REFUSED_DETAIL)
         self.actor = actor
-        return super().dispatch(request, *args, **kwargs)
+        # the platform-scope gate above replaces the mixin's object-less one
+        return TemplateView.dispatch(self, request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
@@ -387,13 +389,14 @@ class PlatformRolesView(TemplateView):
         return HttpResponseRedirect(reverse("access-roles-platform"), status=303)
 
 
-class UserRolesView(TemplateView):
+class UserRolesView(CanRequiredMixin, TemplateView):
     """F5: the grants of one account across platform, leagues, clubs and teams
     (optional ``?league=<id>`` filter) that the signed-in role manager can
     manage. A ``SYSTEM_ADMIN`` sees and manages every grant; any other
     ``people.manage`` holder sees only the grants in the scopes they reach and
     gets a "Rolle vergeben" form limited to the roles they may grant there."""
 
+    can_action = "people.manage"
     template_name = "access/user_roles.html"
 
     def dispatch(self, request, *args, **kwargs):
@@ -410,7 +413,8 @@ class UserRolesView(TemplateView):
             self.league = League.objects.filter(pk=int(league_id)).first()
         self.selected_grant_type = (request.GET.get("grant_type") or "").strip()
         self.selected_grant_scope = (request.GET.get("grant_scope") or "").strip()
-        return super().dispatch(request, *args, **kwargs)
+        # the per-subject gate above replaces the mixin's object-less one
+        return TemplateView.dispatch(self, request, *args, **kwargs)
 
     def url(self):
         url = reverse("access-roles-user", kwargs={"pk": self.subject.pk})

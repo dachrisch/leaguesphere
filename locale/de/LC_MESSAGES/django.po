@@ -22,7 +22,7 @@ msgid "league_manager.chat.path.help.label"
 msgstr "Hilfe"
 
 msgid "league_manager.chat.path.bug.label"
-msgstr "Fehler"
+msgstr "Bug"
 
 msgid "league_manager.chat.path.question.category"
 msgstr ""
@@ -39,7 +39,7 @@ msgid "league_manager.chat.path.bug.question.expected"
 msgstr "Was hast du erwartet?"
 
 msgid "league_manager.chat.path.feature.label"
-msgstr "Funktion"
+msgstr "Feature"
 
 msgid "league_manager.chat.path.feature.question.steps"
 msgstr "Was möchtest du tun, und warum ist das wichtig?"
@@ -105,9 +105,6 @@ msgstr "Konto"
 msgid "league_manager.nav.my_accesses"
 msgstr "Meine Zugänge"
 
-msgid "league_manager.nav.view_as_user"
-msgstr "Als Benutzer ansehen"
-
 msgid "league_manager.nav.requests"
 msgstr "Anfragen"
 
@@ -121,7 +118,7 @@ msgid "league_manager.nav.sign_in"
 msgstr "Anmelden"
 
 msgid "league_manager.nav.search.club"
-msgstr "Verein"
+msgstr "Club"
 
 msgid "league_manager.nav.search.team"
 msgstr "Team"
@@ -290,7 +287,7 @@ msgid "league_manager.footer.privacy"
 msgstr "Datenschutz"
 
 msgid "league_manager.footer.made_with"
-msgstr "Mit 🥨 und ♥️ gemacht"
+msgstr "Made in 🥨 with ♥️"
 
 msgid "league_manager.nav.brand_home"
 msgstr "LeagueSphere Startseite"
@@ -325,11 +322,14 @@ msgstr "Suche schließen"
 msgid "league_manager.nav.account"
 msgstr "Mein Konto"
 
-msgid "league_manager.nav.notifications"
-msgstr "Benachrichtigungen"
+msgid "league_manager.nav.roles_manage"
+msgstr "Rollen verwalten"
 
-msgid "league_manager.nav.notifications_unread"
-msgstr "ungelesen"
+msgid "league_manager.nav.roles_request"
+msgstr "Rollen beantragen"
+
+msgid "league_manager.nav.view_as_user"
+msgstr "Als Benutzer ansehen"
 
 msgid "league_manager.nav.switch_league"
 msgstr "Liga wechseln"
@@ -423,9 +423,3 @@ msgstr "Auswertungen"
 
 msgid "league_manager.foundation.test_greeting"
 msgstr "Hallo"
-
-msgid "league_manager.nav.roles_manage"
-msgstr "Rollen verwalten"
-
-msgid "league_manager.nav.roles_request"
-msgstr "Rollen beantragen"
