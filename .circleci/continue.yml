@@ -29,9 +29,6 @@ parameters:
   run-python-cross:
     type: boolean
     default: false
-  run-scorecard:
-    type: boolean
-    default: false
   run-scorecard-v2:
     type: boolean
     default: false
@@ -131,7 +128,7 @@ commands:
   # job out (`filters: "(pipeline.parameters.run-x == true)"`) is the
   # obvious way to skip it — but a job that never runs publishes *no*
   # status context, so the branch ruleset could not require it: a red
-  # scorecard_js stayed invisible until the release PR (#2353 → #2356).
+  # a scoped JS suite stayed invisible until the release PR (#2353 → #2356).
   #
   # So scoped jobs are always scheduled and decide *inside*: `needed:
   # false` skips the work in seconds and still reports a green context.
@@ -359,7 +356,7 @@ jobs:
             - checkout
             - setup_uv
             - python_shard_test:
-                paths: "liveticker/tests/ scorecard/tests.py scorecard_v2/tests/"
+                paths: "liveticker/tests/ scorecard_v2/tests/"
                 junit: "test-results-live.xml"
                 cov_flag: "python-live"
 
@@ -424,43 +421,6 @@ jobs:
                     --root . \
                     --require-file scripts/equivalence/frontend/capture.py \
                     --require-file scripts/equivalence/frontend/runner.py
-
-  scorecard_js:
-    parameters:
-      needed:
-        type: boolean
-        default: true
-    executor:
-      name: node/default
-      tag: "24.17"
-    working_directory: ~/repo
-    steps:
-      - scoped_job:
-          job_name: scorecard_js
-          needed: << parameters.needed >>
-          steps:
-            - checkout
-            - node/install-packages:
-                app-dir: scorecard/
-            - run:
-                name: "JavaScript Test Suite"
-                command: npm --prefix scorecard/ run test:run
-            - run:
-                name: "Phase 4 frontend branch gate (scorecard)"
-                command: python3 scripts/check_frontend_branch_coverage.py --coverage scorecard/coverage/coverage-final.json --base origin/master --shard scorecard
-            - codecov/upload:
-                dir: scorecard/coverage
-                flags: scorecard
-            - run:
-                name: "JavaScript Linter"
-                command: |
-                  mkdir -p /tmp/eslint
-                  npm --prefix scorecard/ run eslint:junit
-            - store_test_results:
-                path: /tmp/eslint
-            - run:
-                name: "JavaScript Build"
-                command: npm --prefix scorecard/ run build
 
   scorecard_v2_js:
     parameters:
@@ -790,52 +750,16 @@ jobs:
                 name: "JavaScript Build"
                 command: npm --prefix share/ run build
 
-  # Three browser suites, three jobs. They used to share one container and run
+  # Two browser suites, two jobs. They used to share one container and run
   # back to back (~4m25s of a ~6m PR run, 80% of the wall clock). Split, each
   # suite pays its own ~1m20s setup and the phase is as long as the slowest
   # suite (~2m45s). Nothing had to keep them together: each builds only the
-  # app it drives (the designer suite drives the scorecard SPA for its login
-  # and result flow, so it builds that one too).
+  # apps it drives (the designer suite drives the scorecard v2 SPA for its
+  # login and result flow, so it builds that one too).
   #
   # Every one of them is always-run (no `needed:`), so a docs-only push still
   # pays the checkout - that is the price of a required context that covers
-  # every app. `full_gate` fans all three in.
-  e2e_scorecard:
-    docker:
-      - image: cimg/python:3.15.3-node
-      - image: cimg/mysql:26.10
-        command: [ --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --default-storage-engine=InnoDB ]
-        environment:
-          MYSQL_ROOT_PASSWORD: ci-test-pw
-          MYSQL_DATABASE: test_test_db
-    working_directory: ~/repo
-    steps:
-      - checkout
-      - setup_uv
-      - compile_gettext_catalogs
-      - node/install-packages:
-          app-dir: scorecard/
-      - run:
-          name: Build scorecard
-          command: npm --prefix scorecard/ run build
-      - install_playwright
-      - run:
-          name: Run scorecard e2e tests
-          # A hung browser click produces no output; 20 min of default patience
-          # once turned a 4 min suite into a 20 min job (v4.42.1-rc.6).
-          no_output_timeout: 8m
-          environment:
-            SECRET_KEY: 123456-TEST
-            MYSQL_HOST: 127.0.0.1
-            MYSQL_DATABASE: test_test_db
-            MYSQL_USER: root
-            MYSQL_PASSWORD: ci-test-pw
-          command: |
-            uv run pytest scorecard/tests/e2e/ -v \
-              --junitxml=test-reports/e2e-scorecard-results.xml
-      - store_test_results:
-          path: test-reports
-
+  # every app. `full_gate` fans both in.
   e2e_scorecard_v2:
     docker:
       - image: cimg/python:3.15.3-node
@@ -878,15 +802,15 @@ jobs:
       - checkout
       - setup_uv
       - compile_gettext_catalogs
-      # test_designer_scorecard_flow.py logs in through /scorecard/ and reads
-      # its result screen, so this job needs the scorecard bundle as well.
+      # test_designer_scorecard_flow.py logs in through /login/ and reads the
+      # scorecard v2 game list, so this job needs its bundle too.
       - node/install-packages:
-          app-dir: scorecard/
+          app-dir: scorecard_v2/
       - node/install-packages:
           app-dir: gameday_designer/
       - run:
-          name: Build scorecard
-          command: npm --prefix scorecard/ run build
+          name: Build scorecard_v2
+          command: npm --prefix scorecard_v2/ run build
       - run:
           name: Build gameday_designer
           command: npm --prefix gameday_designer/ run build
@@ -1812,20 +1736,11 @@ workflows:
       # on branches — without this, the browser suites silently drop out of
       # tag pipelines (deploys) and their requires entries vanish, so deploys
       # bypass them. One job per app so they run in parallel.
-      - e2e_scorecard:
-          filters:
-            tags:
-              only: /.*/
       - e2e_scorecard_v2:
           filters:
             tags:
               only: /.*/
       - e2e_designer:
-          filters:
-            tags:
-              only: /.*/
-      - scorecard_js:
-          needed: << pipeline.parameters.run-scorecard >>
           filters:
             tags:
               only: /.*/
@@ -1983,7 +1898,6 @@ workflows:
             - python-live
             - python-designer
             - python-cross
-            - scorecard_js
             - scorecard_v2_js
             - liveticker_js
             - passcheck_js
@@ -1992,7 +1906,6 @@ workflows:
             - help_chat_js
             - omnisearch_js
             - share_js
-            - e2e_scorecard
             - e2e_scorecard_v2
             - e2e_designer
             - check_migrations

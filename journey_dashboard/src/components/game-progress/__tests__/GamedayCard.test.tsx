@@ -9,6 +9,7 @@ vi.mock('../../../i18n/useTypedTranslation', () => ({
     t: (key: string, params?: Record<string, string | number>) => {
       if (key === 'ui:gameProgress.card.upcomingBadge') return 'UPCOMING';
       if (key === 'ui:gameProgress.card.finishedBadge') return 'FINISHED';
+      if (key === 'ui:gameProgress.card.liveBadge') return '● LIVE';
       if (key === 'ui:gameProgress.card.minutesUntil') return `${params?.minutes} min until start`;
       if (key === 'ui:gameProgress.card.played') return `Played ${params?.played}/${params?.total}`;
       return key;

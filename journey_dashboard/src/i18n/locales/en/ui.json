@@ -247,7 +247,8 @@
       "pending_one": "{{count}} game pending",
       "pending_other": "{{count}} games pending",
       "stale": "Stale",
-      "minutesUntil": "{{minutes}} min until start"
+      "minutesUntil": "{{minutes}} min until start",
+      "liveBadge": "● LIVE"
     },
     "filters": {
       "league": "League",

@@ -45,7 +45,7 @@ class SectionOrderTests(SimpleTestCase):
             "Team": _menu(
                 "Team",
                 [
-                    _item("Team Map", "/map/"),
+                    _item("Teamkarte", "/map/"),
                     DIVIDER,
                     _item("📺 Widget einbetten", "/share/", static=True),
                 ],
@@ -76,7 +76,7 @@ class SectionOrderTests(SimpleTestCase):
             section for section in catalogue.sections if section["key"] == "team"
         )
         assert [item["label"] for item in team["items"]] == [
-            "Team Map",
+            "Teamkarte",
             "📺 Widget einbetten",
         ]
         assert team["items"][1]["static"] is True
@@ -90,7 +90,7 @@ class SectionOrderTests(SimpleTestCase):
             "Übersicht",
             "Liga West",
             "Statistik",
-            "Team Map",
+            "Teamkarte",
             "📺 Widget einbetten",
             "Spieltag erstellen",
             "Journey Dashboard",
@@ -100,7 +100,7 @@ class SectionOrderTests(SimpleTestCase):
     def test_sections_with_only_dividers_are_omitted(self):
         menus = {
             "Spieltage": _menu("Spieltage", [DIVIDER, _item(None, "/blank/")]),
-            "Team": _menu("Team", [_item("Team Map", "/map/")]),
+            "Team": _menu("Team", [_item("Teamkarte", "/map/")]),
         }
 
         with mock.patch("league_manager.navigation.get_menu_items", return_value=menus):

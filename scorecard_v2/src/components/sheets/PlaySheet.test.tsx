@@ -163,8 +163,8 @@ describe("PlaySheet helpers", () => {
 
   it("knows which results a type can produce", () => {
     expect(resultOptions("pass").map((option) => option.label)).toEqual([
-      "Complete",
-      "Incomplete",
+      "Vollständig",
+      "Unvollständig",
       "Sack",
       "Touchdown",
       "Safety",
@@ -188,7 +188,7 @@ describe("PlaySheet helpers", () => {
     expect(
       resultRows("pass").map((row) => row.map((option) => option.label)),
     ).toEqual([
-      ["Complete", "Incomplete", "Interception"],
+      ["Vollständig", "Unvollständig", "Interception"],
       ["Touchdown", "Safety", "Sack"],
     ]);
     expect(
@@ -305,11 +305,11 @@ describe("PlaySheet wizard", () => {
     const user = userEvent.setup();
     renderSheet({ lastQuarterback: 12 });
 
-    await user.click(screen.getByRole("button", { name: "Incomplete" }));
+    await user.click(screen.getByRole("button", { name: "Unvollständig" }));
 
     // Selecting is choosing: the wizard does not ask for a second "Weiter".
     expect(screen.getByText(/Schritt 2 von/)).toBeInTheDocument();
-    expect(screen.getByText(/Pass · Incomplete/)).toBeInTheDocument();
+    expect(screen.getByText(/Pass · Unvollständig/)).toBeInTheDocument();
   });
 
   it("moves on when a jersey tile is tapped", async () => {
@@ -400,7 +400,7 @@ describe("PlaySheet wizard", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
-    await user.click(screen.getByRole("button", { name: "Incomplete" }));
+    await user.click(screen.getByRole("button", { name: "Unvollständig" }));
     await user.click(screen.getByRole("button", { name: "Trikot 7, Meier" }));
     await user.click(
       screen.getByRole("button", { name: "Spielzug speichern" }),
@@ -469,7 +469,7 @@ describe("PlaySheet wizard", () => {
     const user = userEvent.setup();
     const { onSubmit } = renderSheet({ lastQuarterback: 12 });
 
-    await user.click(screen.getByRole("button", { name: "Incomplete" }));
+    await user.click(screen.getByRole("button", { name: "Unvollständig" }));
     await next(user); // receiver → defender
     // The number alone says deflection: the toggle is gone.
     await user.click(
@@ -482,7 +482,7 @@ describe("PlaySheet wizard", () => {
     expect(onSubmit).toHaveBeenCalledWith([
       {
         name: "Pass unvollständig",
-        input: "QB #12 · Deflection #11",
+        input: "QB #12 · Ablenkung #11",
         payload: {
           yards: 0,
           complete: false,
@@ -571,7 +571,7 @@ describe("PlaySheet wizard", () => {
     await setYards(user, "3");
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Turnover on downs",
+      "Turnover beim Downwechsel",
     );
   });
 
@@ -872,7 +872,7 @@ describe("PlaySheet wizard", () => {
 
     expect(screen.getByText(/Schritt 1 von/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Complete" }),
+      screen.getByRole("button", { name: "Vollständig" }),
     ).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -1046,7 +1046,7 @@ describe("the touchdown is the play's result", () => {
     await user.click(screen.getByRole("button", { name: "Touchdown" }));
     // The tap already left the result step; going back is how it is corrected.
     await user.click(screen.getByRole("button", { name: "Zurück" }));
-    await user.click(screen.getByRole("button", { name: "Complete" }));
+    await user.click(screen.getByRole("button", { name: "Vollständig" }));
     await user.click(screen.getByRole("button", { name: "Trikot 7, Meier" }));
     await next(user); // defender → field position
     await user.click(

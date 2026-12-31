@@ -16,7 +16,7 @@ Welcome! This guide is the **central source of truth** for all contributors, dev
 - `gameday_designer/`: Visual scheduling tool (React).
 - `passcheck/`: Player eligibility verification (React).
 - `liveticker/`: Real-time fan updates (React).
-- `scorecard/`: On-field results entry (React).
+- `scorecard_v2/`: On-field results entry (React PWA).
 - `container/`: Infrastructure, Dockerfiles, and deployment scripts.
 
 Refer to the **[Project README](../../../README.md)** for a full directory list.

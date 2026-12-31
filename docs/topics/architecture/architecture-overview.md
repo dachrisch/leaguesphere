@@ -30,8 +30,8 @@ disagree.
 - **Independent Apps**:
   - `gameday_designer`: Flowchart-based scheduling tool.
   - `passcheck`: Player eligibility verification.
-  - `liveticker`: Real-time fan updates (v1 Redux, v2 TypeScript).
-  - `scorecard`: On-field scoring interface (v1 Redux, v2 PWA).
+  - `liveticker`: Real-time fan updates (v2 TypeScript PWA).
+  - `scorecard_v2`: On-field scoring interface (the default PWA; legacy v1 removed).
   - `journey_dashboard`: Game-progress dashboard with live scores.
   - `share`: Public widget frontend consumed by embeds.
 - **Integration**: Apps are developed as standalone Vite projects and built into the Django `static/` directory to be served by Django templates.

@@ -89,7 +89,7 @@ def test_discovery_helpers(gate):
     assert gate.owner_for("share/src/lib/api.ts") == "share"
     assert gate.owner_for("journey_dashboard/src/utils/api.ts") == "journey-dashboard"
     assert gate.owner_for("scorecard_v2/src/api/client.ts") == "scorecard-v2"
-    assert gate.owner_for("scorecard/src/actions/utils/api.js") == "scorecard"
+    assert gate.owner_for("share/src/lib/api.ts") == "share"
     assert gate.owner_for("packages/ls-client/src/http.ts") == "ls-client"
     assert gate.owner_for("random/thing.ts") is None
     assert gate.normalize_shard("run-designer") == "gameday-designer"

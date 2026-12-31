@@ -32,7 +32,7 @@ from gamedays.tests.setup_factories.factories import (
 YEAR = 2025
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True, TIME_ZONE="Europe/Berlin")
+@override_settings(TIME_ZONE="Europe/Berlin")
 class CompactGamedayListTest(TestCase):
     def setUp(self):
         now = timezone.make_aware(datetime.datetime(YEAR, 6, 15, 12, 0))

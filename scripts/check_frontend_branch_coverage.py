@@ -53,7 +53,6 @@ OWNERS = (
     (("gameday_designer",), "gameday-designer"),
     (("liveticker",), "liveticker"),
     (("scorecard_v2",), "scorecard-v2"),
-    (("scorecard",), "scorecard"),
 )
 PACKAGE_PREFIX = "packages/ls-client/"
 SHARD_ALIASES = {

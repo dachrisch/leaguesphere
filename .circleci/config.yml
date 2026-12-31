@@ -55,9 +55,6 @@ parameters:
   run-python-cross:
     type: boolean
     default: false
-  run-scorecard:
-    type: boolean
-    default: false
   run-scorecard-v2:
     type: boolean
     default: false

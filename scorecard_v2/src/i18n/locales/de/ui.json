@@ -85,7 +85,7 @@
     "opponentFallback": "Gegner",
     "play": {
       "defenseGroup": "Trikotnummer Defense",
-      "deflection": "Deflection {{opponent}} (optional)",
+      "deflection": "Ablenkung {{opponent}} (optional)",
       "direction": "Raumrichtung",
       "gain": "Gewinn",
       "loss": "Verlust",
@@ -111,7 +111,7 @@
   "fieldPosition": {
     "down": "Down",
     "endzone": "G · Endzone",
-    "lineToGain": "Line to gain",
+    "lineToGain": "Nötiger Raumgewinn",
     "midfield": "M · Mittellinie",
     "save": "Feldposition speichern",
     "saveError": "Die Feldposition konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -305,9 +305,9 @@
     }
   },
   "missedPat": {
-    "defenderDeflection": "Deflection {{opponent}} (optional)",
+    "defenderDeflection": "Ablenkung {{opponent}} (optional)",
     "defenderTackle": "Tackle {{opponent}} (optional)",
-    "deflectionGroup": "Deflection",
+    "deflectionGroup": "Ablenkung",
     "groupDefense": "Trikotnummer Defense",
     "groupTry": "Trikotnummer Versuch",
     "jerseyLabel": "Trikot",
@@ -478,7 +478,7 @@
       "direction": "Raumrichtung",
       "gain": "Gewinn",
       "halving": "(Halbierung greift, wenn die Distanz kürzer ist)",
-      "label": "Yardage (0–{{max}})",
+      "label": "Yards (0–{{max}})",
       "loss": "Verlust",
       "nextDownSection": "Nächster Versuch",
       "section": "Raumgewinn der Strafe (Yards)",
@@ -518,7 +518,7 @@
   },
   "play": {
     "defender": {
-      "deflection": "Deflection {{opponent}} (optional)",
+      "deflection": "Ablenkung {{opponent}} (optional)",
       "group": "Trikotnummer Defense",
       "tackle": "Tackle {{opponent}} (optional)"
     },
@@ -537,7 +537,7 @@
       "yards": "Yards"
     },
     "input": {
-      "deflection": "Deflection #{{number}}",
+      "deflection": "Ablenkung #{{number}}",
       "qb": "QB #{{number}}",
       "tackle": "Tackle #{{number}}"
     },
@@ -569,17 +569,17 @@
     },
     "preview": {
       "safety": "Safety",
-      "turnoverOnDowns": "Turnover on downs"
+      "turnoverOnDowns": "Turnover beim Downwechsel"
     },
     "quarterback": {
       "missing": "Bitte den Quarterback wählen.",
       "title": "Quarterback"
     },
     "result": {
-      "complete": "Complete",
+      "complete": "Vollständig",
       "gain": "Raumgewinn",
       "group": "Ergebnis",
-      "incomplete": "Incomplete",
+      "incomplete": "Unvollständig",
       "safety": "Safety",
       "title": "Ergebnis"
     },
@@ -658,7 +658,7 @@
     "yardsLabel": "Raumgewinn (Yards, optional)"
   },
   "seriesTiles": {
-    "fourthDown": "4th down",
+    "fourthDown": "4. Down",
     "saveError": "Der Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "session": {
@@ -747,7 +747,8 @@
     "unknownPerson": "Unbekannt"
   },
   "sheet": {
-    "close": "Schließen"
+    "close": "Schließen",
+    "back": "Zurück"
   },
   "shell": {
     "back": "Zurück",

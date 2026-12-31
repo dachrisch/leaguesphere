@@ -133,7 +133,8 @@
     "progressionAllClear": "All clear",
     "progressionFindings": "Findings",
     "progressionOutcome": "Simulated outcome",
-    "expertModeProjectedShort": "projected"
+    "expertModeProjectedShort": "projected",
+    "vs": "vs"
   },
   "title": {
     "enterGameResult": "Enter Game Result",

@@ -310,7 +310,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         content = response.content.decode()
         assert "Spieler:innen" in content
         assert "Sideline-Personal" in content
-        assert "Officials" in content
+        assert "Offizielle" in content
 
     # query-assertion-exempt: page content/URL outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_gamedays_split_into_upcoming_and_last_played(self):

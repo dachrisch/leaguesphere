@@ -1,5 +1,5 @@
 LIVETICKER_HOME = "liveticker-home"
-# The legacy app's fallback address while it is being sunset.
+# The retired v1 address; kept as a redirect to v2 for old links.
 LIVETICKER_V1_HOME = "liveticker-v1-home"
 LIVETICKER_SWISS_STANDINGS = "liveticker-swiss-standings"
 LIVETICKER_V2_HOME = "liveticker-v2-home"

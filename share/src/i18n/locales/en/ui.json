@@ -67,7 +67,8 @@
     "directLink": "Direct link",
     "dataJson": "Data as JSON (public API, for your own rendering)",
     "copied": "Copied!",
-    "copy": "Copy"
+    "copy": "Copy",
+    "title": "LeagueSphere Widget"
   },
   "loadError": "Data could not be loaded.",
   "category": {

@@ -127,7 +127,7 @@ class GuestAndPermissionTests(NavSearchBase):
         club, team, gameday = entity_items
         assert club["id"] == f"club-{self.team.club.pk}"
         assert club["label"] == "Zenith Dragons"
-        assert club["sublabel"] == "Club"
+        assert club["sublabel"] == "Verein"
         assert club["url"] == reverse(
             "club-detail", kwargs={"slug": self.team.club.slug}
         )
@@ -311,7 +311,7 @@ class EmptyAndShortQueryTests(NavSearchBase):
                 "id": f"club-{club.pk}",
                 "kind": "club",
                 "label": "Munich Spatzen e.V.",
-                "sublabel": "Club",
+                "sublabel": "Verein",
                 "url": reverse("club-detail", kwargs={"slug": club.slug}),
                 "method": "get",
             }

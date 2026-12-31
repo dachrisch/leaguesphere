@@ -1,5 +1,6 @@
 import datetime
 import os
+import re
 
 # Must be set before any Django imports
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
@@ -21,7 +22,7 @@ from gameday_designer.service.template_application_service import (
 
 
 def _login(page: Page, live_server_url: str) -> str:
-    """Login to scorecard, return auth token."""
+    """Login to the session UI and return a Knox token for the API calls."""
     username = "testuser"
     password = "password123"
     if not User.objects.filter(username=username).exists():
@@ -29,49 +30,29 @@ def _login(page: Page, live_server_url: str) -> str:
             username=username, password=password, email="test@test.com"
         )
 
-    # This test drives the SCORECARD UI, which follows the browser language.
-    # The designer e2e context stays en-US (its own tests assert English
-    # labels), so pin German for the scorecard page only.
-    page.add_init_script(
-        "try { localStorage.setItem('i18nextLng', 'de'); } catch (e) {}"
-    )
-    page.goto(f"{live_server_url}/scorecard/v1/#/login")
+    page.goto(f"{live_server_url}/login/")
     page.fill('input[name="username"]', username)
     page.fill('input[name="password"]', password)
+    page.click('button[type="submit"]')
+    expect(page).not_to_have_url(re.compile(r"/login/?$"))
 
-    with page.expect_response("**/accounts/auth/login/") as response_info:
-        # The submit label is translated ("Login"/"Anmelden"), so target the
-        # form's submit button instead of its text.
-        page.click('form button[type="submit"]')
-
-    token = response_info.value.json().get("token")
-    assert token is not None
-    page.evaluate("token => localStorage.setItem('token', token)", token)
-    page.route(
-        "**/*",
-        lambda route: (
-            route.continue_(
-                headers={**route.request.headers, "Authorization": f"Token {token}"}
-            )
-            if "/api/" in route.request.url or "/accounts/auth/" in route.request.url
-            else route.continue_()
-        ),
+    response = requests.post(
+        f"{live_server_url}/accounts/auth/login/",
+        json={"username": username, "password": password},
     )
+    assert response.status_code == 200, response.content
+    token = response.json().get("token")
+    assert token is not None
     return token
 
 
-def _navigate_to_games_list(page: Page, gameday: Gameday):
-    """From the splash screen, navigate to the games list for the given gameday."""
-    expect(page.get_by_text("Scorecard")).to_be_visible(timeout=15000)
-    page.click('button:has-text("Scorecard")')
-    expect(page.get_by_text(gameday.name)).to_be_visible(timeout=10000)
-    page.get_by_role("row", name=gameday.name).get_by_role(
-        "button", name="Auswählen"
-    ).click()
-    expect(page.get_by_text("Bitte Spiel auswählen")).to_be_visible(timeout=10000)
-    # Show all games
-    page.click('label:has-text("Zeige alle Spiele")')
-    page.wait_for_timeout(1000)
+def _open_games_list(page: Page, live_server_url: str, gameday: Gameday):
+    """Open the gameday in scorecard v2 and wait for its games list."""
+    page.goto(f"{live_server_url}/scorecard/v2/")
+    day_card = page.locator("button.day-card", has_text=gameday.name)
+    expect(day_card).to_be_visible(timeout=20000)
+    day_card.click()
+    expect(page.get_by_role("heading", name=gameday.name)).to_be_visible(timeout=20000)
 
 
 def _finalize_game_via_api(
@@ -234,21 +215,23 @@ def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Pag
 
     # ---- 2. Login & Navigate --------------------------------------------
     token = _login(page, live_server.url)
-    _navigate_to_games_list(page, gameday)
+    _open_games_list(page, live_server.url, gameday)
 
     # ---- 3. Phase 1: Verify Initial State -------------------------------
-    expect(page.get_by_text("Winner Gruppe A vs Runner-up Gruppe B")).to_be_visible()
+    unresolved = page.get_by_role(
+        "button", name=re.compile(r"Winner Gruppe A.*Runner-up Gruppe B")
+    )
+    expect(unresolved).to_be_visible(timeout=20000)
 
     # ---- 4. Complete Group A game via API (hits production signal path) -
     gi_a = Gameinfo.objects.get(gameday=gameday, standing="Gruppe A")
     _finalize_game_via_api(live_server.url, token, gi_a, home_score=12, away_score=0)
 
     # Reload page to see partial resolution (UI would normally do this on navigation)
-    page.goto(f"{live_server.url}/scorecard/v1/")
-    _navigate_to_games_list(page, gameday)
+    _open_games_list(page, live_server.url, gameday)
 
     # SF1 should still be unresolved because Vorrunde stage isn't finished (Gruppe B pending)
-    expect(page.get_by_text("Winner Gruppe A vs Runner-up Gruppe B")).to_be_visible()
+    expect(unresolved).to_be_visible(timeout=20000)
 
     # ---- 5. Complete Group B game via API -------------------------------
     gi_b = Gameinfo.objects.get(gameday=gameday, standing="Gruppe B")
@@ -257,11 +240,10 @@ def test_designer_progression_resolves_teams_in_scorecard(live_server, page: Pag
     )  # B2 wins, B1 is 2nd
 
     # ---- 6. Final Verification: SF1 Resolved in Scorecard UI ------------
-    page.goto(f"{live_server.url}/scorecard/v1/")
-    _navigate_to_games_list(page, gameday)
+    _open_games_list(page, live_server.url, gameday)
 
     # SF1: Team A1 (1st Gruppe A) vs Team B1 (2nd Gruppe B)
-    expect(page.get_by_text("Desc Team A1 vs Desc Team B1")).to_be_visible()
     expect(
-        page.get_by_text("Winner Gruppe A vs Runner-up Gruppe B")
-    ).not_to_be_visible()
+        page.get_by_role("button", name=re.compile(r"Desc Team A1.*Desc Team B1"))
+    ).to_be_visible(timeout=20000)
+    expect(unresolved).to_have_count(0)

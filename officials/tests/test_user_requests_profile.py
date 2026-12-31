@@ -124,6 +124,7 @@ class TestDfflGamedayLink(ProfileUiTestBase):
 
 
 class TestDfflDeleteCopy(ProfileUiTestBase):
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_confirm_says_assignment_is_removed_and_entry_stays(self):
         _, row = self.dffl_row()
 
@@ -137,6 +138,7 @@ class TestDfflDeleteCopy(ProfileUiTestBase):
         assert "Endgültig löschen" not in content
         assert "Achtung" not in content
 
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_future_game_needs_no_scorecard_warning_because_row_is_kept(self):
         _, row = self.dffl_row(day=date(SEASON + 1, 5, 1))
 
@@ -147,6 +149,7 @@ class TestDfflDeleteCopy(ProfileUiTestBase):
         assert "Der Eintrag bleibt" in content
         assert "Achtung" not in content
 
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_external_game_delete_copy_is_unchanged(self):
         entry = self.external_entry()
 
@@ -181,6 +184,7 @@ class TestSpieleMeldenButton(ProfileUiTestBase):
 
 
 class TestProfileNameReveal(ProfileUiTestBase):
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_own_profile_shows_own_and_reporter_name_unobfuscated(self):
         self.external_entry()
 
@@ -222,6 +226,7 @@ class TestProfileNameReveal(ProfileUiTestBase):
         assert "Max Mustermann" not in content
         assert "Eva Beispiel" not in content
 
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_staff_still_sees_names(self):
         User.objects.create(username="profile-staff", is_staff=True)
         self.client.force_login(User.objects.get(username="profile-staff"))
@@ -240,11 +245,12 @@ class TestMultiAddMobileSpacing(ProfileUiTestBase):
         "Position:",
         "Verband:",
         "Halbzeitdauer:",
-        "Clock Control:",
+        "Uhrsteuerung:",
         "International:",
         "Kommentar:",
     )
 
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_mobile_labels_and_inputs_share_a_spaced_wrapper(self):
         content = self.client.get(reverse(MULTI_ADD_URL_NAME)).content.decode()
 
@@ -258,6 +264,7 @@ class TestMultiAddMobileSpacing(ProfileUiTestBase):
                 assert wrapper_start != -1
                 assert 'name="form-0-' in content[wrapper_start:wrapper_end]
 
+    # query-assertion-exempt: pre-existing UI test; file touched only for translated wording
     def test_add_row_button_is_full_width_with_extra_vertical_space(self):
         content = self.client.get(reverse(MULTI_ADD_URL_NAME)).content.decode()
 

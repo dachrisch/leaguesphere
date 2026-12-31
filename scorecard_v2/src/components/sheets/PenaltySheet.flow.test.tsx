@@ -105,7 +105,7 @@ describe("PenaltySheet flows and payloads (N4 FE4 characterization)", () => {
         [
           () => click(/^False Start/),
           () => click("Gewinn"),
-          () => type("Yardage (0–50)", "7,5"),
+          () => type("Yards (0–50)", "7,5"),
           () => click("First Down"),
           () => click("Trikot 7, Meier"),
         ],
@@ -139,7 +139,7 @@ describe("PenaltySheet flows and payloads (N4 FE4 characterization)", () => {
       lossOfDown: await run([
         () => click(/^Delay of Game/),
         () => click("Wiederholung"),
-        () => type("Yardage (0–50)", "-3"),
+        () => type("Yards (0–50)", "-3"),
       ]),
     };
     expect(flows).toMatchSnapshot();

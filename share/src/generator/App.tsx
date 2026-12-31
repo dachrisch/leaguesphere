@@ -171,7 +171,7 @@ export function App() {
 
   return (
     <main className="share-gen">
-      <h1>LeagueSphere Widget</h1>
+      <h1>{t('ui:generator.title')}</h1>
       <p className="text-muted">
         {t('ui:generator.intro')}
       </p>

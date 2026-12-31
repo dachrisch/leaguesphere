@@ -32,7 +32,6 @@ Tick each code per app and language. `☐` = not yet checked.
 | Login | `/login/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Gameday list / detail | the gameday list (start page), one gameday | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Passcheck | `/passcheck/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
-| Scorecard (legacy) | `/scorecard/v1/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Scorecard v2 | `/scorecard/v2/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Gameday Designer | `/gamedays/gameday/design/` | ☐L ☐S ☐M ☐C ☐E | ☐L ☐S ☐M ☐C ☐E |
 | Liveticker | `/liveticker/v2/` | ☐L n/a-S ☐M ☐C ☐E | ☐L n/a-S ☐M ☐C ☐E |

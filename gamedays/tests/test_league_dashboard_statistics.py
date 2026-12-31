@@ -17,6 +17,7 @@ from gamedays.constants import (
     LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
 )
 from gamedays.models import Gameinfo
+from gamedays.tests.setup_factories.request_caches import pin_liveticker_status_cache
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameinfoFactory,
@@ -135,6 +136,7 @@ class LeagueDashboardStatisticsTest(TestCase):
     def _get(self, language="en"):
         cache.clear()
         caches["snapshot"].clear()
+        pin_liveticker_status_cache()
         with translation.override(language):
             response = self.client.get(self._url(), HTTP_ACCEPT_LANGUAGE=language)
         assert response.status_code == 200

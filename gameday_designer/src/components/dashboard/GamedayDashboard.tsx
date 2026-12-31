@@ -175,7 +175,6 @@ const GamedayDashboard: React.FC = () => {
         date: `${yyyy}-${mm}-${dd}`,
         start: '10:00',
         format: '6_2',
-        author: 1, // TODO: Use actual user ID
         address: '',
         season: season.id,
         league: league.id,

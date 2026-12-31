@@ -91,7 +91,7 @@ describe("PlaySheet steps and payloads (N4 FE4 characterization)", () => {
     const picks = (state: string): void => {
       if (state.includes("Trikotnummer Verteidiger")) {
         fireEvent.click(screen.getByRole("button", { name: /^Defense 11/ }));
-      } else if (/Tackle|Deflection/.test(state)) {
+      } else if (/Tackle|Deflection|Ablenkung/.test(state)) {
         fireEvent.click(screen.getByRole("button", { name: /^Defense 11/ }));
       } else if (state.includes("Trikotnummer")) {
         fireEvent.click(screen.getByRole("button", { name: /^Trikot 7/ }));

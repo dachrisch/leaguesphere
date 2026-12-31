@@ -52,7 +52,7 @@ class SplitDaysTest(SimpleTestCase):
         assert split_days([], 3) == []
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True, TIME_ZONE="Europe/Berlin")
+@override_settings(TIME_ZONE="Europe/Berlin")
 class GamedayListViewsTestBase(TestCase):
     today = TODAY
 

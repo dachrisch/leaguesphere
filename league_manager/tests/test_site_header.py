@@ -13,9 +13,11 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import translation
 
+from core.url_service import UrlService
 from league_manager.context_processors import global_menu
 from league_manager.navigation import NavCatalogue, build_nav_catalogue
 from league_manager.utils.utils import get_menu_items
+from liveticker.constants import LIVETICKER_V2_HOME
 
 HEADER = "includes/site_header.html"
 LIVE = "includes/live_nav.html"
@@ -40,7 +42,7 @@ CATALOGUE = NavCatalogue(
             "items": [
                 {
                     "id": "team-map",
-                    "label": "Team Map",
+                    "label": "Teamkarte",
                     "url": "/team/map/",
                     "static": False,
                 },
@@ -232,7 +234,7 @@ class HeaderMarkupTests(SimpleTestCase):
         assert "STALE_MENU_TRAP" not in html
         assert html.count('data-section="spieltage"') == 2
         assert html.count('data-section="team"') == 2
-        assert html.count("Team Map") == 2
+        assert html.count("Teamkarte") == 2
         assert html.count("Widget einbetten") == 2
         # Static entries open in a new tab.
         assert (
@@ -240,7 +242,7 @@ class HeaderMarkupTests(SimpleTestCase):
         )
         # "Mein Bereich" is the first entry of both the panel and the sheet.
         assert html.count("Mein Bereich") >= 2
-        assert html.index("Mein Bereich") < html.index("Team Map")
+        assert html.index("Mein Bereich") < html.index("Teamkarte")
 
     def test_header_tolerates_missing_nav_catalogue(self):
         html = _render(AnonymousUser(), catalogue=None)
@@ -437,7 +439,7 @@ class LivePillTests(SimpleTestCase):
     def test_missing_live_nav_falls_back_to_a_named_link(self):
         html = _render(AnonymousUser(), template=LIVE)
 
-        assert 'href="/liveticker/"' in html
+        assert f'href="{UrlService.build_absolute_url(LIVETICKER_V2_HOME)}"' in html
         assert 'data-state="idle"' in html
         assert 'aria-label="Liveticker öffnen"' in html
         assert '<span class="ls-ticker__label">Liveticker</span>' in html

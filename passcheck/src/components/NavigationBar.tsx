@@ -7,6 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { BRAND, BRAND_ASSETS } from '../brand';
 import { SCORECARD_URL } from '../common/routes';
 
+const BRAND_PASSCHECK = 'Passcheck';
+const BRAND_SCORECARD = 'Scorecard';
+
 const HOME_URL = '/';
 const HELP_URL = '/help/';
 const SEARCH_URL = '/?search=1';
@@ -308,9 +311,9 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
         </nav>
       </header>
       <div className="ls-app-toolbar">
-        <span className="ls-app-toolbar__title">Passcheck</span>
+        <span className="ls-app-toolbar__title">{BRAND_PASSCHECK}</span>
         <a className="ls-app-toolbar__link" href={SCORECARD_URL}>
-          Scorecard
+          {BRAND_SCORECARD}
         </a>
         {user === null ? <LanguageSelector /> : null}
       </div>

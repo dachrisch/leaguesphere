@@ -19,7 +19,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.views.decorators.http import condition, require_safe
-from django.views.generic import RedirectView, TemplateView, View
+from django.views.generic import TemplateView, View
 
 from gameday_designer.service.swiss_tournament_service import (
     SwissTournamentError,
@@ -78,30 +78,6 @@ def _first_int(value):
     return None
 
 
-class LivetickerView(TemplateView):
-    """The legacy JavaScript app, kept as a fallback until it is removed."""
-
-    template_name = "liveticker/index.html"
-
-
-class LivetickerHomeView(View):
-    """``/liveticker/``: the v2 ticker, or the legacy app with the flag off.
-
-    The redirect is temporary (302) so that switching the flag off rolls back
-    at once instead of fighting cached redirects. The query travels along; v2
-    maps the old ``?gameday=``/``?game=`` links to its path URLs itself.
-    """
-
-    public_read = True
-
-    def get(self, request):
-        if not settings.LIVETICKER_V2_ENABLED:
-            return LivetickerView.as_view()(request)
-        return RedirectView.as_view(
-            pattern_name=LIVETICKER_V2_HOME, permanent=False, query_string=True
-        )(request)
-
-
 class LivetickerV2View(TemplateView):
     """The TypeScript ticker; it replaced the legacy JavaScript app.
 
@@ -114,8 +90,8 @@ class LivetickerV2View(TemplateView):
     It is also the installable PWA (manifest and service worker under
     ``/liveticker/v2/``) and hosts the fan features: push follow and
     preferences, the gameday notice banner, the shareable result card and
-    the calendar subscription links. The bare ticker URL redirects here; the
-    legacy app is kept at ``/liveticker/v1/`` until it is removed.
+    the calendar subscription links. The bare ticker URL and the old
+    ``/liveticker/v1/`` address redirect here.
 
     The old query URLs (``?gameday=...&game=...``) are still in the wild, so
     they answer with a permanent redirect to the path form instead of

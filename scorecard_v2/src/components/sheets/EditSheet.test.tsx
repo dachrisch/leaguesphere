@@ -293,12 +293,12 @@ describe("correcting the rows without an edit action before", () => {
 
     expect(event).toEqual({
       name: "Pass unvollständig",
-      input: "QB #12 · Deflection #11",
+      input: "QB #12 · Ablenkung #11",
       payload: {
         qb: 12,
         complete: false,
         yards: 0,
-        input: "QB #12 · Deflection #11",
+        input: "QB #12 · Ablenkung #11",
         defense: { player: 11, deflection: true },
       },
     });

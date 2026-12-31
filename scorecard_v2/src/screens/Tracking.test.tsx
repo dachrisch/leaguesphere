@@ -1693,7 +1693,7 @@ describe("Tracking play-by-play", () => {
       "23",
     );
     const play = await openPlay(user, "Pass");
-    await user.click(within(play).getByRole("button", { name: "Incomplete" }));
+    await user.click(within(play).getByRole("button", { name: "Unvollständig" }));
     expect(within(play).getByText("#23")).toBeInTheDocument();
   });
 
@@ -1970,7 +1970,7 @@ describe("Tracking play-by-play", () => {
             side: "home",
             player: null,
             period: 1,
-            payload: { input: "4th down", reason: "downs" },
+            payload: { input: "4. Down", reason: "downs" },
           },
         ],
         client_id: expect.any(String),
@@ -2986,7 +2986,7 @@ describe("Tracking extra point after the try", () => {
     await user.click(
       within(sheet).getByRole("button", { name: /^Trikot 23, Schulz/ }),
     );
-    await user.click(within(sheet).getByRole("button", { name: "Deflection" }));
+    await user.click(within(sheet).getByRole("button", { name: "Ablenkung" }));
     await user.click(
       within(sheet).getByRole("button", { name: /^Defense 11, Wolf/ }),
     );

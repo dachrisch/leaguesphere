@@ -50,7 +50,7 @@ class ChatAgentTranslationTests(SimpleTestCase):
                 str(BUG_PATH.questions["steps"])
                 == "Was hast du gemacht, bevor das Problem aufgetreten ist?"
             )
-            assert str(BUG_PATH.label) == "Bug"
+            assert str(BUG_PATH.label) == "Fehler"
         with translation.override("en"):
             assert (
                 str(BUG_PATH.questions["steps"])

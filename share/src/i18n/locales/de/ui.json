@@ -1,5 +1,5 @@
 {
-  "poweredBy": "powered by LeagueSphere",
+  "poweredBy": "Bereitgestellt von LeagueSphere",
   "live": "LIVE",
   "noLiveGame": "Gerade kein Live-Spiel.",
   "noTeamConfigured": "Kein Team konfiguriert.",
@@ -67,7 +67,8 @@
     "directLink": "Direktlink",
     "dataJson": "Daten als JSON (öffentliche API, für eigene Darstellungen)",
     "copied": "Kopiert!",
-    "copy": "Kopieren"
+    "copy": "Kopieren",
+    "title": "LeagueSphere Widget"
   },
   "loadError": "Daten konnten nicht geladen werden.",
   "category": {

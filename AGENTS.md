@@ -59,8 +59,7 @@ workspaces). Validate the plumbing with
 shared journey-event helper (`createTrackEvent`/`selectTrackEvent`); each app
 keeps a one-line switch and its original body as `trackEvent.legacy.ts`. ESLint
 enforces the frontend boundaries: no tests/testdata from production source, no
-cross-app source imports, and axios only through the shared client (scorecard
-v1 is the documented exception until N4). See
+cross-app source imports, and axios only through the shared client. See
 `docs/topics/architecture/adr/0027-frontend-client-packaging.md`.
 
 ### Database & Infrastructure
@@ -182,7 +181,7 @@ A no-login map of every club venue on OpenStreetMap (Leaflet + markercluster fro
 - **Data**: `Club` stores venue coordinates (`venue_latitude`/`venue_longitude`, `venue_coordinate_override`, `venue_geocoded_address`); `Club.save()` geocodes through Nominatim (rate-limited, identifying UA, disabled in tests) and `Gameday.venue` optionally points at the club venue with the legacy free-text address fallback. See `docs/topics/features/venue-map/overview.md`.
 
 ### Site header and omnisearch
-The option D site chrome ([ADR 0034](docs/topics/architecture/adr/0034-navigation-catalogue-and-omnisearch.md)) is a navy 60 px desktop bar and a 64 px mobile bar rendered by `league_manager/templates/includes/site_header.html`, with shared brand tokens/assets (`league_manager/static/league_manager/css/brand.css`, `brand/`) and `site_header.css`/`site_header.js`. Every "Alle Bereiche" panel, mobile sheet and `/api/nav/search/` result reads the permission-filtered catalogue in [league_manager/navigation.py](league_manager/navigation.py) (built from each app's `get_menu_items`); the omnisearch widget is [omnisearch/](omnisearch/AGENTS.md) and the API is `NavSearchView` in `league_manager/navigation_api.py`. An app's `menu.py` entry automatically appears in the panels and search; standalone React apps (passcheck, scorecard, scorecard_v2) keep their own option D headers using the same brand tokens, while apps embedded in a `base.html` page must not add a second one. Details: [navigation feature doc](docs/topics/features/navigation/overview.md) and [league_manager/AGENTS.md](league_manager/AGENTS.md).
+The option D site chrome ([ADR 0034](docs/topics/architecture/adr/0034-navigation-catalogue-and-omnisearch.md)) is a navy 60 px desktop bar and a 64 px mobile bar rendered by `league_manager/templates/includes/site_header.html`, with shared brand tokens/assets (`league_manager/static/league_manager/css/brand.css`, `brand/`) and `site_header.css`/`site_header.js`. Every "Alle Bereiche" panel, mobile sheet and `/api/nav/search/` result reads the permission-filtered catalogue in [league_manager/navigation.py](league_manager/navigation.py) (built from each app's `get_menu_items`); the omnisearch widget is [omnisearch/](omnisearch/AGENTS.md) and the API is `NavSearchView` in `league_manager/navigation_api.py`. An app's `menu.py` entry automatically appears in the panels and search; standalone React apps (passcheck, scorecard_v2) keep their own option D headers using the same brand tokens, while apps embedded in a `base.html` page must not add a second one. Details: [navigation feature doc](docs/topics/features/navigation/overview.md) and [league_manager/AGENTS.md](league_manager/AGENTS.md).
 
 ### Integration Pattern
 All frontend apps communicate with Django via REST API (endpoints use `/api/` prefix). Frontend apps use Vite's `base` configuration to align with Django's static URL structure. The `collectstatic` command aggregates all built frontend assets for production delivery.
@@ -214,13 +213,12 @@ guide in this repo; there are no platform-specific variants.
 **Hybrid (Django app + co-located React app in the same folder)**
 - [passcheck/](passcheck/AGENTS.md) — player eligibility verification (TS, Context/hooks)
 - [gameday_designer/](gameday_designer/AGENTS.md) — schedule-template builder (TS, table UI — not React Flow)
-- [liveticker/](liveticker/AGENTS.md) — real-time score display (JS, Redux)
-- [scorecard/](scorecard/AGENTS.md) — on-field scoring entry (JS, Redux; thin backend)
+- [liveticker/](liveticker/AGENTS.md) — real-time score display (v2 React app at `/liveticker/v2/`; legacy v1 removed)
 
 **Frontend-only**
 - [share/](share/AGENTS.md) — public team/league widget and its embed surface
 - [journey_dashboard/](journey_dashboard/AGENTS.md) — React app for the `journey` progress dashboard (TS)
-- [scorecard_v2/](scorecard_v2/AGENTS.md) — the **default** PWA field app; `scorecard/` is legacy and being sunset ([status](docs/topics/features/legacy-app-sunset.md))
+- [scorecard_v2/](scorecard_v2/AGENTS.md) — the **default** PWA field app; legacy v1 was removed ([record](docs/topics/features/legacy-app-sunset.md))
 - [help_chat/](help_chat/AGENTS.md) — global in-app chat client (React/Vite, built into Django static; API in `league_manager/chat_agent/`)
 - [omnisearch/](omnisearch/AGENTS.md) — header omnisearch widget (React/Vite TS, built into Django static; consumes `/api/nav/search/` through `packages/ls-client`)
 
@@ -229,9 +227,8 @@ guide in this repo; there are no platform-specific variants.
 - `dbaccess/` — temporary prod DB access requests, approvals, audit trail and credential reveal
 - `container/`, `deployed/` — infrastructure (Docker/nginx/compose), not Django apps
 
-> Note: `liveticker` and `scorecard` use **JavaScript + Redux**, while `passcheck`,
-> `gameday_designer`, and `journey_dashboard` use **TypeScript + Context/hooks** — check the
-> module guide before assuming a state pattern.
+> Note: `passcheck`, `gameday_designer`, `journey_dashboard` and `liveticker` use
+> **TypeScript + Context/hooks** — check the module guide before assuming a state pattern.
 
 ---
 

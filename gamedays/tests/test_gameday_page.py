@@ -198,7 +198,7 @@ class TestSchedule(GamedayPageBase):
             "Ergebnis",
             "Gast",
             "Runde",
-            "Officials",
+            "Offizielle",
             "Status",
             "Zum Spiel",
         ]

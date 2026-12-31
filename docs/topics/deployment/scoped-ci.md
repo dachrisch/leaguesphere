@@ -18,7 +18,7 @@ every status context reports. Setup is split into two files driven by the
 
 1. Every push runs the `scope` setup workflow in `config.yml`.
 2. The orb diffs the change against `master` and maps changed paths to
-   boolean pipeline parameters (`run-python-core`, `run-scorecard`, …).
+   boolean pipeline parameters (`run-python-core`, `run-scorecard-v2`, …).
 3. The pipeline continues with `continue.yml`, where each scoped job is
    always *scheduled* and receives its parameter as the `needed` job
    parameter. Only the work is skipped, never the job itself.
@@ -40,7 +40,7 @@ every status context reports. Setup is split into two files driven by the
    when the complete matrix of a full run is green. Because nothing in
    that matrix is filtered out, `full_gate` runs on branch pipelines too,
    where it is the **required** context: there it is green only when every
-   suite the diff scoped in is green, so a red `scorecard_js` blocks the
+   suite the diff scoped in is green, so a red scoped JS suite blocks the
    merge instead of surfacing on the next release PR
    ([#2353](https://github.com/dachrisch/leaguesphere/pull/2353) →
    [#2356](https://github.com/dachrisch/leaguesphere/pull/2356)). On tag
@@ -76,8 +76,8 @@ every status context reports. Setup is split into two files driven by the
     `check_migrations` runs the checkout itself against an ephemeral
     MariaDB (`cimg/mysql` sidecar) instead of the backend image, so making
     it always-on drags no image build behind it.
-  - The browser suites are split per app (`e2e_scorecard`,
-    `e2e_scorecard_v2`, `e2e_designer`) so they run in parallel: one job
+  - The browser suites are split per app (`e2e_scorecard_v2`,
+    `e2e_designer`) so they run in parallel: one job
     that ran all three back to back was 80% of a PR run's wall clock.
     `e2e_designer` also runs the gamedays browser tests
     (`gamedays/tests/e2e/`), which need no bundle of their own.
@@ -103,7 +103,7 @@ every status context reports. Setup is split into two files driven by the
 | `python-core` | `uv run pytest league_manager/tests/ share/tests/ home/tests/ -n 4` |
 | `python-gamedays` | `uv run pytest gamedays/ league_table/ gameevents/ -n 4` |
 | `python-officials` | `uv run pytest officials/tests/ teammanager/ -n 4` (accounts is a test stub; its scope only opens the shard) |
-| `python-live` | `uv run pytest liveticker/tests/ scorecard/tests.py scorecard_v2/tests/ -n 4` |
+| `python-live` | `uv run pytest liveticker/tests/ scorecard_v2/tests/ -n 4` |
 | `python-designer` | `uv run pytest passcheck/tests/ gameday_designer/tests/ journey/tests.py journey/api/tests/ matchreport/tests/ -n 4` |
 | `python-cross` | `uv run pytest tests/ scripts/tests/ -n 4` |
 
@@ -114,7 +114,7 @@ excluded from shards via `pytest.ini` and run only in the `e2e_*` jobs.
 ### Coverage uploads and carryforward
 
 Each shard and frontend job uploads its own Codecov flag (`python-core`,
-`scorecard`, …). Because a scoped run legitimately skips shards, the
+`scorecard_v2`, …). Because a scoped run legitimately skips shards, the
 skipped flags get no fresh report on that commit. `.codecov.yml` enables
 `flag_management.default_rules.carryforward: true` so Codecov reuses each
 flag's last known coverage instead of dropping its files from the project

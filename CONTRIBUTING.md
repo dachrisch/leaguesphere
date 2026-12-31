@@ -80,7 +80,7 @@ short version:
   uv sync --extra test
   pytest                 # backend
   black .                # formatting
-  cd scorecard && npm run test:run && npm run eslint   # per frontend app
+  cd scorecard_v2 && npm run test:run && npm run eslint   # per frontend app
   ```
 - **Scoped CI**: if you add a tracked file, make sure it is covered by a rule
   in `.circleci/scope-mapping.txt` or listed in `.circleci/scope-exclude.txt`,

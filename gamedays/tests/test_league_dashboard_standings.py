@@ -14,6 +14,7 @@ from django.utils.html import strip_tags
 from gamedays.constants import LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE
 from gamedays.models import Gameinfo
 from gamedays.service.league_dashboard import Group, TeamChip
+from gamedays.tests.setup_factories.request_caches import pin_liveticker_status_cache
 from gamedays.tests.setup_factories.factories import (
     GamedayFactory,
     GameinfoFactory,
@@ -85,6 +86,7 @@ class StandingsAndTeamsPageTest(TestCase):
         # The middleware caches its own lookups; start cold so counts are exact.
         cache.clear()
         caches["snapshot"].clear()
+        pin_liveticker_status_cache()
         url = reverse(
             LEAGUE_GAMEDAY_LIST_AND_YEAR_AND_LEAGUE,
             kwargs={"season": YEAR, "league": LEAGUE},

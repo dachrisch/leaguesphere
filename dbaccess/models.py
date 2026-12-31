@@ -86,15 +86,15 @@ class AccessRequest(models.Model):
     """One request for one person, from intent to a dropped account."""
 
     class State(models.TextChoices):
-        DRAFT = "draft", "Draft"
-        REQUESTED = "requested", "Requested"
-        APPROVED = "approved", "Approved"
-        ACTIVE = "active", "Active"
-        REVOKE_REQUESTED = "revoke_requested", "Revoke requested"
-        EXPIRED = "expired", "Expired"
-        DROPPED = "dropped", "Dropped"
-        REJECTED = "rejected", "Rejected"
-        FAILED = "failed", "Failed"
+        DRAFT = "draft", _("dbaccess.state.draft")
+        REQUESTED = "requested", _("dbaccess.state.requested")
+        APPROVED = "approved", _("dbaccess.state.approved")
+        ACTIVE = "active", _("dbaccess.state.active")
+        REVOKE_REQUESTED = "revoke_requested", _("dbaccess.state.revoke_requested")
+        EXPIRED = "expired", _("dbaccess.state.expired")
+        DROPPED = "dropped", _("dbaccess.state.dropped")
+        REJECTED = "rejected", _("dbaccess.state.rejected")
+        FAILED = "failed", _("dbaccess.state.failed")
 
     # States in which a credential may still exist.
     LIVE_STATES = (State.APPROVED, State.ACTIVE, State.REVOKE_REQUESTED)

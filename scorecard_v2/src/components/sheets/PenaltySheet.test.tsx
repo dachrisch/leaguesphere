@@ -581,7 +581,7 @@ describe("PenaltySheet", () => {
     await user.click(
       await screen.findByRole("button", { name: /Defense Passbehinderung/ }),
     );
-    expect(screen.getByRole("textbox", { name: "Yardage (0–50)" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "Yards (0–50)" })).toHaveValue(
       "10",
     );
     expect(
@@ -592,7 +592,7 @@ describe("PenaltySheet", () => {
     ).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("button", { name: /Flag Guarding/ }));
-    expect(screen.getByRole("textbox", { name: "Yardage (0–50)" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "Yards (0–50)" })).toHaveValue(
       "5",
     );
     expect(
@@ -615,7 +615,7 @@ describe("PenaltySheet", () => {
 
     await user.click(await screen.findByRole("button", { name: /^Strafe 02/ }));
     await user.click(screen.getByRole("button", { name: "Gewinn" }));
-    const yards = screen.getByRole("textbox", { name: "Yardage (0–50)" });
+    const yards = screen.getByRole("textbox", { name: "Yards (0–50)" });
     await user.clear(yards);
     await user.type(yards, "7");
     await user.click(
@@ -644,7 +644,7 @@ describe("PenaltySheet", () => {
 
     await user.click(await screen.findByRole("button", { name: /^Strafe 02/ }));
     await user.click(screen.getByRole("button", { name: "Gewinn" }));
-    const yards = screen.getByRole("textbox", { name: "Yardage (0–50)" });
+    const yards = screen.getByRole("textbox", { name: "Yards (0–50)" });
     await user.clear(yards);
     await user.type(yards, "2,5");
     await user.click(saveButton());
@@ -1092,7 +1092,7 @@ describe("the penalty numbers follow the field", () => {
     await user.click(
       await screen.findByRole("button", { name: /Strafe 01/ }),
     );
-    const yards = screen.getByRole("textbox", { name: /Yardage/ });
+    const yards = screen.getByRole("textbox", { name: /Yards/ });
     await user.clear(yards);
     await user.type(yards, "99");
 
@@ -1220,7 +1220,7 @@ describe("the catalogue from the definition", () => {
     });
     await user.click(row);
 
-    expect(screen.getByRole("textbox", { name: /Yardage/ })).toHaveValue("5");
+    expect(screen.getByRole("textbox", { name: /Yards/ })).toHaveValue("5");
     expect(screen.getByRole("button", { name: "Loss of Down" })).toHaveAttribute(
       "aria-pressed",
       "true",

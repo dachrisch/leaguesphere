@@ -747,7 +747,8 @@
     "unknownPerson": "Unknown"
   },
   "sheet": {
-    "close": "Close"
+    "close": "Close",
+    "back": "Back"
   },
   "shell": {
     "back": "Back",

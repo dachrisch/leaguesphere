@@ -16,7 +16,7 @@ from django.utils import timezone
 from gamedays.models import Gameday, Gameinfo
 from gamedays.tests.setup_factories.factories import GameinfoFactory, GamedayFactory
 from core.url_service import UrlService
-from liveticker.constants import LIVETICKER_HOME, LIVETICKER_V2_HOME
+from liveticker.constants import LIVETICKER_V2_HOME
 from liveticker.service.today_status import nav_status, today_statuses
 from liveticker.urls import gameday_ticker_url
 
@@ -38,8 +38,8 @@ def make_gameday(*, day=TODAY, status=Gameday.STATUS_PUBLISHED, games=()):
     return gameday
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
 class TestTodayStatuses(TestCase):
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_live_beats_done_and_soon(self):
         gameday = make_gameday(
             games=[
@@ -59,6 +59,7 @@ class TestTodayStatuses(TestCase):
             "starts_at": berlin(9, 0),
         }
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_all_games_completed_is_done(self):
         gameday = make_gameday(
             games=[
@@ -74,6 +75,7 @@ class TestTodayStatuses(TestCase):
         assert entry["live"] is False
         assert entry["starts_at"] is None
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_completed_gameday_with_all_games_finished_is_done(self):
         # Production flips gameday.status to COMPLETED once the last game is
         # entered; the list must still show "beendet" for it.
@@ -92,6 +94,7 @@ class TestTodayStatuses(TestCase):
         assert entry["live"] is False
         assert entry["starts_at"] is None
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_next_game_at_least_five_minutes_past_is_late(self):
         gameday = make_gameday(
             games=[
@@ -107,6 +110,7 @@ class TestTodayStatuses(TestCase):
         assert entry["live"] is False
         assert entry["starts_at"] == berlin(9, 0)
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_zero_to_four_minutes_past_reads_in_one_minute(self):
         gameday = make_gameday(games=[(time(9, 0), Gameinfo.STATUS_PUBLISHED)])
 
@@ -115,6 +119,7 @@ class TestTodayStatuses(TestCase):
         assert entry["badge"] == "soon"
         assert entry["label"] == "in 1 Min"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_next_game_starting_now_reads_in_one_minute(self):
         gameday = make_gameday(games=[(time(9, 0), Gameinfo.STATUS_PUBLISHED)])
 
@@ -122,6 +127,7 @@ class TestTodayStatuses(TestCase):
 
         assert entry["label"] == "in 1 Min"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_twenty_and_ninety_minutes_ahead(self):
         in_twenty = make_gameday(games=[(time(9, 15), Gameinfo.STATUS_PUBLISHED)])
         in_ninety = make_gameday(games=[(time(10, 25), Gameinfo.STATUS_PUBLISHED)])
@@ -133,6 +139,7 @@ class TestTodayStatuses(TestCase):
         assert statuses[in_ninety.pk]["badge"] == "soon"
         assert statuses[in_ninety.pk]["label"] == "in 90 Min"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_later_than_ninety_minutes_shows_berlin_clock(self):
         gameday = make_gameday(games=[(time(13, 30), Gameinfo.STATUS_PUBLISHED)])
 
@@ -143,6 +150,7 @@ class TestTodayStatuses(TestCase):
         assert entry["live"] is False
         assert entry["starts_at"] == berlin(13, 30)
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_ninety_one_minutes_ahead_is_later(self):
         gameday = make_gameday(games=[(time(10, 26), Gameinfo.STATUS_PUBLISHED)])
 
@@ -151,6 +159,7 @@ class TestTodayStatuses(TestCase):
         assert entry["badge"] == "later"
         assert entry["label"] == "heute 10:26"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_berlin_zone_is_pinned_when_the_process_zone_differs(self):
         late = make_gameday(games=[(time(9, 0), Gameinfo.STATUS_PUBLISHED)])
         soon = make_gameday(games=[(time(9, 15), Gameinfo.STATUS_PUBLISHED)])
@@ -165,6 +174,7 @@ class TestTodayStatuses(TestCase):
         assert at_eight_fifty_five[later.pk]["label"] == "heute 13:30"
         assert at_eight_fifty_five[later.pk]["starts_at"] == berlin(13, 30)
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_zero_game_draft_and_other_day_gamedays_are_absent(self):
         zero_games = make_gameday()
         draft = make_gameday(
@@ -220,6 +230,7 @@ class TestTodayStatuses(TestCase):
         assert set(first) == {gameday.pk for gameday in gamedays}
         assert SNAPSHOT_CACHE.get(key) == first
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_cache_read_error_still_returns_computed_statuses(self):
         gameday = make_gameday(games=[(time(9, 0), "1. Halbzeit")])
         cache = caches["snapshot"]
@@ -241,6 +252,7 @@ class TestTodayStatuses(TestCase):
 
         assert statuses[gameday.pk]["badge"] == "live"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_cache_write_error_still_returns_computed_statuses(self):
         gameday = make_gameday(games=[(time(9, 0), "1. Halbzeit")])
         cache = caches["snapshot"]
@@ -262,6 +274,7 @@ class TestTodayStatuses(TestCase):
 
         assert statuses[gameday.pk]["badge"] == "live"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_explicit_now_bypasses_the_cache(self):
         gameday = make_gameday(games=[(time(9, 15), Gameinfo.STATUS_PUBLISHED)])
         key = f"liveticker:today-status:{TODAY.isoformat()}"
@@ -276,8 +289,8 @@ class TestTodayStatuses(TestCase):
         assert SNAPSHOT_CACHE.get(key) is None
 
 
-@override_settings(LIVETICKER_V2_ENABLED=True)
 class TestNavStatus(TestCase):
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_one_of_several_live_gamedays_points_to_the_overview(self):
         make_gameday(games=[(time(9, 0), "1. Halbzeit")])
         make_gameday(games=[(time(8, 0), Gameinfo.STATUS_COMPLETED)])
@@ -291,6 +304,7 @@ class TestNavStatus(TestCase):
         assert nav["href"] == UrlService.build_absolute_url(LIVETICKER_V2_HOME)
         assert nav["aria_label"] == "Liveticker: Spiel läuft"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_single_live_gameday_links_to_its_ticker(self):
         gameday = make_gameday(games=[(time(9, 0), "2. Halbzeit")])
 
@@ -301,6 +315,7 @@ class TestNavStatus(TestCase):
         assert nav["href"] == gameday_ticker_url(gameday)
         assert nav["aria_label"] == "Liveticker: Spiel läuft"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_single_finished_gameday_is_idle(self):
         make_gameday(games=[(time(8, 0), Gameinfo.STATUS_COMPLETED)])
 
@@ -314,6 +329,7 @@ class TestNavStatus(TestCase):
             "aria_label": "Liveticker öffnen",
         }
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_only_a_completed_gameday_is_idle(self):
         make_gameday(
             status=Gameday.STATUS_COMPLETED,
@@ -330,6 +346,7 @@ class TestNavStatus(TestCase):
             "aria_label": "Liveticker öffnen",
         }
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_one_live_plus_one_upcoming_gameday_uses_the_singular_aria(self):
         make_gameday(games=[(time(9, 0), "1. Halbzeit")])
         make_gameday(games=[(time(13, 30), Gameinfo.STATUS_PUBLISHED)])
@@ -341,6 +358,7 @@ class TestNavStatus(TestCase):
         assert nav["href"] == UrlService.build_absolute_url(LIVETICKER_V2_HOME)
         assert nav["aria_label"] == "Liveticker: Spiel läuft"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_single_upcoming_gameday_links_to_its_ticker(self):
         gameday = make_gameday(games=[(time(13, 30), Gameinfo.STATUS_PUBLISHED)])
 
@@ -352,6 +370,7 @@ class TestNavStatus(TestCase):
         assert nav["href"] == gameday_ticker_url(gameday)
         assert nav["aria_label"] == "Liveticker: heute Spieltag"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_several_upcoming_gamedays_point_to_the_overview(self):
         make_gameday(games=[(time(13, 30), Gameinfo.STATUS_PUBLISHED)])
         make_gameday(games=[(time(14, 30), Gameinfo.STATUS_PUBLISHED)])
@@ -362,6 +381,7 @@ class TestNavStatus(TestCase):
         assert nav["href"] == UrlService.build_absolute_url(LIVETICKER_V2_HOME)
         assert nav["aria_label"] == "Liveticker: heute 2 Spieltage"
 
+    # query-assertion-exempt: status-label derivation; the query budget is pinned by test_cold_cache_costs_one_query_and_a_hit_none
     def test_two_live_gamedays_count_two(self):
         make_gameday(games=[(time(9, 0), "1. Halbzeit")])
         make_gameday(games=[(time(9, 0), "2. Halbzeit")])
@@ -370,30 +390,3 @@ class TestNavStatus(TestCase):
 
         assert nav["live_count"] == 2
         assert nav["aria_label"] == "Liveticker: 2 Spieltage live"
-
-
-@override_settings(LIVETICKER_V2_ENABLED=False)
-class TestFlagOff(TestCase):
-    def test_no_statuses_and_a_plain_legacy_link_without_queries(self):
-        make_gameday(games=[(time(9, 0), "1. Halbzeit")])
-
-        with self.assertNumQueries(0):
-            assert today_statuses(now=NOW) == {}
-        with self.assertNumQueries(0):
-            nav = nav_status(now=NOW)
-
-        assert nav == {
-            "state": "idle",
-            "label": "Liveticker",
-            "live_count": 0,
-            "href": reverse(LIVETICKER_HOME),
-            "aria_label": "Liveticker öffnen",
-        }
-
-    def test_no_statuses_without_explicit_now_also_skips_the_database(self):
-        make_gameday(games=[(time(9, 0), "1. Halbzeit")])
-
-        with self.assertNumQueries(0):
-            assert today_statuses() == {}
-        with self.assertNumQueries(0):
-            nav_status()

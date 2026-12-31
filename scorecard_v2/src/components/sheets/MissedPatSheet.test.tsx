@@ -142,13 +142,13 @@ describe("MissedPatSheet", () => {
       screen.getByRole("button", { name: /^Trikot 23, Schulz/ }),
     );
     await user.click(
-      within(screen.getByRole("group", { name: "Deflection" })).getByRole(
+      within(screen.getByRole("group", { name: "Ablenkung" })).getByRole(
         "button",
-        { name: "Deflection" },
+        { name: "Ablenkung" },
       ),
     );
     expect(
-      screen.getByText(/Deflection Wolves \(optional\)/),
+      screen.getByText(/Ablenkung Wolves \(optional\)/),
     ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: /^Defense 11, Wolf/ }),

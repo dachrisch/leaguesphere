@@ -56,7 +56,6 @@ services:
       # Never let a comparison container migrate or seed: ref and cand share
       # the stage database and migrations belong to the stage deploy.
       RUN_MIGRATIONS: "false"
-      LIVETICKER_V2_ENABLED: "true"
       LIVETICKER_STREAM_ENABLED: "true"
     labels:
       - traefik.enable=false
@@ -86,7 +85,6 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: league_manager.settings.stage
       RUN_MIGRATIONS: "false"
-      LIVETICKER_V2_ENABLED: "true"
       LIVETICKER_STREAM_ENABLED: "true"
 {% for key, value in ls_agent_stage_cand_env.items() %}
       {{ key }}: "{{ value }}"

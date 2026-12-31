@@ -50,7 +50,6 @@ VERSION_FILES = {
     "league_manager/__init__.py": "init",
     "liveticker/package.json": "package-json",
     "passcheck/package.json": "package-json",
-    "scorecard/package.json": "package-json",
     "scorecard_v2/package.json": "package-json",
     "gameday_designer/package.json": "package-json",
     "journey_dashboard/package.json": "package-json",

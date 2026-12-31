@@ -445,7 +445,7 @@ msgid "gamedays.menu.view_gameday"
 msgstr "Spieltag ansehen"
 
 msgid "gamedays.menu.team_map"
-msgstr "Team Map"
+msgstr "Teamkarte"
 
 msgid "gamedays.menu.admin_title"
 msgstr "Orga"
@@ -1365,7 +1365,7 @@ msgid "gamedays.common.status"
 msgstr "Status"
 
 msgid "gamedays.common.officials"
-msgstr "Officials"
+msgstr "Offizielle"
 
 msgid "gamedays.game_detail.progress"
 msgstr "Spielverlauf"

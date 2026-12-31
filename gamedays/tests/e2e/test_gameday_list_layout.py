@@ -34,7 +34,6 @@ LEAGUES = 9
 @pytest.fixture
 def gamedays(settings):
     """One live gameday today, eight more in leagues of their own, and a week ago."""
-    settings.LIVETICKER_V2_ENABLED = True
     caches["snapshot"].clear()
     today = timezone.localdate()
     season = SeasonFactory(name=str(today.year), slug=str(today.year))

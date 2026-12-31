@@ -59,7 +59,7 @@ def _routes(rank="1"):
     for gid in (1, 2):
         for path in (
             f"/gamedays/gameday/{gid}/",
-            f"/liveticker/?gameday={gid}",
+            f"/liveticker/v2/gameday/{gid}/",
         ):
             routes[("GET", path)] = (200, "<html>page</html>")
         for path in (

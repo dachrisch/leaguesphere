@@ -24,21 +24,13 @@ export default defineConfig({
     environment: 'jsdom',
 
     // Setup files to run before each test file
-    setupFiles: [
-      './src/__tests__/setup/jest.setup.js',
-      './src/v2/setupTests.ts',
-    ],
+    setupFiles: ['./src/v2/setupTests.ts'],
 
     // Test file patterns
     include: ['**/__tests__/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
 
     // Exclude patterns
-    exclude: [
-      'node_modules',
-      'src/__tests__/setup/',
-      'src/__tests__/testdata/',
-      'src/__tests__/Utils.js',
-    ],
+    exclude: ['node_modules'],
 
     // Coverage configuration
     coverage: {

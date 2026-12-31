@@ -98,7 +98,6 @@ services:
       # Liveticker v2 is the linked ticker (menu, gameday page) and receives
       # updates over SSE from `liveticker-stream`. Verified on demo v5.23.0:
       # 20/20 devices, median 0.5 s, p95 0.7 s (docstash.ai/cirw4x).
-      LIVETICKER_V2_ENABLED: "true"
       LIVETICKER_STREAM_ENABLED: "true"
     networks:
       - backend   # For www communication

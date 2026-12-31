@@ -214,8 +214,8 @@ def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
 
 def _right_label(t: Target) -> str:
     if t.preset:
-        return catalogue.PRESETS[t.preset].label_de
-    return catalogue.ACTIONS[t.action].label_de
+        return str(catalogue.PRESETS[t.preset].label)
+    return str(catalogue.ACTIONS[t.action].label)
 
 
 def _scope_label(t: Target) -> str:
@@ -225,7 +225,7 @@ def _scope_label(t: Target) -> str:
         return t.team.description or t.team.name
     if t.league is not None:
         return t.league.name
-    return "Plattform"
+    return _("access.display.platform")
 
 
 def _notify_created(actor: Actor, t: Target, row: AccessRequest) -> None:

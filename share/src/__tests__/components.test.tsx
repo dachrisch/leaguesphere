@@ -9,7 +9,7 @@ import type { LeagueTable, LiveGame } from '../lib/types';
 describe('PoweredBy', () => {
   it('always renders the LeagueSphere attribution (not optional)', () => {
     render(<PoweredBy />);
-    const link = screen.getByRole('link', { name: /powered by LeagueSphere/i });
+    const link = screen.getByRole('link', { name: /Bereitgestellt von LeagueSphere/i });
     expect(link).toHaveAttribute('href', 'https://leaguesphere.app');
   });
 });
