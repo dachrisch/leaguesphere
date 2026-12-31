@@ -233,9 +233,13 @@ class PlayerlistCommonMixin(LoginRequiredMixin):
     template_name = "roster/forms/playerlist_form.html"
     model = Playerlist
 
+    def _context_team(self):
+        """The team the form page is about (overridden by the create view)."""
+        return find_team_by_short_name(self.request.user)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        team = find_team_by_short_name(self.request.user)
+        team = self._context_team()
         context["team_id"] = team.pk if team is not None else None
         return context
 
@@ -250,21 +254,35 @@ class PlayerlistCreateView(
 ):
     form_class = PlayerlistCreateForm
 
+    def _request_team(self):
+        """The team this create page works on (F10): the ``team`` query or
+        posted hidden field when given, else the account's own short-name team
+        (the shared team account)."""
+        if not hasattr(self, "_request_team_value"):
+            team = None
+            for source in (self.request.POST, self.request.GET):
+                raw = source.get("team")
+                if raw and str(raw).isdigit():
+                    team = Team.objects.filter(pk=int(raw)).first()
+                    if team is not None:
+                        break
+            if team is None:
+                team = find_team_by_short_name(self.request.user)
+            self._request_team_value = team
+        return self._request_team_value
+
     def get_can_object(self):
-        # no team in the URL: the staff ?team=, else the account's team (a
-        # personal manager has none here, so the decision stays league scope)
-        team_id = self.request.GET.get("team")
-        if team_id and str(team_id).isdigit():
-            return lazy_team(int(team_id))
-        return SimpleLazyObject(lambda: find_team_by_short_name(self.request.user))
+        # the decided object is the team the form will create the row for
+        return SimpleLazyObject(self._request_team)
+
+    def _context_team(self):
+        return self._request_team()
 
     def get_initial(self):
         initial = super().get_initial()
-        team_id = self.request.GET.get("team")
-        if self.request.user.is_staff and team_id and str(team_id).isdigit():
-            team = Team.objects.filter(pk=int(team_id)).first()
-            if team is not None:
-                initial["team"] = team
+        team = self._request_team()
+        if team is not None:
+            initial["team"] = team
         return initial
 
     def form_valid(self, form):
@@ -289,9 +307,14 @@ class PlayerlistCreateView(
 
     def test_func(self):
         if not hasattr(self, "_test_func_answer"):
-            user = self.request.user
-            allowed = find_team_by_short_name(user) is not None or user.is_staff
-            self._test_func_answer = allowed
+            team = self._request_team()
+            if team is None:
+                # staff without a team pick one in the form's team field
+                self._test_func_answer = bool(self.request.user.is_staff)
+            else:
+                # kernel-aware: a team manager's roster.edit on the team (F10),
+                # the legacy staff/team-account rule while the area is off
+                self._test_func_answer = roster_team_edit_allowed(self.request, team)
         return self._test_func_answer
 
 

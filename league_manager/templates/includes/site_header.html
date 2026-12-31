@@ -12,6 +12,7 @@
 {% translate "league_manager.nav.account" as account_label %}
 {% translate "league_manager.nav.my_accesses" as my_accesses_label %}
 {% translate "league_manager.nav.requests" as requests_label %}
+{% translate "league_manager.nav.view_as_user" as view_as_user %}
 {% translate "league_manager.nav.logout" as logout_label %}
 {% translate "league_manager.nav.sign_in" as sign_in_label %}
 {% translate "league_manager.nav.notifications" as notifications_label %}
@@ -113,6 +114,12 @@
                 <span>{{ my_area }}</span>
                 <i aria-hidden="true" class="bi bi-person"></i>
             </a>
+            {% if access.impersonate_url %}
+            <a class="ls-account__item" href="{{ access.impersonate_url }}" id="impersonate-nav">
+                <span>{{ view_as_user }}</span>
+                <i aria-hidden="true" class="bi bi-incognito"></i>
+            </a>
+            {% endif %}
         </div>
         {% if access %}
         <div class="ls-account__section">

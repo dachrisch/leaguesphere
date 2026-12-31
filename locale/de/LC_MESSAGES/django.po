@@ -105,6 +105,9 @@ msgstr "Konto"
 msgid "league_manager.nav.my_accesses"
 msgstr "Meine Zugänge"
 
+msgid "league_manager.nav.view_as_user"
+msgstr "Als Benutzer ansehen"
+
 msgid "league_manager.nav.requests"
 msgstr "Anfragen"
 

@@ -69,6 +69,7 @@
     <a href="{% url 'demo_info' %}" style="color: #1f2328; text-decoration: underline; margin-left: 15px;">{% translate "league_manager.base.demo_learn_more" %}</a>
 </div>
 {% endif %}
+{% include "includes/impersonation_banner.html" %}
 {% if not request.GET.isExtern %}
 {% include "includes/site_header.html" %}
 {% endif %}

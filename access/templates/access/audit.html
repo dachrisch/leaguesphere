@@ -1,5 +1,4 @@
-{% extends "base.html" %}
-{% load audit_display %}
+{% extends "base.html" %}{% load i18n audit_display %}
 {% block extra_css %}
     <style>
         /* Page-scoped (UI review #3146): section headings read stronger than
@@ -51,79 +50,79 @@
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small">
                 <li class="breadcrumb-item"><a href="{{ back_url }}">{{ league.name }}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Protokoll</li>
+                <li class="breadcrumb-item active" aria-current="page">{% translate "Protokoll" %}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">Protokoll {{ league.name }}</h1>
-        <p class="text-muted small mb-4">Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage.</p>
+        <h1 class="h4 mb-1">{% translate "Protokoll" %} {{ league.name }}</h1>
+        <p class="text-muted small mb-4">{% translate "Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 Tage." %}</p>
 
-        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">Rollen und Beitrittslinks</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "Rollen und Beitrittslinks" %}</h2>
         {% if changes %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-changes">
-                    <thead><tr><th>Wann</th><th>Wer</th><th>Was</th><th>Für</th><th>Bereich</th></tr></thead>
+                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Was" %}</th><th>{% translate "Für" %}</th><th>{% translate "Bereich" %}</th></tr></thead>
                     <tbody>
                     {% for row, label in changes %}
                         <tr>
-                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="Wer">{{ row.actor_display }}</td>
-                            <td data-label="Was">
-                                {% if row.change == "grant" %}vergeben{% elif row.change == "revoke" %}entzogen{% elif row.source == "join_create" %}Beitrittslink erstellt{% elif row.source == "join_use" %}Beitrittslink benutzt{% elif row.source == "join_revoke" %}Beitrittslink zurückgezogen{% else %}Ereignis{% endif %}:
+                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "Was" %}">
+                                {% if row.change == "grant" %}{% translate "vergeben" %}{% elif row.change == "revoke" %}{% translate "entzogen" %}{% elif row.source == "join_create" %}{% translate "Beitrittslink erstellt" %}{% elif row.source == "join_use" %}{% translate "Beitrittslink benutzt" %}{% elif row.source == "join_revoke" %}{% translate "Beitrittslink zurückgezogen" %}{% else %}{% translate "Ereignis" %}{% endif %}:
                                 {{ label }}
-                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border" title="Herkunft der übernommenen Rolle">{{ row.source }}</span>{% endif %}
+                                {% if row.source and row.change == "grant" %}<span class="badge bg-light text-dark border" title="{% translate "Herkunft der übernommenen Rolle" %}">{{ row.source }}</span>{% endif %}
                             </td>
-                            <td data-label="Für">{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
-                            <td data-label="Bereich" class="small text-muted" title="{{ row.scope_key }}">{{ row.scope_label }}</td>
+                            <td data-label="{% translate "Für" %}">{% if row.subject %}{{ row.subject.username }}{% else %}{{ row.subject_label }}{% endif %}</td>
+                            <td data-label="{% translate "Bereich" %}" class="small text-muted" title="{{ row.scope_key }}">{{ row.scope_label }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">Keine Einträge.</p>
+            <p class="text-muted">{% translate "Keine Einträge." %}</p>
         {% endif %}
 
-        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">Eingriffe von Systemadmins</h2>
+        <h2 class="h5 fw-semibold audit-heading mb-3 mt-4">{% translate "Eingriffe von Systemadmins" %}</h2>
         {% if writes %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-writes">
-                    <thead><tr><th>Wann</th><th>Wer</th><th>Aktion</th><th>Objekt</th></tr></thead>
+                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Aktion" %}</th><th>{% translate "Objekt" %}</th></tr></thead>
                     <tbody>
                     {% for row in writes %}
                         <tr>
-                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="Wer">{{ row.actor_display }}</td>
-                            <td data-label="Aktion">{{ row.action_label }} <span class="small text-muted">({{ row.action }})</span></td>
-                            <td data-label="Objekt" class="small text-muted">{{ row.object_ref }}</td>
+                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "Aktion" %}">{{ row.action_label }} <span class="small text-muted">({{ row.action }})</span></td>
+                            <td data-label="{% translate "Objekt" %}" class="small text-muted">{{ row.object_ref }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">Keine Einträge.</p>
+            <p class="text-muted">{% translate "Keine Einträge." %}</p>
         {% endif %}
 
-        <h2 class="h5 fw-semibold audit-heading mb-2 mt-4">Abgelehnte Zugriffe</h2>
-        <p class="small text-muted mb-3">Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie <code>&lt;int:pk&gt;</code> stehen für die ID.</p>
+        <h2 class="h5 fw-semibold audit-heading mb-2 mt-4">{% translate "Abgelehnte Zugriffe" %}</h2>
+        <p class="small text-muted mb-3">{% translate "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie" %} <code>&lt;int:pk&gt;</code> {% translate "stehen für die ID." %}</p>
         {% if denials %}
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle audit-table" id="audit-denials">
-                    <thead><tr><th>Wann</th><th>Wer</th><th>Aktion</th><th>Route</th></tr></thead>
+                    <thead><tr><th>{% translate "Wann" %}</th><th>{% translate "Wer" %}</th><th>{% translate "Aktion" %}</th><th>{% translate "Route" %}</th></tr></thead>
                     <tbody>
                     {% for row, label in denials %}
                         <tr>
-                            <td data-label="Wann" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="Wer">{{ row.actor_display }}</td>
-                            <td data-label="Aktion">{{ label }}</td>
-                            <td data-label="Route" class="small text-muted audit-route"><code>{{ row.route|wrap_route }}</code></td>
+                            <td data-label="{% translate "Wann" %}" class="small text-nowrap">{{ row.at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "Wer" %}">{{ row.actor_display }}</td>
+                            <td data-label="{% translate "Aktion" %}">{{ label }}</td>
+                            <td data-label="{% translate "Route" %}" class="small text-muted audit-route"><code>{{ row.route|wrap_route }}</code></td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">Keine Einträge.</p>
+            <p class="text-muted">{% translate "Keine Einträge." %}</p>
         {% endif %}
     </div>
 {% endblock %}

@@ -103,6 +103,9 @@ msgstr "Account"
 msgid "league_manager.nav.my_accesses"
 msgstr "My access"
 
+msgid "league_manager.nav.view_as_user"
+msgstr "View as user"
+
 msgid "league_manager.nav.requests"
 msgstr "Requests"
 

@@ -115,6 +115,15 @@ class LeaguePageTest(RolesTestBase):
         assert all(r.revoke_reason for r in response.context["grants"])
         assert "Eigene Rolle" in body
 
+    # query-assertion-exempt: template label only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_league_page_shows_the_full_team_name(self):
+        # F11: the league page names a team by its description (full name)
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.la, self.league_url())
+        body = response.content.decode()
+        assert "Munich Spatzen 2" in body
+        assert f">{self.w.x.name}<" not in body
+
     # query-assertion-exempt: counts and labels only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
     def test_league_page_counts_role_holders_per_team(self):
         # a second role for tm on X is still one person; an inactive account
@@ -348,13 +357,33 @@ class IndexSearchTest(RolesTestBase):
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         self.client.force_login(sa)
         pin_request_path_caches()
-        # the same six queries: the scopes are loaded as before, filtered in Python
-        with self.assertNumQueries(6):
+        # the scopes are loaded as before, filtered in Python; F5 adds the
+        # account, team and club search queries of a platform manager
+        with self.assertNumQueries(9):
             response = self.client.get(reverse("access-people"), {"q": "A"})
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         assert response.context["query"] == "A"
         response = self.get(self.tm, reverse("access-people") + "?q=x")
         assert [t.name for t in response.context["teams"]] == ["X"]
+
+    # query-assertion-exempt: result set only; the search path's query count is pinned in test_a_league_admin_finds_league_teams_by_full_name
+    def test_search_matches_a_team_description(self):
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.tm, reverse("access-people") + "?q=spatzen")
+        assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
+        assert "Munich Spatzen 2" in response.content.decode()
+
+    def test_a_league_admin_finds_league_teams_by_full_name(self):
+        # F9: a league admin searches the teams of the league they administer
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.la, reverse("access-people") + "?q=munich")
+        assert response.status_code == 200
+        assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
+        # session, user, grants, the league, rollout, the reachable scope ids
+        # (season/teams/SLT rows + the clubs/people searches), the league menu:
+        # constant in the number of teams/people
+        other = self.get(self.la, reverse("access-people") + "?q=zzz", queries=13)
+        assert other.context["teams"] == []
 
     def test_search_without_a_match_keeps_the_page(self):
         response = self.get(self.tm, reverse("access-people") + "?q=zzz")
@@ -403,7 +432,7 @@ class MenuTest(RolesTestBase):
     def test_present_for_managers_when_on(self):
         self.on()
         assert self.items(self.la)[0]["url"] == reverse("access-people")
-        assert self.items(self.tm)[0]["name"] == "Rollen verwalten"
+        assert self.items(self.tm)[0]["name"] == "Rollen-Verwaltung"
         sa = User.objects.create_user("sa")
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         assert self.items(sa)
@@ -413,6 +442,26 @@ class MenuTest(RolesTestBase):
         from django.contrib.auth.models import AnonymousUser
 
         assert self.items(AnonymousUser()) == []
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: menu label names only
+    def test_menu_names_translate(self):
+        from django.utils import translation
+
+        self.on()
+        with translation.override("en"):
+            assert [item["name"] for item in self.items(self.tm)] == ["Role management"]
+            assert (
+                translation.gettext("access.menu.liga_verwaltung")
+                == "League administration"
+            )
+        with translation.override("de"):
+            assert [item["name"] for item in self.items(self.tm)] == [
+                "Rollen-Verwaltung"
+            ]
+            assert (
+                translation.gettext("access.menu.liga_verwaltung") == "Liga-Verwaltung"
+            )
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_absent_for_team_whose_league_is_off(self):

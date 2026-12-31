@@ -1,28 +1,47 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3">
-        <h1 class="h4 mb-1">Rollen verwalten</h1>
+        <h1 class="h4 mb-1">{% translate "Rollen-Verwaltung" %}</h1>
         <p class="text-muted small mb-4">
-            Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf.
+            {% translate "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab dem nächsten Seitenaufruf." %}
         </p>
         <form method="get" action="{% url 'access-people' %}" role="search" class="mb-4">
-            <label class="form-label fw-semibold" for="scope-search">Liga oder Team suchen</label>
+            <label class="form-label fw-semibold" for="scope-search">{% translate "Liga, Team oder Person suchen" %}</label>
             <div class="input-group">
                 <input class="form-control" id="scope-search" type="search" name="q" value="{{ query }}" autocomplete="off">
-                <button class="btn btn-outline-secondary" type="submit">Suchen</button>
+                <button class="btn btn-outline-secondary" type="submit">{% translate "Suchen" %}</button>
             </div>
         </form>
-        {% if query and not leagues and not teams %}
+        {% if query and not leagues and not teams and not clubs and not people %}
             <p class="text-muted">
-                Nichts gefunden für „{{ query }}“. <a href="{% url 'access-people' %}">Alle anzeigen</a>
+                {% translate "Nichts gefunden für" %} „{{ query }}“. <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
             </p>
         {% elif query %}
             <p class="small text-muted mb-4">
-                Gefiltert nach „{{ query }}“ – <a href="{% url 'access-people' %}">Alle anzeigen</a>
+                {% translate "Gefiltert nach" %} „{{ query }}“ – <a href="{% url 'access-people' %}">{% translate "Alle anzeigen" %}</a>
             </p>
         {% endif %}
+        {% if platform %}
+            <h2 class="h6 text-uppercase text-muted">{% translate "Plattform" %}</h2>
+            <ul class="list-group mb-4" id="platform-scope">
+                <li class="list-group-item">
+                    <a href="{% url 'access-roles-platform' %}">{% translate "Plattform (Schiedsrichter-Koordination)" %}</a>
+                </li>
+            </ul>
+        {% endif %}
+        {% if people %}
+            <h2 class="h6 text-uppercase text-muted">{% translate "Personen" %}</h2>
+            <ul class="list-group mb-4" id="people">
+                {% for person in people %}
+                    <li class="list-group-item">
+                        <a href="{% url 'access-roles-user' person.pk %}">{{ person.username }}</a>
+                        {% if person.get_full_name %}<span class="text-muted small">({{ person.get_full_name }})</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
         {% if leagues %}
-            <h2 class="h6 text-uppercase text-muted">Ligen</h2>
+            <h2 class="h6 text-uppercase text-muted">{% translate "Ligen" %}</h2>
             <ul class="list-group mb-4">
                 {% for league in leagues %}
                     <li class="list-group-item">
@@ -32,17 +51,17 @@
             </ul>
         {% endif %}
         {% if teams %}
-            <h2 class="h6 text-uppercase text-muted">Teams</h2>
+            <h2 class="h6 text-uppercase text-muted">{% translate "Teams" %}</h2>
             <ul class="list-group mb-4">
                 {% for team in teams %}
                     <li class="list-group-item">
-                        <a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a>
+                        <a href="{% url 'access-roles-team' team.pk %}">{{ team.description|default:team.name }}</a>
                     </li>
                 {% endfor %}
             </ul>
         {% endif %}
         {% if clubs %}
-            <h2 class="h6 text-uppercase text-muted">Vereine</h2>
+            <h2 class="h6 text-uppercase text-muted">{% translate "Vereine" %}</h2>
             <ul class="list-group mb-4">
                 {% for club in clubs %}
                     <li class="list-group-item">

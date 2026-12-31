@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+    <div class="py-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "Rollen-Verwaltung" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{% translate "Als Benutzer ansehen" %}</li>
+            </ol>
+        </nav>
+        <h1 class="h4 mb-1">{% translate "Als Benutzer ansehen" %}</h1>
+        <p class="text-muted small mb-4">
+            {% translate "Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, Maskierung)." %}
+            {% translate "In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim Abmelden sind Sie wieder" %} <strong>{{ user.get_username }}</strong>.
+        </p>
+        <form method="get" action="{% url 'access-impersonate' %}" role="search" class="mb-4">
+            <label class="form-label fw-semibold" for="impersonate-search">{% translate "Benutzername, E-Mail oder Name" %}</label>
+            <div class="input-group">
+                <input class="form-control" id="impersonate-search" type="search" name="q" value="{{ query }}" autocomplete="off" required minlength="2">
+                <button class="btn btn-outline-secondary" type="submit">{% translate "Suchen" %}</button>
+            </div>
+            <div class="form-text">{% translate "Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen werden." %}</div>
+        </form>
+        {% if too_short %}
+            <p class="text-muted">{% translate "Bitte mindestens zwei Zeichen eingeben." %}</p>
+        {% elif query %}
+            {% if results %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="impersonate-results">
+                        <thead>
+                        <tr>
+                            <th>{% translate "Person" %}</th>
+                            <th>{% translate "E-Mail" %}</th>
+                            <th><span class="visually-hidden">{% translate "Aktion" %}</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for person in results %}
+                            <tr data-user="{{ person.pk }}">
+                                <td>{{ person.username }}{% if person.get_full_name %} <span class="text-muted small">({{ person.get_full_name }})</span>{% endif %}</td>
+                                <td class="small text-muted">{{ person.email }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'access-impersonate-start' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user" value="{{ person.pk }}">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit"
+                                                onclick="return confirm('{% translate "Die App wirklich als" %} {{ person.username|escapejs }} {% translate "ansehen? Änderungen sind in dieser Ansicht gesperrt." %}');">{% translate "Ansehen" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">{% translate "Keine passende Person gefunden." %}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

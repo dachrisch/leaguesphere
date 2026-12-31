@@ -12,6 +12,7 @@ so ``MenuItem.create`` can reverse ``access:league-admin`` here.
 """
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from access.service.rollout import modes_for
 from core.authz import ON
@@ -74,7 +75,7 @@ class AccessMenu(BaseMenu):
         if shows_entry(request):
             items.append(
                 MenuItem.create(
-                    name="Rollen verwalten",
+                    name=_("access.menu.rollen_verwalten"),
                     url="access-people",
                     key="access.menu.rollen_verwalten",
                 )
@@ -82,7 +83,7 @@ class AccessMenu(BaseMenu):
         if shows_league_admin_entry(request):
             items.append(
                 MenuItem.create(
-                    name="Liga-Verwaltung",
+                    name=_("access.menu.liga_verwaltung"),
                     url="access:league-admin",
                     key="access.menu.liga_verwaltung",
                 )

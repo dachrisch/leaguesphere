@@ -96,7 +96,7 @@ _ACTIONS = (
         PLATFORM,
     ),
     # the field
-    _a("game.score", LEAGUE, CLUB, TEAM),
+    _a("game.score", "Scorecard benutzen", "Use scorecard", LEAGUE, CLUB, TEAM),
     _a(
         "game.assign_officials",
         LEAGUE,
@@ -222,12 +222,14 @@ _PRESET_LABELS = {
 
 
 _PRESETS = (
-    PresetDef("SYSTEM_ADMIN", _PRESET_LABELS["SYSTEM_ADMIN"], PLATFORM, _ALL),
-    PresetDef("LEAGUE_ADMIN", _PRESET_LABELS["LEAGUE_ADMIN"], LEAGUE, _LEAGUE_ADMIN),
-    PresetDef("TEAM_MANAGER", _PRESET_LABELS["TEAM_MANAGER"], TEAM, _TEAM_MANAGER),
-    PresetDef("CLUB_MANAGER", _PRESET_LABELS["CLUB_MANAGER"], CLUB, _CLUB_MANAGER),
-    PresetDef("SCOREKEEPER", _PRESET_LABELS["SCOREKEEPER"], TEAM, _SCOREKEEPER),
-    PresetDef("TEAM_ACCOUNT", _PRESET_LABELS["TEAM_ACCOUNT"], TEAM, _TEAM_ACCOUNT),
+    PresetDef("SYSTEM_ADMIN", "Systemadmin", "System admin", PLATFORM, _ALL),
+    PresetDef("LEAGUE_ADMIN", "Liga-Admin", "League admin", LEAGUE, _LEAGUE_ADMIN),
+    PresetDef("TEAM_MANAGER", "Teammanager", "Team manager", TEAM, _TEAM_MANAGER),
+    PresetDef("CLUB_MANAGER", "Vereinsmanager", "Club manager", CLUB, _CLUB_MANAGER),
+    PresetDef(
+        "SCOREKEEPER", "Scorecard Bediener", "Scorecard operator", TEAM, _SCOREKEEPER
+    ),
+    PresetDef("TEAM_ACCOUNT", "Teamkonto", "Team account", TEAM, _TEAM_ACCOUNT),
     PresetDef(
         "OFFICIALS_COORDINATOR",
         _PRESET_LABELS["OFFICIALS_COORDINATOR"],
@@ -327,3 +329,14 @@ ACTION_AREA = {
     "platform.configure": "admin",
     "people.manage": "people",
 }
+
+
+def label_for(definition) -> str:
+    """The action/preset label in the active language (German default, English
+    while an English language is active)."""
+    from django.utils.translation import get_language
+
+    language = (get_language() or "de").lower()
+    if language.startswith("en"):
+        return definition.label_en
+    return definition.label_de

@@ -114,15 +114,28 @@ def save_gameday_update(request, serializer):
         serializer.save()
 
 
+def gameday_list_date():
+    """The day the today list (/api/gameday/list/) is scoped to.
+
+    Shared by the view and its ETag: the list is the gamedays of one day, so the
+    day is part of what the response is. Without it a client that cached
+    yesterday's (maybe empty) list sends yesterday's ETag and gets a 304 today.
+    """
+    if settings.DEBUG:
+        return settings.DEBUG_DATE
+    return datetime.today().date()
+
+
 def generate_gameday_list_etag(request):
     """Generate ETag for gameday list based on query parameters and gameday state.
 
     Must change whenever the list response would change: a new/deleted gameday
-    (count), or a field edit on an existing one -- name, status, league, season,
-    etc. (max updated_at). The pk of the newest row alone doesn't cover that last
-    case: publishing gameday N doesn't create a new row, so the pk-only ETag
-    stayed identical across the publish and clients kept serving their
-    pre-publish cached body via a stale 304.
+    (count), a field edit on an existing one -- name, status, league, season,
+    etc. (max updated_at) -- or another day for the today list (the view's date
+    filter). The pk of the newest row alone doesn't cover the field-edit case:
+    publishing gameday N doesn't create a new row, so the pk-only ETag stayed
+    identical across the publish and clients kept serving their pre-publish
+    cached body via a stale 304.
     """
     # Include query parameters in ETag
     etag_data = request.GET.urlencode() or "all"
@@ -137,6 +150,7 @@ def generate_gameday_list_etag(request):
     )
     etag_data += f":{aggregate['count']}:{aggregate['latest_update']}"
     etag_data += f":scope={visible_scope(actor)}"
+    etag_data += f":day={gameday_list_date().isoformat()}"
 
     return f'"{hashlib.md5(etag_data.encode()).hexdigest()}"'
 
@@ -429,9 +443,7 @@ class GamedayListAPIView(ActorDependentMixin, ListAPIView):
             .visible_to(authz_actor(self.request))
             .order_by("date", "pk")
         )
-        if settings.DEBUG:
-            return queryset.filter(date=settings.DEBUG_DATE)
-        return queryset.filter(date=datetime.today())
+        return queryset.filter(date=gameday_list_date())
 
 
 class GamedayRetrieveUpdate(ActorDependentMixin, RetrieveUpdateAPIView):

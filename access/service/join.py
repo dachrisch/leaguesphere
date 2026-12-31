@@ -4,9 +4,9 @@
   gate, ``people.manage`` on the team) makes a link for a preset they could
   grant there (R66, ``roles.may_grant``), valid up to 7 days and 30 uses.
 - ``use()``: files an ``AccessRequest`` (R4-7) for the team in the user's name,
-  for the link's preset or another one the link's creator could grant; the
-  request's own rules hold (one open request per right, the ``people`` area
-  *on*). A use that files nothing is not counted. The link grants nothing.
+  for the link's preset (F8: the role fixed on the link); the request's own
+  rules hold (one open request per right, the ``people`` area *on*). A use
+  that files nothing is not counted. The link grants nothing.
 - ``revoke()``: ends the link at once.
 
 Each create, use and revoke writes a ``RoleAudit`` row with ``change=link``
@@ -128,12 +128,13 @@ def revoke(actor: Actor, team, pk: int) -> JoinLink:
 
 
 def offered_presets(link: JoinLink) -> List[str]:
-    """What a joiner may pick: the presets the link's creator could grant
-    (the link's own first). Nothing once the creator is deactivated."""
+    """What a joiner may ask for: the link's own preset (F8), while the
+    creator is active and could still grant it. Nothing otherwise."""
     if not link.created_by.is_active:
         return []
-    found = presets_for(Actor(user=link.created_by), link.team)
-    return sorted(found, key=lambda p: p != link.preset)
+    if link.preset not in presets_for(Actor(user=link.created_by), link.team):
+        return []
+    return [link.preset]
 
 
 def use(link: JoinLink, user, preset: str, reason: str = ""):

@@ -60,9 +60,9 @@ def _actor(row) -> str:
 
 def _label(key: str) -> str:
     if key in catalogue.PRESETS:
-        return catalogue.PRESETS[key].label
+        return catalogue.label_for(catalogue.PRESETS[key])
     action = catalogue.ACTIONS.get(key)
-    return action.label if action else key
+    return catalogue.label_for(action) if action else key
 
 
 class LeagueAuditView(CanRequiredMixin, TemplateView):

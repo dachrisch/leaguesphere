@@ -1,4 +1,7 @@
+from datetime import date
+
 from django.contrib.auth.models import User
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -63,3 +66,39 @@ class GamedayListEtagFreshnessTest(APITestCase):
         )
         renamed = next(g for g in revalidated.data["results"] if g["id"] == gameday.id)
         assert renamed["name"] == "Renamed via Designer"
+
+
+class GamedayListTodayEtagTest(APITestCase):
+    """The scorecard's today list changes with the day (/api/gameday/list/)."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser(username="admin", password="pw")
+        self.client.force_authenticate(user=self.user)
+
+    @override_settings(DEBUG=True, DEBUG_DATE=date(2026, 12, 26))
+    def test_the_etag_changes_with_the_day(self):
+        GamedayFactory(
+            date=date(2026, 12, 26),
+            name="Erster Tag",
+            status=Gameday.STATUS_PUBLISHED,
+        )
+        GamedayFactory(
+            date=date(2026, 12, 27),
+            name="Zweiter Tag",
+            status=Gameday.STATUS_PUBLISHED,
+        )
+        first = self.client.get("/api/gameday/list/")
+        assert first.status_code == status.HTTP_200_OK
+        assert [g["name"] for g in first.data] == ["Erster Tag"]
+        etag_before = first["ETag"]
+
+        with override_settings(DEBUG=True, DEBUG_DATE=date(2026, 12, 27)):
+            revalidated = self.client.get(
+                "/api/gameday/list/", HTTP_IF_NONE_MATCH=etag_before
+            )
+
+        assert revalidated.status_code == status.HTTP_200_OK, (
+            "server returned 304 for another day's today-list -- the client sent "
+            "yesterday's ETag and keeps showing yesterday's gamedays"
+        )
+        assert [g["name"] for g in revalidated.data] == ["Zweiter Tag"]

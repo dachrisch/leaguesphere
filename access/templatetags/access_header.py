@@ -54,11 +54,19 @@ def _compute_access_header(request) -> Optional[Dict]:
     if not requests.area_on(actor, None):
         return None
     approver = requests.manages_people(actor)
-    return {
+    result = {
         "my_url": reverse("access-my"),
         "inbox_url": reverse("access-inbox") if approver else None,
         "count": _count(actor) if approver else 0,
     }
+    from access.impersonation import is_system_admin
+
+    # F5 (#3476): a SYSTEM_ADMIN gets the "view as user" entry; the grant cache
+    # is already loaded above (no extra query). The key is only present for a
+    # system admin, so the shape stays unchanged for everyone else.
+    if is_system_admin(actor):
+        result["impersonate_url"] = reverse("access-impersonate")
+    return result
 
 
 def _count(actor) -> int:

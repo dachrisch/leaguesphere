@@ -1,13 +1,13 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 32rem">
-        <h1 class="h4 mb-1">Team beitreten</h1>
+        <h1 class="h4 mb-1">{% translate "Team beitreten" %}</h1>
         <form method="post" id="join-open">
             {% csrf_token %}
             <input type="hidden" name="step" value="open">
             <input type="hidden" name="token" id="join-token">
-            <noscript><p>Bitte JavaScript einschalten, um den Beitrittslink zu öffnen.</p></noscript>
-            <p id="join-missing" hidden>Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal.</p>
+            <noscript><p>{% translate "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen." %}</p></noscript>
+            <p id="join-missing" hidden>{% translate "Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal." %}</p>
         </form>
     </div>
     <script>

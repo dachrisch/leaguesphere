@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from access.models import SYSTEM, Grant
 from access.service.rollout import seed_rows, set_rollout
 from access.tests.world import World
 from gamedays.models import Gameday, Gameinfo, SeasonLeagueTeam, TeamCategory
@@ -296,6 +297,78 @@ class TeamDashboardAccessTest(TeamDashboardFixture):
             kwargs={"slug": dummy.slug, "pk": self.team.pk},
         )
         assert self.client.get(url).status_code == HTTPStatus.NOT_FOUND
+
+
+@override_settings(AUTHZ_CONTEXT=True)
+class TeamDashboardRbacRosterReadTest(TeamDashboardFixture):
+    """Roster-read masking follows the RBAC kernel when the area is on."""
+
+    def setUp(self):
+        super().setUp()
+        seed_rows()
+        set_rollout(league="all", area="all", mode="on")
+
+    def _user(self, name, **grant):
+        user = User.objects.create_user(name)
+        Grant.objects.grant(user, by=SYSTEM, **grant)
+        return user
+
+    def _content(self, user):
+        self.client.force_login(user)
+        pin_request_path_caches()
+        response = self.client.get(self.url)
+        assert response.status_code == HTTPStatus.OK
+        return response.content.decode()
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_roster_read_grant_sees_clear_names_and_pass_numbers(self):
+        reader = self._user("roster-reader", action="roster.read", team=self.team)
+        content = self._content(reader)
+        assert "Mia" in content
+        assert "Muster" in content
+        assert "Passnummer" in content
+        assert "7777777" in content
+        assert "Person hinzufügen" not in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_team_manager_preset_sees_clear_names_and_edit_controls(self):
+        manager = self._user("roster-manager", preset="TEAM_MANAGER", team=self.team)
+        content = self._content(manager)
+        assert "Mia" in content
+        assert "Passnummer" in content
+        assert "7777777" in content
+        assert "Person hinzufügen" in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_roster_edit_only_grant_stays_masked(self):
+        editor = self._user("roster-editor", action="roster.edit", team=self.team)
+        content = self._content(editor)
+        assert "Passnummer" not in content
+        assert "7777777" not in content
+        assert "Mia" not in content
+        assert "Person hinzufügen" in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_staff_without_a_grant_is_masked_when_the_area_is_on(self):
+        content = self._content(self.staff)
+        assert "Passnummer" not in content
+        assert "7777777" not in content
+        assert "Mia" not in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_team_name_account_without_a_grant_is_masked_when_the_area_is_on(self):
+        account = User.objects.create_user(self.team.name)
+        content = self._content(account)
+        assert "Passnummer" not in content
+        assert "7777777" not in content
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
+    def test_a_team_account_is_unmasked_when_the_area_is_off(self):
+        set_rollout(league="all", area="rosters", mode="off")
+        account = User.objects.create_user(self.team.name)
+        content = self._content(account)
+        assert "Passnummer" in content
+        assert "7777777" in content
 
 
 class TeamDashboardSectionsTest(TeamDashboardFixture):

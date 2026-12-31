@@ -161,6 +161,22 @@ class HeaderMarkupTests(SimpleTestCase):
         assert "access-badge" not in html
         assert 'class="ls-avatar"' not in html
 
+    def test_view_as_user_menu_item_is_translated(self):
+        with ExitStack() as stack:
+            _access_context(stack)
+            stack.enter_context(
+                mock.patch("access.impersonation.is_system_admin", return_value=True)
+            )
+            user = User(username="admin")
+            with translation.override("de"):
+                german = _render(user)
+            with translation.override("en"):
+                english = _render(user)
+        assert 'id="impersonate-nav"' in german
+        assert "Als Benutzer ansehen" in german
+        assert "View as user" in english
+        assert "Als Benutzer ansehen" not in english
+
     def test_authenticated_user_sees_avatar_initials_and_account_menu(self):
         with ExitStack() as stack:
             _access_context(stack, count=2)

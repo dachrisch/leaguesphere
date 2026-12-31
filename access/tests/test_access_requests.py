@@ -16,6 +16,7 @@ from access.service.rollout import set_rollout
 from access.tests.test_roles import RolesTestBase
 from core.authz import REFUSED_DETAIL, Actor
 from core.authz.views import REFUSAL_ATTR, refusal, refusal_scope
+from gamedays.models import SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
@@ -86,6 +87,44 @@ class ApproversTest(RequestTestBase):
             for bad in ("", "league:x", "team:99999", "sys:1", "game:1"):
                 with self.assertRaises(LookupError):
                     service.parse_scope(bad)
+
+
+class ClubApproverInboxTest(RequestTestBase):
+    """F4: a club manager sees team requests for the club's (and SG) teams."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.club_mgr = User.objects.create_user("clubmgr")
+        Grant.objects.grant(
+            cls.club_mgr, preset="CLUB_MANAGER", club=cls.w.club_a, by=SYSTEM
+        )
+
+    # query-assertion-exempt: inbox membership outcome; the inbox query budget is pinned in InboxCostTest
+    def test_a_club_manager_sees_a_team_request_of_the_clubs_team(self):
+        row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
+        actor = self.actor(self.club_mgr)
+        assert service.may_decide(actor, row) is True
+        assert [r.pk for r in service.inbox(actor)] == [row.pk]
+        self.client.force_login(self.club_mgr)
+        pin_request_path_caches()
+        response = self.client.get(reverse("access-inbox"))
+        assert response.status_code == 200
+        assert f'data-request="{row.pk}"'.encode() in response.content
+
+    # query-assertion-exempt: inbox membership outcome; the inbox query budget is pinned in InboxCostTest
+    def test_a_club_manager_sees_a_team_request_of_a_co_owned_sg_team(self):
+        sg = Team.objects.create(
+            name="SG World", description="SG World", club=None, is_sg=True
+        )
+        sg.sg_clubs.set([self.w.club_a, self.w.club_b])
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a).teams.add(
+            sg
+        )
+        row = self.file(self.target, "SCOREKEEPER", f"team:{sg.pk}")
+        actor = self.actor(self.club_mgr)
+        assert service.may_decide(actor, row) is True
+        assert [r.pk for r in service.inbox(actor)] == [row.pk]
 
 
 class FileAndDecideTest(RequestTestBase):
@@ -268,11 +307,16 @@ class PagesTest(RequestTestBase):
 
     # query-assertion-exempt: page content only; the inbox page cost is measured in test_inbox_page_approves
     def test_inbox_names_the_requester(self):
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
         self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         response = self.get(self.tm, reverse("access-inbox"))
         body = response.content.decode()
         assert self.target.username in body
         assert "t@example.org" in body
+        # the scope names the team by its full name (description)
+        assert "Munich Spatzen 2" in body
+        mine = self.get(self.target, reverse("access-my"))
+        assert "Munich Spatzen 2" in mine.content.decode()
 
     # query-assertion-exempt: refusal outcomes; the page is measured in test_my_access_page_and_free_form
     def test_my_access_refusals(self):
