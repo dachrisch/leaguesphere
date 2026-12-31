@@ -97,9 +97,9 @@ class CreateTest(JoinTestBase):
         entries = page.context["join_links"]
         assert [entry["link"].pk for entry in entries] == [link.pk]
         # UI review #3146: a link row names its role and who made it
-        assert entries[0]["label"] == "Spielwerter"
+        assert entries[0]["label"] == "Scorecard Bediener"
         body = page.content.decode()
-        assert "Spielwerter" in body and self.tm.username in body
+        assert "Scorecard Bediener" in body and self.tm.username in body
         assert "wirklich zurückziehen" in body
         assert token not in body
 
@@ -174,16 +174,42 @@ class UseTest(JoinTestBase):
         pin_request_path_caches()
         # the link, rollout, team's leagues, session, user; the transaction:
         # the locked link, the creator's R66 and season rule, the request
-        # (rollout, grants, stale requests, insert; R4-7's requester row
-        # lock and its savepoint), the use, the audit
-        with self.assertNumQueries(34):
-            response = self.post(token, {"role": "TEAM_MANAGER", "reason": "Trainer"})
+        # (rollout, grants, stale requests, insert, approver notifications;
+        # R4-7's requester row lock and its savepoint), the use, the audit
+        with self.assertNumQueries(33):
+            response = self.post(
+                token, {"role": "SCOREKEEPER", "reason": "Kampfgericht"}
+            )
         assert response.status_code == 303
-        assert AccessRequest.objects.get(requester=self.target).preset == "TEAM_MANAGER"
+        assert AccessRequest.objects.get(requester=self.target).preset == "SCOREKEEPER"
         # a second open request for the same right is refused; no use counted
-        response = self.post(token, {"role": "TEAM_MANAGER"})
+        response = self.post(token, {"role": "SCOREKEEPER"})
         assert response.status_code == 409
         assert JoinLink.objects.get().uses == 1
+
+    # query-assertion-exempt: template titles only
+    def test_join_page_and_link_page_show_the_team_description(self):
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response, token = self.create()
+        assert "Beitrittslink für Munich Spatzen 2" in response.content.decode()
+        self.client.logout()
+        page = self.open(token)
+        assert "Munich Spatzen 2 beitreten" in page.content.decode()
+
+    # query-assertion-exempt: rule outcome; a use is measured in test_logged_in_user_only_files_a_request
+    def test_the_link_fixes_its_role(self):
+        # F8: the page shows the link's role and offers no picker; another
+        # role posted by hand is refused
+        _, token = self.create(role="SCOREKEEPER")
+        self.client.logout()
+        page = self.open(token)
+        body = page.content.decode()
+        assert 'name="role" value="SCOREKEEPER"' in body
+        assert "<select" not in body.split('id="join-form"')[1]
+        assert "Scorecard Bediener" in body
+        assert self.signup(token, role="TEAM_MANAGER").status_code == 409
+        assert not User.objects.filter(username="scorer").exists()
+        assert JoinLink.objects.get().uses == 0
 
     # query-assertion-exempt: rule outcomes; a use is measured in test_logged_in_user_only_files_a_request
     def test_refused_links(self):

@@ -7,6 +7,7 @@ covered by test_cards.py.
 from datetime import date, datetime, timedelta
 
 import pytest
+from django.urls import reverse
 
 from gamedays.models import Gameresult, Gameinfo, SeasonLeagueTeam
 from gamedays.tests.setup_factories.factories import (
@@ -389,17 +390,18 @@ class TestRoleText:
 class TestSections:
     @pytest.mark.django_db
     # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
-    def test_team_gets_the_site_sections_plus_its_own_table(self):
+    def test_team_gets_my_teams_and_officials_sections(self):
         team, season, league = _team_in_league()
 
         sections = build_context(_manager(team), today=TODAY)["sections"]
         labels = [section["label"] for section in sections]
 
-        assert labels[:2] == ["Spieltage", "Ligen & Tabellen"]
+        assert labels[:2] == ["Meine Teams", "Offizielle"]
+        assert sections[0]["url"] == reverse("teammanager")
+        assert "Spieltage" not in labels
+        assert "Ligen & Tabellen" not in labels
+        assert "Team" not in labels
         assert "Hilfe" in labels
-        table = sections[1]["url"]
-        assert league.slug in table
-        assert season.slug in table
 
     @pytest.mark.django_db
     # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
@@ -422,7 +424,7 @@ class TestSections:
 
         labels = [section["label"] for section in sections]
         assert "Saisons" not in labels
-        assert "Spieltage" in labels
+        assert "Meine Teams" in labels
         assert "Offizielle" in labels
 
 

@@ -4,7 +4,7 @@ Wenn ein Team zu einem anderen Verein wechselt und dabei einen neuen Namen bekom
 
 ## Ablauf
 
-1. Ein Vereinsmanager des bisherigen Vereins (bei Spielgemeinschaften eines Mitgliedsvereins) oder ein Liga-Admin öffnet auf der Teamseite **Team verlassen / umbenennen**.
+1. Ein Vereinsmanager des bisherigen Vereins (bei Spielgemeinschaften eines Mitgliedsvereins) oder ein Liga-Admin öffnet in **Meine Teams** (`/teammanager/`) beim Team **Team verschieben** (auf der Vereinsseite geht es ebenfalls über das Symbol **Team umbenennen oder verschieben**).
 2. Neue Identität eintragen: Kurzname, Teamname und optional Anzeigename.
 3. Zielverein wählen oder einen neuen Verein mit seinen Daten anlegen; für eine reine Umbenennung bleibt das Feld leer.
 4. Grund und wirksames Datum angeben und den Antrag stellen.

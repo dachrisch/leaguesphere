@@ -86,6 +86,8 @@ from league_manager.views import (
     HelpTopicView,
 )
 from access.league_admin import league_admin_site
+from access.views.impersonation import ImpersonationAwareLogoutView
+from access.views.requests import InboxView
 from journey.progress_view import GameProgressPageView
 from league_manager.navigation_api import NavCatalogueView, NavSearchView
 from gamedays.venue_map import venue_map_page
@@ -100,6 +102,7 @@ from teammanager.club_index import club_index
 from teammanager.team_dashboard import team_dashboard
 from teammanager.club_lists import club_season_games, club_venue_gamedays
 from teammanager.club_referees import ClubRefereeReassignView
+from teammanager.team_edit import TeamEditView
 from teammanager.views import ClubEditView, ClubVenueGeocodeView
 from league_manager.sitemaps import (
     StaticViewSitemap,
@@ -217,6 +220,7 @@ urlpatterns = [
         NavCatalogueView.as_view(),
         name="api-nav-catalogue",
     ),
+    path("requests/", InboxView.as_view(), name="requests-inbox"),
     path("access/", include("access.urls")),
     # R4-3: the league admins' configuration surface (D14, D22), a second
     # admin site. Its instance namespace is "access", so the entry point
@@ -258,6 +262,11 @@ urlpatterns = [
         name="club-venue-geocode",
     ),
     path("club/<slug:slug>/edit/", ClubEditView.as_view(), name="club-edit"),
+    path(
+        "club/<slug:slug>/team/<int:pk>/edit/",
+        TeamEditView.as_view(),
+        name="team-edit",
+    ),
     path(
         "club/<slug:slug>/gamedays/",
         club_venue_gamedays,
@@ -310,7 +319,7 @@ urlpatterns = [
     ),
     path(
         "logout/",
-        auth_view.LogoutView.as_view(template_name="registration/logout.html"),
+        ImpersonationAwareLogoutView.as_view(template_name="registration/logout.html"),
         name="logout",
     ),
     # path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),

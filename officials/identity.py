@@ -73,3 +73,26 @@ def sign_out_official(request) -> None:
     request.session.pop(MOODLE_LOGGED_IN_USER, None)
     if settings.AUTHZ_OFFICIAL_LINK:
         request.session[_SIGNED_OUT] = True
+
+
+def snapshot_session(session) -> dict:
+    """The official session keys as a plain dict (for ``view as`` restore)."""
+    return {
+        key: session[key]
+        for key in (MOODLE_LOGGED_IN_USER, _SIGNED_OUT)
+        if key in session
+    }
+
+
+def clear_session(session) -> None:
+    """Drop the official session keys (a clean slate for a viewed account)."""
+    session.pop(MOODLE_LOGGED_IN_USER, None)
+    session.pop(_SIGNED_OUT, None)
+
+
+def restore_session(session, saved: dict) -> None:
+    """Put a ``snapshot_session`` dict back, replacing current official keys."""
+    clear_session(session)
+    for key, value in (saved or {}).items():
+        if key in (MOODLE_LOGGED_IN_USER, _SIGNED_OUT):
+            session[key] = value

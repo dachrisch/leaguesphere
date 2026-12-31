@@ -114,7 +114,10 @@ _LABEL_KEYS = {
     ("team", "📺 Widget einbetten"): "share.menu.embed_widget",
     ("team", "📺 Embed widget"): "share.menu.embed_widget",
     ("orga", "Rollen verwalten"): "access.menu.rollen_verwalten",
+    ("orga", "Rollen-Verwaltung"): "access.menu.rollen_verwalten",
+    ("orga", "Role management"): "access.menu.rollen_verwalten",
     ("orga", "Liga-Verwaltung"): "access.menu.liga_verwaltung",
+    ("orga", "League administration"): "access.menu.liga_verwaltung",
     ("orga", "Spieltag erstellen"): "gamedays.menu.create_gameday",
     ("orga", "Create gameday"): "gamedays.menu.create_gameday",
     ("orga", "Backend"): "gamedays.menu.backend",
@@ -415,6 +418,20 @@ def _account_entries(request) -> List[Dict[str, Any]]:
                     section,
                 )
             )
+            if access.get("roles_url"):
+                roles_key = (
+                    "league_manager.nav.roles_manage"
+                    if access.get("manage_roles")
+                    else "league_manager.nav.roles_request"
+                )
+                entries.append(
+                    _account_entry(
+                        "league_manager.nav.roles",
+                        translation.gettext(roles_key),
+                        access["roles_url"],
+                        section,
+                    )
+                )
             if access.get("inbox_url"):
                 entries.append(
                     _account_entry(

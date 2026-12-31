@@ -161,6 +161,22 @@ class HeaderMarkupTests(SimpleTestCase):
         assert "access-badge" not in html
         assert 'class="ls-avatar"' not in html
 
+    def test_view_as_user_menu_item_is_translated(self):
+        with ExitStack() as stack:
+            _access_context(stack)
+            stack.enter_context(
+                mock.patch("access.impersonation.is_system_admin", return_value=True)
+            )
+            user = User(username="admin")
+            with translation.override("de"):
+                german = _render(user)
+            with translation.override("en"):
+                english = _render(user)
+        assert 'id="impersonate-nav"' in german
+        assert "Als Benutzer ansehen" in german
+        assert "View as user" in english
+        assert "Als Benutzer ansehen" not in english
+
     def test_authenticated_user_sees_avatar_initials_and_account_menu(self):
         with ExitStack() as stack:
             _access_context(stack, count=2)
@@ -173,9 +189,10 @@ class HeaderMarkupTests(SimpleTestCase):
         assert 'id="account-nav"' in html
         assert 'id="access-nav"' in html
         assert reverse("access-my") in html
-        assert reverse("access-inbox") in html
-        assert "access-badge" not in html
-        assert 'class="ls-account__count">2<' in html
+        assert 'id="roles-nav"' in html
+        assert reverse("access-people") in html
+        assert reverse("requests-inbox") in html
+        assert 'id="access-badge">2<' in html
         assert "offen" in html
         assert 'id="logout-form"' in html
         assert 'action="/logout/"' in html
@@ -195,6 +212,20 @@ class HeaderMarkupTests(SimpleTestCase):
             for part in ("&lt;jdoe&gt;", "jane@", "Mein Bereich", 'id="access-nav"')
         ]
         assert order == sorted(order)
+
+    def test_account_menu_links_my_teams_in_both_languages(self):
+        with ExitStack() as stack:
+            _access_context(stack)
+            user = User(username="member")
+            with translation.override("de"):
+                german = _render(user)
+            with translation.override("en"):
+                english = _render(user)
+        assert 'id="teams-nav"' in german
+        assert f'href="{reverse("teammanager")}"' in german
+        assert "Meine Teams" in german
+        assert "Meine Teams" not in english
+        assert "My teams" in english
 
     def test_account_menu_without_email_or_access_header(self):
         with mock.patch(

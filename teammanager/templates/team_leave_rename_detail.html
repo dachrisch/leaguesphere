@@ -17,7 +17,7 @@
         {% endif %}
         <dl class="row">
             <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.team" %}</dt>
-            <dd class="col-sm-9"><a href="{% url 'teamdetail' team_id=leave_request.team.pk %}">{{ leave_request.team.description }}</a></dd>
+            <dd class="col-sm-9"><a href="{{ team_url }}">{{ leave_request.team.description }}</a></dd>
             <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.source_club" %}</dt>
             <dd class="col-sm-9">{{ leave_request.source_club.name|default:"—" }}</dd>
             <dt class="col-sm-3">{% translate "teammanager.team_leave_rename.destination_club" %}</dt>

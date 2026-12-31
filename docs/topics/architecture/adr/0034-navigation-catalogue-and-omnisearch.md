@@ -78,8 +78,9 @@ The catalogue has two shapes:
 - `entries`: a flat list for search, each `{"id", "kind": "page" | "account",
   "label", "section", "url", "keywords": [...]}` (later search lanes may add
   more entry kinds). Every menu item is a `page`. An authenticated user also
-  gets `account` entries for "Meine Zugänge" and "Anfragen" when the access
-  header is available, the language switch to the other enabled language via
+  gets `account` entries for "Meine Zugänge", "Rollen verwalten"/"Rollen
+  beantragen" (`/access/people/`) and "Anfragen" when the access header is
+  available, the language switch to the other enabled language via
   `set_language`, Hilfe (`help-index`) and Abmelden (`logout`, with
   `"method": "post"` so it stays a CSRF-protected form action). Guests get
   "Anmelden" in the account group instead of the signed-in-only entries.

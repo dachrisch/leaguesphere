@@ -316,6 +316,18 @@ msgstr "Close search"
 msgid "league_manager.nav.account"
 msgstr "My account"
 
+msgid "league_manager.nav.my_teams"
+msgstr "My teams"
+
+msgid "league_manager.nav.roles_manage"
+msgstr "Manage roles"
+
+msgid "league_manager.nav.roles_request"
+msgstr "Request roles"
+
+msgid "league_manager.nav.view_as_user"
+msgstr "View as user"
+
 msgid "league_manager.nav.notifications"
 msgstr "Notifications"
 

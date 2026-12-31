@@ -26,4 +26,4 @@ class TestGetUserRequestPermission:
 
         assert user_permission == "some_permission"
 
-        get_permission_mock.assert_called_once_with(request, 1)
+        get_permission_mock.assert_called_once_with(request, 1, use_rbac=False)

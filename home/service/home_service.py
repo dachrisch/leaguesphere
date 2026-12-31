@@ -8,7 +8,8 @@ name, avatar and the site sections - is added here.
 Roles, in precedence order (the provider order):
 
 * ``team``     - the user belongs to a team (profile or team account)
-* ``official`` - no team, but the Moodle officials session is present
+* ``club``     - no team, but the user manages a club (``club.manage`` grant)
+* ``official`` - no team or club, but the Moodle officials session is present
   (``request.session["moodle_logged_in_user"]``; there is no User-Official
   relation in the schema)
 * ``staff``    - oversees leagues without a team (``league.overview``,
@@ -25,7 +26,6 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from core.authz import ON, decide, mode_for, scopes_for
-from gamedays.constants import LEAGUE_GAMEDAY_LIST
 from gamedays.permissions import user_actor
 from gamedays.models import Team, UserProfile
 
@@ -104,37 +104,20 @@ def _avatar(profile, team, user, display_name) -> dict:
     }
 
 
-def _sections(*, table_url=None, oversees=False) -> list:
+def _sections(*, oversees=False) -> list:
     """Quiet links into the rest of the site - this page is the landing page."""
     sections = [
         {
-            "label": _("home.nav.gamedays"),
-            "icon": "bi-calendar3",
-            "url": reverse(LEAGUE_GAMEDAY_LIST),
-        }
+            "label": _("home.nav.my_teams"),
+            "icon": "bi-people",
+            "url": reverse(TEAMMANAGER_URL_NAME),
+        },
+        {
+            "label": _("home.nav.officials"),
+            "icon": "bi-person-badge",
+            "url": reverse(OFFICIALS_URL_NAME),
+        },
     ]
-    if table_url is not None:
-        sections.append(
-            {
-                "label": _("home.nav.leagues_tables"),
-                "icon": "bi-bar-chart",
-                "url": table_url,
-            }
-        )
-    sections.extend(
-        [
-            {
-                "label": _("home.nav.officials"),
-                "icon": "bi-person-badge",
-                "url": reverse(OFFICIALS_URL_NAME),
-            },
-            {
-                "label": _("home.nav.team"),
-                "icon": "bi-people",
-                "url": reverse(TEAMMANAGER_URL_NAME),
-            },
-        ]
-    )
     if oversees:
         sections.append(
             {
@@ -221,7 +204,7 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
     context = provider.build(user=user, team=team, official_id=official_id, today=today)
     role = provider.role
 
-    table_url = context.pop("table_url", None)
+    context.setdefault("league_links", [])
 
     display_name = _display_name(user, profile)
     greeting = _greeting(now)
@@ -241,6 +224,6 @@ def build_context(user, *, official_id=None, today=None, now=None) -> dict:
             "date": today.strftime("%d.%m.%Y"),
         },
         avatar=_avatar(profile, team, user, display_name),
-        sections=_sections(table_url=table_url, oversees=league_overview(user).allowed),
+        sections=_sections(oversees=league_overview(user).allowed),
     )
     return context

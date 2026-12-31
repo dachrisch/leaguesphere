@@ -154,6 +154,21 @@ msgstr "Create team"
 msgid "teammanager.menu.open_team_transfers"
 msgstr "Open team transfers"
 
+msgid "teammanager.overview.no_league"
+msgstr "No league"
+
+msgid "teammanager.overview.sg_group"
+msgstr "Spielgemeinschaften"
+
+msgid "teammanager.overview.no_club"
+msgstr "No club"
+
+msgid "teammanager.overview.group_league"
+msgstr "League"
+
+msgid "teammanager.overview.group_club"
+msgstr "Club"
+
 msgid "teammanager.team_create.form_league"
 msgstr "League"
 
@@ -162,6 +177,12 @@ msgstr "Select a destination club or create a new club."
 
 msgid "teammanager.team_create.created"
 msgstr "Team created."
+
+msgid "teammanager.team_edit.form_club"
+msgstr "Club"
+
+msgid "teammanager.team_edit.saved"
+msgstr "Team saved."
 
 msgid "teammanager.team_leave_rename.form_destination_club"
 msgstr "Destination club"
@@ -234,51 +255,6 @@ msgstr "Request approved."
 
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Request rejected."
-
-msgid "teammanager.team_detail.club_link"
-msgstr "Club:"
-
-msgid "teammanager.team_leave_rename.formerly"
-msgstr "formerly"
-
-msgid "teammanager.team_detail.column_first_name"
-msgstr "First name"
-
-msgid "teammanager.team_detail.column_last_name"
-msgstr "Last name"
-
-msgid "teammanager.team_detail.column_position"
-msgstr "Position"
-
-msgid "teammanager.team_detail.column_birth_date"
-msgstr "Birth date"
-
-msgid "teammanager.team_detail.column_location"
-msgstr "Location"
-
-msgid "teammanager.team_detail.edit_member"
-msgstr "Edit"
-
-msgid "teammanager.team_detail.delete_member"
-msgstr "Delete"
-
-msgid "teammanager.team_leave_rename.open_workflow"
-msgstr "Leave club / rename"
-
-msgid "teammanager.team_detail.add_csv"
-msgstr "+add .csv"
-
-msgid "teammanager.team_detail.add_member"
-msgstr "+add"
-
-msgid "teammanager.team_detail.delete_team_confirm"
-msgstr "Really delete this team? This cannot be undone."
-
-msgid "teammanager.team_detail.delete_team"
-msgstr "Delete"
-
-msgid "teammanager.team_detail.edit_team"
-msgstr "Edit"
 
 msgid "teammanager.club_detail.edit_link"
 msgstr "Edit club"
@@ -489,41 +465,6 @@ msgstr "No games this season."
 msgid "teammanager.club_lists.no_gamedays"
 msgstr "No gamedays at the venue this season."
 
-msgid "teammanager.create_team.title"
-msgstr "Create team"
-
-msgid "teammanager.create_team.heading"
-msgstr "Add team"
-
-msgid "teammanager.create_team.submit"
-msgstr "Submit"
-
-msgid "teammanager.create_user.title"
-msgstr "Create user"
-
-msgid "teammanager.create_user.heading"
-msgstr "Add user"
-
-msgid "teammanager.create_user.submit"
-msgstr "Submit"
-
-#, python-format
-msgid "teammanager.edit_team.title %(name)s"
-msgstr "Edit %(name)s"
-
-msgid "teammanager.edit_team.submit"
-msgstr "Submit"
-
-#, python-format
-msgid "teammanager.edit_user.title %(first_name)s%(last_name)s"
-msgstr "Edit %(first_name)s %(last_name)s"
-
-msgid "teammanager.edit_user.submit"
-msgstr "Submit"
-
-msgid "teammanager.player_detail.title"
-msgstr "Player detail"
-
 msgid "teammanager.achievements.title"
 msgstr "Achievements"
 
@@ -538,21 +479,6 @@ msgstr "Remove"
 
 msgid "teammanager.achievements.add"
 msgstr "Add"
-
-msgid "teammanager.show_teams.title"
-msgstr "Teams"
-
-msgid "teammanager.show_teams.column_name"
-msgstr "Name"
-
-msgid "teammanager.show_teams.column_division"
-msgstr "Division"
-
-msgid "teammanager.show_teams.column_location"
-msgstr "Location"
-
-msgid "teammanager.show_teams.add"
-msgstr "add +"
 
 #, python-format
 msgid "teammanager.team_dashboard.og_description %(team)s"
@@ -868,6 +794,37 @@ msgid "teammanager.team_dashboard.standings.quotient_short"
 msgstr "Pct"
 
 #, python-format
+msgid "teammanager.team_edit.title %(name)s"
+msgstr "Edit team: %(name)s"
+
+#, python-format
+msgid "teammanager.team_edit.heading %(name)s"
+msgstr "Edit team: %(name)s"
+
+msgid "teammanager.team_edit.intro"
+msgstr ""
+"Edit the logo, display name, association, club and category. The other team "
+"data is read-only."
+
+msgid "teammanager.team_edit.readonly_heading"
+msgstr "Team data"
+
+msgid "teammanager.team_edit.readonly_location"
+msgstr "Location"
+
+msgid "teammanager.team_edit.member_clubs"
+msgstr "Member clubs"
+
+msgid "teammanager.team_edit.editable_heading"
+msgstr "Editable fields"
+
+msgid "teammanager.team_edit.save"
+msgstr "Save"
+
+msgid "teammanager.team_edit.cancel"
+msgstr "Cancel"
+
+#, python-format
 msgid "teammanager.team_leave_rename.detail_title %(name)s"
 msgstr "Request: %(name)s"
 
@@ -1011,39 +968,50 @@ msgstr "Status"
 msgid "teammanager.team_leave_rename.empty"
 msgstr "No requests."
 
-msgid "teammanager.upload_csv.title"
-msgstr "Upload CSV"
+msgid "teammanager.overview.title"
+msgstr "My teams"
 
-msgid "teammanager.upload_csv.file_label"
-msgstr "Upload a file"
+msgid "teammanager.overview.intro"
+msgstr "Teams and clubs you manage or belong to."
 
-msgid "teammanager.upload_csv.file_help"
-msgstr "Only CSV files are accepted"
+msgid "teammanager.overview.group_by"
+msgstr "Group by"
 
-msgid "teammanager.upload_csv.submit"
-msgstr "Upload"
+msgid "teammanager.overview.action_dashboard"
+msgstr "Dashboard"
 
-msgid "teammanager.upload_csv.example_heading"
-msgstr "The CSV file should look like this:"
+msgid "teammanager.overview.action_report"
+msgstr "Reports"
 
-msgid "teammanager.upload_csv.column_first_name"
-msgstr "First name"
+msgid "teammanager.overview.action_edit"
+msgstr "Edit"
 
-msgid "teammanager.upload_csv.column_last_name"
-msgstr "Last name"
+msgid "teammanager.overview.action_history"
+msgstr "History"
 
-msgid "teammanager.upload_csv.column_player_number"
-msgstr "Player number"
+msgid "teammanager.overview.action_roles"
+msgstr "Roles"
 
-msgid "teammanager.upload_csv.column_position"
-msgstr "Position"
+msgid "teammanager.overview.column_team"
+msgstr "Team"
 
-msgid "teammanager.upload_csv.column_birthdate"
-msgstr "Birthdate"
+msgid "teammanager.overview.column_club"
+msgstr "Club"
 
-#, python-format
-msgid "teammanager.upload_csv.example_player %(number)s"
-msgstr "Player %(number)s"
+msgid "teammanager.overview.column_league"
+msgstr "League"
+
+msgid "teammanager.overview.column_actions"
+msgstr "Actions"
+
+msgid "teammanager.overview.sg_badge"
+msgstr "SG"
+
+msgid "teammanager.overview.action_move"
+msgstr "Move team"
+
+msgid "teammanager.overview.empty"
+msgstr "No teams or clubs are assigned to you yet."
 
 msgid "teammanager.club_edit.venue_map_searching"
 msgstr "Looking up address ..."
@@ -1059,18 +1027,3 @@ msgstr "Team display name edited"
 
 msgid "teammanager.club_edit.saved"
 msgstr "Club profile saved."
-
-msgid "teammanager.team_detail.delete_team_in_use"
-msgstr "The team still has games or other linked data and cannot be deleted."
-
-msgid "teammanager.csv.not_a_csv_file"
-msgstr "This is not a CSV file."
-
-msgid "teammanager.csv.team_not_found"
-msgstr "Team not found."
-
-msgid "teammanager.csv.unreadable"
-msgstr "The CSV file is empty or cannot be read."
-
-msgid "teammanager.csv.invalid_row"
-msgstr "Line %(line)s is invalid. Nothing was imported."

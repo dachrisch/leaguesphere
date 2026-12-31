@@ -24,33 +24,26 @@ def _render(template_name, language, context=None):
 
 
 class TeammanagerTemplateCatalogTest(SimpleTestCase):
-    def test_upload_csv_page_renders_in_both_languages(self):
-        german = _render("uploadplayerscsv.html", "de")
-        english = _render("uploadplayerscsv.html", "en")
+    def test_team_overview_renders_in_both_languages(self):
+        context = {
+            "groups": [],
+            "group_by": "club",
+            "group_options": [
+                {"key": "league", "label": "Liga", "active": False},
+                {"key": "club", "label": "Verein", "active": True},
+            ],
+        }
+        german = _render("team_overview.html", "de", context)
+        english = _render("team_overview.html", "en", context)
 
-        assert "Datei hochladen" in german
-        assert "Nur CSV-Dateien werden akzeptiert" in german
-        assert "Die CSV-Datei sollte so aussehen:" in german
-        assert "Spieler 1" in german
+        assert "Meine Teams" in german
+        assert "Gruppieren nach" in german
+        assert "Dir sind noch keine Teams" in german
 
-        assert "Upload a file" in english
-        assert "Only CSV files are accepted" in english
-        assert "The CSV file should look like this:" in english
-        assert "Player 1" in english
-
-        assert "teammanager.upload_csv" not in german + english
-
-    def test_show_teams_page_renders_in_both_languages(self):
-        german = _render("showTeams.html", "de", {"teams": []})
-        english = _render("showTeams.html", "en", {"teams": []})
-
-        assert "Ort" in german
-        assert "Hinzufügen +" in german
-
-        assert "Location" in english
-        assert "Ort" not in english
-        assert "add +" in english
-        assert "teammanager.show_teams" not in german + english
+        assert "My teams" in english
+        assert "Group by" in english
+        assert "No teams or clubs" in english
+        assert "teammanager.overview." not in german + english
 
     def test_club_detail_page_renders_in_both_languages(self):
         context = {

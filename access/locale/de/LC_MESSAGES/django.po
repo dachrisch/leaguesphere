@@ -18,114 +18,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "access.action.gameday.read.label"
-msgstr "Spieltage ansehen"
-
-msgid "access.action.standings.read.label"
-msgstr "Tabellen ansehen"
-
-msgid "access.action.gameday.read_draft.label"
-msgstr "Entwürfe ansehen"
-
-msgid "access.action.gameday.create.label"
-msgstr "Spieltag anlegen"
-
-msgid "access.action.gameday.edit.label"
-msgstr "Spieltag bearbeiten und veröffentlichen"
-
-msgid "access.action.team.manage.label"
-msgstr "Teams verwalten"
-
-msgid "access.action.club.manage.label"
-msgstr "Verein verwalten"
-
-msgid "access.action.template.share.label"
-msgstr "Vorlage teilen"
-
-msgid "access.action.template.share_global.label"
-msgstr "Vorlage global teilen"
-
-msgid "access.action.team.create_mock.label"
-msgstr "Platzhalter-Teams anlegen"
-
-msgid "access.action.game.score.label"
-msgstr "Spiel werten"
-
-msgid "access.action.game.assign_officials.label"
-msgstr "Schiedsrichter eines Spiels setzen"
-
-msgid "access.action.game.release_lock.label"
-msgstr "Gerätesperre lösen"
-
-msgid "access.action.roster.read.label"
-msgstr "Kader ansehen"
-
-msgid "access.action.roster.edit.label"
-msgstr "Kader bearbeiten"
-
-msgid "access.action.transfer.approve.label"
-msgstr "Transfer bestätigen"
-
-msgid "access.action.passcheck.read.label"
-msgstr "Passkontrolle ansehen"
-
-msgid "access.action.passcheck.run.label"
-msgstr "Passkontrolle durchführen"
-
-msgid "access.action.officials.assign.label"
-msgstr "Schiedsrichter einteilen"
-
-msgid "access.action.officials.read_unmasked.label"
-msgstr "Schiedsrichternamen unmaskiert sehen"
-
-msgid "access.action.officials.manage.label"
-msgstr "Schiedsrichterabteilung"
-
-msgid "access.action.matchreport.read.label"
-msgstr "Spielberichte ansehen"
-
-msgid "access.action.league.overview.label"
-msgstr "Liga-Übersicht"
-
-msgid "access.action.analytics.read.label"
-msgstr "Nutzungsanalyse ansehen"
-
-msgid "access.action.dbaccess.request.label"
-msgstr "Datenbankzugang beantragen"
-
-msgid "access.action.league.configure.label"
-msgstr "Liga konfigurieren"
-
-msgid "access.action.league.create.label"
-msgstr "Liga anlegen"
-
-msgid "access.action.platform.configure.label"
-msgstr "Plattform konfigurieren"
-
-msgid "access.action.people.manage.label"
-msgstr "Rollen verwalten"
-
-msgid "access.preset.SYSTEM_ADMIN.label"
-msgstr "Systemadmin"
-
-msgid "access.preset.LEAGUE_ADMIN.label"
-msgstr "Liga-Admin"
-
-msgid "access.preset.TEAM_MANAGER.label"
-msgstr "Teammanager"
-
-msgid "access.preset.CLUB_MANAGER.label"
-msgstr "Vereinsmanager"
-
-msgid "access.preset.SCOREKEEPER.label"
-msgstr "Spielwerter"
-
-msgid "access.preset.TEAM_ACCOUNT.label"
-msgstr "Teamkonto"
-
-msgid "access.preset.OFFICIALS_COORDINATOR.label"
-msgstr "Schiedsrichter-Koordination"
-
 msgid "access.admin.rows_set_one"
 msgid_plural "access.admin.rows_set_other"
 msgstr[0] "%(count)s Zeile auf %(mode)s gesetzt"
@@ -133,6 +25,29 @@ msgstr[1] "%(count)s Zeilen auf %(mode)s gesetzt"
 
 msgid "access.admin.set_mode"
 msgstr "Ausgewählte Zeilen auf %(mode)s setzen"
+
+msgid "access.ui.area"
+msgstr "Bereich"
+
+msgid "access.forms.area_placeholder"
+msgstr "Bereich suchen …"
+
+msgid "access.impersonation.blocked_title"
+msgstr "Ansicht als Benutzer gesperrt"
+
+msgid "access.impersonation.blocked_heading"
+msgstr "Änderungen sind in der Ansicht als Benutzer gesperrt"
+
+msgid "access.impersonation.blocked_lead"
+msgstr "Sie sehen die App gerade als"
+
+msgid "access.impersonation.blocked_rules"
+msgstr ""
+"an. In dieser Ansicht sind nur lesende Seiten erlaubt. Kehren Sie zuerst zu "
+"Ihrem eigenen Konto zurück, um etwas zu ändern."
+
+msgid "access.impersonation.blocked_back"
+msgstr "Zurück zu"
 
 msgid "access.admin.delete_blocked"
 msgstr ""
@@ -171,6 +86,12 @@ msgstr "Ein Team mit Verein kann nicht zur Spielgemeinschaft werden."
 msgid "access.admin.sg_clubs_require_sg"
 msgstr ""
 "Nur eine ausdrücklich markierte Spielgemeinschaft hat Mitgliedsvereine."
+
+msgid "access.menu.rollen_verwalten"
+msgstr "Rollen-Verwaltung"
+
+msgid "access.menu.liga_verwaltung"
+msgstr "Liga-Verwaltung"
 
 msgid "access.invitations.not_allowed"
 msgstr "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
@@ -271,6 +192,21 @@ msgstr "Liga: %(name)s"
 msgid "access.requests.scope_team"
 msgstr "Team: %(name)s"
 
+msgid "access.grant.type_league"
+msgstr "Liga"
+
+msgid "access.grant.type_team"
+msgstr "Team"
+
+msgid "access.grant.type_club"
+msgstr "Verein"
+
+msgid "access.grant.type_platform"
+msgstr "Plattform"
+
+msgid "access.grant.scope_platform"
+msgstr "Plattform"
+
 msgid "access.roles.not_allowed"
 msgstr "Nicht erlaubt: diese Rolle kannst du hier nicht vergeben."
 
@@ -278,23 +214,14 @@ msgid "access.roles.revoke_reason_own"
 msgstr ""
 "Eigene Rolle - eine andere Person mit Rollenverwaltung kann sie entfernen."
 
+msgid "access.roles.systemadmins_seed_only"
+msgstr "Systemadmins werden nur über Seed oder Konsole verwaltet."
+
 msgid "access.roles.revoke_reason_last"
 msgstr "Letzte Person mit Rollenverwaltung in dieser Liga."
 
 msgid "access.roles.revoke_reason_generic"
 msgstr "Deine Rechte reichen für diese Rolle nicht."
-
-msgid "access.roles.shared_account"
-msgstr ""
-"Ein gemeinsames Team- oder Verbandskonto bekommt keine Rollenverwaltung: "
-"lade die Person mit einem eigenen Konto ein."
-
-msgid "access.roles.identifier_required"
-msgstr "Bitte Benutzername oder E-Mail-Adresse angeben."
-
-msgid "access.roles.ambiguous_account"
-msgstr ""
-"Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
 
 msgid "access.roles.role_not_offered"
 msgstr "Diese Rolle kann hier nicht vergeben werden."
@@ -313,6 +240,250 @@ msgstr ""
 "Nicht erlaubt: Eigene Rollen, Rollen über den eigenen hinaus und die letzte "
 "Person mit Rollenverwaltung einer Liga können nicht entfernt werden."
 
+msgid "access.roles.shared_account"
+msgstr ""
+"Ein gemeinsames Team- oder Verbandskonto bekommt keine Rollenverwaltung: "
+"lade die Person mit einem eigenen Konto ein."
+
+msgid "access.roles.identifier_required"
+msgstr "Bitte Benutzername oder E-Mail-Adresse angeben."
+
+msgid "access.roles.ambiguous_account"
+msgstr ""
+"Kein eindeutiges aktives Konto mit diesem Namen oder dieser E-Mail-Adresse."
+
+msgid "access.audit.title"
+msgstr "Protokoll"
+
+msgid "access.audit.intro"
+msgstr ""
+"Rollenänderungen, Beitrittslinks, Eingriffe von Systemadmins und abgelehnte "
+"Zugriffe. Rollen und Eingriffe bleiben 12 Monate, abgelehnte Zugriffe 90 "
+"Tage."
+
+msgid "access.audit.roles_heading"
+msgstr "Rollen und Beitrittslinks"
+
+msgid "access.audit.column_when"
+msgstr "Wann"
+
+msgid "access.audit.column_who"
+msgstr "Wer"
+
+msgid "access.ui.what"
+msgstr "Was"
+
+msgid "access.ui.for"
+msgstr "Für"
+
+msgid "access.ui.granted"
+msgstr "vergeben"
+
+msgid "access.audit.change_revoked"
+msgstr "entzogen"
+
+msgid "access.audit.event_join_created"
+msgstr "Beitrittslink erstellt"
+
+msgid "access.audit.event_join_used"
+msgstr "Beitrittslink benutzt"
+
+msgid "access.audit.event_join_revoked"
+msgstr "Beitrittslink zurückgezogen"
+
+msgid "access.audit.event_generic"
+msgstr "Ereignis"
+
+msgid "access.audit.source_title"
+msgstr "Herkunft der übernommenen Rolle"
+
+msgid "access.audit.empty"
+msgstr "Keine Einträge."
+
+msgid "access.audit.admin_actions_heading"
+msgstr "Eingriffe von Systemadmins"
+
+msgid "access.ui.action"
+msgstr "Aktion"
+
+msgid "access.audit.column_object"
+msgstr "Objekt"
+
+msgid "access.audit.denials_heading"
+msgstr "Abgelehnte Zugriffe"
+
+msgid "access.audit.denials_route_prefix"
+msgstr "Route = interner Pfad der abgelehnten Anfrage; Platzhalter wie"
+
+msgid "access.audit.denials_route_suffix"
+msgstr "stehen für die ID."
+
+msgid "access.audit.column_route"
+msgstr "Route"
+
+msgid "access.ui.role_management"
+msgstr "Rollen-Verwaltung"
+
+msgid "access.impersonate.title"
+msgstr "Als Benutzer ansehen"
+
+msgid "access.impersonate.intro"
+msgstr ""
+"Sieh die App so, wie eine bestimmte Person sie sieht (Menüs, Rechte, "
+"Maskierung)."
+
+msgid "access.impersonate.locked_note"
+msgstr ""
+"In dieser Ansicht sind Änderungen gesperrt; mit „Zurück“ oben oder beim "
+"Abmelden sind Sie wieder"
+
+msgid "access.impersonate.search_label"
+msgstr "Benutzername, E-Mail oder Name"
+
+msgid "access.ui.search"
+msgstr "Suchen"
+
+msgid "access.impersonate.search_help"
+msgstr ""
+"Mindestens zwei Zeichen. Systemadmins und Superuser können nicht angesehen "
+"werden."
+
+msgid "access.impersonate.search_too_short"
+msgstr "Bitte mindestens zwei Zeichen eingeben."
+
+msgid "access.ui.person"
+msgstr "Person"
+
+msgid "access.ui.email"
+msgstr "E-Mail"
+
+msgid "access.impersonate.confirm_prefix"
+msgstr "Die App wirklich als"
+
+msgid "access.impersonate.confirm_suffix"
+msgstr "ansehen? Änderungen sind in dieser Ansicht gesperrt."
+
+msgid "access.impersonate.submit"
+msgstr "Ansehen"
+
+msgid "access.impersonate.no_results"
+msgstr "Keine passende Person gefunden."
+
+msgid "access.inbox.title"
+msgstr "Anfragen"
+
+msgid "access.inbox.intro"
+msgstr "Offene Anfragen, die du bearbeiten oder entscheiden kannst."
+
+msgid "access.inbox.access_requests_title"
+msgstr "Zugriffsanfragen"
+
+msgid "access.inbox.access_requests_link"
+msgstr "Anfragen ansehen"
+
+msgid "access.inbox.transfers_title"
+msgstr "Offene Spielerwechsel"
+
+msgid "access.inbox.transfers_link"
+msgstr "Spielerwechsel öffnen"
+
+msgid "access.inbox.pass_numbers_title"
+msgstr "Offene Spieleränderungen"
+
+msgid "access.inbox.pass_numbers_link"
+msgstr "Spieleränderungen öffnen"
+
+msgid "access.inbox.access_requests_intro"
+msgstr ""
+"Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung "
+"gilt."
+
+msgid "access.inbox.requester_wants"
+msgstr "möchte"
+
+msgid "access.ui.for_scope"
+msgstr "für"
+
+msgid "access.inbox.for_platform"
+msgstr "die Plattform"
+
+msgid "access.inbox.open_until"
+msgstr "Offen bis"
+
+msgid "access.inbox.note_label"
+msgstr "Notiz (optional)"
+
+msgid "access.inbox.approve"
+msgstr "Zustimmen"
+
+msgid "access.inbox.deny"
+msgstr "Ablehnen"
+
+msgid "access.inbox.pagination_label"
+msgstr "Seiten"
+
+msgid "access.ui.back"
+msgstr "Zurück"
+
+msgid "access.inbox.page"
+msgstr "Seite"
+
+msgid "access.ui.of"
+msgstr "von"
+
+msgid "access.inbox.next"
+msgstr "Weiter"
+
+msgid "access.inbox.empty"
+msgstr "Keine offenen Zugriffsanfragen."
+
+msgid "access.invitations.title"
+msgstr "Einladung"
+
+msgid "access.invitations.inviter_verb"
+msgstr "lädt"
+
+msgid "access.invitations.as_role"
+msgstr "als"
+
+msgid "access.invitations.invitee_suffix"
+msgstr "ein."
+
+msgid "access.invitations.login_button"
+msgstr "Anmelden"
+
+msgid "access.ui.signed_in_as"
+msgstr "Du bist angemeldet als"
+
+msgid "access.invitations.accept_button"
+msgstr "Einladung annehmen"
+
+msgid "access.ui.have_account"
+msgstr "Du hast schon ein Konto?"
+
+msgid "access.ui.login_link"
+msgstr "Melde dich an"
+
+msgid "access.invitations.login_then_accept"
+msgstr "und nimm die Einladung danach an."
+
+msgid "access.invitations.create_account_heading"
+msgstr "Neues Konto anlegen"
+
+msgid "access.invitations.account_email_prefix"
+msgstr "Das Konto bekommt die E-Mail-Adresse"
+
+msgid "access.invitations.create_and_accept"
+msgstr "Konto anlegen und annehmen"
+
+msgid "access.invitations.link_title"
+msgstr "Einladungslink"
+
+msgid "access.invitations.link_help"
+msgstr ""
+"Schicke diesen Link an die Person. Er gilt 14 Tage, einmal, und wird nur "
+"jetzt angezeigt."
+
 #, python-format
 msgid "access.invite_link.email_sent %(email)s"
 msgstr "Einladungs-E-Mail an %(email)s gesendet."
@@ -320,6 +491,389 @@ msgstr "Einladungs-E-Mail an %(email)s gesendet."
 msgid "access.invite_link.email_failed"
 msgstr ""
 "Einladungs-E-Mail konnte nicht gesendet werden. Bitte kopiere den Link."
+
+msgid "access.ui.copy"
+msgstr "Kopieren"
+
+msgid "access.invitations.open_noscript"
+msgstr "Bitte JavaScript einschalten, um die Einladung zu öffnen."
+
+msgid "access.invitations.open_incomplete"
+msgstr ""
+"Der Einladungslink ist unvollständig. Bitte öffne ihn noch einmal aus der "
+"Nachricht."
+
+msgid "access.join.title_suffix"
+msgstr "beitreten"
+
+msgid "access.join.intro"
+msgstr ""
+"Du beantragst eine Rolle im Team. Du bekommst sie, sobald jemand aus dem "
+"Team oder der Liga zustimmt."
+
+msgid "access.ui.role"
+msgstr "Rolle"
+
+msgid "access.join.reason_label"
+msgstr "Wer bist du? (Begründung)"
+
+msgid "access.requests.submit"
+msgstr "Beantragen"
+
+msgid "access.join.create_and_request"
+msgstr "Konto anlegen und beantragen"
+
+msgid "access.join.link_title_prefix"
+msgstr "Beitrittslink für"
+
+msgid "access.ui.valid_until"
+msgstr "Gültig bis"
+
+msgid "access.join.max_uses_prefix"
+msgstr "höchstens"
+
+msgid "access.join.max_uses_suffix"
+msgstr "mal."
+
+msgid "access.join.link_grants_prefix"
+msgstr "Wer ihn benutzt, beantragt"
+
+msgid "access.join.link_grants_suffix"
+msgstr ""
+"das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt "
+"angezeigt."
+
+msgid "access.join.open_title"
+msgstr "Team beitreten"
+
+msgid "access.join.open_noscript"
+msgstr "Bitte JavaScript einschalten, um den Beitrittslink zu öffnen."
+
+msgid "access.join.open_incomplete"
+msgstr ""
+"Der Beitrittslink ist unvollständig. Bitte scanne den QR-Code noch einmal."
+
+msgid "access.my_access.title"
+msgstr "Mein Zugang"
+
+msgid "access.my_access.intro"
+msgstr "Deine Rollen und deine gestellten Anfragen."
+
+msgid "access.my_access.roles_heading"
+msgstr "Meine Rollen"
+
+msgid "access.my_access.no_roles"
+msgstr "Noch keine Rollen."
+
+msgid "access.my_access.requests_heading"
+msgstr "Meine Anfragen"
+
+msgid "access.ui.platform"
+msgstr "Plattform"
+
+msgid "access.my_access.state_open"
+msgstr "offen"
+
+msgid "access.ui.expired"
+msgstr "abgelaufen"
+
+msgid "access.ui.withdraw"
+msgstr "Zurückziehen"
+
+msgid "access.my_access.no_requests"
+msgstr "Keine Anfragen."
+
+msgid "access.platform_roles.intro"
+msgstr ""
+"Rollen für die ganze Plattform. Änderungen gelten ab dem nächsten "
+"Seitenaufruf und werden protokolliert."
+
+msgid "access.platform_roles.title"
+msgstr "Plattform-Rollen"
+
+msgid "access.ui.source"
+msgstr "Herkunft"
+
+msgid "access.ui.granted_at"
+msgstr "Vergeben"
+
+msgid "access.ui.imported"
+msgstr "übernommen"
+
+msgid "access.ui.confirm_revoke"
+msgstr "Rolle wirklich entfernen? Das lässt sich nicht rückgängig machen."
+
+msgid "access.ui.remove"
+msgstr "Entfernen"
+
+msgid "access.platform_roles.empty"
+msgstr "Noch niemand hat eine Plattform-Rolle."
+
+msgid "access.ui.grant_role_title"
+msgstr "Rolle vergeben"
+
+msgid "access.ui.username_or_email_label"
+msgstr "Benutzername oder E-Mail-Adresse"
+
+msgid "access.ui.account_required_help"
+msgstr "Die Person braucht schon ein Konto."
+
+msgid "access.roles_index.request_title"
+msgstr "Recht beantragen"
+
+msgid "access.roles_index.intro"
+msgstr ""
+"Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab "
+"dem nächsten Seitenaufruf."
+
+msgid "access.roles_index.search_label"
+msgstr "Liga, Team oder Person suchen"
+
+msgid "access.roles_index.no_results_prefix"
+msgstr "Nichts gefunden für"
+
+msgid "access.roles_index.show_all"
+msgstr "Alle anzeigen"
+
+msgid "access.roles_index.filtered_by"
+msgstr "Gefiltert nach"
+
+msgid "access.roles_index.platform_scope_option"
+msgstr "Plattform (Schiedsrichter-Koordination)"
+
+msgid "access.ui.people"
+msgstr "Personen"
+
+msgid "access.roles_index.leagues_heading"
+msgstr "Ligen"
+
+msgid "access.roles_index.teams_heading"
+msgstr "Teams"
+
+msgid "access.roles_index.clubs_heading"
+msgstr "Vereine"
+
+msgid "access.roles_index.request_intro"
+msgstr "Beantrage hier das Recht, das dir fehlt."
+
+msgid "access.roles_index.scope_label"
+msgstr "Wo"
+
+msgid "access.roles_index.officials_coordination_option"
+msgstr "Schiedsrichter-Koordination"
+
+msgid "access.roles_index.role_help"
+msgstr ""
+"Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt "
+"es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, "
+"die Schiedsrichter-Koordination für die Plattform."
+
+msgid "access.roles_index.reason_label"
+msgstr "Begründung"
+
+msgid "access.ui.club"
+msgstr "Verein"
+
+msgid "access.ui.team"
+msgstr "Team"
+
+msgid "access.roles_scope.view_audit_link"
+msgstr "Protokoll ansehen"
+
+msgid "access.ui.changes_effective_next_request"
+msgstr ""
+"Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
+
+msgid "access.ui.roles"
+msgstr "Rollen"
+
+msgid "access.roles_scope.rows_help"
+msgstr "Eine Person kann mehrere Zeilen haben - eine je Rolle."
+
+msgid "access.ui.single_right_tooltip"
+msgstr "Ein einzelnes Recht statt einer Rolle"
+
+msgid "access.ui.single_right_badge"
+msgstr "Einzelrecht"
+
+msgid "access.ui.team_account_tooltip"
+msgstr ""
+"Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der "
+"Rollenverwaltung"
+
+msgid "access.ui.team_account_badge"
+msgstr "Teamkonto"
+
+msgid "access.roles_scope.source_legend_title"
+msgstr "Herkunft:"
+
+msgid "access.roles_scope.source_legend_granted"
+msgstr "„vergeben“ wurde über diese Seite erteilt."
+
+msgid "access.roles_scope.source_legend_imported"
+msgstr ""
+"„übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:"
+
+msgid "access.roles_scope.source_legend_demo_title"
+msgstr "Aus den Demo-Daten übernommen"
+
+msgid "access.roles_scope.source_legend_demo"
+msgstr "Demo-Daten"
+
+msgid "access.roles_scope.source_legend_team_account_title"
+msgstr "Gemeinsames Konto eines Teams"
+
+msgid "access.roles_scope.source_legend_team_account"
+msgstr "gemeinsames Teamkonto"
+
+msgid "access.roles_scope.source_legend_staff_title"
+msgstr "Bisheriges Mitarbeiterkonto"
+
+msgid "access.roles_scope.source_legend_staff"
+msgstr "bisherige Mitarbeiterkonten"
+
+msgid "access.roles_scope.source_legend_other"
+msgstr "weitere Quellen entsprechend ihrem Altsystem."
+
+msgid "access.roles_scope.empty"
+msgstr "Noch niemand hat hier eine Rolle."
+
+msgid "access.ui.single_right_optgroup"
+msgstr "Erweitert: ein einzelnes Recht"
+
+msgid "access.roles_scope.invite_heading"
+msgstr "Per E-Mail einladen"
+
+msgid "access.roles_scope.invite_email_label"
+msgstr "E-Mail-Adresse"
+
+msgid "access.roles_scope.invite_help"
+msgstr ""
+"Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an."
+
+msgid "access.roles_scope.invite_submit"
+msgstr "Einladungslink erzeugen"
+
+msgid "access.roles_scope.invitations_heading"
+msgstr "Offene Einladungen"
+
+msgid "access.roles_scope.invitations_help"
+msgstr ""
+"„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig."
+
+msgid "access.ui.valid"
+msgstr "Gültig"
+
+msgid "access.ui.until"
+msgstr "bis"
+
+msgid "access.roles_scope.regenerate_title"
+msgstr "Der bisherige Link wird ungültig"
+
+msgid "access.roles_scope.regenerate_button"
+msgstr "Neuer Link"
+
+msgid "access.roles_scope.withdraw_invitation_confirm"
+msgstr "Einladung wirklich zurückziehen? Der Link wird ungültig."
+
+msgid "access.roles_scope.join_links_heading"
+msgstr "Beitrittslink (mit QR-Code)"
+
+msgid "access.roles_scope.join_links_help"
+msgstr ""
+"Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und "
+"beantragen eine Rolle; das Recht gibt es erst nach Zustimmung."
+
+msgid "access.roles_scope.hours_option"
+msgstr "Stunden"
+
+msgid "access.roles_scope.days_option"
+msgstr "Tage"
+
+msgid "access.roles_scope.max_uses_label"
+msgstr "Höchstens"
+
+msgid "access.roles_scope.join_link_submit"
+msgstr "Beitrittslink erzeugen"
+
+msgid "access.roles_scope.active_join_links_heading"
+msgstr "Aktive Beitrittslinks"
+
+msgid "access.roles_scope.join_link_created_by"
+msgstr "Erstellt von"
+
+msgid "access.roles_scope.join_link_uses_heading"
+msgstr "Benutzt"
+
+msgid "access.roles_scope.join_link_uses_suffix"
+msgstr "benutzt"
+
+msgid "access.roles_scope.withdraw_join_link_confirm"
+msgstr ""
+"Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt "
+"werden."
+
+msgid "access.roles_scope.season_teams_heading"
+msgstr "Teams der aktuellen Saison"
+
+msgid "access.roles_scope.team_holders_title"
+msgstr "Aktive Personen mit einer Rolle in diesem Team"
+
+msgid "access.roles_scope.team_no_holders"
+msgstr "Noch niemand"
+
+msgid "access.roles_scope.no_season_teams"
+msgstr "Die Liga hat noch keine Saison mit Teams."
+
+msgid "access.roles_scope.season_clubs_heading"
+msgstr "Vereine der aktuellen Saison"
+
+msgid "access.roles_scope.league_people_heading"
+msgstr "Personen in dieser Liga"
+
+msgid "access.roles_scope.league_people_intro"
+msgstr ""
+"Alle Personen mit Rechten in dieser Liga oder einem ihrer Teams und Vereine. "
+"Zum Ansehen oder Entfernen die Person öffnen."
+
+msgid "access.roles_scope.people_count_heading"
+msgstr "Anzahl"
+
+msgid "access.user_roles.title_prefix"
+msgstr "Rollen von"
+
+msgid "access.user_roles.scope_intro"
+msgstr "Rechte auf Plattform-, Liga-, Vereins- und Teamebene."
+
+msgid "access.user_roles.filtered_by_league"
+msgstr "Gefiltert auf Liga"
+
+msgid "access.user_roles.show_all"
+msgstr "Alle Rechte anzeigen"
+
+msgid "access.user_roles.league_page_link"
+msgstr "Liga-Seite"
+
+msgid "access.user_roles.no_rights_league"
+msgstr "Diese Person hat in dieser Liga keine Rechte."
+
+msgid "access.user_roles.no_rights"
+msgstr "Diese Person hat keine Rechte."
+
+msgid "access.user_roles.scope_type_label"
+msgstr "Bereichsart"
+
+msgid "access.user_roles.scope_search_help"
+msgstr "Bereich suchen und auswählen."
+
+msgid "access.user_roles.scope_select_button"
+msgstr "Bereich wählen"
+
+msgid "access.user_roles.allowed_roles_help"
+msgstr "Nur Rollen, die du in diesem Bereich vergeben darfst."
+
+msgid "access.user_roles.no_roles_for_scope"
+msgstr "Für diesen Bereich darfst du keine Rolle vergeben."
 
 msgid "access.display.this_action"
 msgstr "diese Aktion"
@@ -336,6 +890,16 @@ msgstr "gelöschter Benutzer #%(id)s"
 msgid "access.audit.official"
 msgstr "Offizielle:r #%(id)s"
 
+msgid "access.impersonate.error_cannot_view"
+msgstr "Dieser Benutzer kann nicht angesehen werden."
+
+#, python-format
+msgid "access.impersonate.started %(user)s"
+msgstr "Du siehst die App jetzt als %(user)s. Änderungen sind gesperrt."
+
+msgid "access.impersonate.stopped"
+msgstr "Die Ansicht als Benutzer wurde beendet."
+
 msgid "access.signup.first_name"
 msgstr "Vorname"
 
@@ -351,14 +915,14 @@ msgstr "Dieser Beitrittslink gilt nicht mehr."
 msgid "access.join.username_taken"
 msgstr "Dieser Benutzername ist schon vergeben."
 
-msgid "access.requests.withdrawn"
-msgstr "Anfrage zurückgezogen."
-
 msgid "access.requests.scope_not_offered"
 msgstr "Diese Liga oder dieses Team kann man hier nicht wählen."
 
 msgid "access.requests.filed"
 msgstr "%(role)s beantragt. Du bekommst das Recht, sobald jemand zustimmt."
+
+msgid "access.requests.withdrawn"
+msgstr "Anfrage zurückgezogen."
 
 msgid "access.requests.approved_verb"
 msgstr "bestätigt"

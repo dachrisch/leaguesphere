@@ -272,6 +272,39 @@ class TestHeaderSwitcher(RenderBase):
         assert "league-switcher" not in html
 
 
+class TestMemberLeagueSlugs(RenderBase):
+    def slugs(self, request, queries):
+        from django.template import Context, Template
+
+        template = Template(
+            "{% load league_switch %}{% member_league_slugs as slugs %}"
+            "{{ slugs|join:',' }}"
+        )
+        with self.assertNumQueries(queries):
+            html = AuthzContextMiddleware(
+                lambda r: template.render(Context({"request": r}))
+            )(request)
+        return set(html.split(",")) if html else set()
+
+    @override_settings(AUTHZ_CONTEXT=False)
+    def test_off_returns_empty_without_queries(self):
+        assert self.slugs(self.request(self.la, self.w.a), 0) == set()
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_anonymous_returns_empty_without_queries(self):
+        assert self.slugs(self.request(AnonymousUser()), 0) == set()
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_missing_user_returns_empty_without_queries(self):
+        request = self.request(self.la)
+        del request.user
+        assert self.slugs(request, 0) == set()
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    def test_member_gets_the_switchable_league_slugs(self):
+        assert self.slugs(self.request(self.la, self.w.a), 2) == {"a", "b"}
+
+
 class TestBootPayload(RenderBase):
     def boot(self, html):
         start = html.index('<script id="ls-league-boot" type="application/json">')
@@ -346,8 +379,9 @@ class TestSwitcherReusesTheRequestCache(RenderBase):
         tm = self.tm_x_la_b
         self.set_mode(self.w.b, "gamedays", "on")
         self.client.force_login(tm)
-        # session, gameday, user, grants, the 403 page's menu, rollout, UNION
-        with self.assertNumQueries(7):
+        # session, gameday, user, grants, the 403 page's menu, rollout, UNION,
+        # the implicit single-league membership lookup
+        with self.assertNumQueries(8):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         assert b'data-testid="league-switcher"' in response.content

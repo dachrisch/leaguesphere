@@ -2,7 +2,6 @@
 
 import pytest
 from django.contrib.auth.models import User
-from django.utils import translation
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -26,10 +25,8 @@ class ClubCatalogueTest(SimpleTestCase):
         assert catalogue.CLUB in catalogue.SCOPE_TYPES
         assert catalogue.scope_type_of(None, None, 3) == catalogue.CLUB
         assert catalogue.scope_key_of(None, None, 3) == "club:3"
-        with translation.override("de"):
-            assert str(catalogue.PRESETS["CLUB_MANAGER"].label) == "Vereinsmanager"
-        with translation.override("en"):
-            assert str(catalogue.PRESETS["CLUB_MANAGER"].label) == "Club manager"
+        assert catalogue.PRESETS["CLUB_MANAGER"].label_de == "Vereinsmanager"
+        assert catalogue.PRESETS["CLUB_MANAGER"].label_en == "Club manager"
         assert catalogue.PRESETS["CLUB_MANAGER"].scope == catalogue.CLUB
         assert "club.manage" in catalogue.PRESETS["CLUB_MANAGER"].actions
         assert "club.manage" in catalogue.PRESETS["LEAGUE_ADMIN"].actions

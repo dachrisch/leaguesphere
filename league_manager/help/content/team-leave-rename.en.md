@@ -4,7 +4,7 @@ When a team moves to another club and gets a new name, it stays the same team: r
 
 ## Workflow
 
-1. A club manager of the current club (for a Spielgemeinschaft, of a member club) or a league admin opens **Leave club / rename** on the team page.
+1. A club manager of the current club (for a Spielgemeinschaft, of a member club) or a league admin opens **Move team** on the team under **My teams** (`/teammanager/`) (the club page also links it as **Rename or move team**).
 2. Enter the new identity: short name, team name and an optional display name.
 3. Choose a destination club or create a new club with its data; leave it empty for a rename only.
 4. Enter a reason and effective date and submit the request.

@@ -200,14 +200,6 @@ class ClubDetailTest(TestCase):
         for team in (cls.adults, cls.youth):
             cls.game.gameresult_set.create(team=team)
 
-    def test_the_team_page_links_to_the_club_profile(self):
-        url = reverse("teamdetail", kwargs={"team_id": self.adults.pk})
-        self.client.get(url)  # warm the process-wide caches
-        with self.assertNumQueries(5):
-            response = self.client.get(url)
-
-        assert club_url(self.club) in response.content.decode()
-
     def test_the_club_page_is_public_and_shows_its_profile(self):
         self.client.get(club_url(self.club))  # warm the process-wide caches
         with self.assertNumQueries(CLUB_PAGE_QUERIES):

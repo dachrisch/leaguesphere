@@ -1,0 +1,16 @@
+{% load league_switch %}
+{% member_league_slugs as switchable_league_slugs %}
+<div class="home-leagues mt-2">
+  {% for entry in league_links %}
+    {% if entry.slug in switchable_league_slugs %}
+      <form action="{% url 'switch-league' %}" class="d-inline" method="post">
+        {% csrf_token %}
+        <input name="league" type="hidden" value="{{ entry.slug }}">
+        <input name="next" type="hidden" value="{{ entry.dashboard_url }}">
+        <button class="home-league-link" type="submit">{{ entry.name }}</button>
+      </form>
+    {% else %}
+      <a class="home-league-link" href="{{ entry.dashboard_url }}">{{ entry.name }}</a>
+    {% endif %}
+  {% endfor %}
+</div>

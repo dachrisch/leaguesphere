@@ -326,7 +326,9 @@ class AccountEntryTests(SimpleTestCase):
         user = SimpleNamespace(is_authenticated=True)
         access = {
             "my_url": reverse("access-my"),
-            "inbox_url": reverse("access-inbox"),
+            "roles_url": reverse("access-people"),
+            "manage_roles": True,
+            "inbox_url": reverse("requests-inbox"),
             "count": 2,
         }
         with translation.override("de"):
@@ -334,7 +336,11 @@ class AccountEntryTests(SimpleTestCase):
 
         accounts = self._accounts(catalogue)
         assert "account-league-manager-nav-my-accesses" in accounts
+        assert "account-league-manager-nav-roles" in accounts
         assert "account-league-manager-nav-requests" in accounts
+        roles = accounts["account-league-manager-nav-roles"]
+        assert roles["url"] == access["roles_url"]
+        assert roles["label"] == "Rollen verwalten"
         my_access = accounts["account-league-manager-nav-my-accesses"]
         assert my_access["label"] == "Meine Zugänge"
         assert my_access["url"] == access["my_url"]
@@ -352,6 +358,22 @@ class AccountEntryTests(SimpleTestCase):
         accounts = self._accounts(catalogue)
         assert "account-league-manager-nav-my-accesses" in accounts
         assert "account-league-manager-nav-requests" not in accounts
+
+    def test_roles_entry_requests_roles_without_people_manage(self):
+        user = SimpleNamespace(is_authenticated=True)
+        access = {
+            "my_url": reverse("access-my"),
+            "roles_url": reverse("access-people"),
+            "manage_roles": False,
+            "inbox_url": None,
+            "count": 0,
+        }
+        with translation.override("de"):
+            catalogue = self._build(user, access=access)
+
+        roles = self._accounts(catalogue)["account-league-manager-nav-roles"]
+        assert roles["label"] == "Rollen beantragen"
+        assert roles["url"] == access["roles_url"]
 
     def test_english_labels_come_from_the_catalog(self):
         with translation.override("en"):
@@ -499,6 +521,8 @@ class AccessHeaderMemoizationTests(SimpleTestCase):
             ):
                 assert access_header({"request": request}) == {
                     "my_url": reverse("access-my"),
+                    "roles_url": reverse("access-people"),
+                    "manage_roles": False,
                     "inbox_url": None,
                     "count": 0,
                 }
@@ -524,7 +548,9 @@ class AccessHeaderMemoizationTests(SimpleTestCase):
             ):
                 assert access_header({"request": request}) == {
                     "my_url": reverse("access-my"),
-                    "inbox_url": reverse("access-inbox"),
+                    "roles_url": reverse("access-people"),
+                    "manage_roles": True,
+                    "inbox_url": reverse("requests-inbox"),
                     "count": 3,
                 }
 

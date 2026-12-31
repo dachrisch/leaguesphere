@@ -1,18 +1,18 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3" style="max-width: 40rem">
-        <h1 class="h4 mb-1">Beitrittslink für {{ link.team.name }}</h1>
+        <h1 class="h4 mb-1">{% translate "access.join.link_title_prefix" %} {{ link.team.description|default:link.team.name }}</h1>
         <p>
-            Gültig bis {{ link.expires_at|date:"d.m.Y H:i" }}, höchstens {{ link.max_uses }}-mal.
-            Wer ihn benutzt, beantragt <strong>{{ role_label }}</strong> (oder eine andere Rolle, die du vergeben darfst);
-            das Recht gibt es erst nach Zustimmung. Link und QR-Code werden nur jetzt angezeigt.
+            {% translate "access.ui.valid_until" %} {{ link.expires_at|date:"d.m.Y H:i" }}, {% translate "access.join.max_uses_prefix" %} {{ link.max_uses }}-{% translate "access.join.max_uses_suffix" %}
+            {% translate "access.join.link_grants_prefix" %} <strong>{{ role_label }}</strong>;
+            {% translate "access.join.link_grants_suffix" %}
         </p>
         <div class="text-center mb-3" id="join-qr">{{ qr|safe }}</div>
         <div class="input-group mb-3">
             <input class="form-control" id="join-link" readonly value="{{ url }}">
             <button class="btn btn-outline-secondary" type="button"
-                    onclick="navigator.clipboard.writeText(document.getElementById('join-link').value)">Kopieren</button>
+                    onclick="navigator.clipboard.writeText(document.getElementById('join-link').value)">{% translate "access.ui.copy" %}</button>
         </div>
-        <a class="btn btn-primary w-100" href="{{ back_url }}">Zurück</a>
+        <a class="btn btn-primary w-100" href="{{ back_url }}">{% translate "access.ui.back" %}</a>
     </div>
 {% endblock %}

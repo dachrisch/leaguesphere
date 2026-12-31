@@ -115,6 +115,26 @@ class LeaguePageTest(RolesTestBase):
         assert all(r.revoke_reason for r in response.context["grants"])
         assert "Eigene Rolle" in body
 
+    # query-assertion-exempt: template link only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_system_admin_gets_a_prominent_audit_link_on_the_league_page(self):
+        sa = User.objects.create_user("sa-audit-link")
+        Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
+        response = self.get(sa, self.league_url())
+        assert response.status_code == 200
+        audit_url = reverse("access-audit-league", kwargs={"pk": self.w.a.pk})
+        body = response.content.decode()
+        assert f'class="btn btn-sm btn-outline-secondary" href="{audit_url}"' in body
+        assert body.count(f'href="{audit_url}"') == 1
+
+    # query-assertion-exempt: template label only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_league_page_shows_the_full_team_name(self):
+        # F11: the league page names a team by its description (full name)
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.la, self.league_url())
+        body = response.content.decode()
+        assert "Munich Spatzen 2" in body
+        assert f">{self.w.x.name}<" not in body
+
     # query-assertion-exempt: counts and labels only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
     def test_league_page_counts_role_holders_per_team(self):
         # a second role for tm on X is still one person; an inactive account
@@ -304,6 +324,18 @@ class TeamPageTest(RolesTestBase):
         assert Grant.objects.get(user=self.target).preset == "SCOREKEEPER"
         assert self.get(self.tm, self.team_url(self.w.y)).status_code == 403
 
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: rule outcome; the active league must not narrow the scope page
+    def test_scope_pages_ignore_another_active_league(self):
+        self.on()
+        self.client.force_login(self.la)
+        session = self.client.session
+        session["active_league"] = self.w.b.pk
+        session.save()
+        pin_request_path_caches()
+        assert self.client.get(self.team_url()).status_code == 200
+        assert self.client.get(self.league_url()).status_code == 200
+
     def test_team_account_cannot_manage_people(self):
         # D42: TEAM_ACCOUNT holds no people.manage
         assert self.get(self.account, self.team_url()).status_code == 403
@@ -322,8 +354,9 @@ class IndexTest(RolesTestBase):
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         self.client.force_login(sa)
         pin_request_path_caches()
-        # session, user, grants, leagues, rollout rows, the league menu
-        with self.assertNumQueries(6):
+        # session, user, grants, leagues, rollout rows, the requestable
+        # scopes, the league menu
+        with self.assertNumQueries(8):
             response = self.client.get(reverse("access-people"))
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         response = self.get(self.tm, reverse("access-people"))
@@ -331,8 +364,15 @@ class IndexTest(RolesTestBase):
         response = self.get(self.la, reverse("access-people"))
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
 
-    def test_index_refuses_without_scopes(self):
+    def test_index_serves_the_request_form_without_managed_scopes(self):
         self.on()
+        response = self.get(self.target, reverse("access-people"))
+        assert response.status_code == 200
+        assert response.context["manage_roles"] is False
+        assert "Recht beantragen" in response.content.decode()
+        assert 'id="request-form"' in response.content.decode()
+        assert response.context["scopes"]
+        set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.get(self.target, reverse("access-people")).status_code == 403
 
 
@@ -348,13 +388,35 @@ class IndexSearchTest(RolesTestBase):
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         self.client.force_login(sa)
         pin_request_path_caches()
-        # the same six queries: the scopes are loaded as before, filtered in Python
-        with self.assertNumQueries(6):
+        # the scopes are loaded as before, filtered in Python; F5 adds the
+        # account, team and club search queries of a platform manager and the
+        # request form asks for the requestable scopes
+        with self.assertNumQueries(11):
             response = self.client.get(reverse("access-people"), {"q": "A"})
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         assert response.context["query"] == "A"
         response = self.get(self.tm, reverse("access-people") + "?q=x")
         assert [t.name for t in response.context["teams"]] == ["X"]
+
+    # query-assertion-exempt: result set only; the search path's query count is pinned in test_a_league_admin_finds_league_teams_by_full_name
+    def test_search_matches_a_team_description(self):
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.tm, reverse("access-people") + "?q=spatzen")
+        assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
+        assert "Munich Spatzen 2" in response.content.decode()
+
+    # query-assertion-exempt: search outcome; the flat page cost is asserted by queries=13 on the second search in the test
+    def test_a_league_admin_finds_league_teams_by_full_name(self):
+        # F9: a league admin searches the teams of the league they administer
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
+        response = self.get(self.la, reverse("access-people") + "?q=munich")
+        assert response.status_code == 200
+        assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
+        # session, user, grants, the league, rollout, the reachable scope ids
+        # (season/teams/SLT rows + the clubs/people searches), the requestable
+        # scopes, the league menu: constant in the number of teams/people
+        other = self.get(self.la, reverse("access-people") + "?q=zzz", queries=15)
+        assert other.context["teams"] == []
 
     def test_search_without_a_match_keeps_the_page(self):
         response = self.get(self.tm, reverse("access-people") + "?q=zzz")
@@ -372,9 +434,13 @@ class IndexSearchTest(RolesTestBase):
         assert 'for="scope-search"' in body
 
     def test_search_does_not_bypass_the_scope_decision(self):
-        assert (
-            self.get(self.target, reverse("access-people") + "?q=a").status_code == 403
-        )
+        response = self.get(self.target, reverse("access-people") + "?q=a")
+        assert response.status_code == 200
+        assert response.context["leagues"] == []
+        assert response.context["teams"] == []
+        assert response.context["clubs"] == []
+        assert response.context["people"] == []
+        assert 'id="request-form"' in response.content.decode()
 
 
 class MenuTest(RolesTestBase):
@@ -403,7 +469,7 @@ class MenuTest(RolesTestBase):
     def test_present_for_managers_when_on(self):
         self.on()
         assert self.items(self.la)[0]["url"] == reverse("access-people")
-        assert self.items(self.tm)[0]["name"] == "Rollen verwalten"
+        assert self.items(self.tm)[0]["name"] == "Rollen-Verwaltung"
         sa = User.objects.create_user("sa")
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         assert self.items(sa)
@@ -413,6 +479,26 @@ class MenuTest(RolesTestBase):
         from django.contrib.auth.models import AnonymousUser
 
         assert self.items(AnonymousUser()) == []
+
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: menu label names only
+    def test_menu_names_translate(self):
+        from django.utils import translation
+
+        self.on()
+        with translation.override("en"):
+            assert [item["name"] for item in self.items(self.tm)] == ["Role management"]
+            assert (
+                translation.gettext("access.menu.liga_verwaltung")
+                == "League administration"
+            )
+        with translation.override("de"):
+            assert [item["name"] for item in self.items(self.tm)] == [
+                "Rollen-Verwaltung"
+            ]
+            assert (
+                translation.gettext("access.menu.liga_verwaltung") == "Liga-Verwaltung"
+            )
 
     @override_settings(AUTHZ_CONTEXT=True)
     def test_absent_for_team_whose_league_is_off(self):

@@ -793,6 +793,14 @@ class TeamManagementTest(LeagueAdminBase):
         assert team in row.teams.all()
 
     # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
+    def test_the_team_change_page_renders_without_the_add_only_league_field(self):
+        response = self.client.get(
+            reverse("access:gamedays_team_change", args=[self.w.x.pk])
+        )
+        assert response.status_code == 200
+        assert 'name="league"' not in response.content.decode()
+
+    # query-assertion-exempt: rule outcome; the page and write costs are measured in QueryBudgetTest
     def test_a_league_admin_renames_their_team(self):
         response = self.client.post(
             reverse("access:gamedays_team_change", args=[self.w.x.pk]),

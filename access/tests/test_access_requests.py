@@ -16,6 +16,7 @@ from access.service.rollout import set_rollout
 from access.tests.test_roles import RolesTestBase
 from core.authz import REFUSED_DETAIL, Actor
 from core.authz.views import REFUSAL_ATTR, refusal, refusal_scope
+from gamedays.models import SeasonLeagueTeam, Team
 from gamedays.tests.setup_factories.request_caches import pin_request_path_caches
 
 
@@ -86,6 +87,44 @@ class ApproversTest(RequestTestBase):
             for bad in ("", "league:x", "team:99999", "sys:1", "game:1"):
                 with self.assertRaises(LookupError):
                     service.parse_scope(bad)
+
+
+class ClubApproverInboxTest(RequestTestBase):
+    """F4: a club manager sees team requests for the club's (and SG) teams."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.club_mgr = User.objects.create_user("clubmgr")
+        Grant.objects.grant(
+            cls.club_mgr, preset="CLUB_MANAGER", club=cls.w.club_a, by=SYSTEM
+        )
+
+    # query-assertion-exempt: inbox membership outcome; the inbox query budget is pinned in InboxCostTest
+    def test_a_club_manager_sees_a_team_request_of_the_clubs_team(self):
+        row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
+        actor = self.actor(self.club_mgr)
+        assert service.may_decide(actor, row) is True
+        assert [r.pk for r in service.inbox(actor)] == [row.pk]
+        self.client.force_login(self.club_mgr)
+        pin_request_path_caches()
+        response = self.client.get(reverse("requests-inbox"))
+        assert response.status_code == 200
+        assert f'data-request="{row.pk}"'.encode() in response.content
+
+    # query-assertion-exempt: inbox membership outcome; the inbox query budget is pinned in InboxCostTest
+    def test_a_club_manager_sees_a_team_request_of_a_co_owned_sg_team(self):
+        sg = Team.objects.create(
+            name="SG World", description="SG World", club=None, is_sg=True
+        )
+        sg.sg_clubs.set([self.w.club_a, self.w.club_b])
+        SeasonLeagueTeam.objects.get(season=self.w.season, league=self.w.a).teams.add(
+            sg
+        )
+        row = self.file(self.target, "SCOREKEEPER", f"team:{sg.pk}")
+        actor = self.actor(self.club_mgr)
+        assert service.may_decide(actor, row) is True
+        assert [r.pk for r in service.inbox(actor)] == [row.pk]
 
 
 class FileAndDecideTest(RequestTestBase):
@@ -221,20 +260,17 @@ class FileAndDecideTest(RequestTestBase):
 
 
 class PagesTest(RequestTestBase):
-    # query-assertion-exempt: the page is measured through self.get(queries=8)
-    def test_my_access_page_and_free_form(self):
+    # query-assertion-exempt: the page is measured through the request-form tests below
+    def test_my_access_shows_roles_and_requests_without_a_request_form(self):
         url = reverse("access-my") + f"?action=roster.edit&scope=team:{self.w.x.pk}"
-        # session, user, rollout, grants, own requests, leagues, teams, the
-        # league menu (the held scopes' names add a query each only when the
-        # user holds a scoped grant; target holds none here)
-        response = self.get(self.target, url, queries=8)
+        response = self.get(self.target, url)
         assert response.status_code == 200
         body = response.content.decode()
-        assert re.search(r'<option value="roster.edit"[^>]*selected', body)
-        assert re.search(rf'<option value="team:{self.w.x.pk}"[^>]*selected', body)
-        assert response.context["scopes"][0][0] == "A"
+        assert 'id="request-form"' not in body
+        assert 'name="request-scope"' not in body
+        assert "Meine Rollen" in body and "Meine Anfragen" in body
         self.client.post(
-            reverse("access-my"),
+            reverse("access-people"),
             {"scope": f"team:{self.w.x.pk}", "role": "roster.edit", "reason": "x"},
         )
         row = AccessRequest.objects.get(requester=self.target)
@@ -243,22 +279,26 @@ class PagesTest(RequestTestBase):
             reverse("access-my"), {"withdraw": row.pk}, follow=True
         )
         assert "zurückgezogen" in response.content.decode()
+        response = self.client.post(reverse("access-my"), {})
+        assert response.status_code == 303
+        assert response["Location"] == reverse("access-my")
 
-    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_page_and_free_form
+    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
     def test_my_access_names_the_held_scope(self):
         response = self.get(self.tm, reverse("access-my"))
         body = response.content.decode()
         assert self.w.x.name in body
         assert f"Team {self.w.x.pk}" not in body
 
-    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_page_and_free_form
+    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
     def test_request_form_defaults_to_a_pair_the_server_accepts(self):
-        response = self.get(self.target, reverse("access-my"))
+        response = self.get(self.target, reverse("access-people"))
         scope = response.context["selected_scope"]
         role = response.context["selected_role"]
         league, team = service.parse_scope(scope)
         service.target(role, league, team)  # raises RequestError if it refuses
         body = response.content.decode()
+        assert 'id="request-form"' in body
         assert re.search(rf'<option value="{scope}"[^>]*selected', body)
         assert re.search(rf'<option value="{role}"[^>]*selected', body)
         # every role says which scopes it fits, for the filter (and the text)
@@ -266,64 +306,100 @@ class PagesTest(RequestTestBase):
         assert 'data-scope="league"' in body
         assert 'data-scope="platform"' in body
 
+    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
+    def test_request_form_on_people_page_files_and_prefills(self):
+        url = reverse("access-people") + f"?action=roster.edit&scope=team:{self.w.x.pk}"
+        response = self.get(self.target, url)
+        assert response.status_code == 200
+        body = response.content.decode()
+        assert re.search(r'<option value="roster.edit"[^>]*selected', body)
+        assert re.search(rf'<option value="team:{self.w.x.pk}"[^>]*selected', body)
+        assert response.context["scopes"][0][0] == "A"
+        response = self.client.post(
+            reverse("access-people"),
+            {"scope": f"team:{self.w.x.pk}", "role": "roster.edit", "reason": "y"},
+            follow=True,
+        )
+        assert response.status_code == 200
+        row = AccessRequest.objects.get(requester=self.target)
+        assert (row.action, row.reason) == ("roster.edit", "y")
+
+    # query-assertion-exempt: page content only
+    def test_a_manager_sees_management_and_the_request_form_on_people_page(self):
+        response = self.get(self.la, reverse("access-people"))
+        body = response.content.decode()
+        assert "Rollen-Verwaltung" in body
+        assert 'id="request-form"' in body
+        assert "A" in body
+
     # query-assertion-exempt: page content only; the inbox page cost is measured in test_inbox_page_approves
     def test_inbox_names_the_requester(self):
+        Team.objects.filter(pk=self.w.x.pk).update(description="Munich Spatzen 2")
         self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        response = self.get(self.tm, reverse("access-inbox"))
+        response = self.get(self.tm, reverse("requests-inbox"))
         body = response.content.decode()
         assert self.target.username in body
         assert "t@example.org" in body
+        # the scope names the team by its full name (description)
+        assert "Munich Spatzen 2" in body
+        mine = self.get(self.target, reverse("access-my"))
+        assert "Munich Spatzen 2" in mine.content.decode()
 
-    # query-assertion-exempt: refusal outcomes; the page is measured in test_my_access_page_and_free_form
-    def test_my_access_refusals(self):
+    # query-assertion-exempt: refusal outcomes; the page is measured in the request-form tests above
+    def test_request_refusals(self):
         self.client.force_login(self.target)
         for scope in ("team:99999", f"team:{self.w.z.pk}", "game:1"):
             response = self.client.post(
-                reverse("access-my"),
+                reverse("access-people"),
                 {"scope": scope, "role": "SCOREKEEPER"},
                 follow=True,
             )
             assert "nicht wählen" in response.content.decode()
         response = self.client.post(
-            reverse("access-my"),
+            reverse("access-people"),
             {"scope": "sys", "role": "platform.configure"},
             follow=True,
         )
         assert "so nicht beantragen" in response.content.decode()
         assert not AccessRequest.objects.exists()
         response = self.client.post(
-            reverse("access-my"), {"scope": "sys", "role": "SYSTEM_ADMIN"}, follow=True
+            reverse("access-people"),
+            {"scope": "sys", "role": "SYSTEM_ADMIN"},
+            follow=True,
         )
         assert "nicht beantragen" in response.content.decode()
         set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.client.get(reverse("access-my")).status_code == 404
+        assert self.client.get(reverse("access-people")).status_code == 403
         self.client.logout()
         assert self.client.get(reverse("access-my")).status_code == 302
+        assert self.client.get(reverse("access-people")).status_code == 302
 
     # query-assertion-exempt: the page is measured through self.get(queries=9)
     def test_inbox_page_approves(self):
         row = self.file(self.target, "SCOREKEEPER", f"team:{self.w.x.pk}")
         # session, user, grants, rollout, open requests, team's leagues, its
-        # league's season and its row (D52), the league menu
-        response = self.get(self.la, reverse("access-inbox"), queries=9)
+        # league's season and its row (D52), the request-count checks for the
+        # roster inboxes, the league menu
+        response = self.get(self.la, reverse("requests-inbox"), queries=12)
         assert [r.pk for r, _ in response.context["rows"]] == [row.pk]
         response = self.client.post(
-            reverse("access-inbox"), {"approve": row.pk, "note": "gern"}, follow=True
+            reverse("requests-inbox"), {"approve": row.pk, "note": "gern"}, follow=True
         )
         assert "bestätigt" in response.content.decode()
         assert Grant.objects.filter(user=self.target, preset="SCOREKEEPER").exists()
         response = self.client.post(
-            reverse("access-inbox"), {"deny": row.pk}, follow=True
+            reverse("requests-inbox"), {"deny": row.pk}, follow=True
         )
         assert "schon entschieden" in response.content.decode()
 
     # query-assertion-exempt: refusal outcomes; the inbox is measured in test_inbox_page_approves
     def test_inbox_refusals(self):
-        assert self.get(self.target, reverse("access-inbox")).status_code == 403
+        assert self.get(self.target, reverse("requests-inbox")).status_code == 403
         self.client.logout()
-        assert self.client.get(reverse("access-inbox")).status_code == 302
+        assert self.client.get(reverse("requests-inbox")).status_code == 302
         set_rollout(league=self.w.a, area="people", mode="off")
-        assert self.get(self.la, reverse("access-inbox")).status_code == 403
+        assert self.get(self.la, reverse("requests-inbox")).status_code == 403
 
 
 @override_settings(ROOT_URLCONF="access.tests.authz_urls", AUTHZ_CONTEXT=True)
@@ -417,12 +493,12 @@ class EdgeTest(RequestTestBase):
         with self.assertNumQueries(1):  # rollout rows
             assert service.requestable_scopes(self.actor(self.target)) == []
 
-    # query-assertion-exempt: the page is measured through self.get(queries=10)
+    # query-assertion-exempt: the page is measured through self.get(queries=8)
     def test_my_access_lists_presets_and_single_actions(self):
         Grant.objects.grant(
             self.tm, action="officials.assign", league=self.w.a, by=SYSTEM
         )
-        response = self.get(self.tm, reverse("access-my"), queries=10)
+        response = self.get(self.tm, reverse("access-my"), queries=8)
         labels = [label for label, _ in response.context["grants"]]
         assert sorted(labels) == ["Schiedsrichter einteilen", "Teammanager"]
 
@@ -542,10 +618,10 @@ class RoundTwoTest(RequestTestBase):
         for n in range(PER_PAGE + 2):
             user = U.objects.create_user(f"r{n}")
             self.file(user, "SCOREKEEPER", f"team:{self.w.x.pk}")
-        first = self.get(self.la, reverse("access-inbox"))
+        first = self.get(self.la, reverse("requests-inbox"))
         assert len(first.context["rows"]) == PER_PAGE
         assert 'id="inbox-pages"' in first.content.decode()
-        second = self.client.get(reverse("access-inbox") + "?page=2")
+        second = self.client.get(reverse("requests-inbox") + "?page=2")
         assert len(second.context["rows"]) == 2
 
 

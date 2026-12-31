@@ -36,6 +36,10 @@ Authorised users see the **Edit club** button (`/club/<slug>/edit/`) on the club
 
 The **club manager** of the club, league admins of a league in which a club team plays, and staff may edit. Guests, regular accounts and managers of other clubs do not see the link and are refused on direct access. The club manager can also maintain the display names of Spielgemeinschaften the club participates in; every change is recorded in the history of all member clubs.
 
+## Editing a team
+
+Authorised users edit a team at `/club/<slug>/team/<pk>/edit/`: **logo**, **display name**, **association**, **club** and **category** can be changed; name, team name and location are shown read-only. The permission is `roster.edit` on the team (team manager, club manager, league admin). A club change with league approval and name history lives in the [team leave/rename workflow](/help/team-leave-rename/).
+
 ## Fan-facing display names
 
 Fans see the **team's display name** (otherwise its `Team.description`) in the live ticker, result card, calendar and notifications. In the schedule, widget and map a **brand** is shown instead of the full team description. The brand resolution is deliberately simple and deterministic:

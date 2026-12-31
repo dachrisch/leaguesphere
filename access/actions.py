@@ -14,8 +14,6 @@ type it may be granted in.
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, Optional, Tuple
 
-from django.utils.translation import gettext_lazy as _
-
 PLATFORM = "platform"
 LEAGUE = "league"
 CLUB = "club"
@@ -26,7 +24,8 @@ SCOPE_TYPES = (PLATFORM, LEAGUE, CLUB, TEAM)
 @dataclass(frozen=True)
 class ActionDef:
     key: str
-    label: object
+    label_de: str
+    label_en: str
     scopes: Tuple[str, ...]
     public_read: bool = False
 
@@ -36,94 +35,77 @@ class ActionDef:
         return self.scopes == (PLATFORM,)
 
 
-def _a(key, *scopes, public_read=False):
-    return ActionDef(key, _ACTION_LABELS[key], tuple(scopes), public_read)
-
-
-_ACTION_LABELS = {
-    "gameday.read": _("access.action.gameday.read.label"),
-    "standings.read": _("access.action.standings.read.label"),
-    "gameday.read_draft": _("access.action.gameday.read_draft.label"),
-    "gameday.create": _("access.action.gameday.create.label"),
-    "gameday.edit": _("access.action.gameday.edit.label"),
-    "team.manage": _("access.action.team.manage.label"),
-    "club.manage": _("access.action.club.manage.label"),
-    "template.share": _("access.action.template.share.label"),
-    "template.share_global": _("access.action.template.share_global.label"),
-    "team.create_mock": _("access.action.team.create_mock.label"),
-    "game.score": _("access.action.game.score.label"),
-    "game.assign_officials": _("access.action.game.assign_officials.label"),
-    "game.release_lock": _("access.action.game.release_lock.label"),
-    "roster.read": _("access.action.roster.read.label"),
-    "roster.edit": _("access.action.roster.edit.label"),
-    "transfer.approve": _("access.action.transfer.approve.label"),
-    "passcheck.read": _("access.action.passcheck.read.label"),
-    "passcheck.run": _("access.action.passcheck.run.label"),
-    "officials.assign": _("access.action.officials.assign.label"),
-    "officials.read_unmasked": _("access.action.officials.read_unmasked.label"),
-    "officials.manage": _("access.action.officials.manage.label"),
-    "matchreport.read": _("access.action.matchreport.read.label"),
-    "league.overview": _("access.action.league.overview.label"),
-    "analytics.read": _("access.action.analytics.read.label"),
-    "dbaccess.request": _("access.action.dbaccess.request.label"),
-    "league.configure": _("access.action.league.configure.label"),
-    "league.create": _("access.action.league.create.label"),
-    "platform.configure": _("access.action.platform.configure.label"),
-    "people.manage": _("access.action.people.manage.label"),
-}
+def _a(key, de, en, *scopes, public_read=False):
+    return ActionDef(key, de, en, tuple(scopes), public_read)
 
 
 _ACTIONS = (
     # public reads: answered without a grant, never grantable
-    _a("gameday.read", public_read=True),
-    _a("standings.read", public_read=True),
+    _a("gameday.read", "Spieltage ansehen", "View gamedays", public_read=True),
+    _a("standings.read", "Tabellen ansehen", "View standings", public_read=True),
     # gamedays
-    _a("gameday.read_draft", LEAGUE),
-    _a("gameday.create", LEAGUE),
+    _a("gameday.read_draft", "Entwürfe ansehen", "View draft gamedays", LEAGUE),
+    _a("gameday.create", "Spieltag anlegen", "Create gameday", LEAGUE),
     _a(
         "gameday.edit",
+        "Spieltag bearbeiten und veröffentlichen",
+        "Edit and publish gameday",
         LEAGUE,
     ),
-    _a("team.manage", LEAGUE),
-    _a("club.manage", LEAGUE, CLUB),
-    _a("template.share", LEAGUE),
+    _a("team.manage", "Teams verwalten", "Manage teams", LEAGUE),
+    _a("club.manage", "Verein verwalten", "Manage club", LEAGUE, CLUB),
+    _a("template.share", "Vorlage teilen", "Share template", LEAGUE),
     _a(
         "template.share_global",
+        "Vorlage global teilen",
+        "Share template globally",
         PLATFORM,
     ),
     _a(
         "team.create_mock",
+        "Platzhalter-Teams anlegen",
+        "Create placeholder teams",
         PLATFORM,
     ),
     # the field
-    _a("game.score", LEAGUE, CLUB, TEAM),
+    _a("game.score", "Scorecard benutzen", "Use scorecard", LEAGUE, CLUB, TEAM),
     _a(
         "game.assign_officials",
+        "Schiedsrichter eines Spiels setzen",
+        "Set a game's officials",
         LEAGUE,
         CLUB,
         TEAM,
     ),
-    _a("game.release_lock", LEAGUE),
+    _a("game.release_lock", "Gerätesperre lösen", "Release device lock", LEAGUE),
     # rosters and pass check
-    _a("roster.read", LEAGUE, CLUB, TEAM),
-    _a("roster.edit", LEAGUE, CLUB, TEAM),
+    _a("roster.read", "Kader ansehen", "View roster", LEAGUE, CLUB, TEAM),
+    _a("roster.edit", "Kader bearbeiten", "Edit roster", LEAGUE, CLUB, TEAM),
     _a(
         "transfer.approve",
+        "Transfer bestätigen",
+        "Approve transfer",
         LEAGUE,
         CLUB,
         TEAM,
     ),
-    _a("passcheck.read", LEAGUE, CLUB, TEAM),
+    _a(
+        "passcheck.read", "Passkontrolle ansehen", "View pass check", LEAGUE, CLUB, TEAM
+    ),
     _a(
         "passcheck.run",
+        "Passkontrolle durchführen",
+        "Run pass check",
         LEAGUE,
         CLUB,
         TEAM,
     ),
     # officials
-    _a("officials.assign", LEAGUE),
+    _a("officials.assign", "Schiedsrichter einteilen", "Assign officials", LEAGUE),
     _a(
         "officials.read_unmasked",
+        "Schiedsrichternamen unmaskiert sehen",
+        "View official names unmasked",
         PLATFORM,
         LEAGUE,
         CLUB,
@@ -131,22 +113,26 @@ _ACTIONS = (
     ),
     _a(
         "officials.manage",
+        "Schiedsrichterabteilung",
+        "Officials department",
         PLATFORM,
         LEAGUE,
     ),
     # reports, analytics and tools (R3-9, platform area `misc`)
-    _a("matchreport.read", LEAGUE),
-    _a("league.overview", LEAGUE),
-    _a("analytics.read", PLATFORM),
+    _a("matchreport.read", "Spielberichte ansehen", "View match reports", LEAGUE),
+    _a("league.overview", "Liga-Übersicht", "League overview", LEAGUE),
+    _a("analytics.read", "Nutzungsanalyse ansehen", "View usage analytics", PLATFORM),
     _a(
         "dbaccess.request",
+        "Datenbankzugang beantragen",
+        "Request database access",
         PLATFORM,
     ),
     # league and platform
-    _a("league.configure", LEAGUE),
-    _a("league.create", PLATFORM),
-    _a("platform.configure", PLATFORM),
-    _a("people.manage", LEAGUE, CLUB, TEAM),
+    _a("league.configure", "Liga konfigurieren", "Configure league", LEAGUE),
+    _a("league.create", "Liga anlegen", "Create league", PLATFORM),
+    _a("platform.configure", "Plattform konfigurieren", "Configure platform", PLATFORM),
+    _a("people.manage", "Rollen verwalten", "Manage roles", LEAGUE, CLUB, TEAM),
 )
 
 ACTIONS: Dict[str, ActionDef] = {a.key: a for a in _ACTIONS}
@@ -156,7 +142,8 @@ GRANTABLE_ACTIONS = tuple(a.key for a in _ACTIONS if not a.public_read)
 @dataclass(frozen=True)
 class PresetDef:
     key: str
-    label: object
+    label_de: str
+    label_en: str
     scope: str  # one scope type: the preset's fixed shape
     actions: FrozenSet[str]
 
@@ -210,27 +197,19 @@ _SCOREKEEPER = frozenset(
 )
 _OFFICIALS_COORDINATOR = frozenset({"officials.manage", "officials.read_unmasked"})
 
-_PRESET_LABELS = {
-    "SYSTEM_ADMIN": _("access.preset.SYSTEM_ADMIN.label"),
-    "LEAGUE_ADMIN": _("access.preset.LEAGUE_ADMIN.label"),
-    "TEAM_MANAGER": _("access.preset.TEAM_MANAGER.label"),
-    "CLUB_MANAGER": _("access.preset.CLUB_MANAGER.label"),
-    "SCOREKEEPER": _("access.preset.SCOREKEEPER.label"),
-    "TEAM_ACCOUNT": _("access.preset.TEAM_ACCOUNT.label"),
-    "OFFICIALS_COORDINATOR": _("access.preset.OFFICIALS_COORDINATOR.label"),
-}
-
-
 _PRESETS = (
-    PresetDef("SYSTEM_ADMIN", _PRESET_LABELS["SYSTEM_ADMIN"], PLATFORM, _ALL),
-    PresetDef("LEAGUE_ADMIN", _PRESET_LABELS["LEAGUE_ADMIN"], LEAGUE, _LEAGUE_ADMIN),
-    PresetDef("TEAM_MANAGER", _PRESET_LABELS["TEAM_MANAGER"], TEAM, _TEAM_MANAGER),
-    PresetDef("CLUB_MANAGER", _PRESET_LABELS["CLUB_MANAGER"], CLUB, _CLUB_MANAGER),
-    PresetDef("SCOREKEEPER", _PRESET_LABELS["SCOREKEEPER"], TEAM, _SCOREKEEPER),
-    PresetDef("TEAM_ACCOUNT", _PRESET_LABELS["TEAM_ACCOUNT"], TEAM, _TEAM_ACCOUNT),
+    PresetDef("SYSTEM_ADMIN", "Systemadmin", "System admin", PLATFORM, _ALL),
+    PresetDef("LEAGUE_ADMIN", "Liga-Admin", "League admin", LEAGUE, _LEAGUE_ADMIN),
+    PresetDef("TEAM_MANAGER", "Teammanager", "Team manager", TEAM, _TEAM_MANAGER),
+    PresetDef("CLUB_MANAGER", "Vereinsmanager", "Club manager", CLUB, _CLUB_MANAGER),
+    PresetDef(
+        "SCOREKEEPER", "Scorecard Bediener", "Scorecard operator", TEAM, _SCOREKEEPER
+    ),
+    PresetDef("TEAM_ACCOUNT", "Teamkonto", "Team account", TEAM, _TEAM_ACCOUNT),
     PresetDef(
         "OFFICIALS_COORDINATOR",
-        _PRESET_LABELS["OFFICIALS_COORDINATOR"],
+        "Schiedsrichter-Koordination",
+        "Officials coordinator",
         PLATFORM,
         _OFFICIALS_COORDINATOR,
     ),
@@ -327,3 +306,14 @@ ACTION_AREA = {
     "platform.configure": "admin",
     "people.manage": "people",
 }
+
+
+def label_for(definition) -> str:
+    """The action/preset label in the active language (German default, English
+    while an English language is active)."""
+    from django.utils.translation import get_language
+
+    language = (get_language() or "de").lower()
+    if language.startswith("en"):
+        return definition.label_en
+    return definition.label_de

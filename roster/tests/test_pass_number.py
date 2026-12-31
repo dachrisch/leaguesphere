@@ -508,6 +508,111 @@ class TestPassNumberViews(PassNumberFixture):
         assert NUMBER in body
         assert reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk}) in body
 
+    # query-assertion-exempt: masking outcome; the inbox query budget is pinned in test_the_inbox_lists_the_request
+    def test_the_inbox_masks_rows_for_a_signed_in_outsider(self):
+        from access.service.rollout import set_rollout
+        from core.authz import ON
+        from core.serializer_utils import Obfuscator
+
+        set_rollout(league="all", area="rosters", mode=ON)
+        request = self.request()
+        person = self.player.person
+        self.login(self.outsider)
+
+        response = self.client.get(self.list_url)
+        body = response.content.decode()
+
+        assert response.status_code == 200
+        assert f"{person.first_name} {person.last_name}" not in body
+        assert (
+            f"{Obfuscator.obfuscate(person.first_name)} "
+            f"{Obfuscator.obfuscate(person.last_name)}"
+        ) in body
+        assert str(self.player.pass_number) not in body
+        assert NUMBER not in body
+        assert Obfuscator.obfuscate(str(self.player.pass_number)) in body
+        assert Obfuscator.obfuscate(NUMBER) in body
+        assert reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk}) not in body
+
+    # query-assertion-exempt: masking outcome; the inbox query budget is pinned in test_the_inbox_lists_the_request
+    def test_the_inbox_masks_the_decider_for_a_signed_in_outsider(self):
+        from access.service.rollout import set_rollout
+        from core.authz import ON
+        from core.serializer_utils import Obfuscator
+
+        set_rollout(league="all", area="rosters", mode=ON)
+        self.request()
+        PassNumberService().decide(
+            PassNumberChangeRequest.objects.get(), self.staff, True
+        )
+        self.login(self.outsider)
+
+        body = self.client.get(
+            reverse(ROSTER_PASS_NUMBER_STATUS, kwargs={"status": "all"})
+        ).content.decode()
+
+        assert "pass-staff" not in body
+        assert Obfuscator.obfuscate("pass-staff") in body
+
+    # query-assertion-exempt: masking outcome; the inbox query budget is pinned in test_the_inbox_lists_the_request
+    def test_the_inbox_unmasks_the_league_admins_rows_and_offers_decide(self):
+        from access.models import SYSTEM, Grant
+        from access.service.rollout import set_rollout
+        from core.authz import ON
+
+        set_rollout(league="all", area="rosters", mode=ON)
+        request = self.request()
+        league_admin = User.objects.create_user("pass-league-admin")
+        Grant.objects.grant(
+            league_admin, preset="LEAGUE_ADMIN", league=self.league, by=SYSTEM
+        )
+        self.login(league_admin)
+
+        response = self.client.get(self.list_url)
+        body = response.content.decode()
+
+        assert response.status_code == 200
+        assert self.player.person.first_name in body
+        assert str(self.player.pass_number) in body
+        assert NUMBER in body
+        assert reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk}) in body
+
+    # query-assertion-exempt: masking outcome; the inbox query budget is pinned in test_the_inbox_lists_the_request
+    def test_the_inbox_unmasks_a_team_managers_rows_without_decide(self):
+        from access.models import SYSTEM, Grant
+        from access.service.rollout import set_rollout
+        from core.authz import ON
+
+        set_rollout(league="all", area="rosters", mode=ON)
+        request = self.request()
+        team_manager = User.objects.create_user("pass-team-manager")
+        Grant.objects.grant(
+            team_manager, preset="TEAM_MANAGER", team=self.team, by=SYSTEM
+        )
+        self.login(team_manager)
+
+        response = self.client.get(self.list_url)
+        body = response.content.decode()
+
+        assert response.status_code == 200
+        assert self.player.person.first_name in body
+        assert NUMBER in body
+        assert reverse(ROSTER_PASS_NUMBER_DECIDE, kwargs={"pk": request.pk}) not in body
+
+    # query-assertion-exempt: masking outcome; the inbox query budget is pinned in test_the_inbox_lists_the_request
+    def test_the_inbox_masks_anonymous_rows(self):
+        from core.serializer_utils import Obfuscator
+
+        self.request()
+        self.client.logout()
+
+        body = self.client.get(self.list_url).content.decode()
+
+        assert self.player.person.first_name not in body
+        assert Obfuscator.obfuscate(self.player.person.first_name) in body
+        assert NUMBER not in body
+        assert "***" in body
+
     def test_the_inbox_all_tab_lists_every_status(self):
         request = self.request()
         PassNumberService().decide(request, self.staff, True)

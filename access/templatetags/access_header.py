@@ -1,10 +1,12 @@
 """The header's "Mein Zugang" link and the approver badge (R6-6; R70, D34).
 
 ``{% access_header as access %}`` gives ``None`` or
-``{"my_url", "inbox_url", "count"}``: the link to the user's own access page
-for every signed-in user, and for an approver the inbox with the number of
-open requests they may decide (0 hides the badge, not the link). The count is
-cached per user for a minute (it may lag a decision by that much).
+``{"my_url", "roles_url", "manage_roles", "inbox_url", "count"}``: the link to
+the user's own access page and the roles page for every signed-in user, and
+for an approver the requests hub with the total number of open requests they
+may act on (access requests, open player transfers and open player changes; 0
+hides the badge, not the link). The count is cached per user for a minute (it
+may lag a decision by that much).
 
 Inert while ``AUTHZ_CONTEXT`` is off (no query) and while no league's
 ``people`` area is *on* (the cached rollout rows only, which the league
@@ -21,7 +23,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.urls import reverse
 
-from access.service import requests
+from access.service import request_hub, requests
 from core.authz.views import actor_for
 
 register = template.Library()
@@ -54,20 +56,31 @@ def _compute_access_header(request) -> Optional[Dict]:
     if not requests.area_on(actor, None):
         return None
     approver = requests.manages_people(actor)
-    return {
+    result = {
         "my_url": reverse("access-my"),
-        "inbox_url": reverse("access-inbox") if approver else None,
+        "roles_url": reverse("access-people"),
+        "manage_roles": approver,
+        "inbox_url": reverse("requests-inbox") if approver else None,
         "count": _count(actor) if approver else 0,
     }
+    from access.impersonation import is_system_admin
+
+    # F5 (#3476): a SYSTEM_ADMIN gets the "view as user" entry; the grant cache
+    # is already loaded above (no extra query). The key is only present for a
+    # system admin, so the shape stays unchanged for everyone else.
+    if is_system_admin(actor):
+        result["impersonate_url"] = reverse("access-impersonate")
+    return result
 
 
 def _count(actor) -> int:
-    """The approver's open-request count, cached per user for ``COUNT_TTL``
-    seconds: the header renders on every page, and deciding each request
-    costs queries (a system admin's escalation check most)."""
-    key = f"access-inbox-count:{actor.user_id}"
+    """The approver's open-request total across the three request inboxes,
+    cached per user for ``COUNT_TTL`` seconds: the header renders on every
+    page, and deciding each request costs queries (a system admin's escalation
+    check most)."""
+    key = f"requests-inbox-count:{actor.user_id}"
     count = cache.get(key)
     if count is None:
-        count = requests.inbox_count(actor)
+        count = request_hub.counts(actor).total
         cache.set(key, count, COUNT_TTL)
     return count

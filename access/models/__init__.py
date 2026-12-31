@@ -1,5 +1,10 @@
 from access.models.access_request import AccessRequest
-from access.models.audit import AuditEvent, RoleAudit, RolloutAudit
+from access.models.audit import (
+    AuditEvent,
+    ImpersonationAudit,
+    RoleAudit,
+    RolloutAudit,
+)
 from access.models.denial import DenialAudit
 from access.models.grant import SYSTEM, Grant, GrantError
 from access.models.invitation import Invitation
@@ -13,6 +18,7 @@ __all__ = [
     "SYSTEM",
     "Grant",
     "GrantError",
+    "ImpersonationAudit",
     "Invitation",
     "JoinLink",
     "LeagueRollout",

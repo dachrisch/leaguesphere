@@ -1,0 +1,142 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+    <div class="py-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "access.ui.role_management" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ subject.username }}</li>
+            </ol>
+        </nav>
+        <h1 class="h4 mb-1">{% translate "access.user_roles.title_prefix" %} {{ subject.username }}</h1>
+        <p class="text-muted small mb-2">
+            {% if subject.get_full_name %}{{ subject.get_full_name }} · {% endif %}{% if subject.email %}{{ subject.email }} · {% endif %}{% translate "access.user_roles.scope_intro" %}
+            {% translate "access.ui.changes_effective_next_request" %}
+        </p>
+        {% if league %}
+            <p class="small text-muted mb-4">
+                {% translate "access.user_roles.filtered_by_league" %} <strong>{{ league.name }}</strong> ·
+                <a href="{% url 'access-roles-user' subject.pk %}">{% translate "access.user_roles.show_all" %}</a> ·
+                <a href="{% url 'access-roles-league' league.pk %}">{% translate "access.user_roles.league_page_link" %}</a>
+            </p>
+        {% endif %}
+
+        {% if can_impersonate %}
+            <form method="post" action="{% url 'access-impersonate-start' %}" class="mb-4">
+                {% csrf_token %}
+                <input type="hidden" name="user" value="{{ subject.pk }}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit" id="impersonate-start"
+                        onclick="return confirm('{% translate "access.impersonate.confirm_prefix" %} {{ subject.username|escapejs }} {% translate "access.impersonate.confirm_suffix" %}');">{% translate "access.impersonate.title" %}</button>
+            </form>
+        {% endif %}
+
+        {% if grants %}
+            <div class="table-responsive mb-2">
+                <table class="table table-sm align-middle" id="grants">
+                    <thead>
+                    <tr>
+                        <th>{% translate "access.ui.role" %}</th>
+                        <th>{% translate "access.ui.area" %}</th>
+                        <th>{% translate "access.ui.source" %}</th>
+                        <th>{% translate "access.ui.granted_at" %}</th>
+                        <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in grants %}
+                        <tr data-grant="{{ row.pk }}">
+                            <td data-label="{% translate "access.ui.role" %}">
+                                {{ row.label }}
+                                {% if not row.preset %}<span class="badge bg-light text-dark border" title="{% translate "access.ui.single_right_tooltip" %}">{% translate "access.ui.single_right_badge" %}</span>{% endif %}
+                                {% if row.team_account %}<span class="badge bg-warning text-dark" title="{% translate "access.ui.team_account_tooltip" %}">{% translate "access.ui.team_account_badge" %}</span>{% endif %}
+                            </td>
+                            <td data-label="{% translate "access.ui.area" %}">
+                                {% if row.scope_kind == "platform" %}
+                                    <a href="{% url 'access-roles-platform' %}">{% translate "access.ui.platform" %}</a>
+                                {% elif row.scope_kind == "league" %}
+                                    <a href="{% url 'access-roles-league' row.scope_id %}">{{ row.scope_name }}</a>
+                                {% elif row.scope_kind == "club" %}
+                                    <a href="{% url 'access-roles-club' row.scope_id %}">{{ row.scope_name }}</a>
+                                {% elif row.scope_kind == "team" %}
+                                    <a href="{% url 'access-roles-team' row.scope_id %}">{{ row.scope_name }}</a>
+                                {% endif %}
+                            </td>
+                            <td data-label="{% translate "access.ui.source" %}" class="small text-muted">{% if row.source %}{% translate "access.ui.imported" %} ({{ row.source }}){% else %}{% translate "access.ui.granted" %}{% endif %}</td>
+                            <td data-label="{% translate "access.ui.granted_at" %}" class="small text-muted">{% if row.created_at %}{{ row.created_at|date:"d.m.Y H:i" }}{% if row.granted_by %} {% translate "access.ui.of" %} {{ row.granted_by }}{% endif %}{% endif %}</td>
+                            <td class="text-end">
+                                {% if row.revocable %}
+                                    <form method="post" action="{{ form_url }}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}"
+                                                onclick="return confirm('{% translate "access.ui.confirm_revoke" %}');">{% translate "access.ui.remove" %}</button>
+                                    </form>
+                                {% elif row.revoke_reason %}
+                                    <span class="small text-muted">{{ row.revoke_reason }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">{% if league %}{% translate "access.user_roles.no_rights_league" %}{% else %}{% translate "access.user_roles.no_rights" %}{% endif %}</p>
+        {% endif %}
+
+        {% if grant_catalog %}
+            <h2 class="h5 fw-semibold mb-3 mt-4">{% translate "access.ui.grant_role_title" %}</h2>
+            <form method="get" action="{{ base_url }}" class="mb-3" id="grant-scope-form">
+                {% if league %}<input type="hidden" name="league" value="{{ league.pk }}">{% endif %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="grant-type">{% translate "access.user_roles.scope_type_label" %}</label>
+                    <select class="form-select" id="grant-type" name="grant_type" onchange="this.form.submit()">
+                        {% for entry in grant_catalog %}<option value="{{ entry.key }}"{% if entry.key == selected_grant_type %} selected{% endif %}>{{ entry.label }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% if grant_scopes_for_type %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="{{ grant_scope_form.grant_scope.id_for_label }}">{% translate "access.ui.area" %}</label>
+                    {{ grant_scope_form.grant_scope }}
+                    <div class="form-text">{% translate "access.user_roles.scope_search_help" %}</div>
+                </div>
+                {% endif %}
+                <button class="btn btn-outline-secondary" type="submit">{% translate "access.user_roles.scope_select_button" %}</button>
+            </form>
+            {{ grant_scope_form.media }}
+            <script>
+                (function () {
+                    if (!window.jQuery) return;
+                    window.jQuery(function () {
+                        var scope = document.getElementById("grant-scope");
+                        if (!scope) return;
+                        window.jQuery(scope).on("select2:select", function () {
+                            if (scope.form) scope.form.submit();
+                        });
+                    });
+                })();
+            </script>
+
+            {% if grant_role_options %}
+                <form method="post" action="{{ form_url }}" class="mb-4" id="grant-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="grant_scope" value="{{ selected_grant_scope }}">
+                    <p class="small text-muted mb-2">{% translate "access.ui.person" %}: <strong>{{ subject.username }}</strong> · {% translate "access.ui.area" %}: <strong>{{ selected_grant_scope_label }}</strong></p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="grant-role">{% translate "access.ui.role" %}</label>
+                        <select class="form-select" id="grant-role" name="grant_role" required>
+                            {% for option in grant_role_presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                            {% if grant_role_actions %}
+                            <optgroup label="{% translate "access.ui.single_right_optgroup" %}">
+                                {% for option in grant_role_actions %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
+                            </optgroup>
+                            {% endif %}
+                        </select>
+                        <div class="form-text">{% translate "access.user_roles.allowed_roles_help" %}</div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">{% translate "access.ui.grant_role_title" %}</button>
+                </form>
+            {% elif selected_grant_scope %}
+                <p class="text-muted small mb-4">{% translate "access.user_roles.no_roles_for_scope" %}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

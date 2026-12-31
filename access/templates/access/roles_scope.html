@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block extra_css %}
     <style>
         /* Page-scoped (UI review #3146): section headings read stronger than
@@ -64,45 +64,52 @@
     <div class="py-3">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small">
-                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">Rollen verwalten</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'access-people' %}">{% translate "access.ui.role_management" %}</a></li>
                 <li class="breadcrumb-item active" aria-current="page">{{ scope.name }}</li>
             </ol>
         </nav>
-        <h1 class="h4 mb-1">{% if kind == "league" %}Liga{% elif kind == "club" %}Verein{% else %}Team{% endif %} {{ scope.name }}</h1>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+            <h1 class="h4 mb-0">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
+            {% if kind == "league" and is_platform_admin %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'access-audit-league' scope.pk %}">
+                    <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
+                </a>
+            {% endif %}
+        </div>
         <p class="text-muted small mb-4">
-            Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert.
-            {% if kind == "league" %}<a href="{% url 'access-audit-league' scope.pk %}">Protokoll ansehen</a>{% endif %}
+            {% translate "access.ui.changes_effective_next_request" %}
+            {% if kind == "league" and not is_platform_admin %}<a href="{% url 'access-audit-league' scope.pk %}">{% translate "access.roles_scope.view_audit_link" %}</a>{% endif %}
         </p>
 
-        <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Rollen</h2>
+        <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.ui.roles" %}</h2>
         {% if grants %}
-            <p class="small text-muted mb-2">Eine Person kann mehrere Zeilen haben - eine je Rolle.</p>
+            <p class="small text-muted mb-2">{% translate "access.roles_scope.rows_help" %}</p>
             <div class="table-responsive mb-2">
                 <table class="table table-sm align-middle roles-table" id="grants">
                     <thead>
                     <tr>
-                        <th>Person</th>
-                        <th>Rolle</th>
-                        <th>Herkunft</th>
-                        <th><span class="visually-hidden">Aktion</span></th>
+                        <th>{% translate "access.ui.person" %}</th>
+                        <th>{% translate "access.ui.role" %}</th>
+                        <th>{% translate "access.ui.source" %}</th>
+                        <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {% for row in grants %}
                         <tr data-grant="{{ row.pk }}">
-                            <td data-label="Person">{{ row.username }}{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
-                            <td data-label="Rolle">
+                            <td data-label="{% translate "access.ui.person" %}">{% if link_users and row.user_id %}<a href="{% url 'access-roles-user' row.user_id %}">{{ row.username }}</a>{% else %}{{ row.username }}{% endif %}{% if row.full_name %} <span class="text-muted small">({{ row.full_name }})</span>{% endif %}</td>
+                            <td data-label="{% translate "access.ui.role" %}">
                                 {{ row.label }}
-                                {% if not row.preset %}<span class="badge bg-light text-dark border" title="Ein einzelnes Recht statt einer Rolle">Einzelrecht</span>{% endif %}
-                                {% if row.team_account %}<span class="badge bg-warning text-dark" title="Gemeinsames Teamkonto: alle Rechte eines Teammanagers außer der Rollenverwaltung">Teamkonto</span>{% endif %}
+                                {% if not row.preset %}<span class="badge bg-light text-dark border" title="{% translate "access.ui.single_right_tooltip" %}">{% translate "access.ui.single_right_badge" %}</span>{% endif %}
+                                {% if row.team_account %}<span class="badge bg-warning text-dark" title="{% translate "access.ui.team_account_tooltip" %}">{% translate "access.ui.team_account_badge" %}</span>{% endif %}
                             </td>
-                            <td data-label="Herkunft" class="small text-muted">{% if row.source %}übernommen ({{ row.source }}){% else %}vergeben{% endif %}</td>
+                            <td data-label="{% translate "access.ui.source" %}" class="small text-muted">{% if row.source %}{% translate "access.ui.imported" %} ({{ row.source }}){% else %}{% translate "access.ui.granted" %}{% endif %}</td>
                             <td class="text-end roles-actions">
                                 {% if row.revocable %}
                                     <form method="post" action="{{ form_url }}" class="d-inline">
                                         {% csrf_token %}
                                         <button class="btn btn-sm btn-outline-danger" type="submit" name="revoke" value="{{ row.pk }}"
-                                                onclick="return confirm('Rolle „{{ row.label|escapejs }}“ für {{ row.username|escapejs }} wirklich entfernen? Das lässt sich nicht rückgängig machen.');">Entfernen</button>
+                                                onclick="return confirm('{% translate "access.ui.confirm_revoke" %}');">{% translate "access.ui.remove" %}</button>
                                     </form>
                                 {% elif row.revoke_reason %}
                                     <span class="small text-muted">{{ row.revoke_reason }}</span>
@@ -114,90 +121,90 @@
                 </table>
             </div>
             <p class="small text-muted mb-4">
-                <strong>Herkunft:</strong> „vergeben“ wurde über diese Seite erteilt.
-                „übernommen (Quelle)“ stammt aus den Altdaten; die Quelle nennt den Weg:
-                <span title="Aus den Demo-Daten übernommen">demo</span> = Demo-Daten,
-                <span title="Gemeinsames Konto eines Teams">team_account</span> = gemeinsames Teamkonto,
-                <span title="Bisheriges Mitarbeiterkonto">staff</span> = bisherige Mitarbeiterkonten,
-                weitere Quellen entsprechend ihrem Altsystem.
+                <strong>{% translate "access.roles_scope.source_legend_title" %}</strong> {% translate "access.roles_scope.source_legend_granted" %}
+                {% translate "access.roles_scope.source_legend_imported" %}
+                <span title="{% translate "access.roles_scope.source_legend_demo_title" %}">demo</span> = {% translate "access.roles_scope.source_legend_demo" %},
+                <span title="{% translate "access.roles_scope.source_legend_team_account_title" %}">team_account</span> = {% translate "access.roles_scope.source_legend_team_account" %},
+                <span title="{% translate "access.roles_scope.source_legend_staff_title" %}">staff</span> = {% translate "access.roles_scope.source_legend_staff" %},
+                {% translate "access.roles_scope.source_legend_other" %}
             </p>
         {% else %}
-            <p class="text-muted">Noch niemand hat hier eine Rolle.</p>
+            <p class="text-muted">{% translate "access.roles_scope.empty" %}</p>
         {% endif %}
 
         {% if presets or single_actions %}
-            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">Rolle vergeben</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">{% translate "access.ui.grant_role_title" %}</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="grant-form">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="grant-user">Benutzername oder E-Mail-Adresse</label>
+                    <label class="form-label fw-semibold" for="grant-user">{% translate "access.ui.username_or_email_label" %}</label>
                     <input class="form-control" id="grant-user" name="user" required autocomplete="off">
-                    <div class="form-text">Die Person braucht schon ein Konto.</div>
+                    <div class="form-text">{% translate "access.ui.account_required_help" %}</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="grant-role">Rolle</label>
+                    <label class="form-label fw-semibold" for="grant-role">{% translate "access.ui.role" %}</label>
                     <select class="form-select" id="grant-role" name="role" required>
                         {% for option in presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
                         {% if single_actions %}
-                            <optgroup label="Erweitert: ein einzelnes Recht">
+                            <optgroup label="{% translate "access.ui.single_right_optgroup" %}">
                                 {% for option in single_actions %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
                             </optgroup>
                         {% endif %}
                     </select>
                 </div>
-                <button class="btn btn-primary w-100" type="submit">Rolle vergeben</button>
+                <button class="btn btn-primary w-100" type="submit">{% translate "access.ui.grant_role_title" %}</button>
             </form>
         {% endif %}
 
         {% if presets or single_actions %}
-            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">Per E-Mail einladen</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">{% translate "access.roles_scope.invite_heading" %}</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="invite-form">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="invite-email">E-Mail-Adresse</label>
+                    <label class="form-label fw-semibold" for="invite-email">{% translate "access.roles_scope.invite_email_label" %}</label>
                     <input class="form-control" id="invite-email" name="email" type="email" required>
-                    <div class="form-text">Für Personen ohne Konto: sie legen es über den Link mit eigenem Passwort an.</div>
+                    <div class="form-text">{% translate "access.roles_scope.invite_help" %}</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="invite-role">Rolle</label>
+                    <label class="form-label fw-semibold" for="invite-role">{% translate "access.ui.role" %}</label>
                     <select class="form-select" id="invite-role" name="role">
                         {% for option in presets %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
                         {% if single_actions %}
-                            <optgroup label="Erweitert: ein einzelnes Recht">
+                            <optgroup label="{% translate "access.ui.single_right_optgroup" %}">
                                 {% for option in single_actions %}<option value="{{ option.key }}">{{ option.label }}</option>{% endfor %}
                             </optgroup>
                         {% endif %}
                     </select>
                 </div>
-                <button class="btn btn-primary w-100" type="submit" name="invite" value="1">Einladungslink erzeugen</button>
+                <button class="btn btn-primary w-100" type="submit" name="invite" value="1">{% translate "access.roles_scope.invite_submit" %}</button>
             </form>
         {% endif %}
 
         {% if invitations %}
-            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Offene Einladungen</h2>
-            <p class="small text-muted mb-2">„Neuer Link“ erzeugt einen neuen Einladungslink; der bisherige wird ungültig.</p>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.invitations_heading" %}</h2>
+            <p class="small text-muted mb-2">{% translate "access.roles_scope.invitations_help" %}</p>
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle roles-table" id="invitations">
                     <thead>
                     <tr>
-                        <th>E-Mail</th>
-                        <th>Rolle</th>
-                        <th>Gültig</th>
-                        <th><span class="visually-hidden">Aktion</span></th>
+                        <th>{% translate "access.ui.email" %}</th>
+                        <th>{% translate "access.ui.role" %}</th>
+                        <th>{% translate "access.ui.valid" %}</th>
+                        <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {% for inv, label in invitations %}
                         <tr data-invitation="{{ inv.pk }}">
-                            <td data-label="E-Mail">{{ inv.email }}</td>
-                            <td data-label="Rolle">{{ label }}</td>
-                            <td data-label="Gültig" class="small text-muted">{% if inv.is_open %}bis {{ inv.expires_at|date:"d.m.Y" }}{% else %}abgelaufen{% endif %}</td>
+                            <td data-label="{% translate "access.ui.email" %}">{{ inv.email }}</td>
+                            <td data-label="{% translate "access.ui.role" %}">{{ label }}</td>
+                            <td data-label="{% translate "access.ui.valid" %}" class="small text-muted">{% if inv.is_open %}{% translate "access.ui.until" %} {{ inv.expires_at|date:"d.m.Y" }}{% else %}{% translate "access.ui.expired" %}{% endif %}</td>
                             <td class="text-end roles-actions">
                                 <form method="post" action="{{ form_url }}" class="d-inline">
                                     {% csrf_token %}
-                                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="regenerate" value="{{ inv.pk }}" title="Der bisherige Link wird ungültig">Neuer Link</button>
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" name="regenerate" value="{{ inv.pk }}" title="{% translate "access.roles_scope.regenerate_title" %}">{% translate "access.roles_scope.regenerate_button" %}</button>
                                     <button class="btn btn-sm btn-outline-danger" type="submit" name="withdraw" value="{{ inv.pk }}"
-                                            onclick="return confirm('Einladung an {{ inv.email|escapejs }} wirklich zurückziehen? Der Link wird ungültig.');">Zurückziehen</button>
+                                            onclick="return confirm('{% translate "access.roles_scope.withdraw_invitation_confirm" %}');">{% translate "access.ui.withdraw" %}</button>
                                 </form>
                             </td>
                         </tr>
@@ -208,56 +215,56 @@
         {% endif %}
 
         {% if kind == "team" and join_presets %}
-            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Beitrittslink (mit QR-Code)</h2>
-            <p class="small text-muted">Für Leute ohne Konto, z. B. am Spieltag: sie legen ein Konto an und beantragen eine Rolle; das Recht gibt es erst nach Zustimmung.</p>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.join_links_heading" %}</h2>
+            <p class="small text-muted">{% translate "access.roles_scope.join_links_help" %}</p>
             <form method="post" action="{{ form_url }}" class="mb-3 row g-2" id="join-form">
                 {% csrf_token %}
                 <div class="col-sm-4">
-                    <label class="form-label small" for="join-role">Rolle</label>
+                    <label class="form-label small" for="join-role">{% translate "access.ui.role" %}</label>
                     <select class="form-select" id="join-role" name="role">
                         {% for key, label in join_presets %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-sm-4">
-                    <label class="form-label small" for="join-hours">Gültig</label>
+                    <label class="form-label small" for="join-hours">{% translate "access.ui.valid" %}</label>
                     <select class="form-select" id="join-hours" name="hours">
-                        {% for h in join_hours %}<option value="{{ h }}"{% if h == 48 %} selected{% endif %}>{% if h < 72 %}{{ h }} Stunden{% else %}{% widthratio h 24 1 %} Tage{% endif %}</option>{% endfor %}
+                        {% for h in join_hours %}<option value="{{ h }}"{% if h == 48 %} selected{% endif %}>{% if h < 72 %}{{ h }} {% translate "access.roles_scope.hours_option" %}{% else %}{% widthratio h 24 1 %} {% translate "access.roles_scope.days_option" %}{% endif %}</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-sm-4">
-                    <label class="form-label small" for="join-uses">Höchstens</label>
+                    <label class="form-label small" for="join-uses">{% translate "access.roles_scope.max_uses_label" %}</label>
                     <input class="form-control" id="join-uses" name="max_uses" type="number" min="1" max="30" value="30">
                 </div>
                 <div class="col-12">
-                    <button class="btn btn-primary w-100" type="submit" name="join_create" value="1">Beitrittslink erzeugen</button>
+                    <button class="btn btn-primary w-100" type="submit" name="join_create" value="1">{% translate "access.roles_scope.join_link_submit" %}</button>
                 </div>
             </form>
         {% endif %}
         {% if join_links %}
-            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Aktive Beitrittslinks</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.active_join_links_heading" %}</h2>
             <div class="table-responsive mb-4">
                 <table class="table table-sm align-middle roles-table" id="join-links">
                     <thead>
                     <tr>
-                        <th>Rolle</th>
-                        <th>Erstellt von</th>
-                        <th>Gültig bis</th>
-                        <th>Benutzt</th>
-                        <th><span class="visually-hidden">Aktion</span></th>
+                        <th>{% translate "access.ui.role" %}</th>
+                        <th>{% translate "access.roles_scope.join_link_created_by" %}</th>
+                        <th>{% translate "access.ui.valid_until" %}</th>
+                        <th>{% translate "access.roles_scope.join_link_uses_heading" %}</th>
+                        <th><span class="visually-hidden">{% translate "access.ui.action" %}</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {% for entry in join_links %}
                         <tr data-join="{{ entry.link.pk }}">
-                            <td data-label="Rolle">{{ entry.label }}</td>
-                            <td data-label="Erstellt von">{{ entry.link.created_by.username }}</td>
-                            <td data-label="Gültig bis">bis {{ entry.link.expires_at|date:"d.m.Y H:i" }}</td>
-                            <td data-label="Benutzt">{{ entry.link.uses }}/{{ entry.link.max_uses }} benutzt</td>
+                            <td data-label="{% translate "access.ui.role" %}">{{ entry.label }}</td>
+                            <td data-label="{% translate "access.roles_scope.join_link_created_by" %}">{{ entry.link.created_by.username }}</td>
+                            <td data-label="{% translate "access.ui.valid_until" %}">{% translate "access.ui.until" %} {{ entry.link.expires_at|date:"d.m.Y H:i" }}</td>
+                            <td data-label="{% translate "access.roles_scope.join_link_uses_heading" %}">{{ entry.link.uses }}/{{ entry.link.max_uses }} {% translate "access.roles_scope.join_link_uses_suffix" %}</td>
                             <td class="text-end roles-actions">
                                 <form method="post" action="{{ form_url }}" class="d-inline">
                                     {% csrf_token %}
                                     <button class="btn btn-sm btn-outline-danger" type="submit" name="join_revoke" value="{{ entry.link.pk }}"
-                                            onclick="return confirm('Beitrittslink wirklich zurückziehen? Er kann danach nicht mehr benutzt werden.');">Zurückziehen</button>
+                                            onclick="return confirm('{% translate "access.roles_scope.withdraw_join_link_confirm" %}');">{% translate "access.ui.withdraw" %}</button>
                                 </form>
                             </td>
                         </tr>
@@ -268,25 +275,25 @@
         {% endif %}
 
         {% if kind == "league" %}
-            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Teams der aktuellen Saison</h2>
+            <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.season_teams_heading" %}</h2>
             {% if teams %}
                 <ul class="list-group mb-4" id="teams">
                     {% for team in teams %}
                         <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                            <a href="{% url 'access-roles-team' team.pk %}">{{ team.name }}</a>
+                            <a href="{% url 'access-roles-team' team.pk %}">{{ team.description|default:team.name }}</a>
                             {% if team.holders %}
-                                <span class="badge bg-secondary rounded-pill" title="Aktive Personen mit einer Rolle in diesem Team">{{ team.holders }} {% if team.holders == 1 %}Person{% else %}Personen{% endif %}</span>
+                                <span class="badge bg-secondary rounded-pill" title="{% translate "access.roles_scope.team_holders_title" %}">{{ team.holders }} {% if team.holders == 1 %}{% translate "access.ui.person" %}{% else %}{% translate "access.ui.people" %}{% endif %}</span>
                             {% else %}
-                                <span class="text-muted small">Noch niemand</span>
+                                <span class="text-muted small">{% translate "access.roles_scope.team_no_holders" %}</span>
                             {% endif %}
                         </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="text-muted">Die Liga hat noch keine Saison mit Teams.</p>
+                <p class="text-muted">{% translate "access.roles_scope.no_season_teams" %}</p>
             {% endif %}
             {% if clubs %}
-                <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">Vereine der aktuellen Saison</h2>
+                <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.season_clubs_heading" %}</h2>
                 <ul class="list-group mb-4" id="clubs">
                     {% for club in clubs %}
                         <li class="list-group-item">
@@ -294,6 +301,33 @@
                         </li>
                     {% endfor %}
                 </ul>
+            {% endif %}
+            {% if league_people %}
+                <h2 class="h5 fw-semibold roles-heading mb-2 mt-4">{% translate "access.roles_scope.league_people_heading" %}</h2>
+                <p class="small text-muted mb-2">{% translate "access.roles_scope.league_people_intro" %}</p>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm align-middle roles-table" id="league-people">
+                        <thead>
+                        <tr>
+                            <th>{% translate "access.ui.person" %}</th>
+                            <th>{% translate "access.ui.roles" %}</th>
+                            <th class="text-end">{% translate "access.roles_scope.people_count_heading" %}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for person in league_people %}
+                            <tr data-person="{{ person.pk }}">
+                                <td data-label="{% translate "access.ui.person" %}">
+                                    <a href="{% url 'access-roles-user' person.pk %}?league={{ scope.pk }}">{{ person.username }}</a>
+                                    {% if person.full_name %}<span class="text-muted small">({{ person.full_name }})</span>{% endif %}
+                                </td>
+                                <td data-label="{% translate "access.ui.roles" %}" class="small">{{ person.labels }}</td>
+                                <td data-label="{% translate "access.roles_scope.people_count_heading" %}" class="text-end">{{ person.count }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% endif %}
         {% endif %}
     </div>

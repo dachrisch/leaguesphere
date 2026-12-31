@@ -1,41 +1,72 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% block content %}
     <div class="py-3">
-        <h1 class="h4 mb-1">Anfragen</h1>
-        <p class="text-muted small mb-4">Wer ein Recht beantragt hat, das du vergeben darfst. Die erste Entscheidung gilt.</p>
+        <h1 class="h4 mb-1">{% translate "access.inbox.title" %}</h1>
+        <p class="text-muted small mb-4">{% translate "access.inbox.intro" %}</p>
+        <div class="row g-3 mb-4" data-request-summary>
+            <div class="col-12 col-md-4">
+                <div class="card h-100" data-request-card="access">
+                    <div class="card-body d-flex flex-column">
+                        <div class="text-muted small">{% translate "access.inbox.access_requests_title" %}</div>
+                        <div class="fs-3 fw-semibold">{{ counts.access }}</div>
+                        <a class="btn btn-sm btn-outline-secondary mt-auto" href="#access-requests">{% translate "access.inbox.access_requests_link" %}</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100" data-request-card="transfers">
+                    <div class="card-body d-flex flex-column">
+                        <div class="text-muted small">{% translate "access.inbox.transfers_title" %}</div>
+                        <div class="fs-3 fw-semibold">{{ counts.transfers }}</div>
+                        <a class="btn btn-sm btn-outline-primary mt-auto" href="{% url 'roster-transfer-list' %}">{% translate "access.inbox.transfers_link" %}</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100" data-request-card="pass-numbers">
+                    <div class="card-body d-flex flex-column">
+                        <div class="text-muted small">{% translate "access.inbox.pass_numbers_title" %}</div>
+                        <div class="fs-3 fw-semibold">{{ counts.pass_numbers }}</div>
+                        <a class="btn btn-sm btn-outline-primary mt-auto" href="{% url 'roster-pass-number-list' %}">{% translate "access.inbox.pass_numbers_link" %}</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <h2 class="h5 mb-1" id="access-requests">{% translate "access.inbox.access_requests_title" %}</h2>
+        <p class="text-muted small mb-4">{% translate "access.inbox.access_requests_intro" %}</p>
         {% if rows %}
             {% for row, label in rows %}
                 <div class="card mb-3" data-request="{{ row.pk }}">
                     <div class="card-body">
                         <p class="mb-1"><strong>{{ row.requester.get_full_name|default:row.requester.username }}</strong>
-                            <span class="small text-muted">({{ row.requester.username }}{% if row.requester.email and row.requester.email != row.requester.username %} · {{ row.requester.email }}{% endif %})</span>
-                            möchte <strong>{{ label }}</strong>
-                            für <strong>{% if row.club %}{{ row.club.name }}{% elif row.team %}{{ row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}die Plattform{% endif %}</strong>.</p>
+                            <span class="small text-muted">({{ row.requester.username }}{% if row.requester.email and row.requester.email != row.requester.username %} – {{ row.requester.email }}{% endif %})</span>
+                            {% translate "access.inbox.requester_wants" %} <strong>{{ label }}</strong>
+                            {% translate "access.ui.for_scope" %} <strong>{% if row.club %}{{ row.club.name }}{% elif row.team %}{{ row.team.description|default:row.team.name }}{% elif row.league %}{{ row.league.name }}{% else %}{% translate "access.inbox.for_platform" %}{% endif %}</strong>.</p>
                         {% if row.reason %}<p class="small text-muted mb-2">„{{ row.reason }}“</p>{% endif %}
-                        <p class="small text-muted mb-2">Offen bis {{ row.expires_at|date:"d.m.Y" }}</p>
+                        <p class="small text-muted mb-2">{% translate "access.inbox.open_until" %} {{ row.expires_at|date:"d.m.Y" }}</p>
                         <form method="post">
                             {% csrf_token %}
-                            <label class="form-label small" for="note-{{ row.pk }}">Notiz (optional)</label>
+                            <label class="form-label small" for="note-{{ row.pk }}">{% translate "access.inbox.note_label" %}</label>
                             <input class="form-control form-control-sm mb-2" id="note-{{ row.pk }}" name="note" maxlength="500">
                             <div class="d-flex gap-2">
-                                <button class="btn btn-primary flex-fill" type="submit" name="approve" value="{{ row.pk }}">Zustimmen</button>
-                                <button class="btn btn-outline-danger flex-fill" type="submit" name="deny" value="{{ row.pk }}">Ablehnen</button>
+                                <button class="btn btn-primary flex-fill" type="submit" name="approve" value="{{ row.pk }}">{% translate "access.inbox.approve" %}</button>
+                                <button class="btn btn-outline-danger flex-fill" type="submit" name="deny" value="{{ row.pk }}">{% translate "access.inbox.deny" %}</button>
                             </div>
                         </form>
                     </div>
                 </div>
             {% endfor %}
             {% if page.has_other_pages %}
-                <nav aria-label="Seiten" id="inbox-pages">
+                <nav aria-label="{% translate "access.inbox.pagination_label" %}" id="inbox-pages">
                     <ul class="pagination">
-                        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Zurück</a></li>{% endif %}
-                        <li class="page-item disabled"><span class="page-link">Seite {{ page.number }} von {{ page.paginator.num_pages }}</span></li>
-                        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Weiter</a></li>{% endif %}
+                        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">{% translate "access.ui.back" %}</a></li>{% endif %}
+                        <li class="page-item disabled"><span class="page-link">{% translate "access.inbox.page" %} {{ page.number }} {% translate "access.ui.of" %} {{ page.paginator.num_pages }}</span></li>
+                        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">{% translate "access.inbox.next" %}</a></li>{% endif %}
                     </ul>
                 </nav>
             {% endif %}
         {% else %}
-            <p class="text-muted">Keine offenen Anfragen.</p>
+            <p class="text-muted">{% translate "access.inbox.empty" %}</p>
         {% endif %}
     </div>
 {% endblock %}

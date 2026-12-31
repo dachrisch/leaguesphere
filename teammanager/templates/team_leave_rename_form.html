@@ -62,7 +62,7 @@
             {% endif %}
             <div class="d-flex gap-2 mt-3">
                 <button class="btn btn-success flex-grow-1" type="submit">{% if is_create %}{% translate "teammanager.team_create.submit" %}{% else %}{% translate "teammanager.team_leave_rename.submit" %}{% endif %}</button>
-                <a class="btn btn-outline-danger" href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'teamdetail' team_id=team.pk %}{% endif %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
+                <a class="btn btn-outline-danger" href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'teammanager' %}{% endif %}">{% translate "teammanager.team_leave_rename.cancel" %}</a>
             </div>
         </form>
     </div>
@@ -85,7 +85,13 @@
                 field.disabled = selected;
             });
         }
-        select.addEventListener("change", syncNewClub);
+        // Select2 fires its change through jQuery; a native listener alone
+        // never sees a club picked in the autocomplete widget.
+        if (window.jQuery) {
+            window.jQuery(select).on("change select2:select select2:clear", syncNewClub);
+        } else {
+            select.addEventListener("change", syncNewClub);
+        }
         syncNewClub();
     })();
 </script>

@@ -63,6 +63,24 @@ def league_switcher(context) -> Optional[Dict]:
 
 
 @register.simple_tag(takes_context=True)
+def member_league_slugs(context) -> frozenset:
+    """The slugs of the leagues the signed-in actor may switch to.
+
+    Empty while ``AUTHZ_CONTEXT`` is off, for anonymous requests and for an
+    error page rendered before authentication ran. The set is what
+    ``SwitchLeagueView`` itself accepts, so a caller can render a switch form
+    only where it will succeed.
+    """
+    request = context.get("request")
+    user = getattr(request, "user", None)
+    if not _enabled(request) or user is None or not user.is_authenticated:
+        return frozenset()
+    actor, _active = actor_for(request)
+    members, _world = member_leagues(actor)
+    return frozenset(slug for slug, _name in members.values())
+
+
+@register.simple_tag(takes_context=True)
 def league_boot(context) -> Dict:
     """``{"league": slug or None, "user": id or None}`` for an SPA's boot."""
     request = context.get("request")

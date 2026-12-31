@@ -11,8 +11,8 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
-from core.authz import can, decide
-from core.authz.views import actor_for, refusal
+from core.authz import decide
+from core.authz.views import actor_for
 from gamedays.models import Club, Season, SeasonLeagueTeam, Team
 from gamedays.models.club import is_dummy_club
 from gamedays.service.club_metrics import club_team_queryset
@@ -82,12 +82,6 @@ def team_dashboard(request, slug, pk, season_id=None):
         league,
         legacy=user_permission.is_user_or_staff,
     )
-    request_access = None
-    if not allow_edit:
-        request_access = refusal(actor, "roster.edit", team, league)
-        if request_access is not None and can(actor, "roster.edit", team, league):
-            request_access = None
-
     memberships = (
         list(
             SeasonLeagueTeam.objects.filter(teams=team, season=selected)
@@ -148,7 +142,6 @@ def team_dashboard(request, slug, pk, season_id=None):
         "canonical_url": canonical_url,
         "season_links": season_links,
         "allow_edit": allow_edit,
-        "request_access": request_access,
         "league_badges": team_league_badges(memberships),
         "metrics": {
             "officials": officials["valid_officials"],

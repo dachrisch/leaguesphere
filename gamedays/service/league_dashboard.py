@@ -86,6 +86,7 @@ class Dashboard:
     past: list[GamedayRow]
     teams: list[TeamChip]
     standings: list[Group]
+    league_id: int | None
     league_slug: str
     season_slug: str
     # The league's calendar feed, for copying and for subscribing; "" if the
@@ -152,6 +153,7 @@ def build_dashboard(league_name: str, year: int, actor) -> Dashboard:
         ],
         teams=teams,
         standings=_standings(config),
+        league_id=league.pk if league else None,
         league_slug=league.slug if league else "",
         season_slug=season.slug if season else "",
         calendar_url=calendar_url,

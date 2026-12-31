@@ -85,10 +85,4 @@ scorecard_v2/views.py::ServiceWorkerView
 share/views.py::FrameableTemplateView
 share/views.py::ShareGeneratorView
 share/views.py::ShareWidgetView
-teammanager/views.py::createteam unknown
-teammanager/views.py::deleteteam writes
-teammanager/views.py::playerdetail unknown
 teammanager/views.py::showachievements unknown
-teammanager/views.py::showteams unknown
-teammanager/views.py::teamdetail unknown
-teammanager/views.py::uploadplayerscsv unknown
