@@ -47,7 +47,7 @@ from officials import identity as official_identity
 logger = logging.getLogger("authz.audit")
 
 SESSION_KEY = "impersonation"
-BACKEND = "django.contrib.auth.backends.ModelBackend"
+BACKEND = "notifications.auth_backends.NotificationsBackend"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 MIN_QUERY = 2
 

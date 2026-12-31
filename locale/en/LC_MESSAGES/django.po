@@ -328,6 +328,12 @@ msgstr "Request roles"
 msgid "league_manager.nav.view_as_user"
 msgstr "View as user"
 
+msgid "league_manager.nav.notifications"
+msgstr "Notifications"
+
+msgid "league_manager.nav.notifications_unread"
+msgstr "unread"
+
 msgid "league_manager.nav.switch_league"
 msgstr "Switch league"
 

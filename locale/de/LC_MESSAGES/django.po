@@ -22,7 +22,7 @@ msgid "league_manager.chat.path.help.label"
 msgstr "Hilfe"
 
 msgid "league_manager.chat.path.bug.label"
-msgstr "Bug"
+msgstr "Fehler"
 
 msgid "league_manager.chat.path.question.category"
 msgstr ""
@@ -39,7 +39,7 @@ msgid "league_manager.chat.path.bug.question.expected"
 msgstr "Was hast du erwartet?"
 
 msgid "league_manager.chat.path.feature.label"
-msgstr "Feature"
+msgstr "Funktion"
 
 msgid "league_manager.chat.path.feature.question.steps"
 msgstr "Was möchtest du tun, und warum ist das wichtig?"
@@ -118,7 +118,7 @@ msgid "league_manager.nav.sign_in"
 msgstr "Anmelden"
 
 msgid "league_manager.nav.search.club"
-msgstr "Club"
+msgstr "Verein"
 
 msgid "league_manager.nav.search.team"
 msgstr "Team"
@@ -287,7 +287,7 @@ msgid "league_manager.footer.privacy"
 msgstr "Datenschutz"
 
 msgid "league_manager.footer.made_with"
-msgstr "Made in 🥨 with ♥️"
+msgstr "Mit 🥨 und ♥️ gemacht"
 
 msgid "league_manager.nav.brand_home"
 msgstr "LeagueSphere Startseite"
@@ -333,6 +333,12 @@ msgstr "Rollen beantragen"
 
 msgid "league_manager.nav.view_as_user"
 msgstr "Als Benutzer ansehen"
+
+msgid "league_manager.nav.notifications"
+msgstr "Benachrichtigungen"
+
+msgid "league_manager.nav.notifications_unread"
+msgstr "ungelesen"
 
 msgid "league_manager.nav.switch_league"
 msgstr "Liga wechseln"

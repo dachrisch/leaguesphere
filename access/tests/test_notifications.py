@@ -31,7 +31,7 @@ class AccessNotificationTests(RequestTestBase):
             self.assertEqual(notification.url, "/access/inbox/")
             self.assertEqual(notification.actor_id, self.target.pk)
             self.assertEqual(notification.params["requester"], self.target.username)
-            self.assertEqual(notification.params["right"], "Spielwerter")
+            self.assertEqual(notification.params["right"], "Scorecard Bediener")
             self.assertIn("X", notification.params["scope"])
         delivery = EmailDelivery.objects.get(recipient_email="tm@example.org")
         self.assertEqual(delivery.kind, "access.request_created")
@@ -59,7 +59,7 @@ class AccessNotificationTests(RequestTestBase):
         )
         self.assertIsNone(result.read_at)
         self.assertEqual(result.url, "/access/my/")
-        self.assertEqual(result.params["right"], "Spielwerter")
+        self.assertEqual(result.params["right"], "Scorecard Bediener")
         delivery = EmailDelivery.objects.get(
             recipient_email="t@example.org", kind="access.request_approved"
         )

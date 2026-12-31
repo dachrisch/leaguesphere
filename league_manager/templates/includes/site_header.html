@@ -144,7 +144,7 @@
             <a class="ls-account__item" href="{{ access.inbox_url }}">
                 <span>{{ requests_label }}</span>
                 {% if access.count %}
-                <span class="ls-account__count">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
+                <span class="ls-account__count" id="access-badge">{{ access.count }}<span class="visually-hidden"> {% translate "league_manager.nav.requests_open" %}</span></span>
                 {% endif %}
             </a>
             {% endif %}

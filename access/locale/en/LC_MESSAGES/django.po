@@ -472,15 +472,12 @@ msgstr ""
 "Send this link to the person. It is valid for 14 days, once, and is shown "
 "only now."
 
-#, fuzzy, python-format
-#| msgid "access.invitations.email_invalid"
+#, python-format
 msgid "access.invite_link.email_sent %(email)s"
-msgstr "Please enter a valid email address."
+msgstr "Invitation email sent to %(email)s."
 
-#, fuzzy
-#| msgid "access.invitations.email_invalid"
 msgid "access.invite_link.email_failed"
-msgstr "Please enter a valid email address."
+msgstr "The invitation email could not be sent. Please copy the link."
 
 msgid "access.ui.copy"
 msgstr "Copy"
@@ -930,27 +927,19 @@ msgstr "%(role)s removed for %(user)s."
 msgid "access.roles.granted"
 msgstr "%(role)s granted to %(user)s."
 
-#, fuzzy
-#| msgid "access.invitations.reissue"
 msgid "access.invitations.email_subject"
-msgstr ""
-"The person who invited you may no longer grant this role. Please ask for a "
-"new invitation."
+msgstr "Invitation to LeagueSphere"
 
-#, fuzzy
-#| msgid "access.invitations.email_invalid"
 msgid "access.invitations.email_body"
-msgstr "Please enter a valid email address."
+msgstr ""
+"You were invited to LeagueSphere (role: %(role)s). Use the following link to "
+"accept the invitation."
 
-#, fuzzy
-#| msgid "access.invitations.email_invalid"
 msgid "access.invitations.email_action"
-msgstr "Please enter a valid email address."
+msgstr "Accept invitation"
 
-#, fuzzy
-#| msgid "access.invitations.email_invalid"
 msgid "access.invitations.email_reason"
-msgstr "Please enter a valid email address."
+msgstr "You receive this email because you were invited to LeagueSphere."
 
 msgid "access.roles.hours_invalid"
 msgstr "The validity is a number of hours."

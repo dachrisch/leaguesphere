@@ -174,9 +174,9 @@ class UseTest(JoinTestBase):
         pin_request_path_caches()
         # the link, rollout, team's leagues, session, user; the transaction:
         # the locked link, the creator's R66 and season rule, the request
-        # (rollout, grants, stale requests, insert; R4-7's requester row
-        # lock and its savepoint), the use, the audit
-        with self.assertNumQueries(24):
+        # (rollout, grants, stale requests, insert, approver notifications;
+        # R4-7's requester row lock and its savepoint), the use, the audit
+        with self.assertNumQueries(33):
             response = self.post(
                 token, {"role": "SCOREKEEPER", "reason": "Kampfgericht"}
             )
