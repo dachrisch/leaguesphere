@@ -1,13 +1,15 @@
-"""Access requests: "my access" and the approver inbox (R4-7; R70, D34, D44).
+"""Access requests: "my access" and the requests hub (R4-7; R70, D34, D44).
 
 ``/access/my/`` shows the signed-in user's grants and requests and files a
 request: from a 403 (``?action=<key>&scope=<scope_key>`` prefills it, R6-6) or
 from the free form, which offers the leagues whose ``people`` area is *on* and
-the teams of their newest season, with the presets of D44. ``/access/inbox/``
-lists the open requests the user may decide, with approve and deny.
+the teams of their newest season, with the presets of D44. ``/requests/`` is
+the requests hub: it lists the open access requests the user may decide, with
+approve and deny, and points to the open player transfers and player change
+requests with their counts.
 
 Both exist only while some league's ``people`` area is *on* (D33): before,
-``/access/my/`` is a 404 and the inbox refuses everyone, like the role pages.
+``/access/my/`` is a 404 and the hub refuses everyone, like the role pages.
 """
 
 from django.contrib import messages
@@ -21,6 +23,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from access import actions as catalogue
+from access.service import request_hub
 from access.service import requests as service
 from access.service.roles import label_of
 from core.authz.errors import REFUSED_DETAIL
@@ -207,12 +210,13 @@ class MyAccessView(LoginRequiredMixin, TemplateView):
 
 
 class InboxView(CanRequiredMixin, TemplateView):
-    """Open requests the user may decide, with approve and deny.
+    """The requests hub: open access requests plus the roster inbox links.
 
     Decided on ``people.manage`` per request, like the role index: a request
     shows only where its scope's ``people`` area is *on* and the user could
     grant the right (``access.service.requests.may_decide``). Without any such
-    right the page refuses (403); with it, an empty inbox is fine.
+    right the page refuses (403); with it, an empty hub is fine. The transfer
+    and player-change counts are scoped to what the actor may act on.
     """
 
     can_action = "people.manage"
@@ -234,6 +238,7 @@ class InboxView(CanRequiredMixin, TemplateView):
         return super().get_context_data(
             rows=[(row, label_of(row.preset, row.action)) for row in page],
             page=page,
+            counts=request_hub.counts(self.actor),
             **kwargs,
         )
 
@@ -254,4 +259,4 @@ class InboxView(CanRequiredMixin, TemplateView):
             )
         except service.RequestError as error:
             messages.error(request, str(error))
-        return HttpResponseRedirect(reverse("access-inbox"), status=303)
+        return HttpResponseRedirect(reverse("requests-inbox"), status=303)

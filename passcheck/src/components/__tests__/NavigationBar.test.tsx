@@ -101,7 +101,7 @@ describe('NavigationBar', () => {
     );
     expect(screen.getByRole('link', { name: 'Anfragen' })).toHaveAttribute(
       'href',
-      '/access/inbox/',
+      '/requests/',
     );
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Sprache' }), {

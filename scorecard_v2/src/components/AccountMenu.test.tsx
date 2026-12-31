@@ -60,7 +60,7 @@ describe("AccountMenu", () => {
 
   it("shows the email, Mein Bereich and the access links with their count", async () => {
     const user = userEvent.setup();
-    const access = { my_url: "/access/my/", inbox_url: "/access/inbox/", open_requests: 3 };
+    const access = { my_url: "/access/my/", inbox_url: "/requests/", open_requests: 3 };
     const at = (next: typeof access | { my_url: string; inbox_url: null; open_requests: number }) => {
       const value: SiteNavigation = {
         catalogue: { sections: [], access: next, notifications: null },
@@ -93,7 +93,7 @@ describe("AccountMenu", () => {
     );
     expect(screen.getByRole("link", { name: /^Anfragen\s*3$/ })).toHaveAttribute(
       "href",
-      "/access/inbox/",
+      "/requests/",
     );
 
     rerender(at({ ...access, open_requests: 0 }));

@@ -326,7 +326,7 @@ class AccountEntryTests(SimpleTestCase):
         user = SimpleNamespace(is_authenticated=True)
         access = {
             "my_url": reverse("access-my"),
-            "inbox_url": reverse("access-inbox"),
+            "inbox_url": reverse("requests-inbox"),
             "count": 2,
         }
         with translation.override("de"):
@@ -524,7 +524,7 @@ class AccessHeaderMemoizationTests(SimpleTestCase):
             ):
                 assert access_header({"request": request}) == {
                     "my_url": reverse("access-my"),
-                    "inbox_url": reverse("access-inbox"),
+                    "inbox_url": reverse("requests-inbox"),
                     "count": 3,
                 }
 
