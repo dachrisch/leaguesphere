@@ -37,7 +37,7 @@ def refusal_sentence(refusal):
     if not refusal:
         return ""
     action = catalogue.ACTIONS.get(refusal.get("action", ""))
-    right = action.label if action else _("access.display.this_action")
+    right = action.label_de if action else _("access.display.this_action")
     kind, _unused, pk = (refusal.get("scope") or "").partition(":")
     place = ""
     if pk.isdigit():

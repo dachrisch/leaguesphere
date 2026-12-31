@@ -214,8 +214,8 @@ def _file(actor: Actor, t: Target, reason: str) -> AccessRequest:
 
 def _right_label(t: Target) -> str:
     if t.preset:
-        return str(catalogue.PRESETS[t.preset].label)
-    return str(catalogue.ACTIONS[t.action].label)
+        return str(catalogue.PRESETS[t.preset].label_de)
+    return str(catalogue.ACTIONS[t.action].label_de)
 
 
 def _scope_label(t: Target) -> str:

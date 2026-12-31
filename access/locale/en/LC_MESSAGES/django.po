@@ -170,6 +170,9 @@ msgstr "You already hold this right here."
 msgid "access.requests.already_requested"
 msgstr "You have already requested this right here; the request is still open."
 
+msgid "access.display.platform"
+msgstr "Platform"
+
 msgid "access.requests.not_open"
 msgstr "This request is no longer open."
 
@@ -469,6 +472,16 @@ msgstr ""
 "Send this link to the person. It is valid for 14 days, once, and is shown "
 "only now."
 
+#, fuzzy, python-format
+#| msgid "access.invitations.email_invalid"
+msgid "access.invite_link.email_sent %(email)s"
+msgstr "Please enter a valid email address."
+
+#, fuzzy
+#| msgid "access.invitations.email_invalid"
+msgid "access.invite_link.email_failed"
+msgstr "Please enter a valid email address."
+
 msgid "access.ui.copy"
 msgstr "Copy"
 
@@ -652,11 +665,11 @@ msgstr "Club"
 msgid "access.ui.team"
 msgstr "Team"
 
-msgid "access.ui.changes_effective_next_request"
-msgstr "Changes take effect on the next page view and are audited."
-
 msgid "access.roles_scope.view_audit_link"
 msgstr "View audit log"
+
+msgid "access.ui.changes_effective_next_request"
+msgstr "Changes take effect on the next page view and are audited."
 
 msgid "access.ui.roles"
 msgstr "Roles"
@@ -847,9 +860,6 @@ msgstr "Only roles you may grant in this area."
 msgid "access.user_roles.no_roles_for_scope"
 msgstr "You may not grant a role in this area."
 
-msgid "access.display.platform"
-msgstr "Platform"
-
 msgid "access.display.this_action"
 msgstr "this action"
 
@@ -919,6 +929,28 @@ msgstr "%(role)s removed for %(user)s."
 
 msgid "access.roles.granted"
 msgstr "%(role)s granted to %(user)s."
+
+#, fuzzy
+#| msgid "access.invitations.reissue"
+msgid "access.invitations.email_subject"
+msgstr ""
+"The person who invited you may no longer grant this role. Please ask for a "
+"new invitation."
+
+#, fuzzy
+#| msgid "access.invitations.email_invalid"
+msgid "access.invitations.email_body"
+msgstr "Please enter a valid email address."
+
+#, fuzzy
+#| msgid "access.invitations.email_invalid"
+msgid "access.invitations.email_action"
+msgstr "Please enter a valid email address."
+
+#, fuzzy
+#| msgid "access.invitations.email_invalid"
+msgid "access.invitations.email_reason"
+msgstr "Please enter a valid email address."
 
 msgid "access.roles.hours_invalid"
 msgstr "The validity is a number of hours."
