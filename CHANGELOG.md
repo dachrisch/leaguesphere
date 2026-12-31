@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.51.1](https://github.com/dachrisch/leaguesphere/compare/v6.51.0...v6.51.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update dependency eslint-config-prettier to v10.3.0 ([#3539](https://github.com/dachrisch/leaguesphere/issues/3539)) ([f99d3f8](https://github.com/dachrisch/leaguesphere/commit/f99d3f8e1c4ac086bde2df3399b01d4275ec29a5))
+
 ## [6.51.0](https://github.com/dachrisch/leaguesphere/compare/v6.50.1...v6.51.0) (2026-12-30)
 
 
