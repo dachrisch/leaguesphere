@@ -4,7 +4,7 @@ The team page shows everything about one team in one season on a single page. Yo
 
 ## What you see
 
-- **Header** – team, club, association and league badges; plus **Next game** with date, kick-off and opponent (**Home vs …** or **Away at …**). **Seasons** switches the season.
+- **Header** – team, club, association and league badges; plus **Next game** with date, kick-off and opponent (**Home vs …** or **Away at …**). **Seasons** switches the season, **Calendar** subscribes to all of the team's gamedays.
 - **Live ticker** – if a game of this team is running, its score appears here; the page refreshes it every 30 seconds.
 - **Key figures** – officials, players, gamedays and games of this season.
 - **Gamedays** – **Look ahead** lists upcoming games, **What happened** the latest gameday with **Win**, **Loss** or **Draw**; **All gamedays** opens the list.

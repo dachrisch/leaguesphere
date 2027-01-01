@@ -17,7 +17,18 @@ def test_live_feed_delegates_to_the_service():
 def test_register_registers_the_hook():
     with patch("liveticker.service.gamedays_hooks.registry.register") as register:
         hooks.register()
-    assert register.call_count == 4
+    assert register.call_count == 5
+
+
+def test_team_calendar_url_delegates_to_the_url_builder():
+    with patch(
+        "liveticker.service.gamedays_hooks._team_calendar_url",
+        return_value="https://example.com/liveticker/calendar/team/7.ics",
+    ):
+        assert (
+            hooks.team_calendar_url(7)
+            == "https://example.com/liveticker/calendar/team/7.ics"
+        )
 
 
 def test_detail_contributor_fills_ticker_url():

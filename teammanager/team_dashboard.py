@@ -6,6 +6,8 @@ Public read with the roster guest masking rule;
 roster edit controls stay behind ``roster.edit``.
 """
 
+import re
+
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -15,6 +17,7 @@ from core.authz import decide
 from core.authz.views import actor_for
 from gamedays.models import Club, Season, SeasonLeagueTeam, Team
 from gamedays.models.club import is_dummy_club
+from gamedays.service import liveticker_hooks
 from gamedays.service.club_metrics import club_team_queryset
 from gamedays.service.club_visibility import exclude_dummy_teams
 from gamedays.service.fan_display import team_display_label
@@ -136,6 +139,7 @@ def team_dashboard(request, slug, pk, season_id=None):
         }
         for nav_team in club_team_queryset(club)
     ]
+    calendar_url = liveticker_hooks.team_calendar_url(team.pk)
     context = {
         **roster_context,
         "pk": team.pk,
@@ -151,6 +155,8 @@ def team_dashboard(request, slug, pk, season_id=None):
         "association": club.association or team.association,
         "canonical_url": canonical_url,
         "season_links": season_links,
+        "calendar_url": calendar_url,
+        "webcal_url": re.sub(r"^https?:", "webcal:", calendar_url),
         "allow_edit": allow_edit,
         "league_badges": team_league_badges(memberships),
         "metrics": {

@@ -256,6 +256,27 @@ msgstr "Detailed tutorial"
 msgid "league_manager.help.all_topics"
 msgstr "All topics"
 
+msgid "league_manager.calendar.button"
+msgstr "Calendar"
+
+msgid "league_manager.calendar.subscribe"
+msgstr "Subscribe in calendar"
+
+msgid "league_manager.calendar.copied"
+msgstr "Link copied."
+
+msgid "league_manager.calendar.copy_failed"
+msgstr "Copy failed. The link:"
+
+msgid "league_manager.calendar.copy"
+msgstr "Copy link"
+
+msgid "league_manager.calendar.hint"
+msgstr ""
+"All games of the team. In your calendar app choose “Subscribe” and paste the "
+"link. Android: Google Calendar cannot do this on a phone, add the link in "
+"Google Calendar on a computer under “From URL”."
+
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Please enable JavaScript for the help chat."
 

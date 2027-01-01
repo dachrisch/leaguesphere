@@ -653,6 +653,20 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         assert "td-breadcrumb" not in content
         assert "Munich Spatzen" in content
 
+    @override_settings(SITEMAP_DOMAIN="example.com")
+    def test_header_offers_the_team_calendar_subscription(self):
+        self.client.get(self.url)  # warm the process-wide caches
+        pin_request_path_caches()
+        with self.assertNumQueries(28):
+            response = self.client.get(self.url)
+
+        feed = f"/liveticker/calendar/team/{self.team.pk}.ics"
+        self.assertContains(response, f'href="webcal://example.com{feed}"')
+        self.assertContains(response, f'data-calendar-url="https://example.com{feed}"')
+        self.assertContains(response, "Google Kalender am Computer")
+        self.assertContains(response, "Im Kalender abonnieren")
+        self.assertContains(response, "Link kopieren")
+
     # query-assertion-exempt: page content outcome; the flat page budget is pinned in test_page_query_count_is_flat
     def test_team_dashboard_links_to_team_gamedays_and_uses_team_nav(self):
         other = TeamFactory(

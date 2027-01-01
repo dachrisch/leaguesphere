@@ -21,6 +21,7 @@ from liveticker.constants import (
     LIVETICKER_CALENDAR_TEAM,
     LIVETICKER_V2_GAME,
 )
+from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from liveticker.service import calendar
 from liveticker.views import LIVETICKER_V2_SCOPE
 
@@ -37,6 +38,7 @@ def game_event(**overrides):
         "away": "VAN",
         "location": "Sportpark, Musterweg 1",
         "url": "https://leaguesphere.app/liveticker/v2/gameday/7/game/42/",
+        "gameday_url": "https://leaguesphere.app/gamedays/gameday/7/",
     }
     values.update(overrides)
     return calendar.CalendarGame(**values)
@@ -448,16 +450,24 @@ class TestCalendarRoutes(CalendarFixture):
 
         assert response.status_code == 404
 
-    def test_description_links_back_to_the_game_page(self):
+    def test_description_links_to_the_gameday_and_the_liveticker(self):
         url = reverse(LIVETICKER_CALENDAR_TEAM, kwargs={"team_id": self.team.pk})
         with self.assertNumQueries(6):
             body = self.client.get(url).content.decode()
 
-        expected = UrlService.build_absolute_url(
+        expected_gameday = UrlService.build_absolute_url(
+            LEAGUE_GAMEDAY_DETAIL, {"pk": self.gameday.pk}
+        )
+        expected_ticker = UrlService.build_absolute_url(
             LIVETICKER_V2_GAME,
             {"gameday_id": self.gameday.pk, "game_id": self.game.pk},
         )
-        assert f"DESCRIPTION:{expected}" in unfold(body)
+        description = next(
+            line for line in unfold(body) if line.startswith("DESCRIPTION:")
+        )
+        assert f"Spieltag: {expected_gameday}" in description
+        assert f"Liveticker: {expected_ticker}" in description
+        assert "\\n" in description
 
 
 class TestCalendarScope(SimpleTestCase):

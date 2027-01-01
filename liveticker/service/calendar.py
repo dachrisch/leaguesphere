@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from core.url_service import UrlService
 from gameevents.service.rules import load_rules
+from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import (
     GamedayNotice,
     Gameday,
@@ -79,6 +80,8 @@ class CalendarGame:
     away: str
     location: str
     url: str
+    #: The gameday's public detail page (schedule, venue, all of its games).
+    gameday_url: str
     #: The gameday carries an active cancellation notice (F5.2).
     cancelled: bool = False
 
@@ -217,7 +220,8 @@ def _event_lines(event: CalendarGame, stamp: str, minutes: int) -> list[str]:
         lines.append("STATUS:CANCELLED")
     if event.location:
         lines.append(f"LOCATION:{escape_text(event.location)}")
-    lines.append(f"DESCRIPTION:{escape_text(event.url)}")
+    description = f"Spieltag: {event.gameday_url}\nLiveticker: {event.url}"
+    lines.append(f"DESCRIPTION:{escape_text(description)}")
     lines.append("END:VEVENT")
     return lines
 
@@ -367,6 +371,9 @@ def calendar_games(games: QuerySet) -> list[CalendarGame]:
                 url=UrlService.build_absolute_url(
                     LIVETICKER_V2_GAME,
                     {"gameday_id": game.gameday_id, "game_id": game.pk},
+                ),
+                gameday_url=UrlService.build_absolute_url(
+                    LEAGUE_GAMEDAY_DETAIL, {"pk": game.gameday_id}
                 ),
                 cancelled=bool(
                     notice is not None and notice.kind == GamedayNotice.KIND_CANCEL

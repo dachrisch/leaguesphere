@@ -34,8 +34,10 @@ primary human-facing entry point for team data that scheduling and scoring then 
   figures, roster tabs (Spieler:innen, Sideline-Personal, Officials), upcoming
   and past gamedays and compact league standings. Public
   read with the roster guest masking rule; edit controls follow `roster.edit`.
-  The data helpers reuse the roster/officials/league-table services and keep
-  one flat query count; the old `/roster/team/...` roster URLs redirect here.
+  The header offers the team's `.ics` calendar subscription via
+  `team_calendar_url`. The data helpers reuse the roster/officials/league-table
+  services and keep one flat query count; the old `/roster/team/...` roster URLs
+  redirect here.
   The **Flag & Fun** section (#3134) shows the team's active registrations
   (tournament, dates, International only — no contact/comment/additional rows)
   and a **Team anmelden** link only for actors holding `flagfun.register`.

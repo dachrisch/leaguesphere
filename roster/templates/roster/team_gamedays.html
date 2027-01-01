@@ -6,7 +6,12 @@
 {% team_navigation %}
 <article class="media content-section">
     <div class="media-body">
-        <h1>{% blocktranslate with team=team.description %}roster.team_gamedays.heading {{ team }}{% endblocktranslate %}</h1>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <h1>{% blocktranslate with team=team.description %}roster.team_gamedays.heading {{ team }}{% endblocktranslate %}</h1>
+            {% if calendar_url %}
+                {% include "includes/calendar_subscribe.html" %}
+            {% endif %}
+        </div>
         <h2>{% translate "roster.team_gamedays.season" %}</h2>
         {% if seasons %}
             <ul class="nav nav-pills">

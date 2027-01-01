@@ -262,6 +262,27 @@ msgstr "Ausführliches Tutorial"
 msgid "league_manager.help.all_topics"
 msgstr "Alle Themen"
 
+msgid "league_manager.calendar.button"
+msgstr "Kalender"
+
+msgid "league_manager.calendar.subscribe"
+msgstr "Im Kalender abonnieren"
+
+msgid "league_manager.calendar.copied"
+msgstr "Link kopiert."
+
+msgid "league_manager.calendar.copy_failed"
+msgstr "Kopieren nicht möglich. Der Link:"
+
+msgid "league_manager.calendar.copy"
+msgstr "Link kopieren"
+
+msgid "league_manager.calendar.hint"
+msgstr ""
+"Alle Spieltage des Teams. In der Kalender-App „Abonnieren“ wählen und den "
+"Link einfügen. Android: Google Kalender kann das nicht am Handy, füge den "
+"Link in Google Kalender am Computer unter „Per URL“ hinzu."
+
 msgid "league_manager.chat.launcher.noscript"
 msgstr "Bitte aktiviere JavaScript für den Hilfe-Chat."
 

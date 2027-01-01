@@ -19,3 +19,7 @@ def gameday_ticker_url(gameday):
 
 def league_calendar_url(league_id):
     return get("league_calendar_url")(league_id)
+
+
+def team_calendar_url(team_id):
+    return get("team_calendar_url")(team_id)

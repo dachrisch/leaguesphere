@@ -40,6 +40,11 @@ def league_calendar_url(league_id):
     )
 
 
+def team_calendar_url(team_id):
+    """The team's public calendar feed (ICS)."""
+    return UrlService.build_absolute_url(LIVETICKER_CALENDAR_TEAM, {"team_id": team_id})
+
+
 urlpatterns = [
     # The public front door and the retired v1 address both redirect to v2.
     # The redirect is temporary (302) so field devices never cache it.
