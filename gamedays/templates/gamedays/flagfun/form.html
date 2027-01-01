@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block title %}
+{% if is_edit %}{% translate "gamedays.flagfun.form_title_edit" %}{% else %}{% translate "gamedays.flagfun.form_title_create" %}{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="py-3">
+    <h1 class="h3 mb-3">
+        {% if is_edit %}{% translate "gamedays.flagfun.form_title_edit" %}{% else %}{% translate "gamedays.flagfun.form_title_create" %}{% endif %}
+    </h1>
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+    {% endif %}
+
+    <form id="flagfun-form" method="post" action="" novalidate
+          data-team-autocomplete-url="{% url 'flagfun-autocomplete-teams' %}">
+        {% csrf_token %}
+        {{ team_association_data|json_script:"flagfun-team-association-data" }}
+
+        {% if is_edit %}
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <span class="form-label">{% translate "gamedays.flagfun.field_team" %}</span>
+                    <p class="form-control-plaintext mb-0">{{ readonly_team.description }}</p>
+                </div>
+                <div class="col-md-6">
+                    <span class="form-label">{% translate "gamedays.flagfun.field_association" %}</span>
+                    <p class="form-control-plaintext mb-0">{{ readonly_association.abbr }}{% if readonly_association.name %} – {{ readonly_association.name }}{% endif %}</p>
+                </div>
+            </div>
+        {% else %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.team.id_for_label }}">{{ form.team.label }}</label>
+                {{ form.team }}
+                {% if form.team.errors %}<div class="text-danger small">{{ form.team.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3" id="team-association-derived{% if not readonly_association %} d-none{% endif %}">
+                <span class="form-label">{% translate "gamedays.flagfun.field_association" %}</span>
+                <p class="form-control-plaintext mb-0" id="team-association-derived-label">{% if readonly_association %}{{ readonly_association.abbr }}{% if readonly_association.name %} – {{ readonly_association.name }}{% endif %}{% endif %}</p>
+            </div>
+            <div class="mb-3{% if readonly_association %} d-none{% endif %}" id="team-association-select">
+                <label class="form-label" for="{{ form.association.id_for_label }}">{{ form.association.label }}</label>
+                {{ form.association }}
+                {% if form.association.errors %}<div class="text-danger small">{{ form.association.errors }}</div>{% endif %}
+            </div>
+        {% endif %}
+
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.tournament_name.id_for_label }}">{{ form.tournament_name.label }}</label>
+            {{ form.tournament_name }}
+            {% if form.tournament_name.errors %}<div class="text-danger small">{{ form.tournament_name.errors }}</div>{% endif %}
+            <datalist id="flagfun-tournament-suggestions">
+                {% for suggestion in tournament_name_suggestions %}<option value="{{ suggestion }}">{% endfor %}
+            </datalist>
+        </div>
+
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="{{ form.date_from.id_for_label }}">{{ form.date_from.label }}</label>
+                {{ form.date_from }}
+                {% if form.date_from.errors %}<div class="text-danger small">{{ form.date_from.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="{{ form.date_to.id_for_label }}">{{ form.date_to.label }}</label>
+                {{ form.date_to }}
+                {% if form.date_to.errors %}<div class="text-danger small">{{ form.date_to.errors }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+            {{ form.comment }}
+            {% if form.comment.errors %}<div class="text-danger small">{{ form.comment.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-check mb-4">
+            {{ form.is_international }}
+            <label class="form-check-label" for="{{ form.is_international.id_for_label }}">{{ form.is_international.label }}</label>
+        </div>
+
+        <fieldset class="mb-4">
+            <legend class="h5">{% translate "gamedays.flagfun.additional_teams_title" %}</legend>
+            <p class="small text-muted">{% translate "gamedays.flagfun.additional_teams_hint" %}</p>
+            <div id="additional-team-rows" data-rows-container>
+                {% for row in form.additional_team_rows %}
+                    <div class="input-group mb-2 additional-team-row">
+                        <input class="form-control" type="text" name="additional_team_name" value="{{ row }}" list="flagfun-team-options" autocomplete="off" placeholder="{% translate 'gamedays.flagfun.additional_teams_placeholder' %}" aria-label="{% translate 'gamedays.flagfun.additional_teams_placeholder' %}" data-team-autocomplete>
+                        <button class="btn btn-outline-secondary" type="button" data-remove-row>{% translate "gamedays.flagfun.remove_row" %}</button>
+                    </div>
+                {% endfor %}
+            </div>
+            <button class="btn btn-outline-primary btn-sm" type="button" data-add-row data-target="#additional-team-rows" data-template="#additional-team-row-template">{% translate "gamedays.flagfun.additional_teams_add" %}</button>
+            <template id="additional-team-row-template">
+                <div class="input-group mb-2 additional-team-row">
+                    <input class="form-control" type="text" name="additional_team_name" value="" list="flagfun-team-options" autocomplete="off" placeholder="{% translate 'gamedays.flagfun.additional_teams_placeholder' %}" aria-label="{% translate 'gamedays.flagfun.additional_teams_placeholder' %}" data-team-autocomplete>
+                    <button class="btn btn-outline-secondary" type="button" data-remove-row>{% translate "gamedays.flagfun.remove_row" %}</button>
+                </div>
+            </template>
+            <datalist id="flagfun-team-options"></datalist>
+        </fieldset>
+
+        <fieldset class="mb-4">
+            <legend class="h5">{% translate "gamedays.flagfun.additional_referees_title" %}</legend>
+            <p class="small text-muted">{% translate "gamedays.flagfun.additional_referees_hint" %}</p>
+            <div id="additional-referee-rows" data-rows-container>
+                {% for row in form.additional_referee_rows %}
+                    <div class="row g-2 mb-2 additional-referee-row">
+                        <div class="col-md-6">
+                            <select class="form-select" name="additional_referee_official" aria-label="{% translate 'gamedays.flagfun.referee_known_label' %}">
+                                <option value="">{% translate "gamedays.flagfun.referee_known_none" %}</option>
+                                {% for option in official_options %}
+                                    <option value="{{ option.id }}"{% if row.official_id == option.id|stringformat:"s" %} selected{% endif %}>{{ option.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <input class="form-control" type="text" name="additional_referee_name" value="{{ row.name }}" placeholder="{% translate 'gamedays.flagfun.referee_free_placeholder' %}" autocomplete="off" aria-label="{% translate 'gamedays.flagfun.referee_free_placeholder' %}">
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-secondary w-100" type="button" data-remove-row aria-label="{% translate 'gamedays.flagfun.remove_row' %}">×</button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <button class="btn btn-outline-primary btn-sm" type="button" data-add-row data-target="#additional-referee-rows" data-template="#additional-referee-row-template">{% translate "gamedays.flagfun.additional_referees_add" %}</button>
+            <template id="additional-referee-row-template">
+                <div class="row g-2 mb-2 additional-referee-row">
+                    <div class="col-md-6">
+                        <select class="form-select" name="additional_referee_official" aria-label="{% translate 'gamedays.flagfun.referee_known_label' %}">
+                            <option value="">{% translate "gamedays.flagfun.referee_known_none" %}</option>
+                            {% for option in official_options %}
+                                <option value="{{ option.id }}">{{ option.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <input class="form-control" type="text" name="additional_referee_name" value="" placeholder="{% translate 'gamedays.flagfun.referee_free_placeholder' %}" autocomplete="off" aria-label="{% translate 'gamedays.flagfun.referee_free_placeholder' %}">
+                    </div>
+                    <div class="col-md-1">
+                        <button class="btn btn-outline-secondary w-100" type="button" data-remove-row aria-label="{% translate 'gamedays.flagfun.remove_row' %}">×</button>
+                    </div>
+                </div>
+            </template>
+        </fieldset>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1" type="submit">
+                {% if is_edit %}{% translate "gamedays.flagfun.submit_edit" %}{% else %}{% translate "gamedays.flagfun.submit_create" %}{% endif %}
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ cancel_url }}">{% translate "gamedays.flagfun.cancel" %}</a>
+        </div>
+    </form>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script src="{% static 'gamedays/js/flagfun.js' %}"></script>
+{% endblock %}

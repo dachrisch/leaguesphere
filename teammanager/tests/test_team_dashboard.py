@@ -16,7 +16,15 @@ from django.urls import reverse
 from access.models import SYSTEM, Grant
 from access.service.rollout import seed_rows, set_rollout
 from access.tests.world import World
-from gamedays.models import Gameday, Gameinfo, SeasonLeagueTeam, TeamCategory
+from gamedays.models import (
+    FlagFunRegistration,
+    FlagFunRegistrationReferee,
+    FlagFunRegistrationTeam,
+    Gameday,
+    Gameinfo,
+    SeasonLeagueTeam,
+    TeamCategory,
+)
 from gamedays.tests.setup_factories.factories import (
     AssociationFactory,
     ClubFactory,
@@ -533,7 +541,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
     def test_page_query_count_is_flat(self):
         self.client.get(self.url)
         pin_request_path_caches()
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(28):
             response = self.client.get(self.url)
         assert response.status_code == HTTPStatus.OK
 
@@ -558,7 +566,7 @@ class TeamDashboardSectionsTest(TeamDashboardFixture):
         GameresultFactory(gameinfo=extra_game, team=self.opponent, isHome=False)
         self.client.get(self.url)
         pin_request_path_caches()
-        with self.assertNumQueries(27):
+        with self.assertNumQueries(28):
             response = self.client.get(self.url)
         assert response.status_code == HTTPStatus.OK
 
@@ -836,3 +844,95 @@ class TeamDashboardRequestAccessTest(TestCase):
         assert response.status_code == HTTPStatus.OK
         assert "request_access" not in response.context
         assert 'id="request-access"' not in response.content.decode()
+
+
+class TeamDashboardFlagFunTest(TeamDashboardFixture):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.flagfun_association = AssociationFactory(
+            abbr="FFV", name="Flag Fun Association"
+        )
+
+    def registration(self, **overrides):
+        values = {
+            "team": self.team,
+            "association": self.flagfun_association,
+            "tournament_name": "Beach Flag Cup",
+            "date_from": date(2026, 7, 1),
+            "date_to": date(2026, 7, 3),
+            "is_international": True,
+            "contact_name": "Private Contact",
+            "comment": "Private comment text",
+        }
+        values.update(overrides)
+        return FlagFunRegistration.objects.create(**values)
+
+    # query-assertion-exempt: page content outcome; the flat page budget is pinned below
+    def test_public_page_shows_active_registration_without_private_fields(self):
+        creator = User.objects.create_user("secret-flagfun-creator")
+        registration = self.registration(created_by=creator)
+        FlagFunRegistrationTeam.objects.create(
+            registration=registration, name="Secret Extra Team"
+        )
+        FlagFunRegistrationReferee.objects.create(
+            registration=registration, name="Secret Extra Referee"
+        )
+        withdrawn = self.registration(tournament_name="Withdrawn Secret Cup")
+        FlagFunRegistration.objects.filter(pk=withdrawn.pk).update(
+            withdrawn_at="2026-04-01T10:00:00+00:00"
+        )
+        response = self.client.get(self.url)
+        assert response.status_code == HTTPStatus.OK
+        content = response.content.decode()
+        assert "Beach Flag Cup" in content
+        assert "Flag &amp; Fun" in content or "Flag & Fun" in content
+        assert "01.07.2026" in content
+        assert "03.07.2026" in content
+        assert "International" in content
+        for secret in (
+            "Private Contact",
+            "Private comment text",
+            "Secret Extra Team",
+            "Secret Extra Referee",
+            "secret-flagfun-creator",
+            "Withdrawn Secret Cup",
+        ):
+            assert secret not in content
+        assert list(response.context["flagfun_registrations"]) == [
+            {
+                "tournament_name": "Beach Flag Cup",
+                "date_from": date(2026, 7, 1),
+                "date_to": date(2026, 7, 3),
+                "is_international": True,
+            }
+        ]
+
+    # query-assertion-exempt: page content/access outcome
+    def test_register_link_is_only_shown_to_authorized_managers(self):
+        link = reverse("flagfun-create") + f"?team={self.team.pk}"
+        anonymous = self.client.get(self.url)
+        assert link not in anonymous.content.decode()
+        self.client.force_login(self.outsider)
+        self.assertNotContains(self.client.get(self.url), link)
+        manager = User.objects.create_user("flagfun-dashboard-manager")
+        Grant.objects.grant(manager, preset="TEAM_MANAGER", team=self.team, by=SYSTEM)
+        self.client.force_login(manager)
+        response = self.client.get(self.url)
+        content = response.content.decode()
+        assert link in content
+        assert "Team anmelden" in content
+
+    # query-assertion-exempt: page content outcome
+    def test_section_is_absent_without_registrations_or_register_grant(self):
+        response = self.client.get(self.url)
+        assert "td-flagfun-title" not in response.content.decode()
+
+    def test_flagfun_section_query_count_is_flat(self):
+        for index in range(2):
+            self.registration(tournament_name=f"Cup {index}")
+        self.client.get(self.url)
+        pin_request_path_caches()
+        with self.assertNumQueries(28):
+            response = self.client.get(self.url)
+        assert response.status_code == HTTPStatus.OK

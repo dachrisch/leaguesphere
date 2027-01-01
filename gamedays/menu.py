@@ -1,6 +1,10 @@
 from django.utils.translation import gettext as _
 
-from gamedays.constants import LEAGUE_GAMEDAY_CREATE_CHOOSER, LEAGUE_GAMEDAY_LIST
+from gamedays.constants import (
+    FLAGFUN_INDEX,
+    LEAGUE_GAMEDAY_CREATE_CHOOSER,
+    LEAGUE_GAMEDAY_LIST,
+)
 from core.authz.menu import menu_can
 from core.base_menu import BaseMenu, MenuItem
 
@@ -47,13 +51,23 @@ class GamedaysMenuTeam(BaseMenu):
         return "Team"
 
     def get_menu_items(self, request):
-        return [
+        items = [
             MenuItem.create(
                 name=_("gamedays.menu.team_map"),
                 url="venue-map-page",
                 key="gamedays.menu.team_map",
             )
         ]
+        user = getattr(request, "user", None)
+        if getattr(user, "is_authenticated", False):
+            items.append(
+                MenuItem.create(
+                    name=_("gamedays.menu.flagfun"),
+                    url=FLAGFUN_INDEX,
+                    key="gamedays.menu.flagfun",
+                )
+            )
+        return items
 
 
 class GamedaysMenuAdmin(BaseMenu):

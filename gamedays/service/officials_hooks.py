@@ -11,3 +11,7 @@ def current_licenses(official_ids):
 
 def sync_team_rename(team):
     return get("sync_team_rename")(team)
+
+
+def flagfun_official_options():
+    return get("flagfun_official_options")()

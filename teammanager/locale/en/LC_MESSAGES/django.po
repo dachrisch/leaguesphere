@@ -508,6 +508,15 @@ msgstr "Live ticker"
 msgid "teammanager.team_dashboard.gamedays"
 msgstr "Gamedays"
 
+msgid "teammanager.team_dashboard.flagfun_title"
+msgstr "Flag & Fun"
+
+msgid "teammanager.team_dashboard.flagfun_register"
+msgstr "Register team"
+
+msgid "teammanager.team_dashboard.flagfun_international"
+msgstr "International"
+
 msgid "teammanager.team_dashboard.gamedays_title"
 msgstr "Gamedays"
 
@@ -973,6 +982,9 @@ msgstr "My teams"
 
 msgid "teammanager.overview.intro"
 msgstr "Teams and clubs you manage or belong to."
+
+msgid "teammanager.overview.action_flagfun"
+msgstr "Flag & Fun"
 
 msgid "teammanager.overview.group_by"
 msgstr "Group by"

@@ -28,6 +28,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import IsAdminUser
 
 from gamedays.constants import LEAGUE_GAMEDAY_LIST
+from gamedays.urls import flagfun_urlpatterns
 from league_manager.constants import (
     LEAGUE_MANAGER_MAINTENANCE,
     MAINTENANCE_CONFIG_CACHE_KEY,
@@ -250,6 +251,7 @@ urlpatterns = [
     path("journeys/", include("journey.urls")),
     path("officials/", include("officials.urls")),
     path("venues/map/", venue_map_page, name="venue-map-page"),
+    path("", include(flagfun_urlpatterns)),
     path("teammanager/", include("teammanager.urls")),
     # The public club index (#3471) and profile (#3241) sit at the root, not
     # under /teammanager/: they are fan-facing pages, the views live in

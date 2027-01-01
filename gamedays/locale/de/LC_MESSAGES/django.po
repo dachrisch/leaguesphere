@@ -246,6 +246,81 @@ msgstr "Team entfernt"
 msgid "gamedays.models.club_history_action_renamed"
 msgstr "Umbenannt"
 
+msgid "gamedays.flagfun.field_tournament_name"
+msgstr "Turniername"
+
+msgid "gamedays.flagfun.error_tournament_name_required"
+msgstr "Bitte einen Turniernamen angeben."
+
+msgid "gamedays.flagfun.error_tournament_name_too_long"
+msgstr "Der Turniername darf höchstens 200 Zeichen lang sein."
+
+msgid "gamedays.flagfun.field_date_from"
+msgstr "Beginn"
+
+msgid "gamedays.flagfun.error_date_from_required"
+msgstr "Bitte ein Beginndatum angeben."
+
+msgid "gamedays.flagfun.error_date_invalid"
+msgstr "Bitte ein gültiges Datum angeben."
+
+msgid "gamedays.flagfun.field_date_to"
+msgstr "Ende (optional)"
+
+msgid "gamedays.flagfun.field_comment"
+msgstr "Kommentar"
+
+msgid "gamedays.flagfun.field_is_international"
+msgstr "Internationales Turnier"
+
+msgid "gamedays.flagfun.error_date_order"
+msgstr "Das Enddatum darf nicht vor dem Beginndatum liegen."
+
+msgid "gamedays.flagfun.error_referee_both"
+msgstr ""
+"Bitte für eine Schiedsrichter-Zeile entweder eine bekannte Person auswählen "
+"oder einen Namen eingeben, nicht beides."
+
+msgid "gamedays.flagfun.error_referee_unknown"
+msgstr "Die ausgewählte Schiedsrichter-Person ist nicht bekannt."
+
+msgid "gamedays.flagfun.field_team"
+msgstr "Team"
+
+msgid "gamedays.flagfun.error_team_required"
+msgstr "Bitte ein Team auswählen."
+
+msgid "gamedays.flagfun.field_association"
+msgstr "Verband"
+
+msgid "gamedays.flagfun.select_team"
+msgstr "Team auswählen"
+
+msgid "gamedays.flagfun.select_association"
+msgstr "Verband auswählen"
+
+msgid "gamedays.flagfun.error_association_required"
+msgstr "Dieses Team hat keinen Verband; bitte einen Verband auswählen."
+
+msgid "gamedays.flagfun.error_invalid_association"
+msgstr "Der Verband passt nicht zum Team."
+
+msgid "gamedays.flagfun.error_invalid_registration"
+msgstr ""
+"Die Anmeldung konnte nicht gespeichert werden. Bitte die Eingaben prüfen."
+
+msgid "gamedays.flagfun.created_message"
+msgstr "Flag-&-Fun-Anmeldung wurde eingereicht."
+
+msgid "gamedays.flagfun.updated_message"
+msgstr "Flag-&-Fun-Anmeldung wurde aktualisiert."
+
+msgid "gamedays.flagfun.already_withdrawn"
+msgstr "Diese Anmeldung wurde bereits zurückgezogen."
+
+msgid "gamedays.flagfun.withdrawn_message"
+msgstr "Flag-&-Fun-Anmeldung wurde zurückgezogen."
+
 msgid "gamedays.forms.select_placeholder"
 msgstr "Bitte auswählen"
 
@@ -446,6 +521,9 @@ msgstr "Spieltag ansehen"
 
 msgid "gamedays.menu.team_map"
 msgstr "Teamkarte"
+
+msgid "gamedays.menu.flagfun"
+msgstr "Flag & Fun"
 
 msgid "gamedays.menu.admin_title"
 msgstr "Orga"
@@ -1117,6 +1195,125 @@ msgstr "Keine weiteren Spieltage in dieser Saison."
 
 msgid "gamedays.dashboard.no_gamedays"
 msgstr "Noch keine Spieltage."
+
+msgid "gamedays.flagfun.association_heading"
+msgstr "Flag & Fun – Verbandsübersicht"
+
+msgid "gamedays.flagfun.back_to_index"
+msgstr "Zurück zur Übersicht"
+
+msgid "gamedays.flagfun.registrations_heading"
+msgstr "Aktive Flag-&-Fun-Anmeldungen"
+
+msgid "gamedays.flagfun.column_team"
+msgstr "Team"
+
+msgid "gamedays.flagfun.column_tournament"
+msgstr "Turnier"
+
+msgid "gamedays.flagfun.column_dates"
+msgstr "Datum"
+
+msgid "gamedays.flagfun.column_submitted"
+msgstr "Eingereicht"
+
+msgid "gamedays.flagfun.column_contact"
+msgstr "Kontakt"
+
+msgid "gamedays.flagfun.column_comment"
+msgstr "Kommentar"
+
+msgid "gamedays.flagfun.column_additional_teams"
+msgstr "Weitere Teams"
+
+msgid "gamedays.flagfun.column_additional_referees"
+msgstr "Weitere Schiedsrichter:innen"
+
+msgid "gamedays.flagfun.column_actions"
+msgstr "Aktionen"
+
+msgid "gamedays.flagfun.international_badge"
+msgstr "International"
+
+msgid "gamedays.flagfun.action_edit"
+msgstr "Bearbeiten"
+
+msgid "gamedays.flagfun.action_withdraw"
+msgstr "Zurückziehen"
+
+msgid "gamedays.flagfun.association_empty"
+msgstr "Keine aktiven Flag-&-Fun-Anmeldungen für diesen Verband."
+
+msgid "gamedays.flagfun.form_title_edit"
+msgstr "Flag-&-Fun-Anmeldung bearbeiten"
+
+msgid "gamedays.flagfun.form_title_create"
+msgstr "Neue Flag-&-Fun-Anmeldung"
+
+msgid "gamedays.flagfun.additional_teams_title"
+msgstr "Weitere Teams"
+
+msgid "gamedays.flagfun.additional_teams_hint"
+msgstr ""
+"Weitere Teams als Freitext eingeben; bekannte Teams werden automatisch "
+"erkannt."
+
+msgid "gamedays.flagfun.additional_teams_placeholder"
+msgstr "Teamname"
+
+msgid "gamedays.flagfun.remove_row"
+msgstr "Entfernen"
+
+msgid "gamedays.flagfun.additional_teams_add"
+msgstr "Weiteres Team hinzufügen"
+
+msgid "gamedays.flagfun.additional_referees_title"
+msgstr "Weitere Schiedsrichter:innen"
+
+msgid "gamedays.flagfun.additional_referees_hint"
+msgstr ""
+"Entweder eine bekannte Person auswählen oder einen Namen als Freitext "
+"eingeben."
+
+msgid "gamedays.flagfun.referee_known_label"
+msgstr "Bekannte Person"
+
+msgid "gamedays.flagfun.referee_known_none"
+msgstr "Keine bekannte Person"
+
+msgid "gamedays.flagfun.referee_free_placeholder"
+msgstr "Name (Freitext)"
+
+msgid "gamedays.flagfun.additional_referees_add"
+msgstr "Weitere Schiedsrichter:in hinzufügen"
+
+msgid "gamedays.flagfun.submit_edit"
+msgstr "Änderungen speichern"
+
+msgid "gamedays.flagfun.submit_create"
+msgstr "Anmeldung einreichen"
+
+msgid "gamedays.flagfun.cancel"
+msgstr "Abbrechen"
+
+msgid "gamedays.flagfun.page_title"
+msgstr "Flag & Fun"
+
+msgid "gamedays.flagfun.index_intro"
+msgstr "Hier siehst du die Flag-&-Fun-Anmeldungen deiner Teams."
+
+msgid "gamedays.flagfun.create_button"
+msgstr "Team anmelden"
+
+msgid "gamedays.flagfun.no_teams"
+msgstr ""
+"Du bist für kein Team berechtigt, eine Flag-&-Fun-Anmeldung einzureichen."
+
+msgid "gamedays.flagfun.no_registrations"
+msgstr "Noch keine Flag-&-Fun-Anmeldungen."
+
+msgid "gamedays.flagfun.association_links_title"
+msgstr "Verbandsübersichten"
 
 msgid "gamedays.applications.management_title"
 msgstr "Team-Anmeldung"

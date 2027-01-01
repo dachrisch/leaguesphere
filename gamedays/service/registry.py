@@ -58,7 +58,12 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "gameday_ticker_url",
         "league_calendar_url",
     ),
-    "officials": ("detail_signups", "current_licenses", "sync_team_rename"),
+    "officials": (
+        "detail_signups",
+        "current_licenses",
+        "sync_team_rename",
+        "flagfun_official_options",
+    ),
     "passcheck": (
         "staff_passcheck_details",
         "annotate_passcheck",

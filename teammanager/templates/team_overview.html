@@ -13,14 +13,17 @@
             <h1 class="h3 mb-1">{% translate "teammanager.overview.title" %}</h1>
             <p class="text-muted mb-0">{% translate "teammanager.overview.intro" %}</p>
         </div>
-        <nav class="nav nav-pills" aria-label="{% translate 'teammanager.overview.group_by' %}">
-            <span class="nav-link disabled text-muted">{% translate "teammanager.overview.group_by" %}:</span>
-            {% for option in group_options %}
-                <a class="nav-link{% if option.active %} active{% endif %}"
-                   href="{% url 'teammanager' %}?group={{ option.key }}"
-                   {% if option.active %}aria-current="page"{% endif %}>{{ option.label }}</a>
-            {% endfor %}
-        </nav>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'flagfun-index' %}">{% translate "teammanager.overview.action_flagfun" %}</a>
+            <nav class="nav nav-pills" aria-label="{% translate 'teammanager.overview.group_by' %}">
+                <span class="nav-link disabled text-muted">{% translate "teammanager.overview.group_by" %}:</span>
+                {% for option in group_options %}
+                    <a class="nav-link{% if option.active %} active{% endif %}"
+                       href="{% url 'teammanager' %}?group={{ option.key }}"
+                       {% if option.active %}aria-current="page"{% endif %}>{{ option.label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
     </div>
 
     {% for group in groups %}
