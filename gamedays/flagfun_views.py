@@ -37,11 +37,9 @@ from gamedays.models import (
     FlagFunRegistration,
     FlagFunRegistrationReferee,
     FlagFunRegistrationTeam,
-    Team,
 )
 from gamedays.service import officials_hooks
 from gamedays.service import flagfun_service as service
-from gamedays.service.club_visibility import public_teams
 
 INDEX_TEMPLATE = "gamedays/flagfun/index.html"
 FORM_TEMPLATE = "gamedays/flagfun/form.html"
@@ -219,8 +217,14 @@ class FlagFunCreateView(LoginRequiredMixin, View):
     def _teams(self, actor):
         return list(service.manageable_teams(actor))
 
-    def _associations(self):
-        return list(Association.objects.order_by("name", "pk"))
+    def _associations(self, actor):
+        scopes = scopes_for(actor, "flagfun.manage")
+        queryset = Association.objects.order_by("name", "pk")
+        if scopes.platform:
+            return list(queryset)
+        if scopes.association_ids:
+            return list(queryset.filter(pk__in=scopes.association_ids))
+        return []
 
     def _official_options(self):
         return _official_options_for()
@@ -238,7 +242,7 @@ class FlagFunCreateView(LoginRequiredMixin, View):
         options, _names = self._official_options()
         form = FlagFunCreateForm(
             teams=teams,
-            associations=self._associations(),
+            associations=self._associations(actor),
             initial_team=selected_team,
             official_options=options,
         )
@@ -258,7 +262,7 @@ class FlagFunCreateView(LoginRequiredMixin, View):
         form = FlagFunCreateForm(
             request.POST,
             teams=teams,
-            associations=self._associations(),
+            associations=self._associations(actor),
             official_options=options,
         )
         if form.is_valid():
@@ -494,11 +498,12 @@ def flagfun_autocomplete_teams(request):
     signed-in actor's own registration form can suggest known teams; it
     changes no state and exposes only public team labels.
     """
+    actor, _unused = actor_for(request)
     query = (request.GET.get("q") or request.GET.get("term") or "").strip()
     if not query:
         return JsonResponse({"results": []})
     teams = list(
-        public_teams(Team.objects.all())
+        service.manageable_teams(actor)
         .filter(
             Q(name__icontains=query)
             | Q(description__icontains=query)

@@ -340,6 +340,47 @@ class TestCreateRegistration(FlagFunServiceBase):
         assert FlagFunRegistration.objects.count() == 1
         assert FlagFunEvent.objects.count() == 1
 
+    # query-assertion-exempt: restriction outcome, no write when unmanaged
+    def test_create_without_association_requires_managed_association(self):
+        # manual_manager holds flagfun.register on w.y (no association) but does
+        # not manage w.association, so choosing it must be refused.
+        actor = self.fresh(self.manual_manager)
+        with pytest.raises(InvalidAssociationError):
+            create_registration(
+                actor,
+                actor.user,
+                team=self.w.y,
+                association=self.w.association,
+                tournament_name="Unmanaged Cup",
+                date_from=date(2026, 6, 1),
+            )
+        assert FlagFunRegistration.objects.count() == 0
+        assert FlagFunEvent.objects.count() == 0
+
+    # query-assertion-exempt: restriction outcome, write when managed
+    def test_create_without_association_allows_managed_association(self):
+        from access.models import Grant, SYSTEM
+
+        # Give manual_manager the association-manage scope on w.association.
+        Grant.objects.grant(
+            self.manual_manager.user,
+            preset="ASSOCIATION_MANAGER",
+            association=self.w.association,
+            by=SYSTEM,
+        )
+        actor = self.fresh(self.manual_manager)
+        registration = create_registration(
+            actor,
+            actor.user,
+            team=self.w.y,
+            association=self.w.association,
+            tournament_name="Managed Cup",
+            date_from=date(2026, 6, 1),
+        )
+        assert registration.association == self.w.association
+        assert FlagFunRegistration.objects.count() == 1
+        assert FlagFunEvent.objects.count() == 1
+
     # query-assertion-exempt: write cost covered by the main create test
     def test_contact_name_prefers_full_name(self):
         actor = self.fresh(self.full_name_actor)
@@ -873,11 +914,9 @@ class TestUpdateAndWithdraw(FlagFunServiceBase):
         assert FlagFunEvent.objects.count() == 0
 
     # query-assertion-exempt: role helper truth table over a fixed row
-    def test_actor_role_fallback_is_admin(self):
+    def test_actor_role_fallback_is_team(self):
         registration = self.make_registration()
         with self.assertNumQueries(1):
-            assert (
-                actor_role_for(self.fresh(self.unrelated), registration) == ROLE_ADMIN
-            )
+            assert actor_role_for(self.fresh(self.unrelated), registration) == ROLE_TEAM
         with self.assertNumQueries(0):
-            assert actor_role_for(ANONYMOUS, registration) == ROLE_ADMIN
+            assert actor_role_for(ANONYMOUS, registration) == ROLE_TEAM

@@ -785,6 +785,20 @@ class FlagFunAutocompleteViewTest(FlagFunViewsBase):
             )
         assert response.status_code == HTTPStatus.OK
 
+    def test_autocomplete_only_lists_manageable_teams(self):
+        # submitter manages w.x only; an unmanaged team matching the query must
+        # not be offered even though it is public.
+        Team.objects.create(
+            name="ZZZ Unmanaged Team",
+            description="ZZZ Unmanaged Team",
+            location="x",
+        )
+        self.client.force_login(self.submitter)
+        payload = self.client.get(
+            reverse("flagfun-autocomplete-teams"), {"q": "ZZZ"}
+        ).json()
+        assert [row["id"] for row in payload["results"]] == []
+
 
 class FlagFunMenuTest(TestCase):
     def test_team_menu_shows_flagfun_to_signed_in_users(self):

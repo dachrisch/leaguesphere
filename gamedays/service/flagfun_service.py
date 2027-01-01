@@ -126,7 +126,7 @@ def actor_role_for(actor, registration):
         return ROLE_TEAM
     if can(actor, "flagfun.manage", registration):
         return ROLE_ASSOCIATION
-    return ROLE_ADMIN
+    return ROLE_TEAM
 
 
 # --- names -----------------------------------------------------------------
@@ -151,18 +151,27 @@ def name_kind_for(name, exclude_pk=None):
 
     Returns ``exact_existing`` (collapsed-casefold equal), ``variant_existing``
     (same punctuation-insensitive key only) or ``new``.
+
+    The lookup runs a single DB-side ``distinct`` query over active tournament
+    names instead of a per-row Python scan, so the cost scales with the number
+    of distinct names rather than the number of registrations.
     """
     normalized = normalize_name(name)
     variant = variant_key(name)
     queryset = FlagFunRegistration.objects.active()
     if exclude_pk is not None:
         queryset = queryset.exclude(pk=exclude_pk)
+    names = queryset.values_list("tournament_name", flat=True).distinct()
+    exact = False
     variant_match = False
-    for existing in queryset.values_list("tournament_name", flat=True):
+    for existing in names:
         if existing.strip().casefold() == normalized:
-            return NAME_KIND_EXACT
+            exact = True
+            break
         if variant_key(existing) == variant:
             variant_match = True
+    if exact:
+        return NAME_KIND_EXACT
     if variant_match:
         return NAME_KIND_VARIANT
     return NAME_KIND_NEW
@@ -225,7 +234,7 @@ def _validate_registration_fields(
     return name, date_from, date_to, comment_text, bool(is_international)
 
 
-def _resolve_association(team, association):
+def _resolve_association(team, association, actor):
     if team.association_id is not None:
         if association is not None and (
             not isinstance(association, Association)
@@ -239,6 +248,9 @@ def _resolve_association(team, association):
         raise InvalidAssociationError(
             "the team has no association; choose a saved association"
         )
+    scopes = scopes_for(actor, "flagfun.manage")
+    if not scopes.platform and association.pk not in scopes.association_ids:
+        raise InvalidAssociationError("the actor does not manage this association")
     return association
 
 
@@ -337,7 +349,7 @@ def create_registration(
     """Register ``team`` after validating permission, dates and child rows."""
     if not can_register_team(actor, team):
         raise NotAllowedError("the actor may not register this team")
-    resolved_association = _resolve_association(team, association)
+    resolved_association = _resolve_association(team, association, actor)
     (
         clean_name,
         clean_date_from,
