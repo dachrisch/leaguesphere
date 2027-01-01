@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.53.0](https://github.com/dachrisch/leaguesphere/compare/v6.52.0...v6.53.0) (2027-01-01)
+
+
+### Features
+
+* **gamedays:** expose team calendar subscription and link both event targets ([302c48c](https://github.com/dachrisch/leaguesphere/commit/302c48c82ad990b772780860f0514846d4f5250c)), refs [#3100](https://github.com/dachrisch/leaguesphere/issues/3100)
+* **gamedays:** team calendar subscription and gameday/liveticker links in ICS events ([910e45d](https://github.com/dachrisch/leaguesphere/commit/910e45d44f0cf545629f33f21c061e1f340a50fb))
+
 ## [6.52.0](https://github.com/dachrisch/leaguesphere/compare/v6.51.1...v6.52.0) (2027-01-01)
 
 
