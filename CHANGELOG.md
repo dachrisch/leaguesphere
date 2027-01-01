@@ -1,5 +1,52 @@
 # Changelog
 
+## [6.52.0](https://github.com/dachrisch/leaguesphere/compare/v6.51.1...v6.52.0) (2027-01-01)
+
+
+### Features
+
+* **access:** add a prominent audit link for system admins on league roles ([af07825](https://github.com/dachrisch/leaguesphere/commit/af0782581510cfafa4022117161c525840b4c12b))
+* **access:** add association RBAC scope and flagfun actions ([ad13a22](https://github.com/dachrisch/leaguesphere/commit/ad13a227cd0304d84281ac3c7faee72a28a6db17))
+* **access:** add requests hub with aggregated open-request counts ([47a43f9](https://github.com/dachrisch/leaguesphere/commit/47a43f946e718f250b720427232daae3b82a28a1))
+* **access:** use Select2 autocomplete for the grant scope picker ([b54883f](https://github.com/dachrisch/leaguesphere/commit/b54883fe82462922dfcc83884279a6925f61539e))
+* **gamedays:** add Flag & Fun registration models and service ([ad49ffd](https://github.com/dachrisch/leaguesphere/commit/ad49ffd513d49bf35e2c89d416d2c4f1f032d563))
+* **gamedays:** add Flag & Fun registration pages and team page section ([5f15383](https://github.com/dachrisch/leaguesphere/commit/5f15383834f4e85e6674fb2be551f72e861cdc3c))
+* **gamedays:** Flag & Fun team tournament registration ([75f16d2](https://github.com/dachrisch/leaguesphere/commit/75f16d2d50c223e833084f2c7315f60598eb93e5))
+* **home:** link overseen leagues and add dashboard reports button ([a61691c](https://github.com/dachrisch/leaguesphere/commit/a61691c2d77136764a34d0e4c4b75313e08222dd))
+* **journey:** add Flag & Fun registration analytics and purge command ([91f1f3d](https://github.com/dachrisch/leaguesphere/commit/91f1f3d4b4f563ec7660ec8d755546f93d6178cb))
+* **teammanager:** add the team overview and standalone team edit page ([5625192](https://github.com/dachrisch/leaguesphere/commit/5625192acbbeabb819f396ec287153464270b4cf))
+* **teammanager:** refine team overview and navigation ([468abfb](https://github.com/dachrisch/leaguesphere/commit/468abfb93d9ea866ca9c6fdf20a50e1650efcf3d))
+
+
+### Bug Fixes
+
+* **access:** give single-league users an implicit active league ([26163d3](https://github.com/dachrisch/leaguesphere/commit/26163d39f3bc9bd37310acddb38f0d5ad85da0b7))
+* **access:** make the RBAC PR checks green ([a1491c1](https://github.com/dachrisch/leaguesphere/commit/a1491c15a563b340804c52dfdb1be66ccea74f66))
+* **access:** render the league-admin team change page without the add-only league field ([4206220](https://github.com/dachrisch/leaguesphere/commit/4206220df8a176e5b7e063eded7768ff86f76411))
+* **access:** route access requests through the roles page and link it in the menu ([f0c26c3](https://github.com/dachrisch/leaguesphere/commit/f0c26c361398d166c00dc6f5392d0b5d9d1ab1e1))
+* **access:** use semantic i18n keys for RBAC strings ([b36c228](https://github.com/dachrisch/leaguesphere/commit/b36c228a54f7f109a83a12ffebccda43075a35ea))
+* **ci:** satisfy export, complexity and date-safe test checks ([d5fb17d](https://github.com/dachrisch/leaguesphere/commit/d5fb17d5e43a94e1ffbb3187836d956d640ea4fe))
+* **deps:** update dependency react-i18next to v18.0.6 ([#3543](https://github.com/dachrisch/leaguesphere/issues/3543)) ([f04f151](https://github.com/dachrisch/leaguesphere/commit/f04f15199f554153dca67a4d88598330ca92685d))
+* **deps:** update js deps ([#3544](https://github.com/dachrisch/leaguesphere/issues/3544)) ([0cb4671](https://github.com/dachrisch/leaguesphere/commit/0cb4671b64ae580189e6e4134467dd1ce8cf5e6a))
+* **flagfun:** restrict association to managed, correct actor role fallback ([e42a114](https://github.com/dachrisch/leaguesphere/commit/e42a11455690e8e82102df627c40cc4e60588c2f))
+* **home:** show club managers their club and link the Team pill to the club directory ([ae81ad1](https://github.com/dachrisch/leaguesphere/commit/ae81ad12ab8d914ca52bf56f7352690d8356fa9e))
+* **pr-3479:** repair PR CI failures ([7c3efb6](https://github.com/dachrisch/leaguesphere/commit/7c3efb65863dca0782531307b31a4de957cb70e6))
+* **pr-3479:** resolve rebase conflicts and i18n drift for mergeability ([79c0dcf](https://github.com/dachrisch/leaguesphere/commit/79c0dcf400ff9abfc907d4ea797fa04f59d423e4))
+* **rbac:** browser test findings and sysadmin role/view-as tools ([d7a270e](https://github.com/dachrisch/leaguesphere/commit/d7a270e274d23c499e60ee524ae659db234740d2)), refs [#3470](https://github.com/dachrisch/leaguesphere/issues/3470) [#3475](https://github.com/dachrisch/leaguesphere/issues/3475) [#3476](https://github.com/dachrisch/leaguesphere/issues/3476)
+* **rbac:** browser test findings, sysadmin role/view-as tools and access pages ([7b7abe2](https://github.com/dachrisch/leaguesphere/commit/7b7abe2d11e9d69570accc7570809925a34184aa))
+* **roster:** avoid the notification label in the masked-name assertion ([0695cd8](https://github.com/dachrisch/leaguesphere/commit/0695cd876e0094a1c5559c9f2108f5aa80ee3c80))
+* **roster:** show roster inboxes to signed-in users with masked rows ([994ea8f](https://github.com/dachrisch/leaguesphere/commit/994ea8f91cee156802fb7e5efbb2c43856405727))
+* **teammanager:** declare the overview view action and prune removed view allowlist entries ([0d78ed4](https://github.com/dachrisch/leaguesphere/commit/0d78ed4eec4284352b2bb279c073c615a7dba34c))
+* **teammanager:** explain the team list and gate the add button ([3c2ae1c](https://github.com/dachrisch/leaguesphere/commit/3c2ae1ca32ba3282869bbafcdbfe2202483d5144))
+* **teammanager:** keep the team overview within its import layer ([c4ad1d3](https://github.com/dachrisch/leaguesphere/commit/c4ad1d32a940e910548eedf7ed244d786a7636cc))
+* **teammanager:** show live ticker cards only for today's games ([7c332b4](https://github.com/dachrisch/leaguesphere/commit/7c332b407ef0fe9fcdc6eca7796ca34df909f1a2))
+* **teammanager:** switch the active league on dashboard and report links ([5d39858](https://github.com/dachrisch/leaguesphere/commit/5d39858055c722c5a9bbd04328075849c0deb834))
+
+
+### Documentation
+
+* **flagfun:** document tournament registration and add help topic ([49d35f7](https://github.com/dachrisch/leaguesphere/commit/49d35f7c3e229d59c622f46ac3fbdc21d7225ea8))
+
 ## [6.51.1](https://github.com/dachrisch/leaguesphere/compare/v6.51.0...v6.51.1) (2026-12-31)
 
 
