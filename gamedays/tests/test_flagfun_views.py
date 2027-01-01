@@ -18,6 +18,7 @@ from access.models import SYSTEM
 from access.tests.world import World
 from gamedays.menu import GamedaysMenuTeam
 from gamedays.models import (
+    Association,
     FlagFunRegistration,
     FlagFunRegistrationReferee,
     FlagFunRegistrationTeam,
@@ -447,6 +448,16 @@ class FlagFunCreateViewTest(FlagFunViewsBase):
             response = self.client.get(reverse("flagfun-create"))
         assert response.status_code == HTTPStatus.OK
 
+    # query-assertion-exempt: branch coverage — _associations platform path
+    def test_create_get_lists_all_associations_for_platform_actor(self):
+        self.client.force_login(self.sys_admin)
+        response = self.client.get(reverse("flagfun-create"))
+        assert response.status_code == HTTPStatus.OK
+        form_associations = response.context["form"].associations
+        assert set(form_associations) == {
+            str(a.pk) for a in Association.objects.order_by("name", "pk")
+        }
+
 
 class FlagFunEditViewTest(FlagFunViewsBase):
     def edit_payload(self, **overrides):
@@ -784,7 +795,8 @@ class FlagFunAutocompleteViewTest(FlagFunViewsBase):
             description="Searchable Display Team", display_name="Trig Display"
         )
         # submitter manages w.x only; w.y is public but unmanaged -> excluded
-        payload = self.client.get(url, {"q": "Trig"}).json()
+        with self.assertNumQueries(4):
+            payload = self.client.get(url, {"q": "Trig"}).json()
         assert [row["id"] for row in payload["results"]] == []
         assert dummy.pk not in [row["id"] for row in payload["results"]]
 
@@ -803,20 +815,6 @@ class FlagFunAutocompleteViewTest(FlagFunViewsBase):
                 reverse("flagfun-autocomplete-teams"), {"q": "X"}
             )
         assert response.status_code == HTTPStatus.OK
-
-    def test_autocomplete_only_lists_manageable_teams(self):
-        # submitter manages w.x only; an unmanaged team matching the query must
-        # not be offered even though it is public.
-        Team.objects.create(
-            name="ZZZ Unmanaged Team",
-            description="ZZZ Unmanaged Team",
-            location="x",
-        )
-        self.client.force_login(self.submitter)
-        payload = self.client.get(
-            reverse("flagfun-autocomplete-teams"), {"q": "ZZZ"}
-        ).json()
-        assert [row["id"] for row in payload["results"]] == []
 
 
 class FlagFunMenuTest(TestCase):
