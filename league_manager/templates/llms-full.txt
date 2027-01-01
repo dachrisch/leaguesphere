@@ -43,6 +43,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Ligatabellen](https://leaguesphere.app/help/league-tables/): Platzierungen je Liga und Saison, automatisch berechnet.
 - [Liga-Dashboard](https://leaguesphere.app/help/league-dashboard/): Die Ligaseite mit kommenden und vergangenen Spieltagen, Tabelle, Teams und Statistiken auf einen Blick.
 - [Teamseite](https://leaguesphere.app/help/team-dashboard/): Die öffentliche Seite eines Teams mit nächstem Spiel, Kennzahlen, Kader, Spieltagen und Tabelle.
+- [Flag-&-Fun-Turnieranmeldung](https://leaguesphere.app/help/flagfun-registrations/): Teams melden sich für Flag-&-Fun-Turniere außerhalb des AFVD-Spielbetriebs an; der Landesverband sieht die Meldungen seiner Teams.
 - [Teams & Offizielle](https://leaguesphere.app/help/teams-officials/): Kader, Pässe und Schiedsrichter-Einsätze.
 - [Team verlässt Verein und wird umbenannt](https://leaguesphere.app/help/team-leave-rename/): Vereinswechsel und Umbenennung eines Teams mit Genehmigung, Namenshistorie, Verlauf und Moodle-Abgleich.
 - [Vereine](https://leaguesphere.app/help/clubs/): Die öffentliche Vereinsseite: Profil, Spielort, Kennzahlen und alle Teams; Staff sehen den Änderungsverlauf.

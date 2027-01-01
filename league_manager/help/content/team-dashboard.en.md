@@ -10,6 +10,7 @@ The team page shows everything about one team in one season on a single page. Yo
 - **Gamedays** – **Look ahead** lists upcoming games, **What happened** the latest gameday with **Win**, **Loss** or **Draw**; **All gamedays** opens the list.
 - **Roster** – the **Players**, **Sideline staff** and **Officials** tabs. Click a person to open their details. With roster permission, **Add person** and **Import players** appear.
 - **Standings** – the league table with the team's own row highlighted; **Open table** leads to the full [league table](/help/league-tables/).
+- **Flag & Fun** – the team's active tournament registrations (tournament, date, International); authorised team managers can submit one via **Team anmelden**. See [Flag & Fun tournament registration](/help/flagfun-registrations/).
 
 ## Frequently asked questions
 

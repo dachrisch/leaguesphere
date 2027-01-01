@@ -38,7 +38,11 @@ Flag & Fun tournament registration (#3134) lives in `models/flagfun.py`
 `FlagFunEvent` analytics row), with rules in `service/flagfun_service.py` and
 analytics capture in `service/flagfun_events.py`. Retention:
 `manage.py purge_old_flagfun_events` deletes `FlagFunEvent` rows older than
-400 days (dry-run unless `--execute`).
+400 days (dry-run unless `--execute`). Forms and pages are in
+`flagfun_forms.py` / `flagfun_views.py` (templates
+`templates/gamedays/flagfun/`, JS `static/gamedays/js/flagfun.js`); known
+referee options come through the `officials_hooks.flagfun_official_options`
+hook (`officials` registers it). Help topic: `/help/flagfun-registrations/`.
 
 ## Service layer (`service/`)
 This is where the real logic lives — read it before changing behavior:
@@ -146,6 +150,13 @@ view in `gamedays/venue_map.py`, template `gamedays/templates/venues/map.html`, 
 Team applications (#3251): `gameday/<pk>/apply/` (signed-in team manager),
 `gameday/apply/<token>/` (public shareable link) and `gameday/<pk>/applications/`
 (organizer's FIFO list + link management).
+Flag & Fun registrations (#3134) are mounted at the site root from
+`flagfun_urlpatterns`: `/flagfun/` (`flagfun-index`), `/flagfun/new/`
+(`flagfun-create`, `?team=<id>` prefill), `/flagfun/<pk>/edit/`
+(`flagfun-edit`), POST-only `/flagfun/<pk>/withdraw/` (`flagfun-withdraw`),
+`/flagfun/association/<pk>/` (`flagfun-association`) and
+`/flagfun/autocomplete/teams/` (`flagfun-autocomplete-teams`). The Team menu
+shows **Flag & Fun** to signed-in users.
 Staff season rollover: `seasons/`, `seasons/new/`, `seasons/<pk>/update/`,
 `seasons/<pk>/leagues/` (+ `copy/` and `<league_pk>/` POST actions) — see
 [season rollover](../docs/topics/features/season-rollover/overview.md).

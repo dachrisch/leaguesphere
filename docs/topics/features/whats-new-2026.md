@@ -81,6 +81,16 @@ More in the [Gameday Designer](./gameday-designer/).
 - **Self-healing** — the site recovers on its own after a brief database
   hiccup, and updates are deployed without downtime.
 
+## Register your team for Flag & Fun tournaments
+
+- **Replace the Google Form** — team managers and shared team accounts register
+  their team for Flag & Fun tournaments outside AFVD play directly in
+  LeagueSphere, with dates, contact and optional additional teams and referees.
+  Landesverband Flag & Fun managers get an overview of their association's
+  registrations. Registrations are purely informational and create no gamedays
+  or games; league admins cannot edit or withdraw them. See
+  [Flag & Fun registrations](./flagfun-registrations.md).
+
 ## Help right in the app
 
 - **Topics instead of a manual** — getting started, game days, league tables,

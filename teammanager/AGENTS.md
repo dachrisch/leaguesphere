@@ -36,6 +36,9 @@ primary human-facing entry point for team data that scheduling and scoring then 
   read with the roster guest masking rule; edit controls follow `roster.edit`.
   The data helpers reuse the roster/officials/league-table services and keep
   one flat query count; the old `/roster/team/...` roster URLs redirect here.
+  The **Flag & Fun** section (#3134) shows the team's active registrations
+  (tournament, dates, International only — no contact/comment/additional rows)
+  and a **Team anmelden** link only for actors holding `flagfun.register`.
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
 - `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):
@@ -53,7 +56,8 @@ primary human-facing entry point for team data that scheduling and scoring then 
   membership), grouped by league for league admins and by club otherwise, with a
   group-by switch, linked team names, per-row edit/move/history/roles actions,
   league-header dashboard/report links for the current season and a separate SG
-  group; SG teams appear once.
+  group; SG teams appear once. The header carries the **Flag & Fun** button
+  linking to `/flagfun/`.
 - `team_edit.py` — the standalone team edit page at
   `/club/<slug>/team/<pk>/edit/` (`team-edit`, `roster.edit`): only logo, display
   name, association, club and category are editable; name, description and location
