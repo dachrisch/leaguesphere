@@ -4,6 +4,7 @@ import GameProgressPage from './components/game-progress/GameProgressPage';
 import { AdoptionMetrics } from './components/AdoptionMetrics';
 import { ClubManagementMetrics } from './components/ClubManagementMetrics';
 import { OfficialsSelfServiceMetrics } from './components/OfficialsSelfServiceMetrics';
+import { FlagFunMetrics } from './components/FlagFunMetrics';
 import { RosterManagementMetrics } from './components/RosterManagementMetrics';
 import { UserJourneys } from './components/UserJourneys';
 import { readToken } from 'ls-client';
@@ -64,6 +65,7 @@ function App() {
         <AdoptionMetrics adoptionData={adoptionData} />
         <ClubManagementMetrics />
         <OfficialsSelfServiceMetrics />
+        <FlagFunMetrics />
         <RosterManagementMetrics />
         <UserJourneys />
       </div>

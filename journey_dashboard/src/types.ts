@@ -276,3 +276,65 @@ export interface ClubManagementStatsResponse {
   windows: Record<string, ClubManagementWindow>;
   pending_backlog: PendingBacklogStats;
 }
+
+export interface FlagFunEventCounts {
+  created: number;
+  edited: number;
+  withdrawn: number;
+  blocked: number;
+  distinct_teams: number;
+  distinct_submitters: number;
+}
+
+export interface FlagFunAdoptionStats {
+  teams_adopted: number;
+  eligible_teams: number;
+  adoption_rate: number;
+}
+
+export interface FlagFunNameKinds {
+  exact_existing: number;
+  variant_existing: number;
+  new: number;
+}
+
+export interface FlagFunFreeTextStats {
+  additional_teams_known: number;
+  additional_teams_free_text: number;
+  additional_referees_known: number;
+  additional_referees_free_text: number;
+  free_text_share: number;
+}
+
+export interface FlagFunLeadTimeStats {
+  average_lead_days: number;
+  median_lead_days: number | null;
+}
+
+export interface FlagFunAssociationBreakdown {
+  association_id: number;
+  abbr: string;
+  name: string;
+  created: number;
+  edited: number;
+  withdrawn: number;
+  teams: number;
+  withdrawal_rate: number;
+}
+
+export interface FlagFunRegistrationWindow {
+  events: FlagFunEventCounts;
+  withdrawal_rate: number;
+  adoption: FlagFunAdoptionStats;
+  name_kinds: FlagFunNameKinds;
+  variant_rate: number;
+  new_rate: number;
+  free_text: FlagFunFreeTextStats;
+  lead_time: FlagFunLeadTimeStats;
+  by_association: FlagFunAssociationBreakdown[];
+}
+
+export interface FlagFunRegistrationStatsResponse {
+  eligible_teams: number;
+  windows: Record<string, FlagFunRegistrationWindow>;
+}

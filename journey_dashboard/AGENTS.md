@@ -30,6 +30,10 @@ season and club via query params; both the page and APIs require a signed-in use
 - `src/components/`, including `OfficialsSelfServiceMetrics.tsx` (the
   Officials Self-Service dashboard section with 7/30/90-day tabs, gauges,
   self-vs-on-behalf splits, blocked reasons and an honest empty state),
+  `FlagFunMetrics.tsx` (privacy-safe Flag & Fun registration activity from
+  `GET /api/journey/flagfun-registration-stats/`: 7/30/90-day tabs, created /
+  withdrawn / blocked cards, adoption, name quality, free-text share, lead
+  time and a per-association table; no individual names or comments),
   `ClubManagementMetrics.tsx` (club/team data coverage, creation/rename/move
   activity, leave/rename funnels and the stuck pending-request backlog from
   `GET /api/journey/club-management-stats/`),

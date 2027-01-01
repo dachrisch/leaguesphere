@@ -2721,6 +2721,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/JourneyEvent'
           description: ''
+  /api/journey/flagfun-registration-stats/:
+    get:
+      operationId: journey_flagfun_registration_stats_retrieve
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/journey/gameday-creation-stats/:
     get:
       operationId: journey_gameday_creation_stats_retrieve
@@ -4186,6 +4202,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JourneyEvent'
+          description: ''
+  /journeys/flagfun-registration-stats/:
+    get:
+      operationId: journeys_flagfun_registration_stats_retrieve
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /journeys/gameday-creation-stats/:
     get:

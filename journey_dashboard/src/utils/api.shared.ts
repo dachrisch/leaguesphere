@@ -10,6 +10,7 @@ import type { RequestOptions } from 'ls-client';
 
 import type {
   ClubManagementStatsResponse,
+  FlagFunRegistrationStatsResponse,
   GameCreationStatsResponse,
   GlobalAdoptionResponse,
   Journey,
@@ -130,6 +131,14 @@ export async function fetchOfficialsSelfServiceStats(): Promise<OfficialsSelfSer
     'GET',
     'fetch officials self-service stats',
     '/officials-selfservice-stats/'
+  );
+}
+
+export async function fetchFlagFunRegistrationStats(): Promise<FlagFunRegistrationStatsResponse> {
+  return request<FlagFunRegistrationStatsResponse>(
+    'GET',
+    'fetch Flag & Fun registration stats',
+    '/flagfun-registration-stats/'
   );
 }
 

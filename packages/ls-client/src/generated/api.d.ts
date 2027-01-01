@@ -1426,6 +1426,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey/flagfun-registration-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journey_flagfun_registration_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey/gameday-creation-stats/": {
         parameters: {
             query?: never;
@@ -2340,6 +2356,22 @@ export interface paths {
          *     *off* any signed-in user reads them, as before.
          */
         get: operations["journeys_events_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/journeys/flagfun-registration-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journeys_flagfun_registration_stats_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6085,6 +6117,27 @@ export interface operations {
             };
         };
     };
+    journey_flagfun_registration_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     journey_gameday_creation_stats_retrieve: {
         parameters: {
             query?: never;
@@ -7283,6 +7336,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JourneyEvent"];
+                };
+            };
+        };
+    };
+    journeys_flagfun_registration_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

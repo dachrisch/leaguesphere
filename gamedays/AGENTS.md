@@ -33,6 +33,13 @@ FIFO by `created_at`, mirroring `OfficialGamedaySignup`) and
 `LeagueSeasonConfig.allow_teams_to_apply`. Rules live in
 `service/team_application_service.py`, pages in `application_views.py`.
 
+Flag & Fun tournament registration (#3134) lives in `models/flagfun.py`
+(`FlagFunRegistration`, additional team/referee children and the append-only
+`FlagFunEvent` analytics row), with rules in `service/flagfun_service.py` and
+analytics capture in `service/flagfun_events.py`. Retention:
+`manage.py purge_old_flagfun_events` deletes `FlagFunEvent` rows older than
+400 days (dry-run unless `--execute`).
+
 ## Service layer (`service/`)
 This is where the real logic lives — read it before changing behavior:
 - `gameday_service.py`, `game_service.py`, `gameday_form_service.py` — gameday/game orchestration.
