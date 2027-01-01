@@ -286,6 +286,9 @@ class AssociationDelegationTest(TestCase):
         )
         assert roles.options(Actor(user=pm), w.association2) == ([], [])
         assert role_admin.search_associations(Actor(user=pm), " ") == []
+        assert [
+            a.pk for a in role_admin.search_associations(Actor(user=pm), "World")
+        ] == [w.association.pk]
         no_assoc_pm = Actor(user=User.objects.create_user("no-assoc-pm"))
         assert role_admin.search_associations(no_assoc_pm, "World") == []
         with pytest.raises(roles.RoleError):
