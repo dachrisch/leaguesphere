@@ -80,6 +80,16 @@ class AuditViewTest(RolesTestBase):
         set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.get(self.la, self.url()).status_code == 403
 
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: rule outcome; the page cost is measured in test_league_admin_sees_own_league_changes_writes_and_denials
+    def test_another_active_league_does_not_narrow_the_audit_page(self):
+        self.client.force_login(self.la)
+        session = self.client.session
+        session["active_league"] = self.w.b.pk
+        session.save()
+        pin_request_path_caches()
+        assert self.client.get(self.url()).status_code == 200
+
 
 class RouteDisplayTest(SimpleTestCase):
     # query-assertion-exempt: a template filter, no database

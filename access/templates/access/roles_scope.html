@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n league_switch %}
 {% block extra_css %}
     <style>
         /* Page-scoped (UI review #3146): section headings read stronger than
@@ -71,9 +71,22 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
             <h1 class="h4 mb-0">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% elif kind == "association" %}{% translate "access.ui.association" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
             {% if kind == "league" %}
-                <a class="btn btn-sm btn-outline-secondary" href="{% url 'access-audit-league' scope.pk %}">
-                    <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
-                </a>
+                {% member_league_slugs as switchable_league_slugs %}
+                {% url 'access-audit-league' scope.pk as audit_url %}
+                {% if scope.slug in switchable_league_slugs %}
+                    <form action="{% url 'switch-league' %}" class="d-inline" method="post">
+                        {% csrf_token %}
+                        <input name="league" type="hidden" value="{{ scope.slug }}">
+                        <input name="next" type="hidden" value="{{ audit_url }}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">
+                            <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
+                        </button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ audit_url }}">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
+                    </a>
+                {% endif %}
             {% endif %}
         </div>
         <p class="text-muted small mb-4">
