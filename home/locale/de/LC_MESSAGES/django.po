@@ -302,6 +302,9 @@ msgid_plural "home.cards.official.open_results_summary_other"
 msgstr[0] "%(count)s Spiel ohne Ergebnis."
 msgstr[1] "%(count)s Spiele ohne Ergebnis."
 
+msgid "home.cards.next_gameday.calendar_link"
+msgstr "Kalender abonnieren"
+
 msgid "home.providers.team_role"
 msgstr "Teamverantwortlich für %(team)s"
 

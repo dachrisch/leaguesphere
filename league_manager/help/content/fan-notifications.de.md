@@ -28,11 +28,14 @@ nie von selbst. **Alle Benachrichtigungen entfernen** löscht das Abo wieder.
 ## Kalender abonnieren
 
 Im Ticker-Kopf das Kalender-Symbol antippen und **Kalender abonnieren** oder
-**Link kopieren** wählen: die Adresse endet auf `.ics`. Im Kalender der App
+**Link kopieren** wählen: die Adresse endet auf `.ics`. Für alle Spieltage
+eines Teams findest du denselben Knopf **Kalender** oben auf der Teamseite und
+auf der Seite **Alle Spieltage** des Teams. Im Kalender der App
 **Kalender hinzufügen** → **Abonnieren** wählen und die Adresse einfügen.
 
 Die Einträge bleiben aktuell, wenn ein Spiel verschoben wird. Wird ein
-Spieltag abgesagt, erscheint er im Kalender als abgesagt.
+Spieltag abgesagt, erscheint er im Kalender als abgesagt. Jeder Termin enthält
+die Links zum Spieltag und zum Liveticker.
 
 ## Hinweis und Absage
 

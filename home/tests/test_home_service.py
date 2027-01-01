@@ -94,7 +94,11 @@ class TestRoleSelection:
 
         assert context["role"] == "team"
         assert context["team"] == team
-        assert "next_gameday" in [card["key"] for card in context["cards"]]
+        card = next(card for card in context["cards"] if card["key"] == "next_gameday")
+        calendar_link = next(
+            link for link in card["links"] if link["url"].endswith(".ics")
+        )
+        assert calendar_link["url"].endswith(f"/liveticker/calendar/team/{team.pk}.ics")
 
     @pytest.mark.django_db
     # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture
@@ -105,9 +109,13 @@ class TestRoleSelection:
         context = build_context(_manager(team), today=TODAY)
 
         assert context["role"] == "team"
-        keys = [card["key"] for card in context["cards"]]
-        assert "season_break" in keys
-        assert "next_gameday" not in keys
+        cards = {card["key"]: card for card in context["cards"]}
+        assert "season_break" in cards
+        assert "next_gameday" not in cards
+        assert any(
+            link["url"].endswith(f"/liveticker/calendar/team/{team.pk}.ics")
+            for link in cards["season_break"]["links"]
+        )
 
     @pytest.mark.django_db
     # query-assertion-exempt: pre-existing test in a file touched only for the R2-1 SeasonLeagueTeam fixture

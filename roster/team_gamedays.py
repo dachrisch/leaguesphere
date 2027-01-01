@@ -1,5 +1,6 @@
 """The team's gamedays / games of a season (navigation "Spieltage")."""
 
+import re
 from collections import OrderedDict
 
 from django.shortcuts import get_object_or_404, render
@@ -9,6 +10,7 @@ from django.views import View
 
 from gamedays.constants import LEAGUE_GAMEDAY_DETAIL
 from gamedays.models import Gameday, Gameresult, Season, Team
+from gamedays.service import liveticker_hooks
 from gamedays.service.team_urls import team_dashboard_url
 from roster.constants import (
     ROSTER_TEAM_GAMEDAYS,
@@ -129,6 +131,7 @@ class TeamGamedaysView(RosterReadGate, View):
     def get(self, request, *args, **kwargs):
         team = self._team()
         seasons, selected = self._seasons_and_selected(team)
+        calendar_url = liveticker_hooks.team_calendar_url(team.pk)
         return render(
             request,
             self.template_name,
@@ -141,6 +144,8 @@ class TeamGamedaysView(RosterReadGate, View):
                 "roster_url": team_dashboard_url(
                     team, selected.pk if selected is not None else None
                 ),
+                "calendar_url": calendar_url,
+                "webcal_url": re.sub(r"^https?:", "webcal:", calendar_url),
             },
         )
 

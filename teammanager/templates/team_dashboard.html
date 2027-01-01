@@ -77,6 +77,9 @@
             {% elif season_year %}
                 <p class="td-hero__sub">{% blocktranslate with year=season_year %}teammanager.team_dashboard.season_year_only {{ year }}{% endblocktranslate %}</p>
             {% endif %}
+            {% if calendar_url %}
+                {% include "includes/calendar_subscribe.html" %}
+            {% endif %}
         </div>
     </header>
 

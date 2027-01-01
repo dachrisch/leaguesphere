@@ -57,6 +57,7 @@ HOOK_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "today_statuses",
         "gameday_ticker_url",
         "league_calendar_url",
+        "team_calendar_url",
     ),
     "officials": (
         "detail_signups",

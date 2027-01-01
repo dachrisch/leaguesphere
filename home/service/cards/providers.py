@@ -35,6 +35,7 @@ from gamedays.models import (
     SeasonLeagueTeam,
     TeamLog,
 )
+from gamedays.service import liveticker_hooks
 from gamedays.service.gamelog import SCORING_EVENTS
 from gameday_designer.models import ScheduleTemplate
 from league_table.models import LeagueSeasonConfig
@@ -139,10 +140,17 @@ def _team_context(team, today) -> dict:
             .first()
         )
 
+    calendar_link = {
+        "label": _("home.cards.next_gameday.calendar_link"),
+        "url": liveticker_hooks.team_calendar_url(team.pk),
+        "primary": False,
+    }
     cards = []
     if upcoming is not None:
         games = _games_for_team(upcoming, team)
-        cards.append(next_gameday_card(upcoming, games=games, today=today))
+        next_card = next_gameday_card(upcoming, games=games, today=today)
+        next_card["links"].append(calendar_link)
+        cards.append(next_card)
         cards.append(_roster_card(team, memberships))
         transfer_card = _pending_transfers_card(team)
         if transfer_card is not None:
@@ -153,7 +161,9 @@ def _team_context(team, today) -> dict:
             )
         )
     else:
-        cards.append(_season_break_card(team, memberships, today))
+        season_break = _season_break_card(team, memberships, today)
+        season_break["links"].append(calendar_link)
+        cards.append(season_break)
 
     last_result = (
         Gameresult.objects.filter(team=team, gameinfo__gameday__date__lt=today)

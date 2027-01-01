@@ -69,7 +69,10 @@ The fan-facing ticker stack, served from `/liveticker/v2/` unless noted
   `ls_agent_stage_push_enabled` (default false).
 - **Calendar (F3):** public `.ics` feeds at
   `/liveticker/calendar/{team,league,gameday}/<id>.ics`, outside the PWA
-  scope, ETag/304, `STATUS:CANCELLED` for a cancelled gameday.
+  scope, ETag/304, `STATUS:CANCELLED` for a cancelled gameday. Each event's
+  `DESCRIPTION` links the gameday detail page and the liveticker game page.
+  The team feed is offered from the public team dashboard, its gamedays list
+  and the signed-in home page (`team_calendar_url` hook).
 - **Result card (F4):** `/liveticker/v2/result-card/<game_id>.png`,
   jersey-only, ETag/Last-Modified, per-game `og:image` on the game page.
 - **Gameday notice (F5):** `GamedayNotice` (OneToOne, kind info/cancel, message

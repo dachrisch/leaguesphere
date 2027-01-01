@@ -2,7 +2,7 @@
 
 from http import HTTPStatus
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from gamedays.models import Gameinfo, Gameday
@@ -112,6 +112,19 @@ class TeamGamedaysViewTest(TestCase):
         assert "Sieg" in content
         assert "Zurück zum Team" in content
         assert "Zurück zum Roster" not in content
+
+    @override_settings(SITEMAP_DOMAIN="example.com")
+    def test_page_offers_the_team_calendar_subscription(self):
+        url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk})
+        self.client.get(url)  # warm the process-wide caches
+        pin_request_path_caches()
+        with self.assertNumQueries(7):
+            response = self.client.get(url)
+
+        feed = f"/liveticker/calendar/team/{self.team.pk}.ics"
+        self.assertContains(response, f'href="webcal://example.com{feed}"')
+        self.assertContains(response, f'data-calendar-url="https://example.com{feed}"')
+        self.assertContains(response, "Kalender")
 
     def test_page_renders_in_english(self):
         url = reverse(ROSTER_TEAM_GAMEDAYS, kwargs={"pk": self.team.pk})
