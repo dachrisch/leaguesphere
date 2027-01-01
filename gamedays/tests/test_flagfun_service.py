@@ -280,6 +280,16 @@ class TestCreateRegistration(FlagFunServiceBase):
 
     # query-assertion-exempt: associated write cost covered by the main create test
     def test_team_without_association_allows_manual_association_and_defaults(self):
+        from access.models import Grant, SYSTEM
+
+        # manual_manager manages w.y's team but must also manage the chosen
+        # association under "restrict to managed".
+        Grant.objects.grant(
+            self.manual_manager.user,
+            preset="ASSOCIATION_MANAGER",
+            association=self.w.association,
+            by=SYSTEM,
+        )
         actor = self.fresh(self.manual_manager)
         registration = create_registration(
             actor,

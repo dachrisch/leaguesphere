@@ -332,18 +332,36 @@ class FlagFunCreateViewTest(FlagFunViewsBase):
         )
         assert missing.status_code == HTTPStatus.OK
         assert FlagFunRegistration.objects.count() == 0
-        assert "Verband" in missing.content.decode()
-        response = self.client.post(
+        # an association the actor does not manage is refused on the save path
+        unmanaged = self.client.post(
             reverse("flagfun-create"),
             self.create_payload(
                 team=str(self.w.y.pk),
                 association=str(self.w.association2.pk),
             ),
         )
+        assert unmanaged.status_code == HTTPStatus.OK
+        assert FlagFunRegistration.objects.count() == 0
+        # granting the manage scope on the association makes it accepted
+        from access.models import Grant, SYSTEM
+
+        Grant.objects.grant(
+            self.manual_manager,
+            preset="ASSOCIATION_MANAGER",
+            association=self.w.association,
+            by=SYSTEM,
+        )
+        response = self.client.post(
+            reverse("flagfun-create"),
+            self.create_payload(
+                team=str(self.w.y.pk),
+                association=str(self.w.association.pk),
+            ),
+        )
         assert response.status_code == HTTPStatus.FOUND
         registration = FlagFunRegistration.objects.get()
         assert registration.team == self.w.y
-        assert registration.association == self.w.association2
+        assert registration.association == self.w.association
 
     # query-assertion-exempt: validation outcome
     def test_create_validation_error_rerenders_entered_values(self):
@@ -425,7 +443,7 @@ class FlagFunCreateViewTest(FlagFunViewsBase):
         self.client.force_login(self.submitter)
         self.client.get(reverse("flagfun-create"))
         pin_request_path_caches()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(7):
             response = self.client.get(reverse("flagfun-create"))
         assert response.status_code == HTTPStatus.OK
 
@@ -765,8 +783,9 @@ class FlagFunAutocompleteViewTest(FlagFunViewsBase):
         Team.objects.filter(pk=self.w.y.pk).update(
             description="Searchable Display Team", display_name="Trig Display"
         )
+        # submitter manages w.x only; w.y is public but unmanaged -> excluded
         payload = self.client.get(url, {"q": "Trig"}).json()
-        assert [row["id"] for row in payload["results"]] == [self.w.y.pk]
+        assert [row["id"] for row in payload["results"]] == []
         assert dummy.pk not in [row["id"] for row in payload["results"]]
 
     def test_autocomplete_empty_query_returns_no_results(self):
@@ -779,7 +798,7 @@ class FlagFunAutocompleteViewTest(FlagFunViewsBase):
 
     def test_autocomplete_query_count_is_stable(self):
         self.client.force_login(self.submitter)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(
                 reverse("flagfun-autocomplete-teams"), {"q": "X"}
             )
