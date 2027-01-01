@@ -109,7 +109,7 @@ class TestLeaveWithTeamChangeOpensTheTransfer(TestCase):
 class TestReactivateRefusesATransferredPlayer(TestCase):
     def _closed_row(self):
         team, entry, _, _ = DbSetupRoster.create_playerlist_for_team()
-        entry.left_on = date(2026, 1, 15)
+        entry.left_on = date.today()
         entry.left_reason = TEAM_CHANGE
         entry.save(update_fields=["left_on", "left_reason"])
         user = DBSetup().create_new_user(team.name, is_staff=False)

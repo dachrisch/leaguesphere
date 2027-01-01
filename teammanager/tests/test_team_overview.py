@@ -301,3 +301,9 @@ class TeamOverviewTest(TestCase):
         content = response.content.decode()
         assert "My teams" in content
         assert "teammanager.overview." not in content
+
+    # query-assertion-exempt: link presence; the page budget is pinned in test_page_query_count_is_flat
+    def test_signed_in_overview_links_to_flagfun(self):
+        response = self.page(self.member)
+        assert f'href="{reverse("flagfun-index")}"' in response.content.decode()
+        assert "Flag & Fun" in response.content.decode()

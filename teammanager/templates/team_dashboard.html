@@ -132,6 +132,36 @@
         </div>
     </section>
 
+    {% if flagfun_registrations or can_flagfun_register %}
+    <section class="td-section td-section--card" aria-labelledby="td-flagfun-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-flagfun-title">{% translate "teammanager.team_dashboard.flagfun_title" %}</h2>
+            {% if can_flagfun_register %}
+                <a class="td-link" href="{% url 'flagfun-create' %}?team={{ team_id }}">
+                    {% translate "teammanager.team_dashboard.flagfun_register" %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            {% endif %}
+        </div>
+        {% if flagfun_registrations %}
+            <ul class="list-unstyled mb-0">
+                {% for registration in flagfun_registrations %}
+                    <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+                        <span>
+                            <strong>{{ registration.tournament_name }}</strong>
+                            <span class="text-muted">
+                                {{ registration.date_from|date:"d.m.Y" }}{% if registration.date_to %} – {{ registration.date_to|date:"d.m.Y" }}{% endif %}
+                            </span>
+                            {% if registration.is_international %}
+                                <span class="td-badge">{% translate "teammanager.team_dashboard.flagfun_international" %}</span>
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+    {% endif %}
+
     {% include "team_dashboard/_gamedays.html" %}
     {% include "team_dashboard/_roster_tabs.html" %}
     {% include "team_dashboard/_standings.html" %}

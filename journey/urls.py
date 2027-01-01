@@ -4,6 +4,7 @@ from .api.club_metrics import ClubMetricsView
 from .views import JourneyEventViewSet, JourneyViewSet, JourneyDashboardView
 from .api.creation_stats import GameCreationStatsViewSet
 from .api.officials_selfservice_stats import OfficialsSelfServiceStatsView
+from .api.flagfun_registration_stats import FlagFunRegistrationStatsView
 from .api.roster_management_stats import RosterManagementStatsView
 from .api.club_management_stats import ClubManagementStatsView
 
@@ -24,6 +25,11 @@ urlpatterns = [
         "officials-selfservice-stats/",
         OfficialsSelfServiceStatsView.as_view(),
         name="journey-officials-selfservice-stats",
+    ),
+    path(
+        "flagfun-registration-stats/",
+        FlagFunRegistrationStatsView.as_view(),
+        name="journey-flagfun-registration-stats",
     ),
     path(
         "roster-management-stats/",

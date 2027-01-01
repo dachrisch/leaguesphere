@@ -87,6 +87,12 @@ are rejected by the shared resolver instead of being stored blank.
   name). Used by the migration, the import and the self-service forms; five
   production values have no association of their own and alias to an existing
   one.
+- `gamedays_hooks.py` — implementations of the hooks `gamedays` exposes
+  (registered on app start): signup detail contributor, current licenses,
+  Moodle team-rename sync, and `flagfun_official_options` — the deterministic
+  `{"id", "name"}` list of all officials used by the Flag & Fun registration
+  form's additional-referee picker (name from first/last name, falling back to
+  the linked user's username or `str(official)`).
 
 ## Self-service (`selfservice/`, `forms_selfservice.py`)
 Officials manage their own duties after a Moodle (offd.de) login; staff can do

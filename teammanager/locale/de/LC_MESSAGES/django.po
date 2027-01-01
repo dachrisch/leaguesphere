@@ -513,6 +513,15 @@ msgstr "Liveticker"
 msgid "teammanager.team_dashboard.gamedays"
 msgstr "Spieltage"
 
+msgid "teammanager.team_dashboard.flagfun_title"
+msgstr "Flag & Fun"
+
+msgid "teammanager.team_dashboard.flagfun_register"
+msgstr "Team anmelden"
+
+msgid "teammanager.team_dashboard.flagfun_international"
+msgstr "International"
+
 msgid "teammanager.team_dashboard.gamedays_title"
 msgstr "Spieltage"
 
@@ -985,6 +994,9 @@ msgstr "Meine Teams"
 
 msgid "teammanager.overview.intro"
 msgstr "Teams und Vereine, die du verwaltest oder zu denen du gehörst."
+
+msgid "teammanager.overview.action_flagfun"
+msgstr "Flag & Fun"
 
 msgid "teammanager.overview.group_by"
 msgstr "Gruppieren nach"

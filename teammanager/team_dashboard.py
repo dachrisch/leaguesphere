@@ -18,6 +18,10 @@ from gamedays.models.club import is_dummy_club
 from gamedays.service.club_metrics import club_team_queryset
 from gamedays.service.club_visibility import exclude_dummy_teams
 from gamedays.service.fan_display import team_display_label
+from gamedays.service.flagfun_service import (
+    active_registrations_for_team,
+    can_register_team,
+)
 from gamedays.service.season import current_league_ids
 from gamedays.service.sg_service import team_belongs_to_club
 from gamedays.service.team_permission import PermissionHelper
@@ -82,6 +86,12 @@ def team_dashboard(request, slug, pk, season_id=None):
         league,
         legacy=user_permission.is_user_or_staff,
     )
+    flagfun_registrations = list(
+        active_registrations_for_team(team)
+        .prefetch_related(None)
+        .values("tournament_name", "date_from", "date_to", "is_international")
+    )
+    can_flagfun_register = can_register_team(actor, team)
     memberships = (
         list(
             SeasonLeagueTeam.objects.filter(teams=team, season=selected)
@@ -154,6 +164,8 @@ def team_dashboard(request, slug, pk, season_id=None):
         "gamedays": gamedays,
         "next_gameday": gamedays["upcoming"][0] if gamedays["upcoming"] else None,
         "standings": build_standings(team, memberships),
+        "flagfun_registrations": flagfun_registrations,
+        "can_flagfun_register": can_flagfun_register,
     }
     return render(request, "team_dashboard.html", context)
 

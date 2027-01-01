@@ -58,6 +58,8 @@
                                     <a href="{% url 'access-roles-club' row.scope_id %}">{{ row.scope_name }}</a>
                                 {% elif row.scope_kind == "team" %}
                                     <a href="{% url 'access-roles-team' row.scope_id %}">{{ row.scope_name }}</a>
+                                {% elif row.scope_kind == "association" %}
+                                    <a href="{% url 'access-roles-association' row.scope_id %}">{{ row.scope_name }}</a>
                                 {% endif %}
                             </td>
                             <td data-label="{% translate "access.ui.source" %}" class="small text-muted">{% if row.source %}{% translate "access.ui.imported" %} ({{ row.source }}){% else %}{% translate "access.ui.granted" %}{% endif %}</td>

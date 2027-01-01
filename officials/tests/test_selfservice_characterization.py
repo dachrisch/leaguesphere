@@ -46,7 +46,7 @@ def _staff_user():
 
 
 def _game(day=5):
-    gameday = GamedayFactory(date=date(SEASON, 5, day), name="Spieltag Einsätze")
+    gameday = GamedayFactory(date=date.today(), name="Spieltag Einsätze")
     return GameinfoFactory(gameday=gameday)
 
 

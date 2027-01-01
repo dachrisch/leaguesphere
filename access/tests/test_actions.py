@@ -47,12 +47,31 @@ class TestCatalogue(SimpleTestCase):
         assert "gameday.edit" not in c.PRESETS["OFFICIALS_COORDINATOR"].actions
 
     def test_scope_helpers(self):
+        assert c.ASSOCIATION in c.SCOPE_TYPES
         assert c.scope_type_of(None, None) == c.PLATFORM
         assert c.scope_type_of(1, None) == c.LEAGUE
         assert c.scope_type_of(None, 2) == c.TEAM
+        assert c.scope_type_of(None, None, 3) == c.CLUB
+        assert c.scope_type_of(None, None, None, 4) == c.ASSOCIATION
         assert c.scope_key_of(None, None) == "sys"
         assert c.scope_key_of(1, None) == "league:1"
         assert c.scope_key_of(None, 2) == "team:2"
+        assert c.scope_key_of(None, None, 3) == "club:3"
+        assert c.scope_key_of(None, None, None, 4) == "association:4"
+
+    def test_flagfun_actions_and_association_preset(self):
+        assert c.ACTIONS["flagfun.register"].scopes == (c.TEAM,)
+        assert c.ACTIONS["flagfun.manage"].scopes == (c.ASSOCIATION,)
+        assert "flagfun.register" in c.PRESETS["TEAM_MANAGER"].actions
+        assert "flagfun.register" in c.PRESETS["TEAM_ACCOUNT"].actions
+        assert "flagfun.register" not in c.PRESETS["LEAGUE_ADMIN"].actions
+        assert "flagfun.register" not in c.PRESETS["CLUB_MANAGER"].actions
+        preset = c.PRESETS["ASSOCIATION_MANAGER"]
+        assert preset.scope == c.ASSOCIATION
+        assert preset.actions == {"flagfun.manage"}
+        assert c.ASSOCIATION_PRESETS == ("ASSOCIATION_MANAGER",)
+        assert c.ACTION_AREA["flagfun.register"] == "gamedays"
+        assert c.ACTION_AREA["flagfun.manage"] == "misc"
 
     def test_actions_of(self):
         assert c.actions_of("SCOREKEEPER", None) == c.PRESETS["SCOREKEEPER"].actions

@@ -2721,6 +2721,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/JourneyEvent'
           description: ''
+  /api/journey/flagfun-registration-stats/:
+    get:
+      operationId: journey_flagfun_registration_stats_retrieve
+      tags:
+      - journey
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/journey/gameday-creation-stats/:
     get:
       operationId: journey_gameday_creation_stats_retrieve
@@ -4187,6 +4203,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/JourneyEvent'
           description: ''
+  /journeys/flagfun-registration-stats/:
+    get:
+      operationId: journeys_flagfun_registration_stats_retrieve
+      tags:
+      - journeys
+      security:
+      - knoxApiToken: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /journeys/gameday-creation-stats/:
     get:
       operationId: journeys_gameday_creation_stats_retrieve
@@ -5517,6 +5549,7 @@ components:
             - SCOREKEEPER
             - TEAM_ACCOUNT
             - OFFICIALS_COORDINATOR
+            - ASSOCIATION_MANAGER
             type: string
             description: |-
               * `SYSTEM_ADMIN` - SYSTEM_ADMIN
@@ -5526,7 +5559,8 @@ components:
               * `SCOREKEEPER` - SCOREKEEPER
               * `TEAM_ACCOUNT` - TEAM_ACCOUNT
               * `OFFICIALS_COORDINATOR` - OFFICIALS_COORDINATOR
-            x-spec-enum-id: 7d229235edb746d9
+              * `ASSOCIATION_MANAGER` - ASSOCIATION_MANAGER
+            x-spec-enum-id: e78f2371921d6044
         teams:
           type: array
           items:
@@ -5574,6 +5608,8 @@ components:
             - league.create
             - platform.configure
             - people.manage
+            - flagfun.register
+            - flagfun.manage
             type: string
             description: |-
               * `gameday.read_draft` - gameday.read_draft
@@ -5603,7 +5639,9 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: fcd423637e45e2d8
+              * `flagfun.register` - flagfun.register
+              * `flagfun.manage` - flagfun.manage
+            x-spec-enum-id: 2ab69eba76bbd0b1
         teams:
           type: array
           items:
@@ -5660,6 +5698,8 @@ components:
             - league.create
             - platform.configure
             - people.manage
+            - flagfun.register
+            - flagfun.manage
             type: string
             description: |-
               * `gameday.read_draft` - gameday.read_draft
@@ -5689,7 +5729,9 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
-            x-spec-enum-id: fcd423637e45e2d8
+              * `flagfun.register` - flagfun.register
+              * `flagfun.manage` - flagfun.manage
+            x-spec-enum-id: 2ab69eba76bbd0b1
       required:
       - actions
       - id

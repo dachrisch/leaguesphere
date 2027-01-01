@@ -15,7 +15,7 @@
                     <button class="btn btn-outline-secondary" type="submit">{% translate "access.ui.search" %}</button>
                 </div>
             </form>
-            {% if query and not leagues and not teams and not clubs and not people %}
+            {% if query and not leagues and not teams and not clubs and not associations and not people %}
                 <p class="text-muted">
                     {% translate "access.roles_index.no_results_prefix" %} „{{ query }}“. <a href="{% url 'access-people' %}">{% translate "access.roles_index.show_all" %}</a>
                 </p>
@@ -69,6 +69,16 @@
                     {% for club in clubs %}
                         <li class="list-group-item">
                             <a href="{% url 'access-roles-club' club.pk %}">{{ club.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if associations %}
+                <h2 class="h6 text-uppercase text-muted">{% translate "access.roles_index.associations_heading" %}</h2>
+                <ul class="list-group mb-4">
+                    {% for association in associations %}
+                        <li class="list-group-item">
+                            <a href="{% url 'access-roles-association' association.pk %}">{{ association.abbr }} - {{ association.name }}</a>
                         </li>
                     {% endfor %}
                 </ul>

@@ -35,6 +35,12 @@ vi.mock('../components/OfficialsSelfServiceMetrics', () => ({
   ),
 }));
 
+vi.mock('../components/FlagFunMetrics', () => ({
+  FlagFunMetrics: () => (
+    <div data-testid="flagfun-metrics">Flag &amp; Fun Registration Metrics</div>
+  ),
+}));
+
 vi.mock('../components/RosterManagementMetrics', () => ({
   RosterManagementMetrics: () => (
     <div data-testid="roster-management">Roster Management Metrics</div>
@@ -136,6 +142,7 @@ describe('App with JourneyLayout', () => {
     await waitFor(() => {
       expect(screen.getByTestId('adoption-metrics')).toBeInTheDocument();
       expect(screen.getByTestId('officials-selfservice')).toBeInTheDocument();
+      expect(screen.getByTestId('flagfun-metrics')).toBeInTheDocument();
       expect(screen.getByTestId('roster-management')).toBeInTheDocument();
       expect(screen.getByTestId('user-journeys')).toBeInTheDocument();
     });

@@ -20,6 +20,7 @@ Current features:
 - [Share Widget](./share-widget/) — Embeddable scores/fixtures/standings for club sites
 - [Public API](./public-api/) — `/api/snapshot/`, the only public, cross-origin readable endpoint
 - [Officials Self-Service](./officials-selfservice.md) — officials claim/add their own assignments and manage their external games
+- [Flag & Fun registrations](./flagfun-registrations.md) — teams register for Flag & Fun tournaments outside AFVD play; the Landesverband sees its teams' registrations
 
 ## Overview
 

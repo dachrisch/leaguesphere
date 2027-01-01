@@ -35,10 +35,20 @@ startup (`access/apps.py`).
 ## Key files
 
 - `actions.py` — the action catalogue (`_ACTIONS`), presets, scope types
-  (`platform`, `league`, `club`, `team`), `ACTION_AREA` and `AREAS`. Changing a
-  preset needs the requirements matrix and ADR 0031 updated.
+  (`platform`, `league`, `club`, `team`, `association`), `ACTION_AREA` and
+  `AREAS`. Changing a preset needs the requirements matrix and ADR 0031
+  updated. `association:<id>` is a role scope for Flag & Fun registration
+  management (`ASSOCIATION_MANAGER` → `flagfun.manage`, granted/revoked only by
+  `SYSTEM_ADMIN`; `flagfun.register` is team-only for `TEAM_MANAGER`/
+  `TEAM_ACCOUNT`, deliberately not `LEAGUE_ADMIN`), not a tenant or
+  league-read filter. `people.manage` is grantable at association scope; its
+  last holder cannot be removed, and single actions can be managed by an
+  association `people.manage` holder on `/access/people/association/<pk>/`
+  (`access-roles-association`, no invitations/join links/access requests
+  there).
 - `policy.py` — the kernel: `grants_for(actor)` (one cached query per request),
-  scope matching (`team_of`, `club_of`, `league_of`, officiating team, gameday
+  scope matching (`team_of`, `club_of`, `league_of`, association objects and
+  `flagfun.manage` rows via `association_id`, officiating team, gameday
   signup), public reads, derived rights, completed-game and author rules.
 - `predicates.py` — object/scope resolution helpers.
 - `middleware.py` — `AuthzContextMiddleware`: builds the provisional actor and

@@ -886,3 +886,9 @@ from gamedays.models.team_leave import (
     TeamLeaveRenameRequest,
     TeamNameHistory,
 )  # noqa: E402,F401
+from gamedays.models.flagfun import (  # noqa: E402,F401
+    FlagFunEvent,
+    FlagFunRegistration,
+    FlagFunRegistrationReferee,
+    FlagFunRegistrationTeam,
+)

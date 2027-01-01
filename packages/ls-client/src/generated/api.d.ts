@@ -1426,6 +1426,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey/flagfun-registration-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journey_flagfun_registration_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey/gameday-creation-stats/": {
         parameters: {
             query?: never;
@@ -2348,6 +2364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/journeys/flagfun-registration-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journeys_flagfun_registration_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/journeys/gameday-creation-stats/": {
         parameters: {
             query?: never;
@@ -2917,13 +2949,13 @@ export interface components {
         MeLeague: {
             slug: string;
             name: string;
-            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "CLUB_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR")[];
+            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "CLUB_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR" | "ASSOCIATION_MANAGER")[];
             teams: components["schemas"]["MeTeam"][];
         };
         /** @description The actions the actor holds in one league (or only platform-wide). */
         MePermissions: {
             league: string | null;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage" | "flagfun.register" | "flagfun.manage")[];
             teams: components["schemas"]["MeTeamActions"][];
         };
         MeTeam: {
@@ -2933,7 +2965,7 @@ export interface components {
         MeTeamActions: {
             id: number;
             name: string;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage" | "flagfun.register" | "flagfun.manage")[];
         };
         NavCatalogueAccess: {
             my_url: string;
@@ -6085,6 +6117,27 @@ export interface operations {
             };
         };
     };
+    journey_flagfun_registration_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     journey_gameday_creation_stats_retrieve: {
         parameters: {
             query?: never;
@@ -7283,6 +7336,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JourneyEvent"];
+                };
+            };
+        };
+    };
+    journeys_flagfun_registration_stats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

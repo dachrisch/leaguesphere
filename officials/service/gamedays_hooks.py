@@ -36,6 +36,26 @@ def sync_team_rename(team):
     return results
 
 
+def flagfun_official_options():
+    """Deterministic ``{"id", "name"}`` options for Flag & Fun referees."""
+    from officials.models import Official
+
+    options = []
+    officials = Official.objects.select_related("user", "team", "association").order_by(
+        "pk"
+    )
+    for official in officials:
+        name = f"{official.first_name} {official.last_name}".strip()
+        if not name:
+            user = official.user
+            name = (getattr(user, "username", "") or "").strip()
+        if not name:
+            name = str(official)
+        options.append({"id": official.pk, "name": name})
+    options.sort(key=lambda option: (option["name"].casefold(), option["id"]))
+    return options
+
+
 def _legacy_show_names(draft) -> bool:
     """Today's rule: staff, or a team account of a team in the table."""
     user = draft.request.user
@@ -79,3 +99,4 @@ def register():
     registry.register("detail_signups", detail_contributor, "officials")
     registry.register("current_licenses", current_licenses, "officials")
     registry.register("sync_team_rename", sync_team_rename, "officials")
+    registry.register("flagfun_official_options", flagfun_official_options, "officials")

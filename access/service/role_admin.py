@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from access.models import Grant
 from access.service import roles
 from core.authz import Actor
-from gamedays.models import Club, League, Team
+from gamedays.models import Association, Club, League, Team
 
 
 def search_teams(actor: Actor, query: str, limit: int = 20) -> List[Team]:
@@ -83,6 +83,26 @@ def search_clubs(actor: Actor, query: str, limit: int = 20) -> List[Club]:
     return list(Club.objects.filter(match, pk__in=clubs).order_by("name")[:limit])
 
 
+def search_associations(actor: Actor, query: str, limit: int = 20) -> List[Association]:
+    """Associations matching ``query`` (name or abbreviation) that the actor's
+    ``people.manage`` reaches: every association for a ``SYSTEM_ADMIN``,
+    otherwise those the actor holds association-scoped ``people.manage`` on."""
+    needle = (query or "").strip()
+    if not needle:
+        return []
+    match = Q(name__icontains=needle) | Q(abbr__icontains=needle)
+    if roles.manages_everywhere(actor):
+        return list(Association.objects.filter(match).order_by("name")[:limit])
+    association_ids = roles.association_people_ids(actor)
+    if not association_ids:
+        return []
+    return list(
+        Association.objects.filter(match, pk__in=association_ids).order_by("name")[
+            :limit
+        ]
+    )
+
+
 def search_people(actor: Actor, query: str, limit: int = 20) -> List:
     """Active accounts matching ``query`` (username, e-mail or name) that the
     actor can manage grants for (F5 follow-up): every active account for a
@@ -100,6 +120,7 @@ def search_people(actor: Actor, query: str, limit: int = 20) -> List:
     accounts = get_user_model().objects.filter(is_active=True).filter(matches)
     if not roles.manages_everywhere(actor):
         leagues, teams, clubs = _reachable_scope_ids(actor)
+        association_ids = roles.association_people_ids(actor)
         scope_filter = Q()
         if leagues:
             scope_filter |= Q(league_id__in=leagues)
@@ -107,6 +128,8 @@ def search_people(actor: Actor, query: str, limit: int = 20) -> List:
             scope_filter |= Q(team_id__in=teams)
         if clubs:
             scope_filter |= Q(club_id__in=clubs)
+        if association_ids:
+            scope_filter |= Q(association_id__in=association_ids)
         if not scope_filter:
             return []
         accounts = accounts.filter(
@@ -116,14 +139,19 @@ def search_people(actor: Actor, query: str, limit: int = 20) -> List:
 
 
 def scope_by_key(key: str):
-    """Resolve ``"platform"``, ``"league:<id>"``, ``"team:<id>"`` or
-    ``"club:<id>"`` to the platform sentinel or the model instance (``None``
-    when unknown)."""
+    """Resolve ``"platform"``, ``"league:<id>"``, ``"team:<id>"``,
+    ``"club:<id>"`` or ``"association:<id>"`` to the platform sentinel or the
+    model instance (``None`` when unknown)."""
     kind, _sep, pk = (key or "").partition(":")
     if kind == "platform" and not pk:
         return "platform"
-    if kind in ("league", "team", "club") and pk.isdigit():
-        model = {"league": League, "team": Team, "club": Club}[kind]
+    if kind in ("league", "team", "club", "association") and pk.isdigit():
+        model = {
+            "league": League,
+            "team": Team,
+            "club": Club,
+            "association": Association,
+        }[kind]
         return model.objects.filter(pk=int(pk)).first()
     return None
 
@@ -148,6 +176,7 @@ def grant_catalog(actor: Actor) -> List[dict]:
         ]
         clubs = list(Club.objects.order_by("name"))
         leagues = list(League.objects.order_by("name"))
+        associations = list(Association.objects.order_by("name"))
     else:
         league_ids, team_ids, club_ids = _reachable_scope_ids(actor)
         leagues = list(League.objects.filter(pk__in=league_ids).order_by("name"))
@@ -157,6 +186,12 @@ def grant_catalog(actor: Actor) -> List[dict]:
         roles.prime_team_leagues(actor.cache, [t.pk for t in candidate_teams])
         teams = [t for t in candidate_teams if roles.reaches_team(actor, t.pk)]
         clubs = list(Club.objects.filter(pk__in=club_ids).order_by("name"))
+        association_ids = roles.association_people_ids(actor)
+        associations = (
+            list(Association.objects.filter(pk__in=association_ids).order_by("name"))
+            if association_ids
+            else []
+        )
     if leagues:
         types.append(
             {
@@ -185,6 +220,20 @@ def grant_catalog(actor: Actor) -> List[dict]:
                 "label": _("access.grant.type_club"),
                 "scopes": [
                     {"key": f"club:{club.pk}", "label": club.name} for club in clubs
+                ],
+            }
+        )
+    if associations:
+        types.append(
+            {
+                "key": "association",
+                "label": _("access.grant.type_association"),
+                "scopes": [
+                    {
+                        "key": f"association:{association.pk}",
+                        "label": f"{association.abbr} - {association.name}",
+                    }
+                    for association in associations
                 ],
             }
         )

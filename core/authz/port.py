@@ -17,14 +17,15 @@ class Scopes:
     """Where an actor holds an action.
 
     ``platform`` means everywhere (a ``sys`` grant); otherwise the league,
-    club and team ids in which the action is held. ``visible_to`` querysets
-    filter on it.
+    club, team and association ids in which the action is held. ``visible_to``
+    querysets filter on it.
     """
 
     platform: bool = False
     league_ids: FrozenSet[int] = frozenset()
     team_ids: FrozenSet[int] = frozenset()
     club_ids: FrozenSet[int] = frozenset()
+    association_ids: FrozenSet[int] = frozenset()
 
 
 NO_SCOPES = Scopes()

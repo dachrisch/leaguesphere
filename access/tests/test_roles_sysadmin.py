@@ -228,7 +228,7 @@ class UserPageTest(SysadminBase):
         )
         url = self.user_url(self.target)
         self.get(self.sa, url)  # warm the rollouts
-        with self.assertNumQueries(17):
+        with self.assertNumQueries(18):
             first = self.client.get(url)
         assert first.status_code == 200
         for i in range(5):
@@ -243,8 +243,8 @@ class UserPageTest(SysadminBase):
             )
         # session, user, grants (sa), the target, every target grant, sources,
         # the scopes' names (league/club/team), the grant catalog (leagues,
-        # teams + their batched seasons, clubs), the menu
-        with self.assertNumQueries(17):
+        # teams + their batched seasons, clubs, associations), the menu
+        with self.assertNumQueries(18):
             second = self.client.get(url)
         assert second.status_code == 200
 
@@ -396,7 +396,7 @@ class IndexPeopleTest(SysadminBase):
         url = reverse("access-people") + "?q=spatzen"
         self.get(self.sa, url)  # warm the rollout/path caches
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(16):
             first = self.client.get(url)
         assert first.status_code == 200
         for i in range(5):
@@ -406,9 +406,9 @@ class IndexPeopleTest(SysadminBase):
                 location="x",
             )
         # session, user, grants, leagues, rollout, candidates, the two batched
-        # season lookups, the account and club searches, the requestable
-        # scopes, the menu: constant in the number of matching teams
-        with self.assertNumQueries(14):
+        # season lookups, the account, club and association searches, the
+        # requestable scopes, the menu: constant in the number of matching teams
+        with self.assertNumQueries(16):
             second = self.client.get(url)
         assert second.status_code == 200
 

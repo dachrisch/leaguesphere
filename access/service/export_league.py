@@ -306,6 +306,14 @@ NOT_EXPORTED: Dict[str, str] = {
     "gamedays.Club": _SHARED,
     "gamedays.ClubHistoryEntry": "global: audit trail of club edits (actor"
     " identity, field diffs); no league FK",
+    "gamedays.FlagFunEvent": "global: Flag & Fun usage telemetry (aggregate"
+    " only, no names/comments), no league FK",
+    "gamedays.FlagFunRegistration": "global: association/team-scoped Flag & Fun"
+    " tournament registration (contact, comment), no league FK",
+    "gamedays.FlagFunRegistrationReferee": "global: additional referee of a"
+    " FlagFunRegistration, follows its registration; no league FK",
+    "gamedays.FlagFunRegistrationTeam": "global: additional team of a"
+    " FlagFunRegistration, follows its registration; no league FK",
     "gamedays.GamedayApplicationLink": "gameday__league: operational link"
     " state of a gameday (token hash, expiry, revocation), not archival league"
     " data",

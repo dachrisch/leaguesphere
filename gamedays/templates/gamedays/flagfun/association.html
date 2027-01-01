@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "gamedays.flagfun.association_heading" %}{% endblock %}
+
+{% block content %}
+<div class="py-3">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">{% translate "gamedays.flagfun.association_heading" %} – {{ association.abbr }}</h1>
+            <p class="text-muted mb-0">{{ association.name }}</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{% url 'flagfun-index' %}">{% translate "gamedays.flagfun.back_to_index" %}</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="h5 mb-0">{% translate "gamedays.flagfun.registrations_heading" %}</h2>
+        </div>
+        <div class="card-body">
+            {% if entries %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">{% translate "gamedays.flagfun.column_team" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_tournament" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_dates" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_submitted" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_contact" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_comment" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_additional_teams" %}</th>
+                            <th scope="col">{% translate "gamedays.flagfun.column_additional_referees" %}</th>
+                            <th scope="col" class="text-end">{% translate "gamedays.flagfun.column_actions" %}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for entry in entries %}
+                            <tr>
+                                <td>
+                                    <strong>{{ entry.registration.team.description }}</strong>
+                                </td>
+                                <td>
+                                    {{ entry.registration.tournament_name }}
+                                    {% if entry.registration.is_international %}
+                                        <span class="badge text-bg-info">{% translate "gamedays.flagfun.international_badge" %}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">
+                                    {{ entry.registration.date_from|date:"d.m.Y" }}
+                                    {% if entry.registration.date_to %}– {{ entry.registration.date_to|date:"d.m.Y" }}{% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ entry.registration.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>{{ entry.registration.contact_name|default:entry.registration.contact_user.username|default:"—" }}</td>
+                                <td>{{ entry.registration.comment|default:"—"|linebreaksbr }}</td>
+                                <td>
+                                    {% if entry.registration.additional_teams.all %}
+                                        <ul class="list-unstyled mb-0 small">
+                                            {% for extra in entry.registration.additional_teams.all %}
+                                                <li>{% if extra.team_id %}{{ extra.team.description }}{% else %}{{ extra.name }}{% endif %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td>
+                                    {% if entry.registration.additional_referees.all %}
+                                        <ul class="list-unstyled mb-0 small">
+                                            {% for referee in entry.registration.additional_referees.all %}
+                                                <li>{% if referee.name %}{{ referee.name }}{% elif referee.official_id %}#{{ referee.official_id }}{% endif %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    {% if entry.can_edit %}
+                                        <a class="btn btn-sm btn-outline-primary" href="{% url 'flagfun-edit' pk=entry.registration.pk %}">{% translate "gamedays.flagfun.action_edit" %}</a>
+                                    {% endif %}
+                                    {% if entry.can_withdraw %}
+                                        <form action="{% url 'flagfun-withdraw' pk=entry.registration.pk %}" class="d-inline" method="post">
+                                            {% csrf_token %}
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">{% translate "gamedays.flagfun.action_withdraw" %}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">{% translate "gamedays.flagfun.association_empty" %}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}

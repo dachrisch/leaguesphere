@@ -10,6 +10,7 @@ Die Teamseite zeigt alles zu einem Team einer Saison auf einer Seite. Du erreich
 - **Spieltage** – **Ausblick** zeigt die kommenden Spiele, **Was passiert ist** den letzten Spieltag mit **Sieg**, **Niederlage** oder **Unentschieden**; **Alle Spieltage** öffnet die Liste.
 - **Kader** – die Reiter **Spieler:innen**, **Sideline-Personal** und **Offizielle**. Ein Klick auf eine Person öffnet ihre Details. Mit der Berechtigung für den Roster erscheinen **Person hinzufügen** und **Spieler importieren**.
 - **Tabelle** – die Tabelle der Liga mit der eigenen Zeile hervorgehoben; **Tabelle öffnen** führt zur vollständigen [Ligatabelle](/help/league-tables/).
+- **Flag & Fun** – aktive Turnieranmeldungen des Teams (Turnier, Datum, International); berechtigte Teamverantwortliche können über **Team anmelden** eine Meldung einreichen. Mehr unter [Flag-&-Fun-Turnieranmeldung](/help/flagfun-registrations/).
 
 ## Häufige Fragen
 

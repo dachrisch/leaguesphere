@@ -486,5 +486,77 @@
     },
     "emptyActivity": "In diesem Zeitfenster wurde noch keine Vereinsverwaltung genutzt.",
     "notAvailable": "—"
+  },
+
+  "flagFun": {
+    "title": "Flag & Fun-Anmeldungen",
+    "subtitle": "Datenschutzfreundliche Aktivität der Flag-&-Fun-Anmeldungen. Teams, Namen von Einreichenden und Freitexte werden nie angezeigt.",
+    "loading": "Lade Kennzahlen zu Flag & Fun-Anmeldungen...",
+    "error": "Kennzahlen zu Flag & Fun-Anmeldungen konnten nicht geladen werden.",
+    "noWindows": "Keine Zeitfenster für Flag & Fun-Anmeldungen verfügbar.",
+    "windowTabs": "Zeitfenster Flag & Fun-Anmeldungen",
+    "window": {
+      "7": "Letzte 7 Tage",
+      "30": "Letzte 30 Tage",
+      "90": "Letzte 90 Tage"
+    },
+    "gauges": {
+      "eligibleTeams": "Qualifizierte Teams",
+      "adoptionRate": "Nutzungsquote",
+      "withdrawalRate": "Rückzugsquote"
+    },
+    "empty": "In diesem Zeitfenster wurde noch keine Flag-&-Fun-Anmeldung erfasst. Die Ereignis-Kennzahlen beginnen mit der neuen Erfassung.",
+    "cards": {
+      "created": {
+        "title": "Angelegt",
+        "edited": "Bearbeitete Ereignisse: {{count}}"
+      },
+      "withdrawn": {
+        "title": "Zurückgezogen",
+        "note": "{{count}} insgesamt angelegt"
+      },
+      "withdrawalRate": {
+        "title": "Rückzugsquote",
+        "note": "Zurückgezogen ÷ angelegt"
+      },
+      "adoption": {
+        "title": "Teams mit Nutzung",
+        "note": "von {{eligible}} qualifizierten · {{rate}}"
+      },
+      "nameQuality": {
+        "title": "Namensqualität",
+        "exactExisting": "Exakt vorhanden",
+        "variantExisting": "Variante vorhanden",
+        "new": "Neu",
+        "note": "Variantenquote {{variantRate}} · Neuquote {{newRate}}"
+      },
+      "freeText": {
+        "title": "Freitextanteil",
+        "knownFreeText": "{{known}} bekannt · {{freeText}} Freitext",
+        "additionalTeams": "Weitere Teams",
+        "additionalReferees": "Weitere Schiedsrichter"
+      },
+      "leadTime": {
+        "title": "Vorlaufzeit",
+        "averageDays": "{{days}} Tage",
+        "median": "Median: {{median}}",
+        "medianNa": "k. A.",
+        "daysValue": "{{days}} Tage"
+      },
+      "blocked": {
+        "title": "Blockierte Versuche",
+        "note": "Teams gesamt: {{teams}} · Einreichende gesamt: {{submitters}}"
+      }
+    },
+    "associationTable": {
+      "title": "Nach Verband",
+      "association": "Verband",
+      "created": "Angelegt",
+      "edited": "Bearbeitet",
+      "withdrawn": "Zurückgezogen",
+      "teams": "Teams",
+      "withdrawalRate": "Rückzugsquote"
+    }
   }
+
 }

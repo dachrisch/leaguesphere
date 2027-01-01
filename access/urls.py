@@ -17,6 +17,7 @@ from access.views.invite import AcceptInvitationView
 from access.views.join import JoinTeamView
 from access.views.requests import AccessIndexView, MyAccessView
 from access.views.roles import (
+    AssociationRolesView,
     ClubRolesView,
     LeagueRolesView,
     PeopleIndexView,
@@ -50,6 +51,11 @@ urlpatterns = [
     ),
     path("people/team/<int:pk>/", TeamRolesView.as_view(), name="access-roles-team"),
     path("people/club/<int:pk>/", ClubRolesView.as_view(), name="access-roles-club"),
+    path(
+        "people/association/<int:pk>/",
+        AssociationRolesView.as_view(),
+        name="access-roles-association",
+    ),
     path(
         "people/platform/",
         PlatformRolesView.as_view(),

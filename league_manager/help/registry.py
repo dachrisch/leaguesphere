@@ -219,6 +219,20 @@ HELP_TOPICS = [
         order=13,
     ),
     HelpTopic(
+        slug="flagfun-registrations",
+        group="spielbetrieb",
+        title={
+            "de": "Flag-&-Fun-Turnieranmeldung",
+            "en": "Flag & Fun tournament registration",
+        },
+        summary={
+            "de": "Teams melden sich für Flag-&-Fun-Turniere außerhalb des AFVD-Spielbetriebs an; der Landesverband sieht die Meldungen seiner Teams.",
+            "en": "Teams register for Flag & Fun tournaments outside AFVD play; the state association sees its teams' registrations.",
+        },
+        icon="bi-flag",
+        order=14,
+    ),
+    HelpTopic(
         slug="share-widget",
         group="funktionen",
         title={"de": "Website einbinden", "en": "Embed on your website"},

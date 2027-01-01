@@ -486,5 +486,77 @@
     },
     "emptyActivity": "No club management activity recorded in this window.",
     "notAvailable": "—"
+  },
+
+  "flagFun": {
+    "title": "Flag & Fun Registrations",
+    "subtitle": "Privacy-safe Flag & Fun registration activity. Individual teams, submitter names and free-text entries are never shown.",
+    "loading": "Loading Flag & Fun registration metrics...",
+    "error": "Unable to load Flag & Fun registration metrics.",
+    "noWindows": "No Flag & Fun registration windows available.",
+    "windowTabs": "Flag & Fun registration window",
+    "window": {
+      "7": "Last 7 Days",
+      "30": "Last 30 Days",
+      "90": "Last 90 Days"
+    },
+    "gauges": {
+      "eligibleTeams": "Eligible teams",
+      "adoptionRate": "Adoption rate",
+      "withdrawalRate": "Withdrawal rate"
+    },
+    "empty": "No Flag & Fun registration activity recorded in this window yet. Event metrics begin with the new instrumentation.",
+    "cards": {
+      "created": {
+        "title": "Created",
+        "edited": "Edited events: {{count}}"
+      },
+      "withdrawn": {
+        "title": "Withdrawn",
+        "note": "{{count}} created in total"
+      },
+      "withdrawalRate": {
+        "title": "Withdrawal rate",
+        "note": "Withdrawn ÷ created"
+      },
+      "adoption": {
+        "title": "Teams adopted",
+        "note": "of {{eligible}} eligible · {{rate}}"
+      },
+      "nameQuality": {
+        "title": "Name quality",
+        "exactExisting": "Exact existing",
+        "variantExisting": "Variant existing",
+        "new": "New",
+        "note": "Variant rate {{variantRate}} · New rate {{newRate}}"
+      },
+      "freeText": {
+        "title": "Free-text share",
+        "knownFreeText": "{{known}} known · {{freeText}} free text",
+        "additionalTeams": "Additional teams",
+        "additionalReferees": "Additional referees"
+      },
+      "leadTime": {
+        "title": "Lead time",
+        "averageDays": "{{days}} days",
+        "median": "Median: {{median}}",
+        "medianNa": "n/a",
+        "daysValue": "{{days}} days"
+      },
+      "blocked": {
+        "title": "Blocked attempts",
+        "note": "Distinct teams: {{teams}} · Distinct submitters: {{submitters}}"
+      }
+    },
+    "associationTable": {
+      "title": "By association",
+      "association": "Association",
+      "created": "Created",
+      "edited": "Edited",
+      "withdrawn": "Withdrawn",
+      "teams": "Teams",
+      "withdrawalRate": "Withdrawal rate"
+    }
   }
+
 }

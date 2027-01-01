@@ -58,6 +58,10 @@ gamedays.TournamentColumn | global | public  # planned: league (requirements §3
 gamedays.TournamentColumnGame | gameday__league | mixed:gameinfo__gameday__status
 gamedays.TeamApplication | gameday__league | non-public
 gamedays.GamedayApplicationLink | gameday__league | non-public  # token hash, expiry and revocation: operational link state, no league data
+gamedays.FlagFunRegistration | global | non-public  # association/team-scoped tournament registration (contact, comment); public team page shows only tournament name/dates/flag, no league FK
+gamedays.FlagFunRegistrationTeam | global | non-public  # additional team or free text on a FlagFunRegistration; follows its registration
+gamedays.FlagFunRegistrationReferee | global | non-public  # additional known official or free-text name on a FlagFunRegistration; follows its registration
+gamedays.FlagFunEvent | global | non-public  # append-only Flag & Fun usage telemetry; aggregate-only, no names/comments, no league FK
 
 # --- gameevents ---
 gameevents.GameEvent | gameday__league | mixed:game__gameday__status

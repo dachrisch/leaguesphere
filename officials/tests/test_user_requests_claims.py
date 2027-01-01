@@ -67,7 +67,9 @@ class UserRequestTestBase(TestCase):
     @staticmethod
     def _row(year, name="Max Mustermann", official=None, position="Referee"):
         gameday = GamedayFactory(
-            date=date(year, 5, 1), name=f"Spieltag {year}", author=staff_user()
+            date=date(year, 1, 1) if year != CURRENT_YEAR else date.today(),
+            name=f"Spieltag {year}",
+            author=staff_user(),
         )
         gameinfo = GameinfoFactory(gameday=gameday)
         row = GameOfficialFactory(

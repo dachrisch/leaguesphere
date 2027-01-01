@@ -197,6 +197,9 @@ msgstr "Team"
 msgid "access.grant.type_club"
 msgstr "Club"
 
+msgid "access.grant.type_association"
+msgstr "Association"
+
 msgid "access.grant.type_platform"
 msgstr "Platform"
 
@@ -638,6 +641,9 @@ msgstr "Teams"
 msgid "access.roles_index.clubs_heading"
 msgstr "Clubs"
 
+msgid "access.roles_index.associations_heading"
+msgstr "Associations"
+
 msgid "access.roles_index.request_intro"
 msgstr "Request the right you are missing here."
 
@@ -658,6 +664,9 @@ msgstr "Reason"
 
 msgid "access.ui.club"
 msgstr "Club"
+
+msgid "access.ui.association"
+msgstr "Association"
 
 msgid "access.ui.team"
 msgstr "Team"

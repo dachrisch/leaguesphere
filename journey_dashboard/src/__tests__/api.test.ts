@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getGamedayEvents, fetchJourneySessions, fetchOfficialsSelfServiceStats, fetchRosterManagementStats } from '../utils/api';
+import { getGamedayEvents, fetchJourneySessions, fetchOfficialsSelfServiceStats, fetchRosterManagementStats, fetchFlagFunRegistrationStats } from '../utils/api';
 
 describe('api/getGamedayEvents', () => {
   let originalFetch: typeof fetch;
@@ -360,6 +360,20 @@ describe('api/fetchJourneySessions', () => {
 
     expect(mockFetch).toHaveBeenCalledWith(
       '/api/journey/officials-selfservice-stats/',
+      expect.any(Object)
+    );
+  });
+
+  it('should request the Flag & Fun registration stats endpoint', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ eligible_teams: 0, windows: {} }),
+    });
+
+    await fetchFlagFunRegistrationStats();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/journey/flagfun-registration-stats/',
       expect.any(Object)
     );
   });

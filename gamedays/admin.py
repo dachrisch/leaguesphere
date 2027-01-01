@@ -4,6 +4,10 @@ from django.db.models import Case, IntegerField, Value, When
 from gamedays.forms import SeasonLeagueTeamForm
 from gamedays.models import (
     Club,
+    FlagFunEvent,
+    FlagFunRegistration,
+    FlagFunRegistrationReferee,
+    FlagFunRegistrationTeam,
     Gameday,
     Gameinfo,
     Gameresult,
@@ -363,3 +367,56 @@ class SeasonLeagueTeamAdmin(admin.ModelAdmin):
         return ", ".join(sorted(team.description for team in obj.teams.all()))
 
     team_list.short_description = "Teams"
+
+
+@admin.register(FlagFunRegistration)
+class FlagFunRegistrationAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "team",
+        "association",
+        "tournament_name",
+        "date_from",
+        "date_to",
+        "is_international",
+        "withdrawn_at",
+    )
+    list_select_related = ("team", "association")
+    search_fields = ("tournament_name", "team__description", "association__name")
+    list_filter = ("is_international", "association")
+    readonly_fields = ("created_by", "created_at", "updated_at", "withdrawn_by")
+
+
+@admin.register(FlagFunRegistrationTeam)
+class FlagFunRegistrationTeamAdmin(admin.ModelAdmin):
+    list_display = ("id", "registration", "team", "name")
+    list_select_related = ("registration", "team")
+
+
+@admin.register(FlagFunRegistrationReferee)
+class FlagFunRegistrationRefereeAdmin(admin.ModelAdmin):
+    list_display = ("id", "registration", "official_id", "name")
+    list_select_related = ("registration",)
+
+
+@admin.register(FlagFunEvent)
+class FlagFunEventAdmin(admin.ModelAdmin):
+    list_display = ("id", "action", "outcome", "reason", "created_at")
+    list_filter = ("action", "outcome")
+    readonly_fields = (
+        "actor_user",
+        "action",
+        "outcome",
+        "reason",
+        "metadata",
+        "created_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

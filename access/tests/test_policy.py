@@ -44,6 +44,8 @@ def cases(w):
         "league.create": dict(),
         "platform.configure": dict(),
         "people.manage": dict(obj=w.x),
+        "flagfun.register": dict(obj=w.x),
+        "flagfun.manage": dict(obj=w.association),
     }
 
 

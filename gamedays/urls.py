@@ -19,6 +19,12 @@ from .constants import (
     LEAGUE_GAMEDAY_GAME_DETAIL,
     LEAGUE_GAMEDAY_LEAGUE_STATISTICS,
     LEAGUE_TOURNAMENT_DETAIL,
+    FLAGFUN_INDEX,
+    FLAGFUN_CREATE,
+    FLAGFUN_EDIT,
+    FLAGFUN_WITHDRAW,
+    FLAGFUN_ASSOCIATION,
+    FLAGFUN_AUTOCOMPLETE_TEAMS,
     LEAGUE_SEASON_LIST,
     LEAGUE_SEASON_CREATE,
     LEAGUE_SEASON_UPDATE,
@@ -51,6 +57,38 @@ from .application_views import (
     GamedayApplicationManagementView,
     TeamApplicationView,
 )
+from .flagfun_views import (
+    FlagFunAssociationView,
+    FlagFunCreateView,
+    FlagFunEditView,
+    FlagFunIndexView,
+    flagfun_autocomplete_teams,
+    flagfun_withdraw,
+)
+
+# Flag & Fun pages live at the site root (``/flagfun/...``); the root URLconf
+# includes this list directly, while the regular gamedays routes sit under
+# ``/gamedays/``.
+flagfun_urlpatterns = [
+    path("flagfun/", FlagFunIndexView.as_view(), name=FLAGFUN_INDEX),
+    path("flagfun/new/", FlagFunCreateView.as_view(), name=FLAGFUN_CREATE),
+    path("flagfun/<int:pk>/edit/", FlagFunEditView.as_view(), name=FLAGFUN_EDIT),
+    path(
+        "flagfun/<int:pk>/withdraw/",
+        flagfun_withdraw,
+        name=FLAGFUN_WITHDRAW,
+    ),
+    path(
+        "flagfun/association/<int:pk>/",
+        FlagFunAssociationView.as_view(),
+        name=FLAGFUN_ASSOCIATION,
+    ),
+    path(
+        "flagfun/autocomplete/teams/",
+        flagfun_autocomplete_teams,
+        name=FLAGFUN_AUTOCOMPLETE_TEAMS,
+    ),
+]
 
 urlpatterns = [
     path("", GamedayListView.as_view(), name="league-home"),

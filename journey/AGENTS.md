@@ -47,6 +47,16 @@ exposes the template view and read-only API, the frontend renders it. It reads g
   plus the selected season's eligible-official denominator and open `?` backlog.
   Uses fixed aggregate queries (no per-official rows), and excludes
   `Scorecard Judge` from both season gauges.
+- `api/flagfun_registration_stats.py` — read-only, privacy-safe Flag & Fun
+  registration analytics (`GET /api/journey/flagfun-registration-stats/`),
+  gated by `analytics.read` with the staff legacy fallback. Accepts
+  `days=7,30,90` (subset allowed) and returns zero-filled windows over
+  `FlagFunEvent` metadata only: created/edited/withdrawn/blocked counts,
+  distinct teams and submitters, withdrawal rate, public-team adoption,
+  name-kind quality, free-text share, lead time and a per-association
+  breakdown (association id/abbr/name only). Fixed query count (events,
+  eligible public teams via `club_visibility.public_teams`, associations) and
+  never returns tournament/team/contact/comments/free-text names.
 - `api/roster_management_stats.py` — read-only, aggregate-only roster management
   analytics (`GET /api/journey/roster-management-stats/`), gated by
   `analytics.read` (staff while the platform switch is off). Derives adoption,
@@ -72,6 +82,7 @@ exposes the template view and read-only API, the frontend renders it. It reads g
 ## Routes (`urls.py`)
 - `''` — dashboard page; `dashboard/` — nested view. API mounted via `api/progress_urls.py`.
 - `officials-selfservice-stats/` — the officials self-service aggregate endpoint.
+- `flagfun-registration-stats/` — the Flag & Fun registration aggregate endpoint.
 - `roster-management-stats/` — the roster-management aggregate endpoint.
 - `club-management-stats/` — the club/team-management aggregate endpoint.
 - `club-metrics/` — the club selector list and selected-club metrics endpoint.

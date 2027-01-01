@@ -33,10 +33,10 @@ from access.forms import GrantScopeForm
 from access.service import invitations, join, role_admin, roles
 from access.service.requests import area_on, requestable_scopes
 from access.views.requests import file_request, request_form_context
-from core.authz import decide
+from core.authz import can, decide
 from core.authz.errors import REFUSED_DETAIL
 from core.authz.views import CanRequiredMixin, actor_for
-from gamedays.models import Club, League, Team
+from gamedays.models import Association, Club, League, Team
 
 ACTION = "people.manage"
 logger = logging.getLogger(__name__)
@@ -71,14 +71,16 @@ class _ScopeRolesView(CanRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         actor, _unused = actor_for(self.request)
         presets, single_actions = roles.options(actor, self.scope)
+        pending = (
+            [] if self.kind == "association" else invitations.pending_in(self.scope)
+        )
         return super().get_context_data(
             scope=self.scope,
             grants=roles.grants_in(actor, self.scope),
             presets=presets,
             single_actions=single_actions,
             invitations=[
-                (inv, roles.label_of(inv.preset, inv.action))
-                for inv in invitations.pending_in(self.scope)
+                (inv, roles.label_of(inv.preset, inv.action)) for inv in pending
             ],
             form_url=self.url(),
             link_users=roles.manages_people(actor),
@@ -303,6 +305,23 @@ class ClubRolesView(_ScopeRolesView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(kind="club", **kwargs)
+
+
+class AssociationRolesView(_ScopeRolesView):
+    """Roles in one association: the Flag & Fun manager preset and single
+    actions. A new page, so the kernel decides directly (no legacy fallback);
+    only a platform ``people.manage`` holder or one on this association passes.
+    Invitations and join links are not offered on association scope."""
+
+    model = Association
+    kind = "association"
+    legacy_check = None
+
+    def url(self):
+        return reverse("access-roles-association", kwargs={"pk": self.scope.pk})
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(kind="association", **kwargs)
 
 
 class TeamRolesView(_ScopeRolesView):
@@ -559,7 +578,16 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
             for club in clubs
             if decide(actor, ACTION, club, None, legacy=_nobody_today)
         ]
-        self.manage_roles = bool(self.leagues or self.teams or self.clubs)
+        # Associations have no league rollout row: the new page is decided by
+        # the kernel directly (system admin or association people.manage).
+        self.associations = [
+            assoc
+            for assoc in roles.managed_associations(actor)
+            if can(actor, ACTION, assoc, None)
+        ]
+        self.manage_roles = bool(
+            self.leagues or self.teams or self.clubs or self.associations
+        )
         if not (self.manage_roles or self.scopes):
             raise PermissionDenied(REFUSED_DETAIL)
         self.platform = roles.manages_everywhere(actor)
@@ -569,6 +597,7 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         query = (self.request.GET.get("q") or "").strip()
         leagues, teams, clubs = self.leagues, self.teams, self.clubs
+        associations = self.associations
         people = []
         if query and self.manage_roles:
             needle = query.casefold()
@@ -577,11 +606,13 @@ class PeopleIndexView(CanRequiredMixin, TemplateView):
             # their people.manage reaches (SYSTEM_ADMIN: everything)
             teams = role_admin.search_teams(self.actor, query)
             clubs = role_admin.search_clubs(self.actor, query)
+            associations = role_admin.search_associations(self.actor, query)
             people = role_admin.search_people(self.actor, query)
         return super().get_context_data(
             leagues=leagues,
             teams=teams,
             clubs=clubs,
+            associations=associations,
             people=people,
             platform=self.platform,
             query=query,
