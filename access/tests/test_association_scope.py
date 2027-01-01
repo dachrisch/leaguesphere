@@ -11,7 +11,7 @@ from django.urls import reverse
 from access import actions as catalogue
 from access.models import SYSTEM, Grant, RoleAudit
 from access.policy import DelegationError, can, scopes_for
-from access.service import role_admin, roles
+from access.service import invitations, role_admin, roles
 from access.service.rollout import set_rollout
 from access.tests.world import World
 from core.authz import Actor, Scopes
@@ -263,6 +263,51 @@ class AssociationDelegationTest(TestCase):
                 association=w.association2,
                 by=pm,
             )
+
+    # query-assertion-exempt: rule outcomes only
+    def test_association_manager_is_only_revoked_by_a_system_admin(self):
+        w = self.w
+        pm = User.objects.create_user("assoc-revoke-pm")
+        Grant.objects.grant(
+            pm, action="people.manage", association=w.association, by=SYSTEM
+        )
+        grant, _ = Grant.objects.grant(
+            self.target,
+            preset="ASSOCIATION_MANAGER",
+            association=w.association,
+            by=SYSTEM,
+        )
+        with pytest.raises(DelegationError):
+            Grant.objects.revoke(grant, by=pm)
+        rows = roles.grants_of(Actor(user=self.sa), self.target)
+        assert any(
+            row.scope_kind == "association" and row.scope_id == w.association.pk
+            for row in rows
+        )
+        assert roles.options(Actor(user=pm), w.association2) == ([], [])
+        assert role_admin.search_associations(Actor(user=pm), " ") == []
+        no_assoc_pm = Actor(user=User.objects.create_user("no-assoc-pm"))
+        assert role_admin.search_associations(no_assoc_pm, "World") == []
+        with pytest.raises(roles.RoleError):
+            invitations.pending_in(w.association)
+        roles.revoke(Actor(user=self.sa), w.association, grant.pk)
+        assert not Grant.objects.filter(pk=grant.pk).exists()
+
+    # query-assertion-exempt: rule outcomes only
+    def test_association_people_manager_can_search_people_in_its_association(self):
+        w = self.w
+        pm = User.objects.create_user("assoc-search-pm")
+        Grant.objects.grant(
+            pm, action="people.manage", association=w.association, by=SYSTEM
+        )
+        Grant.objects.grant(
+            self.target,
+            preset="ASSOCIATION_MANAGER",
+            association=w.association,
+            by=SYSTEM,
+        )
+        found = role_admin.search_people(Actor(user=pm), "target")
+        assert [user.pk for user in found] == [self.target.pk]
 
     # query-assertion-exempt: R66 rule outcomes
     def test_last_people_manage_holder_of_an_association_cannot_be_removed(self):
