@@ -393,6 +393,70 @@ def create_registration(
     return registration
 
 
+def _collect_changed_fields(
+    registration,
+    *,
+    clean_name,
+    clean_date_from,
+    clean_date_to,
+    clean_comment,
+    clean_international,
+    existing_teams,
+    existing_referees,
+    team_rows,
+    referee_rows,
+):
+    changed = []
+    for field, new_value in (
+        ("tournament_name", clean_name),
+        ("date_from", clean_date_from),
+        ("date_to", clean_date_to),
+        ("comment", clean_comment),
+        ("is_international", clean_international),
+    ):
+        if new_value != getattr(registration, field):
+            changed.append(field)
+    if team_rows is not None:
+        new_keys = sorted(
+            (team.pk if team is not None else 0, name) for team, name in team_rows
+        )
+        old_keys = sorted((team_id or 0, name) for team_id, name in existing_teams)
+        if new_keys != old_keys:
+            changed.append("additional_teams")
+    if referee_rows is not None:
+        new_keys = sorted(
+            (official_id or 0, name) for official_id, name in referee_rows
+        )
+        old_keys = sorted(
+            (official_id or 0, name) for official_id, name in existing_referees
+        )
+        if new_keys != old_keys:
+            changed.append("additional_referees")
+    return sorted(changed)
+
+
+def _replace_additional_rows(registration, team_rows, referee_rows):
+    if team_rows is not None:
+        registration.additional_teams.all().delete()
+        FlagFunRegistrationTeam.objects.bulk_create(
+            [
+                FlagFunRegistrationTeam(registration=registration, team=team, name=name)
+                for team, name in team_rows
+            ]
+        )
+    if referee_rows is not None:
+        registration.additional_referees.all().delete()
+        FlagFunRegistrationReferee.objects.bulk_create(
+            [
+                FlagFunRegistrationReferee(
+                    registration=registration, official_id=official_id, name=name
+                )
+                for official_id, name in referee_rows
+            ]
+        )
+    registration._prefetched_objects_cache = {}
+
+
 def update_registration(
     actor,
     user,
@@ -448,34 +512,18 @@ def update_registration(
         referee_rows = None
     else:
         referee_rows = _normalize_additional_referees(additional_referees)
-    changed = []
-    if clean_name != registration.tournament_name:
-        changed.append("tournament_name")
-    if clean_date_from != registration.date_from:
-        changed.append("date_from")
-    if clean_date_to != registration.date_to:
-        changed.append("date_to")
-    if clean_comment != registration.comment:
-        changed.append("comment")
-    if clean_international != registration.is_international:
-        changed.append("is_international")
-    if team_rows is not None:
-        new_team_keys = sorted(
-            (team.pk if team is not None else 0, name) for team, name in team_rows
-        )
-        old_team_keys = sorted((team_id or 0, name) for team_id, name in existing_teams)
-        if new_team_keys != old_team_keys:
-            changed.append("additional_teams")
-    if referee_rows is not None:
-        new_referee_keys = sorted(
-            (official_id or 0, name) for official_id, name in referee_rows
-        )
-        old_referee_keys = sorted(
-            (official_id or 0, name) for official_id, name in existing_referees
-        )
-        if new_referee_keys != old_referee_keys:
-            changed.append("additional_referees")
-    changed_fields = sorted(changed)
+    changed_fields = _collect_changed_fields(
+        registration,
+        clean_name=clean_name,
+        clean_date_from=clean_date_from,
+        clean_date_to=clean_date_to,
+        clean_comment=clean_comment,
+        clean_international=clean_international,
+        existing_teams=existing_teams,
+        existing_referees=existing_referees,
+        team_rows=team_rows,
+        referee_rows=referee_rows,
+    )
     name_kind = name_kind_for(clean_name, exclude_pk=registration.pk)
     with transaction.atomic():
         registration.tournament_name = clean_name
@@ -484,27 +532,7 @@ def update_registration(
         registration.comment = clean_comment
         registration.is_international = clean_international
         registration.save()
-        if team_rows is not None:
-            registration.additional_teams.all().delete()
-            FlagFunRegistrationTeam.objects.bulk_create(
-                [
-                    FlagFunRegistrationTeam(
-                        registration=registration, team=team, name=name
-                    )
-                    for team, name in team_rows
-                ]
-            )
-        if referee_rows is not None:
-            registration.additional_referees.all().delete()
-            FlagFunRegistrationReferee.objects.bulk_create(
-                [
-                    FlagFunRegistrationReferee(
-                        registration=registration, official_id=official_id, name=name
-                    )
-                    for official_id, name in referee_rows
-                ]
-            )
-        registration._prefetched_objects_cache = {}
+        _replace_additional_rows(registration, team_rows, referee_rows)
     metadata = build_metadata(
         registration,
         actor_role=actor_role_for(actor, registration),

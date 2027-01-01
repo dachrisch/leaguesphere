@@ -45,7 +45,7 @@ class SelfServiceEventTestBase(TestCase):
         self.other = OfficialFactory(
             first_name="Erika", last_name="Musterfrau", team=self.team
         )
-        self.gameday = GamedayFactory(date=date(SEASON, 5, 1), name="Event Spieltag")
+        self.gameday = GamedayFactory(date=date.today(), name="Event Spieltag")
         self.gameinfo = GameinfoFactory(gameday=self.gameday)
         self.client = Client()
 
@@ -70,8 +70,8 @@ class SelfServiceEventTestBase(TestCase):
         return OfficialExternalGames.objects.create(
             official=official or self.official,
             number_games=2,
-            date=f"{SEASON}-05-24",
-            notification_date=f"{SEASON}-05-24",
+            date=date.today().isoformat(),
+            notification_date=date.today().isoformat(),
             position="Referee",
             association=association,
             halftime_duration=20,
@@ -491,7 +491,7 @@ class TestExternalCapture(SelfServiceEventTestBase):
     def _form_data(self, **overrides):
         association = Association.objects.get(abbr="AFCVT")
         data = {
-            "date": f"{SEASON}-06-02",
+            "date": date.today().isoformat(),
             "number_games": "3",
             "position": "Side Judge",
             "association": str(association.pk),
@@ -511,7 +511,7 @@ class TestExternalCapture(SelfServiceEventTestBase):
         }
         for index, row in enumerate(rows):
             values = {
-                "date": f"{SEASON}-06-02",
+                "date": date.today().isoformat(),
                 "number_games": "2",
                 "position": "Referee",
                 "association": str(association.pk),

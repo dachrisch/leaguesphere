@@ -567,14 +567,44 @@ def _may_see_grant(actor: Actor, row: Grant) -> bool:
     )
 
 
-def grants_of(actor: Actor, subject, league: Optional[League] = None) -> List[GrantRow]:
-    """F5: every grant of ``subject`` across platform, leagues, clubs and teams
-    that the actor can manage, optionally only the ones in ``league`` (its
-    scope, teams and clubs).
+def _grant_row_scope(row, leagues, clubs, teams, associations):
+    """``(scope_kind, scope_id, scope_name)`` of a grant row."""
+    if row.league_id is not None:
+        return "league", row.league_id, leagues[row.league_id].name
+    if row.club_id is not None:
+        return "club", row.club_id, clubs[row.club_id].name
+    if row.team_id is not None:
+        team = teams[row.team_id]
+        return "team", row.team_id, team.description or team.name
+    if row.association_id is not None:
+        return "association", row.association_id, associations[row.association_id].name
+    return "platform", None, "Plattform"
 
-    One grants query, one audit-sources query, up to three name lookups (only
-    for the ids present) and the holders of any league/club ``people.manage``
-    grant (once per scope).
+
+def _grant_row_holders(row, holder_cache):
+    """The remaining people.manage holders in the row's scope, cached."""
+    scopes = (
+        ("league", row.league_id, _active_league_holders),
+        ("club", row.club_id, _active_club_holders),
+        ("association", row.association_id, active_association_holders),
+    )
+    for kind, scope_id, lookup in scopes:
+        if scope_id is not None:
+            key = (kind, scope_id)
+            if key not in holder_cache:
+                holder_cache[key] = lookup(scope_id)
+            return holder_cache[key]
+    return None
+
+
+def grants_of(actor: Actor, subject, league: Optional[League] = None) -> List[GrantRow]:
+    """F5: every grant of ``subject`` across platform, leagues, clubs, teams
+    and associations that the actor can manage, optionally only the ones in
+    ``league`` (its scope, teams and clubs).
+
+    One grants query, one audit-sources query, up to four name lookups (only
+    for the ids present) and the holders of any people.manage grant (once per
+    scope).
     """
     rows = list(
         Grant.objects.filter(user=subject)
@@ -615,50 +645,10 @@ def grants_of(actor: Actor, subject, league: Optional[League] = None) -> List[Gr
     holder_cache: Dict[Tuple[str, int], Set[int]] = {}
     result = []
     for row in rows:
-        if row.league_id is not None:
-            scope_kind, scope_id, scope_name = (
-                "league",
-                row.league_id,
-                leagues[row.league_id].name,
-            )
-        elif row.club_id is not None:
-            scope_kind, scope_id, scope_name = (
-                "club",
-                row.club_id,
-                clubs[row.club_id].name,
-            )
-        elif row.team_id is not None:
-            team = teams[row.team_id]
-            scope_kind, scope_id, scope_name = (
-                "team",
-                row.team_id,
-                team.description or team.name,
-            )
-        elif row.association_id is not None:
-            scope_kind, scope_id, scope_name = (
-                "association",
-                row.association_id,
-                associations[row.association_id].name,
-            )
-        else:
-            scope_kind, scope_id, scope_name = "platform", None, "Plattform"
-        holders = None
-        if _holds_people(row):
-            if row.league_id is not None:
-                key = ("league", row.league_id)
-                if key not in holder_cache:
-                    holder_cache[key] = _active_league_holders(row.league_id)
-                holders = holder_cache[key]
-            elif row.club_id is not None:
-                key = ("club", row.club_id)
-                if key not in holder_cache:
-                    holder_cache[key] = _active_club_holders(row.club_id)
-                holders = holder_cache[key]
-            elif row.association_id is not None:
-                key = ("association", row.association_id)
-                if key not in holder_cache:
-                    holder_cache[key] = active_association_holders(row.association_id)
-                holders = holder_cache[key]
+        scope_kind, scope_id, scope_name = _grant_row_scope(
+            row, leagues, clubs, teams, associations
+        )
+        holders = _grant_row_holders(row, holder_cache) if _holds_people(row) else None
         result.append(
             _row(
                 actor,

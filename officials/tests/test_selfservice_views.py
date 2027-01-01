@@ -449,9 +449,7 @@ UNASSIGN_URL_NAME = "view-officials-selfservice-unassign"
 class TestAddAssignment(SelfServiceTestBase):
     def setUp(self):
         super().setUp()
-        self.gameday = GamedayFactory(
-            date=date(SEASON, 6, 1), name="Spieltag Nachtragen"
-        )
+        self.gameday = GamedayFactory(date=date.today(), name="Spieltag Nachtragen")
         self.gameinfo = GameinfoFactory(gameday=self.gameday)
 
     def _post(self, client=None, **data):
