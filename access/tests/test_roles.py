@@ -124,6 +124,23 @@ class LeaguePageTest(RolesTestBase):
         assert f'class="btn btn-sm btn-outline-secondary" href="{audit_url}"' in body
         assert body.count(f'href="{audit_url}"') == 1
 
+    @override_settings(AUTHZ_CONTEXT=True)
+    # query-assertion-exempt: template link only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
+    def test_audit_button_switches_the_league_context_in_the_background(self):
+        self.client.force_login(self.la)
+        session = self.client.session
+        session["active_league"] = self.w.b.pk
+        session.save()
+        pin_request_path_caches()
+        response = self.client.get(self.league_url())
+        assert response.status_code == 200
+        audit_url = reverse("access-audit-league", kwargs={"pk": self.w.a.pk})
+        body = response.content.decode()
+        assert 'action="/access/switch-league/"' in body
+        assert f'name="league" type="hidden" value="{self.w.a.slug}"' in body
+        assert f'name="next" type="hidden" value="{audit_url}"' in body
+        assert f'href="{audit_url}"' not in body
+
     # query-assertion-exempt: template link only; the page cost is measured in test_league_admin_sees_roles_and_current_teams
     def test_system_admin_gets_a_prominent_audit_link_on_the_league_page(self):
         sa = User.objects.create_user("sa-audit-link")

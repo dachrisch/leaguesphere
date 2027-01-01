@@ -79,6 +79,11 @@ class LeagueAuditView(CanRequiredMixin, TemplateView):
         self.league = get_object_or_404(League, pk=self.kwargs["pk"])
         return self.league
 
+    def get_can_league(self, league):
+        # the league itself decides; another active league in the session must
+        # not narrow the league audit page
+        return None
+
     def get_context_data(self, **kwargs):
         teams = roles.teams_of(self.league)
         keys = _scope_keys(self.league, teams)
