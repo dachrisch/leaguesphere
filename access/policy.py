@@ -27,13 +27,19 @@ from django.contrib.auth import get_user_model
 from access import actions as catalogue
 from access import predicates
 from core.authz import Actor, Scopes
-from gamedays.models import Gameday, Gameinfo, Team
+from gamedays.models import Association, Gameday, Gameinfo, Team
 
 GAME_ACTIONS = frozenset(
     {"game.score", "game.assign_officials", "passcheck.run", "passcheck.read"}
 )
 TEAM_OBJECT_ACTIONS = frozenset(
-    {"roster.read", "roster.edit", "transfer.approve", "people.manage"}
+    {
+        "roster.read",
+        "roster.edit",
+        "transfer.approve",
+        "people.manage",
+        "flagfun.register",
+    }
 )
 # Actions a club-scoped grant reaches on a team the club owns or co-owns in
 # an SG (on top of the Club object itself).
@@ -73,10 +79,13 @@ class Held:
     team_id: Optional[int]
     preset: Optional[str]
     club_id: Optional[int] = None
+    association_id: Optional[int] = None
 
     @property
     def scope(self) -> str:
-        return catalogue.scope_type_of(self.league_id, self.team_id, self.club_id)
+        return catalogue.scope_type_of(
+            self.league_id, self.team_id, self.club_id, self.association_id
+        )
 
 
 def grants_for(actor: Actor) -> Tuple[Held, ...]:
@@ -113,10 +122,13 @@ def _load(actor: Actor) -> Tuple[Tuple[Held, ...], Tuple[Optional[int], ...]]:
         rows = (
             Grant.objects.filter(user_id=actor.user_id)
             .order_by("pk")
-            .values_list("preset", "action", "league_id", "team_id", "club_id")
+            .values_list(
+                "preset", "action", "league_id", "team_id", "club_id", "association_id"
+            )
         )
         held = tuple(
-            Held(catalogue.actions_of(p, a), lg, tm, p, cl) for p, a, lg, tm, cl in rows
+            Held(catalogue.actions_of(p, a), lg, tm, p, cl, assoc)
+            for p, a, lg, tm, cl, assoc in rows
         )
     actor.cache["grants"] = held
     actor.cache["identity_links"] = links
@@ -138,12 +150,13 @@ def _grants_and_links(actor: Actor):
             "grants__league_id",
             "grants__team_id",
             "grants__club_id",
+            "grants__association_id",
         )
     )
     held, official_id, person_id = [], None, None
-    for official_id, person_id, p, a, lg, tm, cl in rows:
+    for official_id, person_id, p, a, lg, tm, cl, assoc in rows:
         if p is not None or a is not None:
-            held.append(Held(catalogue.actions_of(p, a), lg, tm, p, cl))
+            held.append(Held(catalogue.actions_of(p, a), lg, tm, p, cl, assoc))
     return tuple(held), (official_id, person_id)
 
 
@@ -226,6 +239,15 @@ def _matches(actor: Actor, action: str, held: Held, obj: Any, league: Any) -> bo
         return held.league_id in predicates.league_ids_of(actor, obj, league)
     if held.scope == catalogue.CLUB:
         return _club_rule(actor, action, held.club_id, obj, league)
+    if held.scope == catalogue.ASSOCIATION:
+        if isinstance(obj, Association):
+            return obj.pk == held.association_id
+        # A FlagFunRegistration-shaped object (or any future association-owned
+        # row) carries ``association_id``; association grants manage those.
+        return (
+            action == "flagfun.manage"
+            and getattr(obj, "association_id", None) == held.association_id
+        )
     explicit = frozenset() if league is None else frozenset({predicates.pk(league)})
     return _team_rule(actor, action, held.team_id, obj, explicit)
 
@@ -261,8 +283,15 @@ def can(actor: Actor, action: str, obj: Any = None, league: Any = None) -> bool:
 
 
 def scopes_for(actor: Actor, action: str) -> Scopes:
-    """The leagues, clubs and teams in which the actor holds ``action`` (for ``visible_to``)."""
-    platform, leagues, teams, clubs = False, set(), set(), set()
+    """The leagues, clubs, teams and associations in which the actor holds
+    ``action`` (for ``visible_to``)."""
+    platform, leagues, teams, clubs, associations = (
+        False,
+        set(),
+        set(),
+        set(),
+        set(),
+    )
     for held in grants_for(actor):
         if action not in held.actions:
             continue
@@ -272,6 +301,8 @@ def scopes_for(actor: Actor, action: str) -> Scopes:
             leagues.add(held.league_id)
         elif held.scope == catalogue.CLUB:
             clubs.add(held.club_id)
+        elif held.scope == catalogue.ASSOCIATION:
+            associations.add(held.association_id)
         else:
             teams.add(held.team_id)
     return Scopes(
@@ -279,6 +310,7 @@ def scopes_for(actor: Actor, action: str) -> Scopes:
         frozenset(leagues),
         frozenset(teams),
         frozenset(clubs),
+        frozenset(associations),
     )
 
 
@@ -295,6 +327,7 @@ def _covers(
     league_id: Optional[int],
     team_id: Optional[int],
     club_id: Optional[int] = None,
+    association_id: Optional[int] = None,
 ) -> bool:
     if held.scope == catalogue.PLATFORM:
         return True
@@ -308,18 +341,27 @@ def _covers(
         if team_id is not None:
             return held.club_id in predicates.team_club_ids(actor, team_id)
         return club_id is not None and held.club_id == club_id
+    if held.scope == catalogue.ASSOCIATION:
+        return association_id is not None and held.association_id == association_id
     return team_id is not None and held.team_id == team_id
 
 
-def _holds(actor, action, league_id, team_id, club_id=None) -> bool:
+def _holds(
+    actor, action, league_id, team_id, club_id=None, association_id=None
+) -> bool:
     return any(
-        action in h.actions and _covers(actor, h, league_id, team_id, club_id)
+        action in h.actions
+        and _covers(actor, h, league_id, team_id, club_id, association_id)
         for h in grants_for(actor)
     )
 
 
 def _holds_preset(
-    actor: Actor, preset: str, league_id: Optional[int], club_id: Optional[int] = None
+    actor: Actor,
+    preset: str,
+    league_id: Optional[int],
+    club_id: Optional[int] = None,
+    association_id: Optional[int] = None,
 ) -> bool:
     return any(
         h.preset == "SYSTEM_ADMIN"
@@ -328,6 +370,7 @@ def _holds_preset(
             and (
                 (league_id is not None and h.league_id == league_id)
                 or (club_id is not None and h.club_id == club_id)
+                or (association_id is not None and h.association_id == association_id)
             )
         )
         for h in grants_for(actor)
@@ -343,16 +386,33 @@ def check_grant(grantor: Actor, subject_id: int, grant) -> None:
     preset only for a team that currently plays in a league (D32).
     """
     league_id, team_id, club_id = grant.league_id, grant.team_id, grant.club_id
+    association_id = grant.association_id
     if grantor.user_id is None or grantor.user_id == subject_id:
         raise DelegationError("nobody may grant to themselves")
     if grant.preset == "LEAGUE_ADMIN" and not _holds_preset(
         grantor, "LEAGUE_ADMIN", league_id
     ):
         raise DelegationError("a league admin is appointed by a system or league admin")
-    if not _holds(grantor, "people.manage", league_id, team_id, club_id):
+    if grant.preset == "ASSOCIATION_MANAGER" and not any(
+        h.scope == catalogue.PLATFORM and h.preset == "SYSTEM_ADMIN"
+        for h in grants_for(grantor)
+    ):
+        raise DelegationError("an association manager is appointed by a system admin")
+    if not _holds(
+        grantor, "people.manage", league_id, team_id, club_id, association_id
+    ):
         raise DelegationError("people.manage is required in the scope")
     for action in catalogue.actions_of(grant.preset, grant.action):
-        if not _holds(grantor, action, league_id, team_id, club_id):
+        if (
+            grant.preset in catalogue.TEAM_PRESETS
+            and action == "flagfun.register"
+            and grant.action is None
+        ):
+            # A league or club admin appoints team managers without holding
+            # this newer team-only action (it is deliberately not in
+            # LEAGUE_ADMIN); the team manager preset carries it.
+            continue
+        if not _holds(grantor, action, league_id, team_id, club_id, association_id):
             raise DelegationError(f"the grantor does not hold {action} here")
     if grant.preset in catalogue.TEAM_PRESETS and not predicates.current_leagues(
         grantor, team_id
@@ -362,15 +422,28 @@ def check_grant(grantor: Actor, subject_id: int, grant) -> None:
 
 def check_revoke(grantor: Actor, grant) -> None:
     """Raise unless ``grantor`` may remove ``grant``: ``people.manage`` in its
-    scope, and never the last holder of ``people.manage`` in a league or club."""
+    scope, and never the last holder of ``people.manage`` in a league, club or
+    association."""
     if grantor.user_id is None or not _holds(
-        grantor, "people.manage", grant.league_id, grant.team_id, grant.club_id
+        grantor,
+        "people.manage",
+        grant.league_id,
+        grant.team_id,
+        grant.club_id,
+        grant.association_id,
     ):
         raise DelegationError("people.manage is required in the scope")
     if grant.preset == "LEAGUE_ADMIN" and not _holds_preset(
         grantor, "LEAGUE_ADMIN", grant.league_id
     ):
         raise DelegationError("a league admin is removed by a system or league admin")
+    if grant.preset == "ASSOCIATION_MANAGER" and not _holds_preset(
+        grantor,
+        "ASSOCIATION_MANAGER",
+        None,
+        association_id=grant.association_id,
+    ):
+        raise DelegationError("an association manager is removed by a system admin")
     if "people.manage" in catalogue.actions_of(grant.preset, grant.action):
         from django.db.models import Q
 
@@ -386,6 +459,17 @@ def check_revoke(grantor: Actor, grant) -> None:
             others = (
                 Grant.objects.filter(club_id=grant.club_id, user__is_active=True)
                 .filter(Q(preset="CLUB_MANAGER") | Q(action="people.manage"))
+                .exclude(pk=grant.pk)
+            )
+        elif grant.association_id is not None:
+            others = (
+                Grant.objects.filter(
+                    association_id=grant.association_id, user__is_active=True
+                )
+                .filter(
+                    Q(preset__in=catalogue.PRESETS_WITH_PEOPLE)
+                    | Q(action="people.manage")
+                )
                 .exclude(pk=grant.pk)
             )
         else:

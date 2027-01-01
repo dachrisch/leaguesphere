@@ -69,7 +69,7 @@
             </ol>
         </nav>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-            <h1 class="h4 mb-0">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
+            <h1 class="h4 mb-0">{% if kind == "league" %}{% translate "Liga" %}{% elif kind == "club" %}{% translate "access.ui.club" %}{% elif kind == "association" %}{% translate "access.ui.association" %}{% else %}{% translate "access.ui.team" %}{% endif %} {{ scope.name }}</h1>
             {% if kind == "league" and is_platform_admin %}
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'access-audit-league' scope.pk %}">
                     <i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "access.roles_scope.view_audit_link" %}
@@ -156,6 +156,7 @@
             </form>
         {% endif %}
 
+        {% if kind != "association" %}
         {% if presets or single_actions %}
             <h2 class="h5 fw-semibold roles-heading mb-3 mt-4">{% translate "access.roles_scope.invite_heading" %}</h2>
             <form method="post" action="{{ form_url }}" class="mb-4" id="invite-form">
@@ -178,6 +179,7 @@
                 </div>
                 <button class="btn btn-primary w-100" type="submit" name="invite" value="1">{% translate "access.roles_scope.invite_submit" %}</button>
             </form>
+        {% endif %}
         {% endif %}
 
         {% if invitations %}

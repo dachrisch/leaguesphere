@@ -293,10 +293,18 @@ def _candidate_actors(user_ids: Iterable[int], shared: dict = None) -> List[Acto
     if not user_ids:
         return []
     held = {pk: [] for pk in user_ids}
-    for user_id, p, a, lg, tm, cl in Grant.objects.filter(
+    for user_id, p, a, lg, tm, cl, assoc in Grant.objects.filter(
         user_id__in=user_ids
-    ).values_list("user_id", "preset", "action", "league_id", "team_id", "club_id"):
-        held[user_id].append(Held(catalogue.actions_of(p, a), lg, tm, p, cl))
+    ).values_list(
+        "user_id",
+        "preset",
+        "action",
+        "league_id",
+        "team_id",
+        "club_id",
+        "association_id",
+    ):
+        held[user_id].append(Held(catalogue.actions_of(p, a), lg, tm, p, cl, assoc))
     users = get_user_model().objects.filter(pk__in=user_ids, is_active=True)
     actors = []
     for user in users:

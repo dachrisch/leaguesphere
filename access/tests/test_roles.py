@@ -355,8 +355,8 @@ class IndexTest(RolesTestBase):
         self.client.force_login(sa)
         pin_request_path_caches()
         # session, user, grants, leagues, rollout rows, the requestable
-        # scopes, the league menu
-        with self.assertNumQueries(8):
+        # scopes, the associations list, the league menu
+        with self.assertNumQueries(9):
             response = self.client.get(reverse("access-people"))
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         response = self.get(self.tm, reverse("access-people"))
@@ -389,9 +389,9 @@ class IndexSearchTest(RolesTestBase):
         self.client.force_login(sa)
         pin_request_path_caches()
         # the scopes are loaded as before, filtered in Python; F5 adds the
-        # account, team and club search queries of a platform manager and the
-        # request form asks for the requestable scopes
-        with self.assertNumQueries(11):
+        # account, team, club and association search queries of a platform
+        # manager and the request form asks for the requestable scopes
+        with self.assertNumQueries(13):
             response = self.client.get(reverse("access-people"), {"q": "A"})
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         assert response.context["query"] == "A"

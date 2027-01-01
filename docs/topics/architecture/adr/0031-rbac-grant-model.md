@@ -32,7 +32,7 @@ ADR.
 ### Grants are presets or single actions (D17)
 
 A grant row holds either a named **preset** or **one single action**, always with a scope:
-`sys`, `league:<id>`, `club:<id>` or `team:<id>`.
+`sys`, `league:<id>`, `club:<id>`, `team:<id>` or `association:<id>`.
 
 | Preset | Scope | Holds |
 |---|---|---|
@@ -42,6 +42,7 @@ A grant row holds either a named **preset** or **one single action**, always wit
 | `TEAM_MANAGER` | `team` | The team's roster, transfers (own side), pass check and scoring when the team officiates, co-managers and scorekeepers |
 | `SCOREKEEPER` | `team` | `game.score` on games its team officiates, nothing else (D18) |
 | `OFFICIALS_COORDINATOR` | `sys` | `officials.manage`: licence check, Moodle report, unmasked official names across leagues, officials import (D13) |
+| `ASSOCIATION_MANAGER` | `association` | `flagfun.manage`: manages Flag & Fun tournament registrations of the association's teams; `TEAM_MANAGER`/`TEAM_ACCOUNT` carry `flagfun.register` for their own team (#3134) |
 
 Presets are defined in code. Changing a preset changes it for everyone who holds it. The
 UI offers presets first and single actions for exceptions.
@@ -72,7 +73,12 @@ The five thesis roles stay the vocabulary. Only their storage changes.
   the SG teams the club co-owns (#3243), so a member club manager may also grant team
   roles on its SG team while every action of the preset remains required.
 - `OFFICIALS_COORDINATOR` is granted only by `SYSTEM_ADMIN`.
-- The last holder of `people.manage` in a league or club cannot be removed.
+- `ASSOCIATION_MANAGER` is granted only by `SYSTEM_ADMIN`; its grant/revoke
+  needs `people.manage` in the association scope, which only a platform grant or
+  an association-scoped `people.manage` grant covers. `people.manage` is
+  grantable at association scope so an association can manage its own roles.
+- The last holder of `people.manage` in a league, club or association cannot be
+  removed.
 - Every grant and revoke is audited.
 
 ### The kernel is object-bound (D19)
@@ -82,7 +88,11 @@ grant's scope against the object (`team_of`, `club_of`, `league_of`, `officiatin
 the gameday signup). A team manager of team X is denied on team Y in the same league;
 a club manager of club X is denied on club Y and on unrelated leagues. The club's
 reach includes its own teams and the SG teams the club co-owns (#3243); SG membership
-never merges member clubs into one Verein for §59.
+never merges member clubs into one Verein for §59. An association grant reaches the
+association itself and association-owned rows (`association_id`, e.g. a Flag & Fun
+registration) for `flagfun.manage`; it is not league-scoped and cannot grant team
+rights. `TEAM_MANAGER` and `TEAM_ACCOUNT` register their own team for Flag & Fun
+(`flagfun.register`), while `LEAGUE_ADMIN` deliberately does not hold it.
 
 ### Scorekeeping (D18)
 

@@ -2917,13 +2917,13 @@ export interface components {
         MeLeague: {
             slug: string;
             name: string;
-            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "CLUB_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR")[];
+            roles: ("SYSTEM_ADMIN" | "LEAGUE_ADMIN" | "TEAM_MANAGER" | "CLUB_MANAGER" | "SCOREKEEPER" | "TEAM_ACCOUNT" | "OFFICIALS_COORDINATOR" | "ASSOCIATION_MANAGER")[];
             teams: components["schemas"]["MeTeam"][];
         };
         /** @description The actions the actor holds in one league (or only platform-wide). */
         MePermissions: {
             league: string | null;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage" | "flagfun.register" | "flagfun.manage")[];
             teams: components["schemas"]["MeTeamActions"][];
         };
         MeTeam: {
@@ -2933,7 +2933,7 @@ export interface components {
         MeTeamActions: {
             id: number;
             name: string;
-            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage")[];
+            actions: ("gameday.read_draft" | "gameday.create" | "gameday.edit" | "team.manage" | "club.manage" | "template.share" | "template.share_global" | "team.create_mock" | "game.score" | "game.assign_officials" | "game.release_lock" | "roster.read" | "roster.edit" | "transfer.approve" | "passcheck.read" | "passcheck.run" | "officials.assign" | "officials.read_unmasked" | "officials.manage" | "matchreport.read" | "league.overview" | "analytics.read" | "dbaccess.request" | "league.configure" | "league.create" | "platform.configure" | "people.manage" | "flagfun.register" | "flagfun.manage")[];
         };
         NavCatalogueAccess: {
             my_url: string;

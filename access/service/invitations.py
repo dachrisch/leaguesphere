@@ -38,9 +38,17 @@ def _check_may_invite(actor: Actor, league, team, club, kind: dict) -> None:
         raise RoleError(_("access.invitations.not_allowed"))
 
 
+def _scope_objects(scope):
+    """``(league, team, club)``; invitations do not exist on associations."""
+    league, team, club, association = roles.scope_of(scope)
+    if association is not None:
+        raise RoleError(_("access.invitations.not_allowed"))
+    return league, team, club
+
+
 def pending_in(scope) -> List[Invitation]:
     """Open and expired (not accepted, not withdrawn) invitations of ``scope``."""
-    league, team, club = roles.scope_of(scope)
+    league, team, club = _scope_objects(scope)
     return list(
         Invitation.objects.filter(
             league=league,
@@ -54,7 +62,7 @@ def pending_in(scope) -> List[Invitation]:
 
 def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
     """Invite ``email`` to ``key`` in ``scope``; returns the row and its token."""
-    league, team, club = roles.scope_of(scope)
+    league, team, club = _scope_objects(scope)
     email = (email or "").strip()
     try:
         validate_email(email)
@@ -84,7 +92,7 @@ def create(actor: Actor, scope, email: str, key: str) -> Tuple[Invitation, str]:
 def _own(scope, pk) -> Invitation:
     """The unused invitation ``pk`` of ``scope``, locked (call in a transaction),
     so a regenerate or withdraw cannot race an accept."""
-    league, team, club = roles.scope_of(scope)
+    league, team, club = _scope_objects(scope)
     row = (
         Invitation.objects.select_for_update()
         .filter(

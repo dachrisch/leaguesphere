@@ -1,7 +1,7 @@
 """``Grant``: a preset or one single action, in a scope (D11, D17).
 
-Scope shapes: ``sys`` (league, club and team null), ``league:<id>``, ``club:<id>``
-and ``team:<id>``.
+Scope shapes: ``sys`` (league, club, team and association null),
+``league:<id>``, ``club:<id>``, ``team:<id>`` and ``association:<id>``.
 ``scope_key`` and ``grant_key`` are non-null columns derived in ``save()`` (and
 in ``bulk_create``/``update``) because MariaDB permits duplicate NULLs in a
 unique index, so ``UniqueConstraint(user, grant_key, scope_key)`` over the
@@ -35,9 +35,11 @@ IDENTITY_FIELDS = frozenset(
         "league",
         "club",
         "team",
+        "association",
         "league_id",
         "club_id",
         "team_id",
+        "association_id",
         "scope_key",
         "grant_key",
     }
@@ -78,10 +80,22 @@ def derive_and_validate(grant: "Grant") -> None:
     has_preset, has_action = bool(grant.preset), bool(grant.action)
     if has_preset == has_action:
         raise GrantError("exactly one of preset and action must be set")
-    scopes = [x is not None for x in (grant.league_id, grant.team_id, grant.club_id)]
+    scopes = [
+        x is not None
+        for x in (
+            grant.league_id,
+            grant.team_id,
+            grant.club_id,
+            grant.association_id,
+        )
+    ]
     if sum(scopes) > 1:
-        raise GrantError("a grant has a league, club or team scope, not several")
-    scope = catalogue.scope_type_of(grant.league_id, grant.team_id, grant.club_id)
+        raise GrantError(
+            "a grant has a league, club, team or association scope, not several"
+        )
+    scope = catalogue.scope_type_of(
+        grant.league_id, grant.team_id, grant.club_id, grant.association_id
+    )
     if has_preset:
         preset = catalogue.PRESETS.get(grant.preset)
         if preset is None:
@@ -97,11 +111,18 @@ def derive_and_validate(grant: "Grant") -> None:
             raise GrantError(f"action {grant.action} cannot be held in a {scope} scope")
         grant.grant_key = f"action:{grant.action}"
     grant.scope_key = catalogue.scope_key_of(
-        grant.league_id, grant.team_id, grant.club_id
+        grant.league_id, grant.team_id, grant.club_id, grant.association_id
     )
 
 
-AUDIT_FIELDS = ("user_id", "preset", "action", "scope_key", "grant_key")
+AUDIT_FIELDS = (
+    "user_id",
+    "preset",
+    "action",
+    "scope_key",
+    "grant_key",
+    "association_id",
+)
 
 PEOPLE = "people.manage"
 
@@ -234,6 +255,7 @@ class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
         league=None,
         team=None,
         club=None,
+        association=None,
         source="",
     ):
         """Create the grant (idempotent) and audit it. Returns ``(grant, created)``.
@@ -251,6 +273,7 @@ class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
             league=league,
             team=team,
             club=club,
+            association=association,
             created_by=grantor,
         )
         row._audit_source = source
@@ -299,10 +322,10 @@ class Grant(models.Model):
         choices=[(k, k) for k in catalogue.PRESET_KEYS],
     )
     action = models.CharField(max_length=64, null=True, blank=True)
-    # PROTECT: a league, club or team with grants cannot be deleted until they
-    # are revoked (audited, last-holder rule). CASCADE would not work on
-    # MySQL/MariaDB: the collector first sets nullable FKs to NULL there, which
-    # the scope-shape CHECK constraints refuse.
+    # PROTECT: a league, club, team or association with grants cannot be deleted
+    # until they are revoked (audited, last-holder rule). CASCADE would not work
+    # on MySQL/MariaDB: the collector first sets nullable FKs to NULL there,
+    # which the scope-shape CHECK constraints refuse.
     league = models.ForeignKey(
         "gamedays.League", null=True, blank=True, on_delete=models.PROTECT
     )
@@ -311,6 +334,9 @@ class Grant(models.Model):
     )
     team = models.ForeignKey(
         "gamedays.Team", null=True, blank=True, on_delete=models.PROTECT
+    )
+    association = models.ForeignKey(
+        "gamedays.Association", null=True, blank=True, on_delete=models.PROTECT
     )
     scope_key = models.CharField(max_length=32, editable=False)
     grant_key = models.CharField(max_length=80, editable=False)
@@ -350,24 +376,35 @@ class Grant(models.Model):
                         league__isnull=True,
                         club__isnull=True,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         preset__in=list(catalogue.LEAGUE_PRESETS),
                         league__isnull=False,
                         club__isnull=True,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         preset__in=list(catalogue.CLUB_PRESETS),
                         league__isnull=True,
                         club__isnull=False,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         preset__in=list(catalogue.TEAM_PRESETS),
                         league__isnull=True,
                         club__isnull=True,
                         team__isnull=False,
+                        association__isnull=True,
+                    )
+                    | Q(
+                        preset__in=list(catalogue.ASSOCIATION_PRESETS),
+                        league__isnull=True,
+                        club__isnull=True,
+                        team__isnull=True,
+                        association__isnull=False,
                     )
                 ),
                 name="access_grant_preset_scope_shape",
@@ -379,6 +416,7 @@ class Grant(models.Model):
                         league__isnull=True,
                         club__isnull=True,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         # cast the column too: MySQL's CAST(.. AS char) takes the
@@ -391,6 +429,7 @@ class Grant(models.Model):
                         league__isnull=False,
                         club__isnull=True,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         Exact(
@@ -400,6 +439,7 @@ class Grant(models.Model):
                         league__isnull=True,
                         club__isnull=False,
                         team__isnull=True,
+                        association__isnull=True,
                     )
                     | Q(
                         Exact(
@@ -409,6 +449,20 @@ class Grant(models.Model):
                         league__isnull=True,
                         club__isnull=True,
                         team__isnull=False,
+                        association__isnull=True,
+                    )
+                    | Q(
+                        Exact(
+                            Cast("scope_key", CharField()),
+                            Concat(
+                                Value("association:"),
+                                Cast("association_id", CharField()),
+                            ),
+                        ),
+                        league__isnull=True,
+                        club__isnull=True,
+                        team__isnull=True,
+                        association__isnull=False,
                     )
                 ),
                 name="access_grant_scope_shape",
@@ -429,7 +483,15 @@ class Grant(models.Model):
         ]
         indexes = [models.Index(fields=["user"], name="access_grant_user_idx")]
 
-    _IDENTITY = ("user_id", "preset", "action", "league_id", "team_id", "club_id")
+    _IDENTITY = (
+        "user_id",
+        "preset",
+        "action",
+        "league_id",
+        "team_id",
+        "club_id",
+        "association_id",
+    )
 
     @classmethod
     def from_db(cls, db, field_names, values, *args, **kwargs):

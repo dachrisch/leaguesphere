@@ -8,6 +8,7 @@ from django.utils import timezone
 from access.models import SYSTEM, Grant
 from core.authz import Actor
 from gamedays.models import (
+    Association,
     Club,
     Gameday,
     Gameinfo,
@@ -30,6 +31,12 @@ class World:
 
     def __init__(self):
         self.season = Season.objects.create(name="2030")
+        self.association = Association.objects.create(
+            abbr="WA", name="World Association"
+        )
+        self.association2 = Association.objects.create(
+            abbr="WB", name="World Association Two"
+        )
         self.a = League.objects.create(name="A")
         self.b = League.objects.create(name="B")
         mk = lambda n: Team.objects.create(name=n, description=n, location="x")
