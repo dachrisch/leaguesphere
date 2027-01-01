@@ -292,6 +292,14 @@ class AssociationDelegationTest(TestCase):
             invitations.pending_in(w.association)
         roles.revoke(Actor(user=self.sa), w.association, grant.pk)
         assert not Grant.objects.filter(pk=grant.pk).exists()
+        action_grant, _ = Grant.objects.grant(
+            self.target,
+            action="flagfun.manage",
+            association=w.association,
+            by=SYSTEM,
+        )
+        roles.revoke_grant(Actor(user=self.sa), action_grant.pk)
+        assert not Grant.objects.filter(pk=action_grant.pk).exists()
 
     # query-assertion-exempt: rule outcomes only
     def test_association_people_manager_can_search_people_in_its_association(self):
