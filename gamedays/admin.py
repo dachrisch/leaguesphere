@@ -61,9 +61,15 @@ class AssociationHistoryEntryAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(League)
+class LeagueAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "association")
+    list_select_related = ("association",)
+    search_fields = ("name", "slug", "association__abbr", "association__name")
+
+
 admin.site.register(Club)
 admin.site.register(Gameday)
-admin.site.register(League)
 admin.site.register(Person)
 admin.site.register(Season)
 admin.site.register(ResourceUrl)
