@@ -1,9 +1,9 @@
-"""Flag & Fun registration admin: ``association`` and ``withdrawn_at`` are read-only.
+"""Flag & Fun registration admin: ``association``, ``team`` and ``withdrawn_at`` are read-only.
 
 Regression coverage for leaguesphere#3542 post-merge audit: staff must not be able
-to re-home a registration to another association (or back-date a withdrawal) through
-the Django admin, bypassing the ``flagfun.manage`` check and the service-layer rule
-that association is immutable after creation.
+to re-home a registration to another association or team (or back-date a withdrawal)
+through the Django admin, bypassing the ``flagfun.manage`` check and the service-layer
+rule that association and team are immutable after creation.
 """
 
 from django.contrib import admin
@@ -48,6 +48,7 @@ class FlagFunRegistrationAdminReadOnlyTests(TestCase):
         model_admin = admin.site._registry[FlagFunRegistration]
         self.assertIsInstance(model_admin, FlagFunRegistrationAdmin)
         self.assertIn("association", model_admin.readonly_fields)
+        self.assertIn("team", model_admin.readonly_fields)
         self.assertIn("withdrawn_at", model_admin.readonly_fields)
         # the previously read-only fields are still read-only
         self.assertIn("created_by", model_admin.readonly_fields)
@@ -62,9 +63,10 @@ class FlagFunRegistrationAdminReadOnlyTests(TestCase):
         request.user = self.user
         fields = model_admin.get_readonly_fields(request, self.registration)
         self.assertIn("association", fields)
+        self.assertIn("team", fields)
         self.assertIn("withdrawn_at", fields)
 
-    def test_change_form_renders_association_and_withdrawn_at_read_only(self):
+    def test_change_form_renders_association_team_and_withdrawn_at_read_only(self):
         client = Client()
         client.login(username="flagfun-admin", password="pw")
         from django.urls import reverse
@@ -77,10 +79,12 @@ class FlagFunRegistrationAdminReadOnlyTests(TestCase):
             response = client.get(url)
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
-        # both fields are present on the form but rendered as read-only divs,
-        # never as editable inputs, so staff cannot change association in admin
+        # all three fields are present on the form but rendered as read-only divs,
+        # never as editable inputs, so staff cannot re-home association or team in admin
         self.assertIn('class="form-row field-association"', html)
+        self.assertIn('class="form-row field-team"', html)
         self.assertIn('class="form-row field-withdrawn_at"', html)
         self.assertIn('<div class="readonly">', html)
         self.assertNotIn('name="association"', html)
+        self.assertNotIn('name="team"', html)
         self.assertNotIn('name="withdrawn_at"', html)

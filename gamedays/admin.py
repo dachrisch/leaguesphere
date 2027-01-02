@@ -390,6 +390,7 @@ class FlagFunRegistrationAdmin(admin.ModelAdmin):
         "updated_at",
         "withdrawn_by",
         "association",
+        "team",
         "withdrawn_at",
     )
 
