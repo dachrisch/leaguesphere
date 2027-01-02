@@ -18,6 +18,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "teammanager.association_index.title"
+msgstr "Associations"
+
 msgid "teammanager.club_detail.category_adults"
 msgstr "Adults"
 
@@ -148,6 +151,9 @@ msgstr "%(name)s was assigned to team %(team)s and synced with Moodle."
 msgid "teammanager.club_referees.unchanged %(name)s %(team)s"
 msgstr "%(name)s is already assigned to team %(team)s."
 
+msgid "teammanager.menu.associations"
+msgstr "Associations"
+
 msgid "teammanager.menu.create_team"
 msgstr "Create team"
 
@@ -255,6 +261,25 @@ msgstr "Request approved."
 
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Request rejected."
+
+msgid "teammanager.association_index.meta_description"
+msgstr "Overview of all associations, leagues and clubs on LeagueSphere."
+
+msgid "teammanager.association_index.intro"
+msgstr ""
+"The regional and national associations with their leagues, clubs and teams."
+
+msgid "teammanager.association_index.leagues"
+msgstr "Leagues"
+
+msgid "teammanager.association_index.clubs"
+msgstr "Clubs"
+
+msgid "teammanager.association_index.teams"
+msgstr "Teams"
+
+msgid "teammanager.association_index.empty"
+msgstr "No associations available."
 
 msgid "teammanager.club_detail.edit_link"
 msgstr "Edit club"

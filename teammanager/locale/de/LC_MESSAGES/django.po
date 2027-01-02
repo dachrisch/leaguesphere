@@ -18,6 +18,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "teammanager.association_index.title"
+msgstr "Verbände"
+
 msgid "teammanager.club_detail.category_adults"
 msgstr "Erwachsene"
 
@@ -152,6 +155,9 @@ msgstr ""
 msgid "teammanager.club_referees.unchanged %(name)s %(team)s"
 msgstr "%(name)s ist dem Team %(team)s bereits zugeordnet."
 
+msgid "teammanager.menu.associations"
+msgstr "Verbände"
+
 msgid "teammanager.menu.create_team"
 msgstr "Team anlegen"
 
@@ -259,6 +265,24 @@ msgstr "Antrag genehmigt."
 
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Antrag abgelehnt."
+
+msgid "teammanager.association_index.meta_description"
+msgstr "Alle Verbände, Ligen und Vereine auf LeagueSphere im Überblick."
+
+msgid "teammanager.association_index.intro"
+msgstr "Die Landes- und Dachverbände mit ihren Ligen, Vereinen und Teams."
+
+msgid "teammanager.association_index.leagues"
+msgstr "Ligen"
+
+msgid "teammanager.association_index.clubs"
+msgstr "Vereine"
+
+msgid "teammanager.association_index.teams"
+msgstr "Teams"
+
+msgid "teammanager.association_index.empty"
+msgstr "Keine Verbände vorhanden."
 
 msgid "teammanager.club_detail.edit_link"
 msgstr "Verein bearbeiten"

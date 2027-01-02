@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block meta_description %}
+    <meta name="description" content="{% translate 'teammanager.association_index.meta_description' %}">
+{% endblock %}
+{% block content %}
+<div class="ls-page">
+    <article class="media content-section">
+        <div class="media-body">
+            <h1>{% translate "teammanager.association_index.title" %}</h1>
+            <p class="text-muted">{% translate "teammanager.association_index.intro" %}</p>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                {% for association in association_cards %}
+                    <div class="col">
+                        <div class="card h-100" data-association-card>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    {% if association.logo %}
+                                        <img class="rounded" src="{{ association.logo.url }}" alt="{{ association.name }}" width="48" height="48">
+                                    {% else %}
+                                        <span class="rounded bg-body-tertiary d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px" aria-hidden="true">
+                                            <i class="bi bi-diagram-3 fs-4"></i>
+                                        </span>
+                                    {% endif %}
+                                    <div>
+                                        <h2 class="h5 mb-0">
+                                            <a class="text-reset text-decoration-none" href="/association/{{ association.slug }}/">{{ association.name }}</a>
+                                        </h2>
+                                        <span class="badge bg-secondary">{{ association.abbr }}</span>
+                                    </div>
+                                </div>
+                                <dl class="row mb-0 small">
+                                    <dt class="col-7">{% translate "teammanager.association_index.leagues" %}</dt>
+                                    <dd class="col-5 text-end">{{ association.league_count }}</dd>
+                                    <dt class="col-7">{% translate "teammanager.association_index.clubs" %}</dt>
+                                    <dd class="col-5 text-end">{{ association.club_count }}</dd>
+                                    <dt class="col-7">{% translate "teammanager.association_index.teams" %}</dt>
+                                    <dd class="col-5 text-end">{{ association.team_count }}</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted">{% translate "teammanager.association_index.empty" %}</p>
+                {% endfor %}
+            </div>
+        </div>
+    </article>
+</div>
+{% endblock content %}
