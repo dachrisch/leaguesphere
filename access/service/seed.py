@@ -19,8 +19,8 @@ row's ``source`` when several propose the same grant:
 source               who                        proposed grant (verdict)
 ==================== ========================== ===================================
 ``offd``             the ``offd`` account       ``OFFICIALS_COORDINATOR`` (grant)
-association_account  username == an            ``OFFICIALS_COORDINATOR`` (grant,
-                     ``Association.abbr``       D38)
+association_account  username == an            ``ASSOCIATION_OFFICIALS``
+                     ``Association.abbr``       (association, grant, D38)
 team_account         username == a team's name  ``TEAM_ACCOUNT(team)`` (grant, D42)
 teammanager_row      a "Teammanager" row on a   ``TEAM_MANAGER(team)`` (grant)
                      profile of the team
@@ -75,7 +75,7 @@ DEMO = "demo"
 # priority order: the first source of a merged row becomes its ``source``
 SOURCE_PRESETS = {
     "offd": "OFFICIALS_COORDINATOR",
-    "association_account": "OFFICIALS_COORDINATOR",
+    "association_account": "ASSOCIATION_OFFICIALS",
     "team_account": "TEAM_ACCOUNT",
     "teammanager_row": "TEAM_MANAGER",
     "gameday_author": "LEAGUE_ADMIN",
@@ -98,8 +98,23 @@ GRANTED_BY_DEFAULT = frozenset(
 )
 ACTIVITY = ("teamlog_author", "event_author", "transfer_approver", "passcheck_user")
 
-FIELDS = ("username", "preset", "team", "source", "evidence", "verdict")
-REQUIRED_FIELDS = ("username", "preset", "team", "source", "verdict")
+FIELDS = (
+    "username",
+    "preset",
+    "team",
+    "source",
+    "evidence",
+    "verdict",
+    "association",
+)
+REQUIRED_FIELDS = (
+    "username",
+    "preset",
+    "team",
+    "source",
+    "verdict",
+    "association",
+)
 
 
 class SeedError(ValueError):
@@ -116,6 +131,8 @@ class Proposal:
     user_id: int
     preset: str
     team_id: Optional[int]
+    association_id: Optional[int] = None
+    association_label: str = ""
     sources: List[str] = field(default_factory=list)
 
     @property
@@ -185,26 +202,44 @@ def propose(league, season) -> List[Tuple[Proposal, str, str]]:
     """Every proposed grant of ``league`` as ``(proposal, username, team name)``."""
     User = get_user_model()
     teams = _league_teams(league, season)
-    found: Dict[Tuple[int, str, Optional[int]], Proposal] = {}
+    found: Dict[Tuple[int, str, Optional[int], Optional[int]], Proposal] = {}
 
     shared: Set[int] = set()  # offd, association and team accounts
 
-    def add(source: str, user_id: Optional[int], team_id: Optional[int] = None):
+    def add(
+        source: str,
+        user_id: Optional[int],
+        team_id: Optional[int] = None,
+        association_id: Optional[int] = None,
+        association_label: str = "",
+    ):
         if user_id is None or user_id == USER_ONE:
             return
         if user_id in shared and source not in SHARED_SOURCES:
             return  # D42: a shared password gets its shared role only
         preset = SOURCE_PRESETS[source]
-        key = (user_id, preset, team_id)
+        key = (user_id, preset, team_id, association_id)
         # each source yields a user (and team) once: its queries are distinct
-        found.setdefault(key, Proposal(user_id, preset, team_id)).sources.append(source)
+        found.setdefault(
+            key,
+            Proposal(user_id, preset, team_id, association_id, association_label),
+        ).sources.append(source)
 
     for user_id in User.objects.filter(username="offd").values_list("pk", flat=True):
         add("offd", user_id)
         shared.add(user_id)
-    abbrs = _model("gamedays.Association").objects.values("abbr")
-    for user_id in User.objects.filter(username__in=abbrs).values_list("pk", flat=True):
-        add("association_account", user_id)
+    associations = dict(
+        _model("gamedays.Association").objects.values_list("abbr", "pk")
+    )
+    for user_id, username in User.objects.filter(username__in=associations).values_list(
+        "pk", "username"
+    ):
+        add(
+            "association_account",
+            user_id,
+            association_id=associations[username],
+            association_label=username,
+        )
         shared.add(user_id)
     # case-insensitive, as officials/account_link.py: the same on every collation
     by_name = {name.casefold(): pk for pk, name in teams.items()}
@@ -280,6 +315,12 @@ def write_proposal(rows: Sequence[Tuple[Proposal, str, str]], path) -> Path:
                     proposal.source,
                     "+".join(sorted(proposal.sources, key=SOURCES.index)),
                     proposal.verdict,
+                    proposal.association_label
+                    or (
+                        str(proposal.association_id)
+                        if proposal.association_id is not None
+                        else ""
+                    ),
                 ]
             )
     return target
@@ -296,10 +337,14 @@ class SeedRow:
     team: object  # a Team, or None
     league: object  # the league for a league preset, else None
     source: str
+    association: object = None  # the Association for an association preset
 
     def key(self) -> Tuple[int, str]:
         scope = catalogue.scope_key_of(
-            getattr(self.league, "pk", None), getattr(self.team, "pk", None)
+            getattr(self.league, "pk", None),
+            getattr(self.team, "pk", None),
+            None,
+            getattr(self.association, "pk", None),
         )
         return (
             self.user.pk,
@@ -345,15 +390,33 @@ def read_csv(league, handle) -> List[SeedRow]:
         n.casefold()
         for n in _model("gamedays.Team").objects.values_list("name", flat=True)
     }
+    associations = {}
+    association_values = {_cell(r, "association") for r in lines} - {""}
+    if association_values:
+        for association in _model("gamedays.Association").objects.all():
+            associations[str(association.pk)] = association
+            associations.setdefault(association.abbr.casefold(), association)
+            associations.setdefault(association.name.casefold(), association)
+    association_abbrs = {
+        association.abbr.casefold() for association in associations.values()
+    }
     errors: List[str] = []
     rows: List[SeedRow] = []
     for number, line in enumerate(lines, start=2):  # line 1 is the header
-        problems, row = _check(number, line, users, teams, league)
-        if row is not None and _shares_people_manage(row, team_names):
-            problems.append(
-                f"{row.preset} holds people.manage; a team account gets "
-                "TEAM_ACCOUNT (D42)"
-            )
+        problems, row = _check(number, line, users, teams, league, associations)
+        if row is not None and _shares_people_manage(
+            row, team_names, association_abbrs
+        ):
+            if row.user.username.casefold() in team_names:
+                problems.append(
+                    f"{row.preset} holds people.manage; a team account gets "
+                    "TEAM_ACCOUNT (D42)"
+                )
+            else:
+                problems.append(
+                    f"{row.preset} holds people.manage; an association account "
+                    "gets ASSOCIATION_OFFICIALS (D42)"
+                )
         errors.extend(f"line {number}: {p}" for p in problems)
         if row is not None and not problems:
             rows.append(row)
@@ -371,14 +434,22 @@ def read_csv(league, handle) -> List[SeedRow]:
     return rows
 
 
-def _shares_people_manage(row: SeedRow, team_names: Set[str]) -> bool:
+def _shares_people_manage(
+    row: SeedRow, team_names: Set[str], association_abbrs: Set[str]
+) -> bool:
     actions = catalogue.PRESETS[row.preset].actions
-    return "people.manage" in actions and row.user.username.casefold() in team_names
+    name = row.user.username.casefold()
+    return "people.manage" in actions and (
+        name in team_names or name in association_abbrs
+    )
 
 
-def _check(number, line, users, teams, league) -> Tuple[List[str], Optional[SeedRow]]:
+def _check(
+    number, line, users, teams, league, associations
+) -> Tuple[List[str], Optional[SeedRow]]:
     username, preset = _cell(line, "username"), _cell(line, "preset")
     team_name, source = _cell(line, "team"), _cell(line, "source")
+    association_name = _cell(line, "association")
     verdict = _cell(line, "verdict").lower()
     problems = []
     user = users.get(username)
@@ -396,18 +467,29 @@ def _check(number, line, users, teams, league) -> Tuple[List[str], Optional[Seed
     if verdict == GRANT and not preset:
         problems.append("a grant needs a preset")
     team = None
+    association = None
     if definition is not None and definition.scope == catalogue.TEAM:
         team = teams.get(team_name)
         if team is None:
             problems.append(f"{preset} needs a team of this league, not {team_name!r}")
     elif definition is not None and definition.scope == catalogue.CLUB:
         problems.append(f"{preset} needs a club, not a league CSV row")
+    elif definition is not None and definition.scope == catalogue.ASSOCIATION:
+        if association_name.isdigit():
+            association = associations.get(association_name)
+        else:
+            association = associations.get(association_name.casefold())
+        if association is None:
+            problems.append(f"{preset} needs an association, not {association_name!r}")
     elif team_name:
         problems.append(f"{preset or 'no preset'} takes no team")
+    if definition is None or definition.scope != catalogue.ASSOCIATION:
+        if association_name:
+            problems.append(f"{preset or 'no preset'} takes no association")
     if problems or verdict != GRANT:
         return problems, None
     scoped = league if definition.scope == catalogue.LEAGUE else None
-    return [], SeedRow(number, user, preset, team, scoped, source)
+    return [], SeedRow(number, user, preset, team, scoped, source, association)
 
 
 @dataclass(frozen=True)
@@ -450,6 +532,7 @@ def seed(rows: Sequence[SeedRow], *, dry_run: bool = False) -> SeedResult:
                     preset=row.preset,
                     league=row.league,
                     team=row.team,
+                    association=row.association,
                     source=row.source,
                 )
     admins = _system_admins()
@@ -482,7 +565,12 @@ def unseed(rows: Sequence[SeedRow], *, platform: bool = False) -> int:
     ``OFFICIALS_COORDINATOR``) are shared by every league's CSV, so they stay
     unless ``platform`` is set. Returns how many were revoked.
     """
-    wanted = {row.key() for row in rows if platform or row.key()[2] != PLATFORM_SCOPE}
+    wanted = {
+        row.key()
+        for row in rows
+        if platform
+        or (row.key()[2] != PLATFORM_SCOPE and row.source != "association_account")
+    }
     users = {r.user.pk for r in rows}
     seeded = seeded_sources(users)
     grants = [

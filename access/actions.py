@@ -336,7 +336,7 @@ LEAGUE_AREAS = (
     "visibility",
     "team-accounts",
 )
-PLATFORM_AREAS = ("admin", "officials-dept", "misc")
+PLATFORM_AREAS = ("admin", "officials-dept", "misc", "associations")
 AREAS = LEAGUE_AREAS + PLATFORM_AREAS
 
 # The area whose switch decides each action. Public reads have none: they never
@@ -375,7 +375,7 @@ ACTION_AREA = {
     "league.create": "admin",
     "platform.configure": "admin",
     "people.manage": "people",
-    "association.manage": "misc",
+    "association.manage": "associations",
     "flagfun.register": "gamedays",
     "flagfun.manage": "misc",
 }

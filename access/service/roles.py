@@ -46,6 +46,12 @@ from access.models import Grant, RoleAudit
 from access.models.grant import derive_and_validate, shared_account_ids
 from access.policy import DelegationError, check_grant, grants_for
 from access.predicates import club_league_ids, current_leagues, team_club_ids
+from access.service.role_reach import (
+    _people_association_club_ids,
+    _people_leagues,
+    reaches_club,
+    reaches_team,
+)
 from access.service.role_queries import (
     active_association_holders,
     association_people_ids,
@@ -57,7 +63,7 @@ from access.service.role_queries import (
     team_leagues,
     teams_of,
 )
-from core.authz import Actor
+from core.authz import ON, Actor, mode_for
 from gamedays.models import Association, Club, League, SeasonLeagueTeam, Team
 
 # Presets a person can be given on these pages, in the order they are offered.
@@ -67,7 +73,14 @@ OFFERED_PRESETS = (
     "TEAM_MANAGER",
     "SCOREKEEPER",
     "ASSOCIATION_MANAGER",
+    "ASSOCIATION_ADMIN",
+    "ASSOCIATION_OFFICIALS",
 )
+# New association roles: hidden and refused while the platform `associations`
+# area is off/shadow, so the live Flag & Fun page and ASSOCIATION_MANAGER grants
+# keep working. The page itself is never gated (A11, #3557).
+NEW_ASSOCIATION_PRESETS = frozenset({"ASSOCIATION_ADMIN", "ASSOCIATION_OFFICIALS"})
+NEW_ASSOCIATION_ACTIONS = frozenset({"association.manage"})
 # F5: the platform preset a SYSTEM_ADMIN may hand out on the platform page.
 # SYSTEM_ADMIN itself is seed/console only (no last-admin guard in the kernel).
 OFFERED_PLATFORM_PRESETS = ("OFFICIALS_COORDINATOR",)
@@ -145,76 +158,11 @@ def label_of(preset: Optional[str], action: Optional[str]) -> str:
     return catalogue.label_for(catalogue.ACTIONS[action])
 
 
-def _people_leagues(actor: Actor) -> Tuple[bool, Set[int], Set[int], Set[int]]:
-    """``(everywhere, league ids, team ids, club ids)`` where the actor holds
-    people.manage."""
-    everywhere, leagues, teams, clubs = False, set(), set(), set()
-    for held in grants_for(actor):
-        if PEOPLE not in held.actions:
-            continue
-        if held.scope == catalogue.PLATFORM:
-            everywhere = True
-        elif held.scope == catalogue.LEAGUE:
-            leagues.add(held.league_id)
-        elif held.scope == catalogue.CLUB:
-            clubs.add(held.club_id)
-        else:
-            teams.add(held.team_id)
-    return everywhere, leagues, teams, clubs
-
-
-def _people_association_club_ids(actor: Actor) -> Set[int]:
-    """Clubs of associations where the actor holds ``people.manage``.
-
-    One query, cached per request; never touches child associations' clubs.
-    """
-    association_ids = association_people_ids(actor)
-    if not association_ids:
-        return set()
-    key = ("people_association_club_ids", frozenset(association_ids))
-    clubs = actor.cache.get(key)
-    if clubs is None:
-        clubs = set(
-            Club.objects.filter(association_id__in=association_ids).values_list(
-                "pk", flat=True
-            )
-        )
-        actor.cache[key] = clubs
-    return clubs
-
-
-def reaches_team(actor: Actor, team_id: int) -> bool:
-    """May the actor's ``people.manage`` act on this team under R66's season rule?
-
-    A club-scoped ``people.manage`` reaches the club's own teams and the SG
-    teams the club co-owns; an association-scoped one reaches member-club
-    teams (including SG teams those clubs co-own), never a child association's.
-    """
-    everywhere, leagues, teams, clubs = _people_leagues(actor)
-    association_clubs = _people_association_club_ids(actor)
-    if not (everywhere or leagues or team_id in teams or clubs or association_clubs):
-        return False  # no people.manage that could reach it: no query
-    current = team_leagues(actor, team_id)
-    if not current:
-        return False
-    if everywhere or team_id in teams or bool(current & leagues):
+def _offers_new_association_roles(actor: Actor, association, key: str) -> bool:
+    """False for the new association presets/action while the area is off."""
+    if key not in NEW_ASSOCIATION_PRESETS and key not in NEW_ASSOCIATION_ACTIONS:
         return True
-    team_clubs = team_club_ids(actor, team_id)
-    if clubs and (team_clubs & clubs):
-        return True
-    return bool(association_clubs and (team_clubs & association_clubs))
-
-
-def reaches_club(actor: Actor, club_id: int) -> bool:
-    """May the actor's ``people.manage`` act on this club under R66?"""
-    everywhere, leagues, _teams, clubs = _people_leagues(actor)
-    if club_id in clubs:
-        return True
-    if club_id in _people_association_club_ids(actor):
-        return True
-    if not (everywhere or leagues):
-        return False
-    return everywhere or bool(club_league_ids(actor, club_id) & leagues)
+    return mode_for(actor, "association.manage", association) == ON
 
 
 def may_grant(
@@ -271,6 +219,7 @@ def options(actor: Actor, scope) -> Tuple[List[Option], List[Option]]:
         Option(key, catalogue.label_for(catalogue.PRESETS[key]), True)
         for key in OFFERED_PRESETS
         if catalogue.PRESETS[key].scope == scope_type
+        and _offers_new_association_roles(actor, association, key)
         and may_grant(
             actor, league, team, preset=key, club=club, association=association
         )
@@ -279,6 +228,7 @@ def options(actor: Actor, scope) -> Tuple[List[Option], List[Option]]:
         Option(key, catalogue.label_for(catalogue.ACTIONS[key]), False)
         for key in catalogue.GRANTABLE_ACTIONS
         if scope_type in catalogue.ACTIONS[key].scopes
+        and _offers_new_association_roles(actor, association, key)
         and may_grant(
             actor, league, team, action=key, club=club, association=association
         )
@@ -766,6 +716,10 @@ def grant(actor: Actor, scope, identifier: str, key: str) -> Grant:
     ``identifier``; R66 is the kernel's (``Grant.objects.grant``)."""
     league, team, club, association = scope_of(scope)
     kind = kind_of(key)
+    if association is not None and not _offers_new_association_roles(
+        actor, association, key
+    ):
+        raise RoleError(NOT_ALLOWED)
     subject = find_user(identifier)
     if subject.pk == actor.user_id:
         raise RoleError(_("access.roles.self_grant"))

@@ -37,9 +37,9 @@ class RolloutBase(TestCase):
 
 class TestRows(RolloutBase):
     # query-assertion-exempt: rollout rule outcome; the budget is asserted in test_rows_load_in_one_query_per_request and test_budget_is_the_rows_plus_the_grants
-    def test_every_league_has_eight_rows_off_and_three_platform_rows(self):
+    def test_every_league_has_eight_rows_off_and_four_platform_rows(self):
         assert LeagueRollout.objects.filter(league=self.w.a).count() == 8
-        assert LeagueRollout.objects.filter(league=None).count() == 3
+        assert LeagueRollout.objects.filter(league=None).count() == 4
         assert set(LeagueRollout.objects.values_list("mode", flat=True)) == {OFF}
         assert rollout.missing_rows() == []
 
@@ -269,8 +269,8 @@ class TestSetRollout(RolloutBase):
     # query-assertion-exempt: rollout rule outcome; the budget is asserted in test_rows_load_in_one_query_per_request and test_budget_is_the_rows_plus_the_grants
     def test_all_sets_every_league_and_the_platform(self):
         rows = set_rollout(league="all", area="all", mode=SHADOW)
-        assert len(rows) == 2 * 7 + 3  # not team-accounts: it has its own command
-        assert LeagueRollout.objects.count() == 2 * 8 + 3
+        assert len(rows) == 2 * 7 + 4  # not team-accounts: it has its own command
+        assert LeagueRollout.objects.count() == 2 * 8 + 4
         others = LeagueRollout.objects.exclude(area="team-accounts")
         assert set(others.values_list("mode", flat=True)) == {SHADOW}
         accounts = LeagueRollout.objects.filter(area="team-accounts")
