@@ -4,7 +4,7 @@
 
 **Goal:** Make associations first-class entities — profile + hierarchy (IFAF → AFVD → Landesverbände), league/club ownership, a public club-style dashboard, an association-wide officials list, and a Verbandsadmin role that appoints roles within its reach without editing content.
 
-**Architecture:** Four phased stacks. (1) Data model + seed in `gamedays`. (2) Public server-rendered dashboard in `teammanager` over split read services (gamedays/roster/officials), mirroring the club pages. (3) A fifth grant scope `association:<id>` + two presets + a documented R66 delegation exception in `access`/`core`, then association edit/history. (4) The officials list widened to registered ∪ deployed officials with grouping and league-admin scoping. Builds on the RBAC kernel stabilized by branch `fix/3470-rbac-test-findings`.
+**Architecture:** Four phased stacks. (1) Data model + seed in `gamedays`. (2) Public server-rendered dashboard in `teammanager` over split read services (gamedays/roster/officials), mirroring the club pages. (3) Two presets on the existing grant scope `association:<id>` + a documented R66 delegation exception in `access`/`core`, then association edit/history. (4) The officials list widened to registered ∪ deployed officials with grouping and league-admin scoping. Builds on the RBAC kernel stabilized by branch `fix/3470-rbac-test-findings`.
 
 **Tech Stack:** Django 6.1 (server-rendered templates, gettext i18n), MariaDB/MySQL, pytest (+xdist), Bootstrap/option-D chrome. No new React app.
 
@@ -26,26 +26,39 @@
 - Conventional commits, signed (`git commit -s`); feature branches, never commit to `master`; PRs to `dachrisch/leaguesphere` base `master`.
 - Verify on staging before merge.
 
+## Already on `master` (checked at f88a0d5)
+
+ad13a22 added the association scope for Flag & Fun. Build on it, do not recreate it:
+
+- `access/actions.py`: `ASSOCIATION` scope type, `ASSOCIATION_PRESETS`, `association_id` in `scope_type_of`/`scope_key_of`; `people.manage` grantable at association scope; preset `ASSOCIATION_MANAGER` ("Landesverband Flag & Fun", `flagfun.manage`).
+- `access/models/grant.py` + migration `0012_association_scope`: `Grant.association` (PROTECT), scope_key, CHECK constraints, identity fields.
+- `access/policy.py`, `core/authz/port.py`: `Held.association_id`, `Scopes.association_ids`, `scopes_for`, association last-holder protection in `check_revoke`; `_matches` reaches the association itself and, for `flagfun.manage` only, rows with an `association_id`.
+- Roles UI: `/access/people/association/<pk>/` (`AssociationRolesView`, `access-roles-association`), scope-picker option, association search, `roles.scope_of` and role queries. No rollout gate, no invitations or join links.
+- Tests: `access/tests/test_association_scope.py`. ADR 0031 describes the scope.
+
 ## Review Focus (uncovered failure modes most likely to bite)
 
 1. **Cross-association privilege leak** — an AFVBy Verbandsadmin must NOT appoint roles or edit anything in AFCVNRW or its entities; a parent appoints only DIRECT children's admins, never reaches into a child's leagues/clubs. Pin with a reach-matrix test (A9/A10).
 2. **R66 exception over-reach** — the association role-manager exception must apply ONLY to association-scoped `people.manage` grantors within their reach; league/club/team grantors keep strict R66 (must hold every granted action). Pin: a league admin without `club.manage` still cannot grant CLUB_MANAGER (A10).
-3. **Shared-account escalation (D42)** — an association account (username = abbr) must never receive `people.manage`/ASSOCIATION_ADMIN, even via the new preset or a combined bulk write. Pin: `refuse_shared_people_manage` covers ASSOCIATION_ADMIN (A8/A11).
+3. **Shared-account escalation (D42)** — an association account (username = abbr) must never receive `people.manage`/ASSOCIATION_ADMIN, even via the new preset or a combined bulk write. Pin: `refuse_shared_people_manage` covers ASSOCIATION_ADMIN (A9/A11).
 4. **Last-holder lockout** — removing the last `people.manage` holder of an association must be refused (mirrors league/club). Pin: association last-holder test (A10).
 5. **Officials name leak via the widened list** — the registered ∪ deployed union and the "show all licenses" filter must never reveal a masked name to a visitor without reach; league-admin scoping restricts rows to their league's teams; search must not leak masked names. Pin: masking + scoping tests on the union queryset (A13).
 6. **Representative club leaks into public lists** — a flagged representative club and its teams must stay out of the club directory, venue map, omnisearch and DAL autocomplete, but appear on the association dashboard. Pin: visibility tests across every `public_clubs` consumer (A3).
+7. **Access gap after the D38 migration** — the current officials list checks `officials.manage` without an object (`_department_reveals`, `officials/views.py`), which an association-scoped grant never matches. Migrating first takes unmasked names, e-mails and course sign-ups from the association accounts wherever `officials-dept` is on. Pin: a migrated account still sees its own association's list unmasked, another association's masked (A11/A13).
+8. **Live Flag & Fun page hidden by the new switch** — the association roles page is in use without a rollout gate. Pin: with `associations` off, it still opens and `ASSOCIATION_MANAGER` can still be granted (A11).
 
 ## Decisions (agreed with owner)
 
 - **Two presets, separated from day one**, built from existing actions: `ASSOCIATION_ADMIN` "Verbandsadmin" = {association.manage, people.manage, officials.read_unmasked}; `ASSOCIATION_OFFICIALS` "Verbands-Schiedsrichterkoordination" = {officials.manage, officials.read_unmasked}. Shared abbr-accounts get ASSOCIATION_OFFICIALS only (D42); personal users get ASSOCIATION_ADMIN.
-- **Delegation reach of ASSOCIATION_ADMIN at X** (documented R66 exception): (a) association presets on DIRECT CHILD associations (target.parent == X) and on X itself (colleagues, never self; appointed by sysadmin, parent admin, or same-association admin); (b) LEAGUE_ADMIN on leagues with League.association == X; (c) CLUB_MANAGER/TEAM_MANAGER/SCOREKEEPER/league-scoped officials grants on clubs with Club.association == X and their teams (D32 current-season rule for team presets stays). NO role management inside child associations' entities. NO content editing anywhere.
+- **Existing `ASSOCIATION_MANAGER` stays** (Flag & Fun, `flagfun.manage`), with key and labels clearly distinct from ASSOCIATION_ADMIN. An ASSOCIATION_ADMIN may grant and revoke it on its own association and direct children, never to itself, and does not get `flagfun.manage`. System admins keep the right.
+- **Delegation reach of ASSOCIATION_ADMIN at X** (documented R66 exception): (a) association presets, including the existing `ASSOCIATION_MANAGER`, on DIRECT CHILD associations (target.parent == X) and on X itself (colleagues, never self; appointed by sysadmin, parent admin, or same-association admin); (b) LEAGUE_ADMIN on leagues with League.association == X; (c) CLUB_MANAGER/TEAM_MANAGER/SCOREKEEPER/league-scoped officials grants on clubs with Club.association == X and their teams (D32 current-season rule for team presets stays). NO role management inside child associations' entities. NO content editing anywhere.
 - **Content editing unchanged**: DFFL league admin can edit Munich Spatzen via league-scope club.manage / club_league_ids.
 - **Aggregation**: officials = registered ∪ deployed (Official.team among current-season teams of owned leagues); gamedays/key figures/upcoming = owned leagues' gamedays ∪ gamedays where member clubs'/representative teams' teams play (drafts hidden); clubs section = member clubs only (Club.association == X), hidden when empty (AFVD); categories/players follow member + representative team set; child associations get cards + nav.
 - **Officials list license semantics (owner answer)**: DEFAULT stays valid-license-only (existing behavior preserved); a filter reveals the rest (all / unlicensed). Nothing removed; widening is opt-in.
 - **National teams**: one flagged representative club per association (Club.is_representative), e.g. "Deutschland (AFVD)" with U19/U17/men/women; hidden from public lists, shown on association dashboard; sysadmin-managed via Django admin initially. Team.save()/roster/§59 untouched.
 - **Moodle report stays platform-only**; association-scoped officials.manage opens the association list unmasked + course sign-ups, not the cross-league report.
-- **Rollout**: new PLATFORM area `associations` (sys row, off/shadow/on) gates association.manage + association roles pages; public dashboard needs no switch.
-- **D38 migration**: seeded abbr-account grants move from platform OFFICIALS_COORDINATOR to association-scoped ASSOCIATION_OFFICIALS (audited, by=SYSTEM, source seed_roles); offd keeps platform. Deliberate narrowing.
+- **Rollout**: new PLATFORM area `associations` (sys row, off/shadow/on) gates association.manage + the new presets on the association roles page; the page itself and `ASSOCIATION_MANAGER` grants keep working while it is off; public dashboard needs no switch.
+- **D38 migration**: seeded abbr-account grants move from platform OFFICIALS_COORDINATOR to association-scoped ASSOCIATION_OFFICIALS (audited, by=SYSTEM, source seed_roles); offd keeps platform. Deliberate narrowing. Runs only after A13, unless A11 makes the current officials list check the association.
 - **D39 unchanged**: `association_league_ids` (participation, template sharing) stays distinct from ownership.
 - **URLs/wording**: `/association/<slug>/` (matches `/club/`), nav "Verbände"; dashboard subnav Ligen / Mitgliedsverbände / Vereine / Schiedsrichter. No association join-links (invitations only). Parent changes sysadmin-only.
 - **Data reality**: 19 associations exist (no AFVD/IFAF); DFFL teams registered to Landesverbände; 189 teams / 134 clubs have NULL association. Ownership/backfill is explicit + owner-reviewed, never auto-derived. LUX/SAFV/BAFL → IFAF; German Landesverbände → AFVD → IFAF (confirm at implementation).
@@ -72,14 +85,13 @@
 - Modify `teammanager/menu.py` (Verbände entry), `teammanager/urls.py`, root URLconf mount.
 
 **Stack 3 — access/core**
-- Modify `access/actions.py` (ASSOCIATION scope, association.manage, presets, ACTION_AREA, PLATFORM_AREAS).
-- Modify `access/models/grant.py`, `invitation.py`, `access_request.py` (association FK + scope_key + CHECKs).
-- Modify `access/policy.py` (Held, _load, _association_rule, _matches, _covers, _holds_preset, check_grant/check_revoke, scopes_for).
+- Modify `access/actions.py` (association.manage, two presets, association scope for the officials actions, ACTION_AREA, PLATFORM_AREAS).
+- Modify `access/models/invitation.py`, `access_request.py` (association FK + scope_key + CHECKs); `grant.py` only for the new preset choices and constraints.
+- Modify `access/policy.py` (_association_rule, _matches, _covers, _holds_preset, check_grant/check_revoke).
 - Modify `access/predicates.py` (association predicates).
-- Modify `core/authz/port.py` (Scopes.association_ids).
 - Modify `officials/service/visibility.py`, `name_masking.py`, `officials/models.py` visible_to (association_ids consumers).
-- Modify `access/service/rollout.py` (Association special-case), `roles.py` (scope_of/options/grants_in), `seed.py` (D38), `requests.py`/`request_hub.py`.
-- Modify `access/views/roles.py` (AssociationRolesView), `access/urls.py`, `access/forms.py` (GrantScopeForm).
+- Modify `access/service/rollout.py` (Association special-case), `roles.py` (preset options, revoke rule), `seed.py` (D38), `requests.py`/`request_hub.py`.
+- Modify `access/views/roles.py` (AssociationRolesView: new presets, invitations).
 - Create `teammanager/association_edit.py`, `association_history.py` + templates.
 - Modify ADR `docs/topics/architecture/adr/0031-rbac-grant-model.md` + requirements role matrix.
 
@@ -165,7 +177,7 @@
 
 **Files:** Create `teammanager/association_detail.py`, `templates/association_detail.html` + partials; modify urls; test `teammanager/tests/test_association_detail.py`.
 
-**Interfaces / Consumes:** A5, A6. **Produces:** public `/association/<slug>/` (`association-detail`): header (logo/diagram-3, name, edit+history buttons HIDDEN until A12), social links, key figures, upcoming ≤3 + last recap, category section 1:1 club, child-association cards, owned-league cards (name, teams this season, gamedays this season, next gameday), member-club cards 1:1 /club/ (hidden when none), representative-team cards, officials license cards (counts public; click-through gated).
+**Interfaces / Consumes:** A5, A6. **Produces:** public `/association/<slug>/` (`association-detail`): header (logo/diagram-3, name, edit+history buttons HIDDEN until A12), social links, key figures, upcoming ≤3 + last recap, category section 1:1 club, child-association cards, owned-league cards (name, teams this season, gamedays this season, next gameday), member-club cards 1:1 /club/ (hidden when none), representative-team cards, officials license cards (counts public; click-through gated). `/association/<slug>/officials/` arrives with A13; until then link to the current `/officials/<abbr>/list/`.
 
 - [ ] Failing tests: anonymous 200; officials names masked without reach; AFVD empty member-clubs section hidden; league/child/club cards present; flat query count; draft gamedays hidden.
 - [ ] Run → FAIL → implement (reuse club partials, option-D chrome, no second header) → PASS.
@@ -173,43 +185,47 @@
 
 ## Task A8: Association grant scope (Stack 3)
 
-**Files:** Modify `access/actions.py`, `access/models/grant.py`, `invitation.py`, `access_request.py`; migrations; tests `access/tests/test_association_scope.py`.
+**Files:** Modify `access/models/invitation.py`, `access_request.py`; migration; extend `access/tests/test_association_scope.py` (exists).
 
-**Interfaces / Produces:** `ASSOCIATION="association"` scope type; `scope_type_of/scope_key_of(..., association_id=None)`; `scope_key="association:<id>"`; `Grant.association`/`Invitation.association`/`AccessRequest.association` FK (PROTECT for Grant, CASCADE for Invitation/AccessRequest matching siblings) + CHECK constraints (preset_scope_shape, scope_shape) + IDENTITY_FIELDS; `Held.association_id`; `_load`/`_grants_and_links` read association_id. `ASSOCIATION_PRESETS` tuple.
+**Already done:** everything for `Grant` (see "Already on `master`").
 
-- [ ] Failing tests: association grant derives scope_key; multi-scope refused; preset scope shape enforced; write API audits; raw delete refused; shared-account people.manage refusal covers ASSOCIATION_ADMIN.
+**Interfaces / Produces:** `Invitation.association`/`AccessRequest.association` FK (CASCADE matching siblings) + scope_key + CHECK constraints; invitations and access requests accept an association scope.
+
+- [ ] Failing tests: association invitation and request derive scope_key; multi-scope refused; preset scope shape enforced; accepting or approving writes an audited association grant.
 - [ ] Run → FAIL → implement → PASS.
-- [ ] Commit `feat(access): association grant scope`.
+- [ ] Commit `feat(access): association scope for invitations and access requests`.
 
 ## Task A9: Presets, policy reach & Scopes (Stack 3)
 
-**Files:** Modify `access/actions.py` (presets + association.manage + ACTION_AREA), `access/policy.py`, `access/predicates.py`, `core/authz/port.py`, `officials/service/visibility.py`, `name_masking.py`, `officials/models.py`; tests `access/tests/test_association_policy.py`.
+**Files:** Modify `access/actions.py` (presets + association.manage + ACTION_AREA), `access/models/grant.py` (preset choices and constraints, migration), `access/policy.py`, `access/predicates.py`, `officials/service/visibility.py`, `name_masking.py`, `officials/models.py`; tests `access/tests/test_association_policy.py`.
 
-**Interfaces / Consumes:** A8. **Produces:** presets ASSOCIATION_ADMIN {association.manage, people.manage, officials.read_unmasked}, ASSOCIATION_OFFICIALS {officials.manage, officials.read_unmasked}; action association.manage (ASSOCIATION); people.manage/officials.manage/officials.read_unmasked gain ASSOCIATION scope. `_association_rule`: Association→own pk (association.manage) or direct child (people.manage only); League→league.association==held; Club→club.association==held; Team→any team_club_ids club.association==held; Gameday/Gameinfo→owned league or participating member-club team. `Scopes.association_ids`; officials consumers extended.
+**Interfaces / Consumes:** A8. **Produces:** presets ASSOCIATION_ADMIN {association.manage, people.manage, officials.read_unmasked}, ASSOCIATION_OFFICIALS {officials.manage, officials.read_unmasked}; action association.manage (ASSOCIATION); officials.manage/officials.read_unmasked gain ASSOCIATION scope (people.manage has it). `_association_rule`: Association→own pk (association.manage) or direct child (people.manage only); League→league.association==held; Club→club.association==held; Team→any team_club_ids club.association==held; Gameday/Gameinfo→owned league or participating member-club team. Officials consumers read the existing `Scopes.association_ids`.
 
-- [ ] Failing tests: reach matrix (AFVD/AFVBy/DFFL/Munich Spatzen world) — association admin reads own dashboard, NOT child content; officials.read_unmasked reaches owned-league games; Scopes.association_ids populated; officials masking consumers honor it; one grants query.
+- [ ] Failing tests: reach matrix (AFVD/AFVBy/DFFL/Munich Spatzen world) — association admin reads own dashboard, NOT child content; officials.read_unmasked reaches owned-league games; officials masking consumers honor Scopes.association_ids; `refuse_shared_people_manage` covers ASSOCIATION_ADMIN (D42); `ASSOCIATION_MANAGER` unchanged; one grants query.
 - [ ] Run → FAIL → implement → PASS.
 - [ ] Commit `feat(access): association presets, policy reach and Scopes`.
 
 ## Task A10: Delegation reach + R66 exception (Stack 3)
 
-**Files:** Modify `access/policy.py` (_covers, _holds_preset, check_grant, check_revoke); modify ADR 0031 + requirements matrix; tests `access/tests/test_association_delegation.py`.
+**Files:** Modify `access/policy.py` (_covers, _holds_preset, check_grant, check_revoke) and the matching revoke rule in `access/service/roles.py`; extend ADR 0031 + requirements matrix; tests `access/tests/test_association_delegation.py`.
 
-**Interfaces / Consumes:** A9. **Produces:** association-scoped people.manage grantor may grant presets within reach WITHOUT holding each action (R66 exception, association grantors only); reach = direct children (association presets) + owned leagues (LEAGUE_ADMIN) + member clubs/teams (CLUB_MANAGER/TEAM_MANAGER/SCOREKEEPER/officials); ASSOCIATION_ADMIN appointed by sysadmin/parent/same-association admin; never self; association last-holder protection; league/club/team grantors keep strict R66.
+**Interfaces / Consumes:** A9. **Produces:** association-scoped people.manage grantor may grant presets within reach WITHOUT holding each action (R66 exception, association grantors only); reach = own association and direct children (association presets, including `ASSOCIATION_MANAGER`, today system-admin only) + owned leagues (LEAGUE_ADMIN) + member clubs/teams (CLUB_MANAGER/TEAM_MANAGER/SCOREKEEPER/officials); ASSOCIATION_ADMIN appointed by sysadmin/parent/same-association admin; never self; association last-holder protection (exists, keep it); league/club/team grantors keep strict R66.
 
-- [ ] Failing tests: AFVD appoints AFVBy admin + DFFL league admin; AFVD cannot appoint Munich Spatzen club manager (child's club); AFVBy can; league admin without club.manage still refused CLUB_MANAGER (strict R66); last association people.manage holder cannot be removed; self-grant refused; every grant/revoke audited.
+- [ ] Failing tests: AFVD appoints AFVBy admin + DFFL league admin; AFVD cannot appoint Munich Spatzen club manager (child's club); AFVBy can; league admin without club.manage still refused CLUB_MANAGER (strict R66); last association people.manage holder cannot be removed; self-grant refused; AFVD's admin grants and revokes ASSOCIATION_MANAGER at AFVD and AFVBy, while an unrelated association's admin, a grandparent's admin and a plain ASSOCIATION_MANAGER are refused; every grant/revoke audited.
 - [ ] Run → FAIL → implement → PASS.
 - [ ] Update ADR 0031 + role matrix (R32). Commit `feat(access): association delegation reach and R66 exception`.
 
 ## Task A11: Association roles UI + rollout + D38 (Stack 3)
 
-**Files:** Modify `access/views/roles.py`, `urls.py`, `forms.py`, `service/roles.py`, `service/rollout.py`, `service/seed.py`, `service/requests.py`/`request_hub.py`; templates; tests `access/tests/test_association_roles.py`, `test_association_rollout.py`, `test_seed_d38.py`.
+**Files:** Modify `access/views/roles.py`, `service/roles.py`, `service/rollout.py`, `service/seed.py`, `service/requests.py`/`request_hub.py`; templates; tests `access/tests/test_association_roles.py`, `test_association_rollout.py`, `test_seed_d38.py`.
 
-**Interfaces / Consumes:** A10. **Produces:** `/access/people/association/<pk>/` (AssociationRolesView mirroring _ScopeRolesView); GrantScopeForm association option; roles.scope_of/options/grants_in accept Association; platform area `associations` (PLATFORM_AREAS + sys LeagueRollout row); rollout_mode_for special-cases Association obj → ("sys","associations"); audit links per branch pattern; seed SOURCE_PRESETS["association_account"]=ASSOCIATION_OFFICIALS + Proposal.association_id + CSV "association" column; audited migration of existing abbr-account grants; offd unchanged.
+**Already done:** the roles page, its route, the scope-picker option and `roles.scope_of` (see "Already on `master`").
 
-- [ ] Failing tests: roles page off/shadow/on behavior; grant/revoke via UI audited; association scope picker offers correct presets; D38 migration revokes platform coordinator + grants association ASSOCIATION_OFFICIALS with RoleAudit rows; offd keeps platform; shared account refused ASSOCIATION_ADMIN.
+**Interfaces / Consumes:** A10; A13 before the D38 migration, unless this task makes the current officials list check the association. **Produces:** the page offers the new presets, and `ASSOCIATION_MANAGER` to an ASSOCIATION_ADMIN; platform area `associations` (PLATFORM_AREAS + sys LeagueRollout row); rollout_mode_for special-cases Association obj → ("sys","associations") without hiding the live page or blocking `ASSOCIATION_MANAGER` grants while off; audit links per branch pattern; seed SOURCE_PRESETS["association_account"]=ASSOCIATION_OFFICIALS + Proposal.association_id + CSV "association" column; audited migration of existing abbr-account grants; offd unchanged.
+
+- [ ] Failing tests: new presets off/shadow/on; page and ASSOCIATION_MANAGER grants work while off; a migrated association account still sees its own officials list unmasked; grant/revoke via UI audited; association scope picker offers correct presets; D38 migration revokes platform coordinator + grants association ASSOCIATION_OFFICIALS with RoleAudit rows; offd keeps platform; shared account refused ASSOCIATION_ADMIN.
 - [ ] Run → FAIL → implement → PASS.
-- [ ] Commit `feat(access): association roles pages, rollout area and D38 migration`.
+- [ ] Commit `feat(access): association presets on the roles page, rollout area and D38 migration`.
 
 ## Task A12: Association edit & history pages (Stack 3)
 
@@ -225,9 +241,9 @@
 
 **Files:** Create/extend `officials/service/association_officials.py`; modify `officials/views.py`, `urls.py`, `teammanager/urls.py`; tests `officials/tests/test_association_officials_v2.py`.
 
-**Interfaces / Consumes:** A5, A9. **Produces:** `/association/<slug>/officials/` registered ∪ deployed union; group-by league/club/flat toggle; license filter (default valid-only, "all" widens); league-admin scoping (rows restricted to actor's league teams unless association/platform reach); public masked; summary/search/CSV/course sign-ups kept; old `/officials/<abbr>/list/` + CSV redirect (301).
+**Interfaces / Consumes:** A5, A9. **Produces:** `/association/<slug>/officials/` registered ∪ deployed union; group-by league/club/flat toggle; license filter (default valid-only, "all" widens); league-admin scoping (rows restricted to actor's league teams unless association/platform reach); public masked; summary/search/CSV/course sign-ups kept; old `/officials/<abbr>/list/` + CSV redirect (301). Unmasking checks `officials.manage` against the association, not object-less. Lands before the D38 migration in A11, unless A11 fixes the current list.
 
-- [ ] Failing tests: union includes deployed DFFL officials for AFVD; default valid-only; filter widens; league admin sees only own-league teams' officials; association admin sees all; masked names never leaked via search/filter; grouping correct; redirects resolve abbr→slug; CSV/courses preserved; flat queries.
+- [ ] Failing tests: union includes deployed DFFL officials for AFVD; default valid-only; filter widens; league admin sees only own-league teams' officials; association admin sees all; an ASSOCIATION_OFFICIALS holder sees the own association unmasked and another one masked; masked names never leaked via search/filter; grouping correct; redirects resolve abbr→slug; CSV/courses preserved; flat queries.
 - [ ] Run → FAIL → implement → PASS.
 - [ ] Commit `feat(officials): association officials list v2`.
 
@@ -244,14 +260,19 @@
 ## Issue mapping & dependencies
 
 Epic (Feature): [#3548](https://github.com/dachrisch/leaguesphere/issues/3548) — Associations (Verbände). Children (Task): A1 [#3549], A2 [#3550], A3 [#3551], A4 [#3563], A5 [#3564], A6 [#3565], A7 [#3566], A8 [#3567], A9 [#3555], A10 [#3568], A11 [#3557], A12 [#3556], A13 [#3569], A14 [#3570] (all on `dachrisch/leaguesphere`).
-- A1 → A2, A3, A4
-- A1 + A5 → A6, A7
-- A8 → A9 → A10 → A11, A12
-- A9 → A13
+- A1 → A2, A3, A4, A8
+- A2 → A4
+- A1 + A2 + A3 → A5
+- A1 + A5 → A6
+- A5 + A6 → A7
+- A8 → A9 → A10 → A11
+- A7 + A11 → A12
+- A5 + A9 → A13
+- A13 → the D38 migration in A11, unless A11 makes the current officials list check the association
 - A7, A12, A13 → A14
 
 Stacks land as separate PRs in dependency order; public dashboard (Stack 2) ships before the kernel (Stack 3); edit/history buttons appear only after A12.
 
 ## Execution handoff
 
-Plan saved to `docs/superpowers/plans/2027-01-02-associations-plan.md`. Tracking epic: [#3548](https://github.com/dachrisch/leaguesphere/issues/3548); child issues A1–A14 are linked as sub-issues. Recommended execution: subagent-driven per task with a fresh reviewer gate (the kernel tasks A8–A11 are security-critical and benefit from independent review), or native inline if speed is preferred. Each GitHub issue carries its acceptance criteria; the per-issue TDD step detail is elaborated when the task is picked up.
+Plan saved to `docs/superpowers/plans/2027-01-02-associations-plan.md`. Tracking epic: [#3548](https://github.com/dachrisch/leaguesphere/issues/3548); child issues A1–A14 are linked as sub-issues. Recommended execution: subagent-driven per task with a fresh reviewer gate (the kernel tasks A8–A11 are security-critical and benefit from independent review), or native inline if speed is preferred. Keep this file until A14 ships. Each GitHub issue carries its acceptance criteria; the per-issue TDD step detail is elaborated when the task is picked up.
