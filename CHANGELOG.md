@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.53.1](https://github.com/dachrisch/leaguesphere/compare/v6.53.0...v6.53.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency i18next-resources-to-backend to v1.3.2 ([#3572](https://github.com/dachrisch/leaguesphere/issues/3572)) ([40f27ff](https://github.com/dachrisch/leaguesphere/commit/40f27ffd084d26372785a78fcf610a097e44dec5))
+
 ## [6.53.0](https://github.com/dachrisch/leaguesphere/compare/v6.52.0...v6.53.0) (2027-01-01)
 
 
