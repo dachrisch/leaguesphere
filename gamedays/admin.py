@@ -394,6 +394,9 @@ class FlagFunRegistrationAdmin(admin.ModelAdmin):
         "withdrawn_at",
     )
 
+    def has_add_permission(self, request):
+        return False
+
 
 @admin.register(FlagFunRegistrationTeam)
 class FlagFunRegistrationTeamAdmin(admin.ModelAdmin):

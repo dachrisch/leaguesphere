@@ -66,6 +66,11 @@ class FlagFunRegistrationAdminReadOnlyTests(TestCase):
         self.assertIn("team", fields)
         self.assertIn("withdrawn_at", fields)
 
+    # query-assertion-exempt: inspects ModelAdmin.has_add_permission only, no DB query
+    def test_has_add_permission_is_false(self):
+        model_admin = admin.site._registry[FlagFunRegistration]
+        self.assertFalse(model_admin.has_add_permission(None))
+
     def test_change_form_renders_association_team_and_withdrawn_at_read_only(self):
         client = Client()
         client.login(username="flagfun-admin", password="pw")
