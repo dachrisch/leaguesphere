@@ -311,6 +311,113 @@ class GrantManager(models.Manager.from_queryset(GrantQuerySet)):
             _REVOKER.reset(actor_token)
 
 
+def scope_constraints(prefix: str):
+    """CHECK constraints for a scope-bearing row (Grant, Invitation, request)."""
+    return [
+        models.CheckConstraint(
+            condition=Q(preset__isnull=True)
+            | Q(preset__in=list(catalogue.PRESET_KEYS)),
+            name=f"access_{prefix}_known_preset",
+        ),
+        models.CheckConstraint(
+            condition=(
+                Q(preset__isnull=True)
+                | Q(
+                    preset__in=list(catalogue.PLATFORM_PRESETS),
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    preset__in=list(catalogue.LEAGUE_PRESETS),
+                    league__isnull=False,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    preset__in=list(catalogue.CLUB_PRESETS),
+                    league__isnull=True,
+                    club__isnull=False,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    preset__in=list(catalogue.TEAM_PRESETS),
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=False,
+                    association__isnull=True,
+                )
+                | Q(
+                    preset__in=list(catalogue.ASSOCIATION_PRESETS),
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=False,
+                )
+            ),
+            name=f"access_{prefix}_preset_scope_shape",
+        ),
+        models.CheckConstraint(
+            condition=(
+                Q(
+                    scope_key="sys",
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    Exact(
+                        Cast("scope_key", CharField()),
+                        Concat(Value("league:"), Cast("league_id", CharField())),
+                    ),
+                    league__isnull=False,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    Exact(
+                        Cast("scope_key", CharField()),
+                        Concat(Value("club:"), Cast("club_id", CharField())),
+                    ),
+                    league__isnull=True,
+                    club__isnull=False,
+                    team__isnull=True,
+                    association__isnull=True,
+                )
+                | Q(
+                    Exact(
+                        Cast("scope_key", CharField()),
+                        Concat(Value("team:"), Cast("team_id", CharField())),
+                    ),
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=False,
+                    association__isnull=True,
+                )
+                | Q(
+                    Exact(
+                        Cast("scope_key", CharField()),
+                        Concat(
+                            Value("association:"),
+                            Cast("association_id", CharField()),
+                        ),
+                    ),
+                    league__isnull=True,
+                    club__isnull=True,
+                    team__isnull=True,
+                    association__isnull=False,
+                )
+            ),
+            name=f"access_{prefix}_scope_shape",
+        ),
+    ]
+
+
 class Grant(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="grants"

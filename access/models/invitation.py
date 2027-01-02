@@ -15,9 +15,11 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from access import actions as catalogue
+from access.models.grant import scope_constraints
 
 VALID_FOR = timedelta(days=14)
 
@@ -53,6 +55,9 @@ class Invitation(models.Model):
     team = models.ForeignKey(
         "gamedays.Team", null=True, blank=True, on_delete=models.CASCADE
     )
+    association = models.ForeignKey(
+        "gamedays.Association", null=True, blank=True, on_delete=models.CASCADE
+    )
     scope_key = models.CharField(max_length=32, editable=False)
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
     created_by = models.ForeignKey(
@@ -75,10 +80,11 @@ class Invitation(models.Model):
     class Meta:
         ordering = ["-created_at", "-pk"]
         indexes = [models.Index(fields=["scope_key", "-created_at"])]
+        constraints = scope_constraints("invitation")
 
     def save(self, *args, **kwargs):
         self.scope_key = catalogue.scope_key_of(
-            self.league_id, self.team_id, self.club_id
+            self.league_id, self.team_id, self.club_id, self.association_id
         )
         super().save(*args, **kwargs)
 
@@ -92,7 +98,13 @@ class Invitation(models.Model):
 
     @property
     def scope(self):
-        return self.club if self.club_id else self.team if self.team_id else self.league
+        if self.club_id:
+            return self.club
+        if self.team_id:
+            return self.team
+        if self.association_id:
+            return self.association
+        return self.league
 
     @property
     def is_open(self) -> bool:
