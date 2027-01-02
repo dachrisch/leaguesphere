@@ -43,6 +43,20 @@ primary human-facing entry point for team data that scheduling and scoring then 
   and a **Team anmelden** link only for actors holding `flagfun.register`.
 - `club_history.py` — the club audit-trail page (`/club/<slug>/history/`): paginated
   append-only entries, decided on `club.manage` (club manager, league admin, or legacy staff while the area is off).
+- `association_index.py` — public association index at `/association/` (`association-list`):
+  cards with logo fallback, name, abbreviation and league/club/team counts; `OHNE` hidden.
+- `association_detail.py` — public association dashboard at `/association/<slug>/`
+  (`association-detail`, #3566): profile/socials, metrics, upcoming/last gameday,
+  category table, child associations, owned leagues, member-club cards (hidden when
+  empty), representative-team cards and officials licence cards; officials names and
+  the officials link follow `officials.read_unmasked` on the association (legacy
+  staff/association account included); edit/history buttons follow `association.manage`.
+- `association_edit.py` + `association_history.py` — association profile edit
+  (`/association/<slug>/edit/`, `association-edit`) and paginated history
+  (`/association/<slug>/history/`, `association-history`) gated on
+  `association.manage` (legacy staff while off). Parent changes require a system
+  admin (`SYSTEM_ADMIN` or Django superuser); every valid save records an
+  `AssociationHistoryEntry` with field diffs.
 - `team_leave_rename.py` — server-rendered team leave-club + rename workflow (#3266):
   `team/<id>/leave-rename/` (club manager of the current club or SG member, or
   Liga-Admin), `team-leave/` list and `team-leave/<pk>/` detail/approve/reject
@@ -87,6 +101,11 @@ referee reassignment POST `club/<slug>/referees/reassign/` (`club-referee-reassi
 `club.manage` on the club, audited through `ClubHistoryService`).
 Team leave/rename workflow (#3266): `team/<id>/leave-rename/` (`team-leave-rename-create`),
 `team-leave/` (`team-leave-rename-list`) and `team-leave/<pk>/` (`team-leave-rename-detail`).
+Public association pages (root mount in `league_manager/urls.py`, not under
+`/teammanager/`): `association/` (`association-list`), `association/<slug>/`
+(`association-detail`), `association/<slug>/edit/` (`association-edit`),
+`association/<slug>/history/` (`association-history`); its officials list
+`association/<slug>/officials/` (`association-officials`) lives in `officials`.
 
 ## Conventions & gotchas
 - **Do not add domain models here** — teams/persons are defined in gamedays; add fields there.
