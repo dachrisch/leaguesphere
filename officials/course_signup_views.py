@@ -3,22 +3,26 @@
 import csv
 from datetime import date
 
-from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext
 from django.views import View
 
+from core.authz import can
+from core.authz.views import CanRequiredMixin
+from gamedays.models import Association
+from gamedays.permissions import authz_actor
 from officials.api.serializers import OfficialSerializer
 from officials.selfservice.policy import OfficialsManageMixin
-from gamedays.models import Association
-from officials.service.course_signups import (
-    add_course_signups,
-    association_officials,
+from officials.service.association_officials import (
+    association_legacy_check,
+    license_filter_of,
+    scoped_officials,
 )
+from officials.service.course_signups import add_course_signups
 from officials.service.moodle.course_signup_sync import sync_course_signups
 from officials.service.moodle.moodle_api import MoodleApiException
-from officials.views import association_legacy_check
 
 CSV_HEADER = [
     "Lizenznummer",
@@ -76,18 +80,40 @@ def _as_text(value) -> str:
     return f"'{text}" if text.startswith(FORMULA_STARTS) else text
 
 
-class OfficialAssociationCsvView(OfficialsManageMixin, View):
-    """The association list as a file, for those who see its names (not public)."""
+class OfficialAssociationCsvView(CanRequiredMixin, View):
+    """The association list as a file, for those who see its contact data."""
+
+    can_action = "officials.manage"
+
+    def get_can_object(self):
+        self.association = get_object_or_404(
+            Association.objects.exclude(abbr="OHNE"), slug=self.kwargs["slug"]
+        )
+        return self.association
+
+    def get_can_league(self, league):
+        return None
 
     def legacy_check(self) -> bool:
-        return association_legacy_check(self.request.user, self.kwargs["abbr"])
+        user = self.request.user
+        if not user.is_authenticated:
+            return False
+        if association_legacy_check(user, self.association.abbr):
+            return True
+        return can(authz_actor(self.request), "officials.manage", self.association)
 
     def get(self, request, *args, **kwargs):
-        abbr = kwargs["abbr"]
-        if not Association.objects.filter(abbr=abbr).exists():
-            raise Http404
+        association = self.association
         today = date.today()
-        officials = association_officials(abbr, today.year)
+        license_filter = license_filter_of(request.GET.get("license"))
+        officials = list(
+            scoped_officials(
+                association,
+                today.year,
+                actor=authz_actor(request),
+                license_filter=license_filter,
+            )
+        )
         rows = OfficialSerializer(
             instance=officials, is_staff=True, fetch_email=True, many=True
         ).data
@@ -95,7 +121,7 @@ class OfficialAssociationCsvView(OfficialsManageMixin, View):
 
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = content_disposition_header(
-            True, f"offizielle-{abbr}-{today.year}.csv"
+            True, f"offizielle-{association.abbr}-{today.year}.csv"
         )
         response.write("\ufeff")  # so that Excel reads the umlauts
         writer = csv.writer(response, delimiter=";")

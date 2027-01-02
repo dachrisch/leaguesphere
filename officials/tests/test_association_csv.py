@@ -29,7 +29,9 @@ HEADER = [
 class AssociationCsvTest(AssociationListFixture):
     def setUp(self):
         super().setUp()
-        self.csv_url = reverse(OFFICIALS_ASSOCIATION_CSV, kwargs={"abbr": "ABBR"})
+        self.csv_url = reverse(
+            "association-officials-csv", kwargs={"slug": self.association.slug}
+        )
 
     def rows(self, response):
         text = response.content.decode("utf-8")
@@ -53,7 +55,7 @@ class AssociationCsvTest(AssociationListFixture):
             "get_user_emails_by_external_ids",
             return_value={"5": "franzi@example.com"},
         ):
-            with self.assertNumQueries(7):
+            with self.assertNumQueries(9):
                 response = self.download()
 
         rows = self.rows(response)
@@ -78,7 +80,7 @@ class AssociationCsvTest(AssociationListFixture):
             "get_user_emails_by_external_ids",
             return_value={"5": "franzi@example.com"},
         ):
-            with self.assertNumQueries(7):
+            with self.assertNumQueries(9):
                 response = self.download()
         rows = self.rows(response)
         assert rows[0] == HEADER
@@ -91,12 +93,12 @@ class AssociationCsvTest(AssociationListFixture):
         pin_request_path_caches()
         for abbr in ("NOPE", "A%0d%0aB"):
             url = reverse(OFFICIALS_ASSOCIATION_CSV, kwargs={"abbr": abbr})
-            with self.assertNumQueries(5):
+            with self.assertNumQueries(4):
                 assert self.client.get(url).status_code == 404, abbr
 
     def test_anonymous_is_sent_to_the_login(self):
         pin_request_path_caches()
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             response = self.client.get(self.csv_url)
         assert response.status_code == 302
         assert "login" in response.url
@@ -104,7 +106,7 @@ class AssociationCsvTest(AssociationListFixture):
     def test_other_accounts_are_refused(self):
         self.login("OTHER", is_staff=False)
         pin_request_path_caches()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(6):
             response = self.client.get(self.csv_url)
         assert response.status_code == 403
 
@@ -115,7 +117,7 @@ class AssociationCsvTest(AssociationListFixture):
                 Official.objects.filter(external_id="5").update(
                     first_name=f"{start}HYPERLINK(1)", last_name="x"
                 )
-                with self.assertNumQueries(7):
+                with self.assertNumQueries(9):
                     response = self.download()
                 rows = self.rows(response)
                 names = [row[2] for row in rows[1:]]
@@ -129,16 +131,16 @@ class AssociationCsvTest(AssociationListFixture):
     def test_query_count_does_not_grow_with_officials(self):
         self.login()
         self.download()
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             self.download()
         self.add_officials(8)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(9):
             response = self.download()
         assert len(self.rows(response)) == 11
 
     def test_page_links_the_download_only_for_those_who_may(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(6):
             assert self.csv_url not in self.get()
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             assert self.csv_url in self.get()

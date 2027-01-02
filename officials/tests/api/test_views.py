@@ -25,7 +25,6 @@ from officials.tests.setup_factories.factories_officials import (
     OfficialLicenseFactory,
     OfficialLicenseHistoryFactory,
 )
-from officials.urls import OFFICIALS_ASSOCIATION_LIST
 
 
 def _valid_from(official: Official) -> str:
@@ -258,7 +257,8 @@ class TestOfficialAssociationListView(WebTest):
         cache.clear()
 
     def _url(self):
-        return reverse(OFFICIALS_ASSOCIATION_LIST, kwargs={"abbr": "ABBR"})
+        association = Association.objects.get(abbr="ABBR")
+        return reverse("association-officials", kwargs={"slug": association.slug})
 
     def _login_staff(self):
         self.app.set_user(DBSetup().create_new_user("staff user", is_staff=True))

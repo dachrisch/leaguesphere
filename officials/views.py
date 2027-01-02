@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 from django.contrib import messages
 from django.core.cache import cache
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
@@ -13,7 +13,7 @@ from django.views import View
 from django.views.decorators.cache import cache_page
 from requests import RequestException
 
-from gamedays.models import Team, Gameinfo, GameOfficial
+from gamedays.models import Association, Team, Gameinfo, GameOfficial
 from core.serializer_utils import Obfuscator
 from core.authz import decide
 from core.serializer_utils import reveals_official_names
@@ -36,10 +36,17 @@ from officials.list_cache import (  # noqa: F401 -- re-exported
 from officials.models import Official
 from officials.service.association_resolution import UnknownAssociationError
 from officials.service.association_summary import summarize_association
+from officials.service.association_officials import (
+    association_legacy_check,
+    association_reveal_flags,
+    build_official_groups,
+    group_by_of,
+    license_filter_of,
+    scoped_officials,
+)
 from officials.service.course_signups import (
     add_course_signups,
     add_team_ids,
-    association_officials,
     last_course_sync,
 )
 from officials.service.boff_license_calculation import LicenseStrategy
@@ -547,51 +554,100 @@ class OfficialProfileGamelistView(View):
 
 
 class OfficialAssociationListView(View):
-    """An association's licensed officials.
+    """An association's officials list v2 at ``/association/<slug>/officials/``.
 
-    Public read (D3): names and Moodle e-mails only for the officials
-    coordinator (``officials.manage``, R3-7, D38); the association accounts
-    get that preset through the seed, their username stays only in the
-    legacy check.
+    Public read (D3): the registered ∪ deployed union, grouped by league, club
+    or flat, with the valid-licence-only default and the wider filters. Names
+    and contact data follow the association-bound ``officials.manage`` /
+    ``officials.read_unmasked`` grants (plus the legacy staff/account rule);
+    league-only actors see their own leagues' teams.
     """
 
     public_read = True
     template_name = "officials/association_list.html"
 
     def get(self, request, *args, **kwargs):
-        association_abbreviation = kwargs.get("abbr")
-        officials = association_officials(
-            association_abbreviation, datetime.today().year
+        association = get_object_or_404(
+            Association.objects.exclude(abbr="OHNE"), slug=kwargs["slug"]
         )
-        # names, e-mails and course sign-ups
-        reveals = _department_reveals(
-            request,
-            lambda: association_legacy_check(request.user, association_abbreviation),
+        today = date.today()
+        year = today.year
+        license_filter = license_filter_of(request.GET.get("license"))
+        group_by = group_by_of(request.GET.get("group"))
+        reveals, reveals_contact = association_reveal_flags(request, association)
+        actor = authz_actor(request)
+        officials = list(
+            scoped_officials(
+                association, year, actor=actor, license_filter=license_filter
+            )
         )
+        rows = OfficialSerializer(
+            instance=officials,
+            is_staff=reveals,
+            fetch_email=reveals_contact,
+            many=True,
+        ).data
+        add_team_ids(rows, officials)
         context = {
-            "association": association_abbreviation,
+            "association": association,
             "reveals": reveals,
-            "result": OfficialSerializer(
-                instance=officials,
-                is_staff=reveals,
-                fetch_email=True,
-                many=True,
-            ).data,
-            "season": datetime.today().year,
+            "reveals_contact": reveals_contact,
+            "result": rows,
+            "season": year,
+            "license_filter": license_filter,
+            "group_by": group_by,
+            "groups": build_official_groups(officials, rows, year, group_by),
+            "group_options": [
+                {
+                    "key": key,
+                    "label": label,
+                    "active": key == group_by,
+                }
+                for key, label in (
+                    ("league", _("officials.association.group_league")),
+                    ("club", _("officials.association.group_club")),
+                    ("flat", _("officials.association.group_flat")),
+                )
+            ],
+            "license_options": [
+                {
+                    "key": key,
+                    "label": label,
+                    "active": key == license_filter,
+                }
+                for key, label in (
+                    ("valid", _("officials.association.license_valid")),
+                    ("all", _("officials.association.license_all")),
+                    ("unlicensed", _("officials.association.license_unlicensed")),
+                )
+            ],
         }
-        add_team_ids(context["result"], officials)
-        if reveals:
-            add_course_signups(context["result"], officials, date.today())
-            context["last_course_sync"] = last_course_sync(date.today())
-        context["summary"] = summarize_association(
-            context["result"], with_signups=reveals
-        )
+        if reveals_contact:
+            add_course_signups(rows, officials, today)
+            context["last_course_sync"] = last_course_sync(today)
+        context["summary"] = summarize_association(rows, with_signups=reveals_contact)
         return render(request, self.template_name, context)
 
 
-def association_legacy_check(user, abbr: str) -> bool:
-    """Staff, or the association's own account."""
-    return user.is_staff or user.username == abbr
+class LegacyAssociationOfficialsRedirectView(View):
+    """Public 301 redirect from ``/officials/<abbr>/list/`` to the association URL."""
+
+    public_read = True
+    target_name = "association-officials"
+
+    def get(self, request, abbr, *args, **kwargs):
+        association = get_object_or_404(Association, abbr=abbr)
+        url = reverse(self.target_name, kwargs={"slug": association.slug})
+        query = request.META.get("QUERY_STRING", "")
+        if query:
+            url = f"{url}?{query}"
+        return HttpResponsePermanentRedirect(url)
+
+
+class LegacyAssociationOfficialsCsvRedirectView(LegacyAssociationOfficialsRedirectView):
+    """Public 301 redirect from the old abbreviation CSV URL to the slug CSV."""
+
+    target_name = "association-officials-csv"
 
 
 # The Moodle sign-in and the gameday signups live with the self-service; the
