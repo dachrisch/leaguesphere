@@ -600,9 +600,6 @@ msgstr "Username or email address"
 msgid "access.ui.account_required_help"
 msgstr "The person needs an existing account."
 
-msgid "access.roles_index.request_title"
-msgstr "Request a right"
-
 msgid "access.roles_index.intro"
 msgstr ""
 "Who has which role in your league or team. Changes take effect on the next "
@@ -635,35 +632,17 @@ msgstr "Teams"
 msgid "access.roles_index.clubs_heading"
 msgstr "Clubs"
 
-msgid "access.roles_index.request_intro"
-msgstr "Request the right you are missing here."
-
-msgid "access.roles_index.scope_label"
-msgstr "Where"
-
-msgid "access.roles_index.officials_coordination_option"
-msgstr "Officials coordination"
-
-msgid "access.roles_index.role_help"
-msgstr ""
-"The choices follow \"Where\": team manager and scorecard operator exist for "
-"a team, club manager for a club, league admin for a league, officials "
-"coordination for the platform."
-
-msgid "access.roles_index.reason_label"
-msgstr "Reason"
-
 msgid "access.ui.club"
 msgstr "Club"
 
 msgid "access.ui.team"
 msgstr "Team"
 
-msgid "access.ui.changes_effective_next_request"
-msgstr "Changes take effect on the next page view and are audited."
-
 msgid "access.roles_scope.view_audit_link"
 msgstr "View audit log"
+
+msgid "access.ui.changes_effective_next_request"
+msgstr "Changes take effect on the next page view and are audited."
 
 msgid "access.ui.roles"
 msgstr "Roles"
@@ -896,12 +875,6 @@ msgstr "This join link is no longer valid."
 
 msgid "access.join.username_taken"
 msgstr "This username is already taken."
-
-msgid "access.requests.scope_not_offered"
-msgstr "This league or team cannot be selected here."
-
-msgid "access.requests.filed"
-msgstr "%(role)s requested. You will get the right once someone approves."
 
 msgid "access.requests.withdrawn"
 msgstr "Request withdrawn."

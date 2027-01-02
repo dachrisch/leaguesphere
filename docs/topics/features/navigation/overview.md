@@ -46,7 +46,7 @@ refreshes the pill from `/liveticker/status/`.
 - the help icon links to `/help/` (`aria-label="Hilfe"`);
 - signed-in users get an avatar with initials and, when the access header has
   an open-request count, a coral badge and an account menu (username and email, Mein Bereich, Meine Zugänge,
-  Rollen verwalten (or Rollen beantragen for requesters) opening
+  Rollen verwalten opening
   `/access/people/`, Anfragen where the requests hub applies, language DE/EN,
   Abmelden; the league switcher also lives here when `AUTHZ_CONTEXT` is on).
   Guests see **Anmelden** instead. The roles page manages the scopes the actor
@@ -102,7 +102,7 @@ The catalogue has two views:
   Liga wählen, Neuen Spieltag anlegen when the request may create gamedays)
   and `account` entries (Sprache wechseln for the other enabled language,
   Hilfe, Anmelden/Abmelden and, when signed in and available, Meine Zugänge,
-  Rollen verwalten/Rollen beantragen and Anfragen). Abmelden carries
+  Rollen verwalten and Anfragen). Abmelden carries
   `"method": "post"`.
 
 ### Adding an entry from an app

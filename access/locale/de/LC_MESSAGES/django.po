@@ -615,9 +615,6 @@ msgstr "Benutzername oder E-Mail-Adresse"
 msgid "access.ui.account_required_help"
 msgstr "Die Person braucht schon ein Konto."
 
-msgid "access.roles_index.request_title"
-msgstr "Recht beantragen"
-
 msgid "access.roles_index.intro"
 msgstr ""
 "Wer in deiner Liga oder deinem Team welche Rolle hat. Änderungen gelten ab "
@@ -650,36 +647,18 @@ msgstr "Teams"
 msgid "access.roles_index.clubs_heading"
 msgstr "Vereine"
 
-msgid "access.roles_index.request_intro"
-msgstr "Beantrage hier das Recht, das dir fehlt."
-
-msgid "access.roles_index.scope_label"
-msgstr "Wo"
-
-msgid "access.roles_index.officials_coordination_option"
-msgstr "Schiedsrichter-Koordination"
-
-msgid "access.roles_index.role_help"
-msgstr ""
-"Die Auswahl richtet sich nach „Wo“: Teammanager und Scorecard Bediener gibt "
-"es für ein Team, Vereinsmanager für einen Verein, Liga-Admin für eine Liga, "
-"die Schiedsrichter-Koordination für die Plattform."
-
-msgid "access.roles_index.reason_label"
-msgstr "Begründung"
-
 msgid "access.ui.club"
 msgstr "Verein"
 
 msgid "access.ui.team"
 msgstr "Team"
 
+msgid "access.roles_scope.view_audit_link"
+msgstr "Protokoll ansehen"
+
 msgid "access.ui.changes_effective_next_request"
 msgstr ""
 "Änderungen gelten ab dem nächsten Seitenaufruf und werden protokolliert."
-
-msgid "access.roles_scope.view_audit_link"
-msgstr "Protokoll ansehen"
 
 msgid "access.ui.roles"
 msgstr "Rollen"
@@ -914,12 +893,6 @@ msgstr "Dieser Beitrittslink gilt nicht mehr."
 
 msgid "access.join.username_taken"
 msgstr "Dieser Benutzername ist schon vergeben."
-
-msgid "access.requests.scope_not_offered"
-msgstr "Diese Liga oder dieses Team kann man hier nicht wählen."
-
-msgid "access.requests.filed"
-msgstr "%(role)s beantragt. Du bekommst das Recht, sobald jemand zustimmt."
 
 msgid "access.requests.withdrawn"
 msgstr "Anfrage zurückgezogen."

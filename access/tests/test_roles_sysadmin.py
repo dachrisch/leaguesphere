@@ -319,7 +319,7 @@ class LeaguePeopleTest(SysadminBase):
     def test_league_people_cost_is_constant(self):
         url = self.league_url()
         self.get(self.sa, url)  # warm caches
-        with self.assertNumQueries(19):
+        with self.assertNumQueries(20):
             first = self.client.get(url)
         assert first.status_code == 200
         for i in range(5):
@@ -331,8 +331,8 @@ class LeaguePeopleTest(SysadminBase):
             )
         # session, user, grants, rollout, the scope's grants/sources/holders,
         # the season/teams/SLT rows, the holders' counts, invitations, the
-        # league's people (grants), the menu
-        with self.assertNumQueries(19):
+        # league's people (grants), the membership check, the menu
+        with self.assertNumQueries(20):
             second = self.client.get(url)
         assert second.status_code == 200
 
@@ -396,7 +396,7 @@ class IndexPeopleTest(SysadminBase):
         url = reverse("access-people") + "?q=spatzen"
         self.get(self.sa, url)  # warm the rollout/path caches
         pin_request_path_caches()
-        with self.assertNumQueries(14):
+        with self.assertNumQueries(12):
             first = self.client.get(url)
         assert first.status_code == 200
         for i in range(5):
@@ -406,9 +406,9 @@ class IndexPeopleTest(SysadminBase):
                 location="x",
             )
         # session, user, grants, leagues, rollout, candidates, the two batched
-        # season lookups, the account and club searches, the requestable
-        # scopes, the menu: constant in the number of matching teams
-        with self.assertNumQueries(14):
+        # season lookups, the account and club searches, the menu: constant
+        # in the number of matching teams
+        with self.assertNumQueries(12):
             second = self.client.get(url)
         assert second.status_code == 200
 
