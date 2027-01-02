@@ -98,6 +98,7 @@ class Club(BumpUpdatedAtOnSaveMixin, models.Model):
         null=True,
         blank=True,
     )
+    is_representative = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     objects: QuerySet["Club"] = models.Manager()

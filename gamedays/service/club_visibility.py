@@ -37,8 +37,8 @@ def exclude_dummy_teams(queryset=None, prefix=""):
 
 
 def public_clubs(queryset=None):
-    return exclude_dummy_clubs(queryset)
+    return exclude_dummy_clubs(queryset).exclude(is_representative=True)
 
 
 def public_teams(queryset=None):
-    return exclude_dummy_teams(queryset)
+    return exclude_dummy_teams(queryset).exclude(club__is_representative=True)
