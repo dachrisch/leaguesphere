@@ -197,6 +197,20 @@ HELP_TOPICS = [
         order=17,
     ),
     HelpTopic(
+        slug="roles-permissions",
+        group="funktionen",
+        title={
+            "de": "Rollen & Rechte vergeben",
+            "en": "Granting roles & permissions",
+        },
+        summary={
+            "de": "Wie Liga-Admins, Vereinsmanager und Teammanager Rollen und einzelne Rechte vergeben, einladen und entziehen.",
+            "en": "How league admins, club managers and team managers grant roles and single rights, invite people and revoke access.",
+        },
+        icon="bi-shield-lock",
+        order=18,
+    ),
+    HelpTopic(
         slug="league-dashboard",
         group="spielbetrieb",
         title={"de": "Liga-Dashboard", "en": "League dashboard"},

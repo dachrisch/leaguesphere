@@ -31,12 +31,13 @@ class HeaderTest(RequestTestBase):
         )
         body = self.page(self.target)
         assert 'id="access-nav"' in body and reverse("access-my") in body
-        assert 'id="roles-nav"' in body and reverse("access-people") in body
-        assert "Rollen beantragen" in body
+        assert 'id="roles-nav"' not in body
+        assert "Rollen beantragen" not in body
         assert reverse("requests-inbox") not in body
         body = self.page(self.tm)
         assert reverse("requests-inbox") in body
         assert "Rollen verwalten" in body
+        assert 'id="roles-nav"' in body
         assert 'id="access-badge">1<' in body
         # UI review #3146 finding 1: the access links and Logout live in one
         # account menu instead of three separate navbar entries.
@@ -87,7 +88,7 @@ class HeaderTest(RequestTestBase):
 
 @override_settings(ROOT_URLCONF="access.tests.authz_urls", AUTHZ_CONTEXT=True)
 class ForbiddenPageTest(RequestTestBase):
-    def test_403_page_offers_the_request(self):
+    def test_403_page_explains_the_refusal_without_a_request_button(self):
         self.client.force_login(self.tm)
         pin_request_path_caches()
         # session, user, gameday, grants, rollout, the implicit single-league
@@ -98,10 +99,9 @@ class ForbiddenPageTest(RequestTestBase):
             response = self.client.get(f"/pages/gamedays/{self.w.gd.pk}/edit/")
         assert response.status_code == 403
         body = response.content.decode()
-        assert 'id="request-access"' in body
-        assert f"action=gameday.edit&amp;scope=league%3A{self.w.a.pk}" in body
+        assert 'id="request-access"' not in body
         # UI review #3146: the page names the missing right and scope instead of
-        # accusing the visitor, and points at the request button
+        # accusing the visitor
         assert "Kein Zugriff" in body
         assert "Unsportliches Verhalten" not in body
         assert "Spieltag bearbeiten und veröffentlichen" in body
