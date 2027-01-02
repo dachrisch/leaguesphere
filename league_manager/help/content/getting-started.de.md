@@ -12,6 +12,8 @@ damit Spieltage, erfasst Ergebnisse, führst Tabellen und verfolgst Spiele live.
   automatisch berechnet.
 - **[Teams & Offizielle](/help/teams-officials/)** – Kader, Pässe und
   Schiedsrichter-Einsätze.
+- **[Rollen & Rechte vergeben](/help/roles-permissions/)** – wie Liga-Admins,
+  Vereinsmanager und Teammanager Rollen vergeben, einladen und entziehen.
 - **[Website](/help/share-widget/)** – Spielplan, Ergebnisse und Tabellen auf der
   eigenen Vereinsseite einbinden.
 - **[Sprache ändern](/help/language-setting/)** – Deutsch oder Englisch für

@@ -56,6 +56,7 @@ Short, task-oriented howtos for administrators and referees, grouped by area. Co
 - [Liveticker](https://leaguesphere.app/help/live-ticker/): Live-Ergebnisse und Spielverlauf eines Spieltags, ohne Neuladen.
 - [Benachrichtigungen & Kalender](https://leaguesphere.app/help/fan-notifications/): Teams folgen, Push-Nachrichten und Spieltage als Kalender abonnieren.
 - [Benachrichtigungen in der App](https://leaguesphere.app/help/notifications/): Glocke, Posteingang und E-Mail-Schalter für Aufgaben und Änderungen im Konto.
+- [Rollen & Rechte vergeben](https://leaguesphere.app/help/roles-permissions/): Wie Liga-Admins, Vereinsmanager und Teammanager Rollen und einzelne Rechte vergeben, einladen und entziehen.
 - [Einsätze selbst verwalten](https://leaguesphere.app/help/manage-duties/): Offene Einsätze übernehmen, fehlende Spiele nachtragen und eigene Meldungen pflegen.
 - [Website einbinden](https://leaguesphere.app/help/share-widget/): Spielplan, Ergebnisse und Tabellen per Widget auf der eigenen Website zeigen.
 - [Gameday Designer](https://leaguesphere.app/help/gameday-designer/): Spielpläne mit geführtem Start und wiederverwendbaren Vorlagen erstellen.

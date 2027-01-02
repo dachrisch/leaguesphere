@@ -385,6 +385,35 @@ class TestNewSurfaceTopics(TestCase):
         )
 
 
+class TestRolesPermissionsTopic(TestCase):
+    # query-assertion-exempt: help content test; the pages' query budget is pinned in TestHelpQueryBudget.
+    def test_topic_is_public_and_describes_all_three_role_sections(self):
+        german = self.client.get(
+            reverse("help-topic", kwargs={"slug": "roles-permissions"})
+        )
+        assert german.status_code == 200
+        content = german.content.decode()
+        for section in ("Als Liga-Admin", "Als Vereinsmanager", "Als Teammanager"):
+            assert section in content
+        assert "Rolle vergeben" in content
+        assert "Per E-Mail einladen" in content
+        assert "Beitrittslinks" in content
+
+        self.client.cookies["django_language"] = "en"
+        english = self.client.get(
+            reverse("help-topic", kwargs={"slug": "roles-permissions"})
+        )
+        assert english.status_code == 200
+        english_content = english.content.decode()
+        assert '<html lang="en">' in english_content
+        for section in (
+            "As a league admin",
+            "As a club manager",
+            "As a team manager",
+        ):
+            assert section in english_content
+
+
 class TestHelpQueryBudget(TestCase):
     def test_an_anonymous_topic_page_costs_one_query(self):
         # The DB-guard (10 s) and maintenance (30 s) caches are process-global;
