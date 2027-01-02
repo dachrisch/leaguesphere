@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from gamedays.models import SeasonLeagueTeam
+from officials.api.serializers import prefetch_official_license_history
 from officials.models import Official, OfficialLicenseHistory
 from officials.service.license_validity import is_valid_on
 
@@ -57,14 +58,17 @@ def association_officials_queryset(
     except (TypeError, ValueError):
         year = today.year
     deployed = _owned_league_team_ids(association, year)
-    officials = Official.objects.filter(
-        _registered_q(association)
-        | Q(pk__in=Official.objects.filter(team_id__in=deployed))
-    ).distinct()
-    if license_filter == "all":
-        return officials.select_related("team", "team__club", "association").order_by(
-            "last_name", "first_name", "pk"
+    officials = (
+        Official.objects.filter(
+            _registered_q(association)
+            | Q(pk__in=Official.objects.filter(team_id__in=deployed))
         )
+        .select_related("team", "team__association", "team__club", "association")
+        .prefetch_related(prefetch_official_license_history())
+        .distinct()
+    )
+    if license_filter == "all":
+        return officials.order_by("last_name", "first_name", "pk")
     valid_ids = set()
     rows = OfficialLicenseHistory.objects.filter(official__in=officials).values_list(
         "official_id", "license__name", "created_at"

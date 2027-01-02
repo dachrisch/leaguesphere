@@ -285,7 +285,7 @@
         <div class="td-section__head">
             <h2 class="td-section__title" id="td-association-officials-title">{% translate "teammanager.association_detail.officials_title" %}</h2>
             {% if can_view_officials %}
-                <a class="td-link" href="{% url 'view-officials-association-list' abbr=association.abbr %}">
+                <a class="td-link" href="{% url 'association-officials' slug=association.slug %}">
                     {% translate "teammanager.association_detail.all_officials" %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </a>
             {% endif %}
@@ -296,7 +296,7 @@
                 <div class="col">
                     {% if can_view_officials %}
                         <a class="card h-100 text-center text-reset text-decoration-none" data-license-card="{{ card.key }}"
-                           href="{% url 'view-officials-association-list' abbr=association.abbr %}">
+                           href="{% url 'association-officials' slug=association.slug %}">
                             <div class="card-body py-2">
                                 <span class="d-block fs-4 fw-bold">{{ card.count }}</span>
                                 <span class="d-block small">{{ card.label }}</span>

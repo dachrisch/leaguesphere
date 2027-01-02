@@ -41,19 +41,19 @@ def test_no_signup_number_without_permission():
 class AssociationSummaryPageTest(AssociationListFixture):
     def test_staff_sees_signup_number_even_when_zero(self):
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert f"{SIGNED_UP}: <strong>0</strong>" in content
 
     def test_staff_sees_signups_counted(self):
         sign_up("5", 1, "F2 Nord", self.today)
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert f"{SIGNED_UP}: <strong>1</strong>" in content
 
     def test_anonymous_sees_summary_without_signups(self):
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(6):
             content = self.get()
         assert "Teams mit Offiziellen" in content
         assert SIGNED_UP not in content

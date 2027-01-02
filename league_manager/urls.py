@@ -99,6 +99,8 @@ from gamedays.service.team_urls import (
 )
 from teammanager.club_detail import clubdetail
 from teammanager.association_detail import association_detail
+from officials.course_signup_views import OfficialAssociationCsvView
+from officials.views import OfficialAssociationListView
 from teammanager.association_index import association_index
 from teammanager.club_history import ClubHistoryView
 from teammanager.club_index import club_index
@@ -259,6 +261,16 @@ urlpatterns = [
     # under /teammanager/: they are fan-facing pages, the views live in
     # teammanager.
     path("association/", association_index, name="association-list"),
+    path(
+        "association/<slug:slug>/officials/",
+        OfficialAssociationListView.as_view(),
+        name="association-officials",
+    ),
+    path(
+        "association/<slug:slug>/officials/csv/",
+        OfficialAssociationCsvView.as_view(),
+        name="association-officials-csv",
+    ),
     path(
         "association/<slug:slug>/",
         association_detail,

@@ -87,11 +87,18 @@ def _licensed(pk, name, team, **extra):
 
 
 def _association(rows):
+    association = SimpleNamespace(abbr="AFCV", name="AFCV", slug="afcv")
     return {
-        "association": "afcv",
+        "association": association,
         "season": 2026,
         "reveals": True,
+        "reveals_contact": True,
+        "license_filter": "all",
+        "group_by": "flat",
         "result": rows,
+        "groups": [{"key": "flat", "title": "", "rows": rows}],
+        "group_options": [],
+        "license_options": [],
         "summary": {"valid": 1, "teams": 1, "levels": [], "wants_to_whistle": 1},
     }
 

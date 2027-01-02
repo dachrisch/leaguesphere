@@ -474,6 +474,12 @@ msgstr "You are already signed up for the gameday: %(detail)s"
 msgid "officials.signup.signup_removed"
 msgstr "Signup removed."
 
+msgid "officials.association.group_no_league"
+msgstr "No league"
+
+msgid "officials.association.group_no_club"
+msgstr "No club"
+
 msgid "officials.association.unknown"
 msgstr "Unknown association: %(value)s"
 
@@ -757,6 +763,9 @@ msgstr "No teams"
 msgid "officials.teams.no_clubs"
 msgstr "No clubs available."
 
+msgid "officials.association.breadcrumb_officials"
+msgstr "Officials"
+
 msgid "officials.association.levels_title"
 msgstr "Meaning of the license levels:"
 
@@ -785,6 +794,12 @@ msgstr "Wants to referee"
 
 msgid "officials.association.summary_signed_up"
 msgstr "Signed up for an upcoming course"
+
+msgid "officials.association.group_by"
+msgstr "Group by"
+
+msgid "officials.association.license_filter"
+msgstr "License filter"
 
 #, python-format
 msgid "officials.association.sync_stand %(date)s"
@@ -828,6 +843,9 @@ msgstr "Yes"
 
 msgid "officials.common.no"
 msgstr "No"
+
+msgid "officials.association.no_officials"
+msgstr "No officials found"
 
 msgid "officials.course_sync.title"
 msgstr "Synchronize Moodle courses"
@@ -1679,3 +1697,21 @@ msgstr "Moodle is not configured or cannot be reached."
 
 msgid "officials.license_check.course_not_found"
 msgstr "Course not found."
+
+msgid "officials.association.group_league"
+msgstr "By league"
+
+msgid "officials.association.group_club"
+msgstr "By club"
+
+msgid "officials.association.group_flat"
+msgstr "Flat list"
+
+msgid "officials.association.license_valid"
+msgstr "Valid licenses only"
+
+msgid "officials.association.license_all"
+msgstr "All"
+
+msgid "officials.association.license_unlicensed"
+msgstr "Without valid license"

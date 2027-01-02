@@ -42,7 +42,10 @@ class AssociationListFixture(TestCase):
         self.team = DbSetupOfficials().create_officials_and_team()
         self.team.association = Association.objects.get(abbr="ABBR")
         self.team.save()
-        self.url = reverse(OFFICIALS_ASSOCIATION_LIST, kwargs={"abbr": "ABBR"})
+        self.association = self.team.association
+        self.url = reverse(
+            "association-officials", kwargs={"slug": self.association.slug}
+        )
         self.today = date.today()
         patcher = patch.object(
             MoodleService, "get_user_emails_by_external_ids", return_value={}
@@ -78,7 +81,7 @@ class AssociationCourseColumnTest(AssociationListFixture):
     def test_staff_sees_level_course_and_day(self):
         sign_up("5", 1, "F2 Nord", date(self.today.year + 1, 1, 17))
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert HEADER in content
         assert f"F2 – F2 Nord – 17.01.{self.today.year + 1}" in content
@@ -87,20 +90,20 @@ class AssociationCourseColumnTest(AssociationListFixture):
     def test_association_account_sees_it(self):
         sign_up("5", 1, "F2 Nord", self.today)
         self.login("ABBR", is_staff=False)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert HEADER in content and "F2 Nord" in content
 
     def test_anonymous_sees_neither_column_nor_course(self):
         sign_up("5", 1, "F2 Nord", self.today)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(6):
             content = self.get()
         self.assert_no_course_data(content)
 
     def test_other_account_sees_neither_column_nor_course(self):
         sign_up("5", 1, "F2 Nord", self.today)
         self.login("OTHER", is_staff=False)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(9):
             content = self.get()
         self.assert_no_course_data(content)
 
@@ -114,14 +117,14 @@ class AssociationCourseColumnTest(AssociationListFixture):
         sign_up("5", 2, "Heute", self.today)
         sign_up("5", 3, "Ohne Tag", None)
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert "Heute" in content
         assert "Vorbei" not in content and "Ohne Tag" not in content
 
     def test_never_synced_is_said(self):
         self.login()
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(11):
             content = self.get()
         assert "Noch nie synchronisiert" in content
 

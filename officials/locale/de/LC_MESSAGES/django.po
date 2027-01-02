@@ -486,6 +486,12 @@ msgstr "Du bist bereits für den Spieltag gemeldet: %(detail)s"
 msgid "officials.signup.signup_removed"
 msgstr "Meldung entfernt."
 
+msgid "officials.association.group_no_league"
+msgstr "Ohne Liga"
+
+msgid "officials.association.group_no_club"
+msgstr "Ohne Verein"
+
 msgid "officials.association.unknown"
 msgstr "Unbekannter Verband: %(value)s"
 
@@ -775,6 +781,9 @@ msgstr "Keine Teams"
 msgid "officials.teams.no_clubs"
 msgstr "Keine Vereine vorhanden."
 
+msgid "officials.association.breadcrumb_officials"
+msgstr "Schiedsrichter"
+
 msgid "officials.association.levels_title"
 msgstr "Bedeutung der Lizenzstufen:"
 
@@ -803,6 +812,12 @@ msgstr "Möchte pfeifen"
 
 msgid "officials.association.summary_signed_up"
 msgstr "Für einen kommenden Lehrgang angemeldet"
+
+msgid "officials.association.group_by"
+msgstr "Gruppierung"
+
+msgid "officials.association.license_filter"
+msgstr "Lizenzfilter"
 
 #, python-format
 msgid "officials.association.sync_stand %(date)s"
@@ -846,6 +861,9 @@ msgstr "Ja"
 
 msgid "officials.common.no"
 msgstr "Nein"
+
+msgid "officials.association.no_officials"
+msgstr "Keine Schiedsrichter gefunden"
 
 msgid "officials.course_sync.title"
 msgstr "Moodle-Kurse synchronisieren"
@@ -1711,3 +1729,21 @@ msgstr "Moodle ist nicht konfiguriert oder nicht erreichbar."
 
 msgid "officials.license_check.course_not_found"
 msgstr "Kurs nicht gefunden."
+
+msgid "officials.association.group_league"
+msgstr "Nach Liga"
+
+msgid "officials.association.group_club"
+msgstr "Nach Verein"
+
+msgid "officials.association.group_flat"
+msgstr "Flache Liste"
+
+msgid "officials.association.license_valid"
+msgstr "Nur gültige Lizenzen"
+
+msgid "officials.association.license_all"
+msgstr "Alle"
+
+msgid "officials.association.license_unlicensed"
+msgstr "Ohne gültige Lizenz"

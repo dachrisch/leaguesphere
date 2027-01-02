@@ -111,7 +111,7 @@ class AssociationDetailFixture(TestCase):
 class TestAssociationDetail(AssociationDetailFixture):
     def test_anonymous_dashboard_renders_all_sections_and_hides_drafts(self):
         url = reverse("association-detail", kwargs={"slug": self.association.slug})
-        with self.assertNumQueries(26):
+        with self.assertNumQueries(27):
             response = self.client.get(url)
 
         assert response.status_code == 200
@@ -129,18 +129,18 @@ class TestAssociationDetail(AssociationDetailFixture):
         self.assertNotContains(response, "Anna, Muster")
         self.assertNotContains(
             response,
-            reverse("view-officials-association-list", kwargs={"abbr": "AFVD"}),
+            reverse("association-officials", kwargs={"slug": "afvd"}),
         )
 
     def test_staff_sees_unmasked_names_and_officials_link(self):
         self.client.force_login(User.objects.create_user("staff", is_staff=True))
         url = reverse("association-detail", kwargs={"slug": self.association.slug})
-        with self.assertNumQueries(28):
+        with self.assertNumQueries(29):
             response = self.client.get(url)
         self.assertContains(response, "Muster, Anna")
         self.assertContains(
             response,
-            reverse("view-officials-association-list", kwargs={"abbr": "AFVD"}),
+            reverse("association-officials", kwargs={"slug": "afvd"}),
         )
 
     def test_afvd_empty_member_clubs_section_is_hidden(self):
@@ -148,7 +148,7 @@ class TestAssociationDetail(AssociationDetailFixture):
         self.member_club.save(update_fields=["is_representative"])
         context = association_detail_context(self.association)
         assert context["club_cards"] == []
-        with self.assertNumQueries(25):
+        with self.assertNumQueries(26):
             response = self.client.get(
                 reverse("association-detail", kwargs={"slug": self.association.slug})
             )

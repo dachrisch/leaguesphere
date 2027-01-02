@@ -4,10 +4,7 @@ from django.views.generic import RedirectView
 import core.years  # noqa: F401 - registers <year:...>
 
 from officials.account_link import LINK_ACCOUNT_URL_NAME, LinkAccountView
-from officials.course_signup_views import (
-    CourseSignupSyncView,
-    OfficialAssociationCsvView,
-)
+from officials.course_signup_views import CourseSignupSyncView
 from officials.constants import OFFICIALS_STATISTICS, OFFICIALS_STATISTICS_FOR_SEASON
 from officials.views import (
     AllTeamsCardListView,
@@ -21,7 +18,8 @@ from officials.views import (
     GameOfficialImportConfirmView,
     MoodleReportView,
     OfficialProfileLicenseView,
-    OfficialAssociationListView,
+    LegacyAssociationOfficialsCsvRedirectView,
+    LegacyAssociationOfficialsRedirectView,
     OfficialProfileGamelistView,
     OfficialSignUpListView,
     MoodleLoginView,
@@ -248,12 +246,12 @@ urlpatterns = [
     ),
     path(
         "<str:abbr>/list/",
-        OfficialAssociationListView.as_view(),
+        LegacyAssociationOfficialsRedirectView.as_view(),
         name=OFFICIALS_ASSOCIATION_LIST,
     ),
     path(
         "<str:abbr>/list/csv/",
-        OfficialAssociationCsvView.as_view(),
+        LegacyAssociationOfficialsCsvRedirectView.as_view(),
         name=OFFICIALS_ASSOCIATION_CSV,
     ),
     path("login/", MoodleLoginView.as_view(), name=OFFICIALS_MOODLE_LOGIN),
