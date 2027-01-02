@@ -27,6 +27,7 @@ from django.db import models
 from django.utils import timezone
 
 from access import actions as catalogue
+from access.models.grant import scope_constraints
 
 VALID_FOR = timedelta(days=14)
 
@@ -59,6 +60,9 @@ class AccessRequest(models.Model):
     team = models.ForeignKey(
         "gamedays.Team", null=True, blank=True, on_delete=models.CASCADE
     )
+    association = models.ForeignKey(
+        "gamedays.Association", null=True, blank=True, on_delete=models.CASCADE
+    )
     scope_key = models.CharField(max_length=32, editable=False)
     reason = models.TextField(max_length=500, blank=True)
     state = models.CharField(
@@ -87,6 +91,7 @@ class AccessRequest(models.Model):
             models.Index(fields=["state", "scope_key"]),
             models.Index(fields=["requester", "-created_at"]),
         ]
+        constraints = scope_constraints("accessrequest")
 
     @property
     def key(self) -> str:
@@ -98,7 +103,13 @@ class AccessRequest(models.Model):
 
     @property
     def scope(self):
-        return self.club if self.club_id else self.team if self.team_id else self.league
+        if self.club_id:
+            return self.club
+        if self.team_id:
+            return self.team
+        if self.association_id:
+            return self.association
+        return self.league
 
     @property
     def is_open(self) -> bool:
@@ -106,7 +117,7 @@ class AccessRequest(models.Model):
 
     def save(self, *args, **kwargs):
         self.scope_key = catalogue.scope_key_of(
-            self.league_id, self.team_id, self.club_id
+            self.league_id, self.team_id, self.club_id, self.association_id
         )
         if self.expires_at is None:
             self.expires_at = timezone.now() + VALID_FOR
