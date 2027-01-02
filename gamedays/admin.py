@@ -3,6 +3,8 @@ from django.db.models import Case, IntegerField, Value, When
 
 from gamedays.forms import SeasonLeagueTeamForm
 from gamedays.models import (
+    Association,
+    AssociationHistoryEntry,
     Club,
     FlagFunEvent,
     FlagFunRegistration,
@@ -26,6 +28,38 @@ from gamedays.models import (
     TournamentColumnGame,
 )
 from gamedays.service.device_lock import release_device_lock
+
+
+@admin.register(Association)
+class AssociationAdmin(admin.ModelAdmin):
+    list_display = ("abbr", "name", "slug", "parent")
+    search_fields = ("abbr", "name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(AssociationHistoryEntry)
+class AssociationHistoryEntryAdmin(admin.ModelAdmin):
+    list_display = ("association", "action", "actor", "created_at")
+    list_select_related = ("association", "actor")
+    list_filter = ("action",)
+    readonly_fields = (
+        "association",
+        "actor",
+        "action",
+        "changes",
+        "note",
+        "created_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 admin.site.register(Club)
 admin.site.register(Gameday)

@@ -303,6 +303,8 @@ NOT_EXPORTED: Dict[str, str] = {
     "gameday_designer.TemplateUpdateRuleTeam": _SHARED,
     "gamedays.Achievement": _SHARED,
     "gamedays.Association": _SHARED,
+    "gamedays.AssociationHistoryEntry": "global: audit trail of association"
+    " edits (actor identity, field diffs); no league FK",
     "gamedays.Club": _SHARED,
     "gamedays.ClubHistoryEntry": "global: audit trail of club edits (actor"
     " identity, field diffs); no league FK",

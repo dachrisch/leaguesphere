@@ -246,6 +246,15 @@ msgstr "Team entfernt"
 msgid "gamedays.models.club_history_action_renamed"
 msgstr "Umbenannt"
 
+msgid "gamedays.models.association_history_action_created"
+msgstr "Angelegt"
+
+msgid "gamedays.models.association_history_action_updated"
+msgstr "Bearbeitet"
+
+msgid "gamedays.models.association_history_action_parent_changed"
+msgstr "Übergeordneter Verband geändert"
+
 msgid "gamedays.flagfun.field_tournament_name"
 msgstr "Turniername"
 
@@ -593,6 +602,17 @@ msgstr "Team-Anmeldung"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team-Anmeldungen"
+
+msgid "gamedays.models.association_logo"
+msgstr "Verbandslogo"
+
+msgid "gamedays.models.association_parent_self"
+msgstr "Ein Verband kann nicht sein eigener übergeordneter Verband sein."
+
+msgid "gamedays.models.association_parent_cycle"
+msgstr ""
+"Der übergeordnete Verband darf nicht sich selbst oder einen Unterverband "
+"enthalten."
 
 msgid "gamedays.models.club_display_name_help"
 msgstr ""

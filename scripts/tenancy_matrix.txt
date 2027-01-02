@@ -30,6 +30,7 @@ gameday_designer.TemplateApplication | gameday__league | non-public
 gamedays.Season | global | public
 gamedays.League | global | public
 gamedays.Association | global | public
+gamedays.AssociationHistoryEntry | global | non-public  # audit trail of association edits (actor identity, field diffs); no league FK
 gamedays.Club | global | public  # Verein identity (name, address, logo); no league tenant
 gamedays.ClubHistoryEntry | global | non-public  # audit trail of club edits (actor identity, field diffs); no league FK
 gamedays.Team | derived:slt | public  # single-club teams use Team.club; SG member clubs are the sg_clubs M2M (public, not a Verein group)
