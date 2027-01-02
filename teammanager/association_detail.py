@@ -232,6 +232,19 @@ def _can_reveal_officials(request, association) -> bool:
     return bool(can(actor, "officials.read_unmasked", association))
 
 
+def _can_manage_association(request, association) -> bool:
+    """Edit/history buttons: association.manage holders (plus legacy staff)."""
+    if request is None:
+        return False
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff:
+        return True
+    actor = actor_for(request)[0]
+    return bool(can(actor, "association.manage", association))
+
+
 def _official_display_name(official, revealed: bool) -> str:
     if revealed:
         return f"{official.last_name}, {official.first_name}"
@@ -350,9 +363,12 @@ def association_detail_context(association: Association, request=None) -> dict:
     category_rows = _category_rows(association, season, raw_officials)
     upcoming_cards, last_card = _gameday_cards(association)
     gameday_count = association_gamedays(association).count()
+    can_manage = _can_manage_association(request, association)
     return {
         "association": association,
         "season": season,
+        "can_edit_association": can_manage,
+        "can_view_history": can_manage,
         "league_cards": _league_cards(association, season, today),
         "child_cards": _child_cards(association),
         "club_cards": club_cards,

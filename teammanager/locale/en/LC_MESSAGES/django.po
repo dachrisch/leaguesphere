@@ -36,6 +36,60 @@ msgstr "Total"
 msgid "teammanager.association_detail.license_none"
 msgstr "No licence"
 
+msgid "teammanager.association_edit.field_name"
+msgstr "Name"
+
+msgid "teammanager.association_edit.field_abbr"
+msgstr "Abbreviation"
+
+msgid "teammanager.association_edit.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.association_edit.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.association_edit.field_homepage"
+msgstr "Website"
+
+msgid "teammanager.association_edit.field_facebook"
+msgstr "Facebook"
+
+msgid "teammanager.association_edit.field_instagram"
+msgstr "Instagram"
+
+msgid "teammanager.association_edit.field_youtube"
+msgstr "YouTube"
+
+msgid "teammanager.association_edit.field_parent"
+msgstr "Parent association"
+
+msgid "teammanager.association_history.field_name"
+msgstr "Name"
+
+msgid "teammanager.association_history.field_abbr"
+msgstr "Abbreviation"
+
+msgid "teammanager.association_history.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.association_history.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.association_history.field_homepage"
+msgstr "Website"
+
+msgid "teammanager.association_history.field_facebook"
+msgstr "Facebook"
+
+msgid "teammanager.association_history.field_instagram"
+msgstr "Instagram"
+
+msgid "teammanager.association_history.field_youtube"
+msgstr "YouTube"
+
+msgid "teammanager.association_history.field_parent"
+msgstr "Parent association"
+
 msgid "teammanager.association_index.title"
 msgstr "Associations"
 
@@ -268,6 +322,12 @@ msgstr "Request approved."
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Request rejected."
 
+msgid "teammanager.club_detail.edit_link"
+msgstr "Edit club"
+
+msgid "teammanager.club_detail.history_link"
+msgstr "History"
+
 msgid "teammanager.team_dashboard.key_figures"
 msgstr "Key figures"
 
@@ -374,6 +434,59 @@ msgstr "Officials"
 msgid "teammanager.team_dashboard.no_officials"
 msgstr "No officials this season."
 
+#, python-format
+msgid "teammanager.association_edit.title %(name)s"
+msgstr "Edit association: %(name)s"
+
+#, python-format
+msgid "teammanager.association_edit.heading %(name)s"
+msgstr "Edit %(name)s"
+
+msgid "teammanager.association_edit.submit"
+msgstr "Save"
+
+msgid "teammanager.association_edit.cancel"
+msgstr "Cancel"
+
+msgid "teammanager.association_history.page_title"
+msgstr "History: "
+
+msgid "teammanager.association_history.heading"
+msgstr "History of "
+
+msgid "teammanager.association_history.back_to_association"
+msgstr "Back to association"
+
+msgid "teammanager.association_history.column_date"
+msgstr "Date"
+
+msgid "teammanager.association_history.column_actor"
+msgstr "Actor"
+
+msgid "teammanager.association_history.column_action"
+msgstr "Action"
+
+msgid "teammanager.association_history.column_changes"
+msgstr "Changes"
+
+msgid "teammanager.association_history.column_note"
+msgstr "Note"
+
+msgid "teammanager.association_history.unknown_actor"
+msgstr "Unknown"
+
+msgid "teammanager.association_history.empty"
+msgstr "No history yet."
+
+msgid "teammanager.association_history.pagination"
+msgstr "Pagination"
+
+msgid "teammanager.association_history.previous"
+msgstr "Previous"
+
+msgid "teammanager.association_history.next"
+msgstr "Next"
+
 msgid "teammanager.association_index.meta_description"
 msgstr "Overview of all associations, leagues and clubs on LeagueSphere."
 
@@ -383,12 +496,6 @@ msgstr ""
 
 msgid "teammanager.association_index.empty"
 msgstr "No associations available."
-
-msgid "teammanager.club_detail.edit_link"
-msgstr "Edit club"
-
-msgid "teammanager.club_detail.history_link"
-msgstr "History"
 
 msgid "teammanager.club_detail.club_address"
 msgstr "Club address"
