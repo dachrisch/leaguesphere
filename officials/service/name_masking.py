@@ -11,6 +11,9 @@ the number of rows. A test compares it with ``can()`` game by game.
 
 - a ``sys`` grant (``OFFICIALS_COORDINATOR``, ``SYSTEM_ADMIN``: everywhere, D38);
 - a league grant of the game's league (``LEAGUE_ADMIN``);
+- an association grant reaching the game's owned league or a member club's
+  team (``ASSOCIATION_ADMIN``/``ASSOCIATION_OFFICIALS`` via
+  ``Scopes.association_ids``);
 - a team grant of the officiating team or of a team playing in the game
   (``TEAM_MANAGER``: own team's games, D37);
 - the referee signed up for the game's gameday in time with a licence valid on
@@ -32,7 +35,9 @@ from django.conf import settings
 from django.utils import timezone
 
 from core.authz import OFF, ON, SHADOW, Actor, mode_for, scopes_for, shadow_compare
-from gamedays.models import Gameday, Gameinfo, Gameresult, Team
+from django.db.models import Q
+
+from gamedays.models import Club, Gameday, Gameinfo, Gameresult, League, Team
 from gamedays.service.season import current_league_ids_by_team
 from officials.models import Official, OfficialGamedaySignup, OfficialLicenseHistory
 from officials.service.license_validity import is_valid_on
@@ -108,6 +113,29 @@ def _signed_up_gamedays(
     return frozenset(signed)
 
 
+def _association_scope(
+    actor: Actor, association_ids: FrozenSet[int]
+) -> tuple[FrozenSet[int], FrozenSet[int]]:
+    """Owned leagues and member-club teams of associations, cached per request."""
+    key = ("association_scope", tuple(sorted(association_ids)))
+    cached = actor.cache.get(key)
+    if cached is None:
+        ids = sorted(association_ids)
+        leagues = frozenset(
+            League.objects.filter(association_id__in=ids).values_list("pk", flat=True)
+        )
+        teams = frozenset(
+            Team.objects.filter(
+                Q(club__association_id__in=ids) | Q(sg_clubs__association_id__in=ids)
+            )
+            .distinct()
+            .values_list("pk", flat=True)
+        )
+        cached = (leagues, teams)
+        actor.cache[key] = cached
+    return cached
+
+
 def kernel_reveals(actor: Actor, games: Iterable[GameRef]) -> Dict[int, bool]:
     """``can(actor, ACTION, game)`` for every game, by joins.
 
@@ -122,11 +150,18 @@ def kernel_reveals(actor: Actor, games: Iterable[GameRef]) -> Dict[int, bool]:
     if scopes.platform:
         return {game_id: True for game_id in games}
     teams = scopes.team_ids
+    association_leagues = frozenset()
+    association_teams = frozenset()
+    if scopes.association_ids:
+        association_leagues, association_teams = _association_scope(
+            actor, scopes.association_ids
+        )
+    playing_teams = teams | association_teams
     playing = frozenset()
-    if teams:
+    if playing_teams:
         playing = frozenset(
             Gameresult.objects.filter(
-                gameinfo_id__in=list(games), team_id__in=list(teams)
+                gameinfo_id__in=list(games), team_id__in=list(playing_teams)
             ).values_list("gameinfo_id", flat=True)
         )
     signed = frozenset()
@@ -137,7 +172,9 @@ def kernel_reveals(actor: Actor, games: Iterable[GameRef]) -> Dict[int, bool]:
     return {
         game_id: (
             game.league_id in scopes.league_ids
+            or game.league_id in association_leagues
             or game.officiating_team_id in teams
+            or game.officiating_team_id in association_teams
             or game_id in playing
             or game.gameday_id in signed
         )
@@ -219,6 +256,14 @@ def kernel_reveals_teams(
     if scopes.platform:
         return {team.pk: True for team in teams}
     sg_clubs_by_team = sg_clubs_by_team or {}
+    association_club_ids = frozenset()
+    if scopes.association_ids:
+        association_club_ids = frozenset(
+            Club.objects.filter(
+                association_id__in=sorted(scopes.association_ids)
+            ).values_list("pk", flat=True)
+        )
+    club_scope = scopes.club_ids | association_club_ids
 
     def club_ids_of(team):
         if team.is_sg:
@@ -228,7 +273,7 @@ def kernel_reveals_teams(
     return {
         team.pk: (
             team.pk in scopes.team_ids
-            or bool(club_ids_of(team) & scopes.club_ids)
+            or bool(club_ids_of(team) & club_scope)
             or bool(leagues.get(team.pk, frozenset()) & scopes.league_ids)
         )
         for team in teams

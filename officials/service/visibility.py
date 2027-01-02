@@ -74,6 +74,16 @@ def signup_league_ids(actor: Actor) -> FrozenSet[int]:
     return frozenset(leagues)
 
 
+def signup_association_ids(actor: Actor) -> FrozenSet[int]:
+    """The associations whose gameday signups the actor may see."""
+    if not actor.is_user:
+        return frozenset()
+    associations = set()
+    for action in DEPARTMENT_ACTIONS:
+        associations |= scopes_for(actor, action).association_ids
+    return frozenset(associations)
+
+
 def signup_q(actor: Actor) -> Q:
     """The signups ``actor`` may see, as a ``Query`` (R5-3, R49).
 
@@ -89,6 +99,17 @@ def signup_q(actor: Actor) -> Q:
     leagues = signup_league_ids(actor)
     if leagues:
         visible |= Q(gameday__league_id__in=sorted(leagues))
+    associations = signup_association_ids(actor)
+    if associations:
+        ids = sorted(associations)
+        visible |= (
+            Q(gameday__league__association_id__in=ids)
+            | Q(gameday__gameinfo__gameresult__team__club__association_id__in=ids)
+            | Q(
+                gameday__gameinfo__gameresult__team__is_sg=True,
+                gameday__gameinfo__gameresult__team__sg_clubs__association_id__in=ids,
+            )
+        )
     return visible
 
 

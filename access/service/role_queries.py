@@ -10,6 +10,7 @@ from typing import Dict, FrozenSet, List, Set, Tuple
 
 from access import actions as catalogue
 from access.models import Grant
+from django.db.models import Q
 from access.policy import grants_for
 from access.predicates import current_leagues
 from core.authz import Actor
@@ -44,7 +45,7 @@ def active_association_holders(association_id: int) -> Set[int]:
     """Pks of the active ``people.manage`` grants of an association."""
     return set(
         Grant.objects.filter(association_id=association_id, user__is_active=True)
-        .filter(action=PEOPLE)
+        .filter(Q(preset__in=catalogue.PRESETS_WITH_PEOPLE) | Q(action=PEOPLE))
         .values_list("pk", flat=True)
     )
 
