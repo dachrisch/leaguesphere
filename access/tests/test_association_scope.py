@@ -204,7 +204,7 @@ class AssociationDelegationTest(TestCase):
         )
 
     # query-assertion-exempt: R66 rule outcomes
-    def test_only_system_admin_grants_and_revokes_association_manager(self):
+    def test_plain_association_manager_cannot_grant_or_revoke_association_manager(self):
         w = self.w
         grant, created = Grant.objects.grant(
             self.target,
@@ -227,11 +227,13 @@ class AssociationDelegationTest(TestCase):
                 association=w.association,
                 by=self.manager,
             )
+        with pytest.raises(DelegationError):
+            Grant.objects.revoke(grant, by=self.manager)
         Grant.objects.revoke(grant, by=self.sa)
         assert not Grant.objects.filter(pk=grant.pk).exists()
 
     # query-assertion-exempt: R66 rule outcomes
-    def test_association_people_manager_grants_single_action_but_not_the_preset(self):
+    def test_association_people_manager_grants_actions_and_association_presets(self):
         w = self.w
         pm = User.objects.create_user("assoc-pm")
         Grant.objects.grant(
@@ -247,13 +249,20 @@ class AssociationDelegationTest(TestCase):
             by=pm,
         )
         assert created and action_grant.association_id == w.association.pk
-        with pytest.raises(DelegationError):
-            Grant.objects.grant(
-                self.target,
-                preset="ASSOCIATION_MANAGER",
-                association=w.association,
-                by=pm,
-            )
+        preset_grant, created = Grant.objects.grant(
+            self.target,
+            preset="ASSOCIATION_MANAGER",
+            association=w.association,
+            by=pm,
+        )
+        assert created and preset_grant.association_id == w.association.pk
+        admin_grant, created = Grant.objects.grant(
+            self.target,
+            preset="ASSOCIATION_ADMIN",
+            association=w.association,
+            by=pm,
+        )
+        assert created and admin_grant.association_id == w.association.pk
         Grant.objects.revoke(action_grant, by=pm)
         assert not Grant.objects.filter(pk=action_grant.pk).exists()
         with pytest.raises(DelegationError):
@@ -263,9 +272,18 @@ class AssociationDelegationTest(TestCase):
                 association=w.association2,
                 by=pm,
             )
+        with pytest.raises(DelegationError):
+            Grant.objects.grant(
+                self.target,
+                preset="ASSOCIATION_MANAGER",
+                association=w.association2,
+                by=pm,
+            )
 
     # query-assertion-exempt: rule outcomes only
-    def test_association_manager_is_only_revoked_by_a_system_admin(self):
+    def test_association_people_manager_and_system_admin_revoke_association_manager(
+        self,
+    ):
         w = self.w
         pm = User.objects.create_user("assoc-revoke-pm")
         Grant.objects.grant(
@@ -277,8 +295,16 @@ class AssociationDelegationTest(TestCase):
             association=w.association,
             by=SYSTEM,
         )
-        with pytest.raises(DelegationError):
-            Grant.objects.revoke(grant, by=pm)
+        rows = {row.pk: row for row in roles.grants_in(Actor(user=pm), w.association)}
+        assert rows[grant.pk].revocable
+        roles.revoke(Actor(user=pm), w.association, grant.pk)
+        assert not Grant.objects.filter(pk=grant.pk).exists()
+        second, _ = Grant.objects.grant(
+            self.target,
+            preset="ASSOCIATION_MANAGER",
+            association=w.association,
+            by=SYSTEM,
+        )
         rows = roles.grants_of(Actor(user=self.sa), self.target)
         assert any(
             row.scope_kind == "association" and row.scope_id == w.association.pk
@@ -293,8 +319,8 @@ class AssociationDelegationTest(TestCase):
         assert role_admin.search_associations(no_assoc_pm, "World") == []
         with pytest.raises(roles.RoleError):
             invitations.pending_in(w.association)
-        roles.revoke(Actor(user=self.sa), w.association, grant.pk)
-        assert not Grant.objects.filter(pk=grant.pk).exists()
+        roles.revoke(Actor(user=self.sa), w.association, second.pk)
+        assert not Grant.objects.filter(pk=second.pk).exists()
         action_grant, _ = Grant.objects.grant(
             self.target,
             action="flagfun.manage",
@@ -449,7 +475,7 @@ class AssociationRolesPageTest(TestCase):
         self.client.force_login(pm)
         page = self.client.get(self.url())
         assert page.status_code == 200
-        assert "ASSOCIATION_MANAGER" not in [o.key for o in page.context["presets"]]
+        assert "ASSOCIATION_MANAGER" in [o.key for o in page.context["presets"]]
         assert "people.manage" in [o.key for o in page.context["single_actions"]]
         assert "flagfun.manage" not in [o.key for o in page.context["single_actions"]]
         assert roles.manages_people(Actor(user=pm))

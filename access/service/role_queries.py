@@ -11,7 +11,7 @@ from typing import Dict, FrozenSet, List, Set, Tuple
 from access import actions as catalogue
 from access.models import Grant
 from django.db.models import Q
-from access.policy import grants_for
+from access.policy import _holds, grants_for
 from access.predicates import current_leagues
 from core.authz import Actor
 from gamedays.models import Association, League, SeasonLeagueTeam, Team
@@ -30,15 +30,9 @@ def association_people_ids(actor: Actor) -> Set[int]:
 
 
 def reaches_association(actor: Actor, association_id: int) -> bool:
-    """May the actor's ``people.manage`` act on this association?"""
-    return any(
-        PEOPLE in h.actions
-        and (
-            h.scope == catalogue.PLATFORM
-            or (h.scope == catalogue.ASSOCIATION and h.association_id == association_id)
-        )
-        for h in grants_for(actor)
-    )
+    """May the actor's ``people.manage`` act on this association (or a direct
+    child of an association they manage)?"""
+    return _holds(actor, PEOPLE, None, None, None, association_id)
 
 
 def active_association_holders(association_id: int) -> Set[int]:

@@ -15,6 +15,7 @@ from django.utils import timezone
 from core.authz import Actor
 from gameday_designer.models import ScheduleTemplate
 from gamedays.models import (
+    Association,
     Club,
     Gameday,
     Gameinfo,
@@ -195,6 +196,18 @@ def association_owned_league_ids(actor: Actor, association_id: int) -> FrozenSet
         )
         actor.cache[key] = ids
     return ids
+
+
+def association_parent_id(actor: Actor, association_id: int) -> Optional[int]:
+    """The association's parent id, cached per request."""
+    key = ("association_parent_id", int(association_id))
+    if key not in actor.cache:
+        actor.cache[key] = (
+            Association.objects.filter(pk=association_id)
+            .values_list("parent_id", flat=True)
+            .first()
+        )
+    return actor.cache[key]
 
 
 def association_member_club_ids(actor: Actor, association_id: int) -> FrozenSet[int]:

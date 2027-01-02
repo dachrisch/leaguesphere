@@ -43,6 +43,8 @@ A grant row holds either a named **preset** or **one single action**, always wit
 | `SCOREKEEPER` | `team` | `game.score` on games its team officiates, nothing else (D18) |
 | `OFFICIALS_COORDINATOR` | `sys` | `officials.manage`: licence check, Moodle report, unmasked official names across leagues, officials import (D13) |
 | `ASSOCIATION_MANAGER` | `association` | `flagfun.manage`: manages Flag & Fun tournament registrations of the association's teams; `TEAM_MANAGER`/`TEAM_ACCOUNT` carry `flagfun.register` for their own team (#3134) |
+| `ASSOCIATION_ADMIN` | `association` | `association.manage`, `people.manage` and `officials.read_unmasked` for the association's own leagues, member clubs and their teams; manages the association's roles, including its direct child associations' admin presets |
+| `ASSOCIATION_OFFICIALS` | `association` | `officials.manage` and `officials.read_unmasked` for the association's own leagues, member clubs and their teams |
 
 Presets are defined in code. Changing a preset changes it for everyone who holds it. The
 UI offers presets first and single actions for exceptions.
@@ -63,8 +65,23 @@ The five thesis roles stay the vocabulary. Only their storage changes.
 
 - A grantor may grant a preset or action in a scope only if they hold every action in it
   in a covering scope, plus `people.manage` there.
-- Nobody grants to themselves.
-- `LEAGUE_ADMIN` is granted only by `SYSTEM_ADMIN` or a league admin of the same league.
+- **Association R66 exception (#3568):** an **association-scoped** `people.manage`
+  grantor may grant presets within its reach without holding each action of the preset.
+  Only association grantors get this exception; league, club and team grantors keep the
+  strict rule above (for example, a league admin without `club.manage` still cannot
+  grant `CLUB_MANAGER`). Reach is never wider than the grantor's own organisation:
+  - association presets (`ASSOCIATION_ADMIN`, `ASSOCIATION_OFFICIALS`,
+    `ASSOCIATION_MANAGER`) on the own association and on direct child associations
+    (parents appoint child admins; a grandparent, sibling or unrelated association is
+    refused);
+  - `LEAGUE_ADMIN` on leagues with `League.association == own association`;
+  - `CLUB_MANAGER` on clubs with `Club.association == own association`;
+  - `TEAM_MANAGER`/`SCOREKEEPER` on member-club teams of the own association (the
+    current-season rule still applies);
+  - no role management inside child associations' leagues, clubs or teams, ever.
+- Nobody grants to themselves, including an association admin inside its own reach.
+- `LEAGUE_ADMIN` is granted only by `SYSTEM_ADMIN`, a league admin of the same league,
+  or an association-scoped `people.manage` grantor whose association owns the league.
 - A league admin may grant `CLUB_MANAGER` on a club whose team plays in that league:
   the league grant covers the club's current leagues (D32), and the ordinary
   delegation rule still requires every action of the preset plus `people.manage`
@@ -73,12 +90,16 @@ The five thesis roles stay the vocabulary. Only their storage changes.
   the SG teams the club co-owns (#3243), so a member club manager may also grant team
   roles on its SG team while every action of the preset remains required.
 - `OFFICIALS_COORDINATOR` is granted only by `SYSTEM_ADMIN`.
-- `ASSOCIATION_MANAGER` is granted only by `SYSTEM_ADMIN`; its grant/revoke
-  needs `people.manage` in the association scope, which only a platform grant or
-  an association-scoped `people.manage` grant covers. `people.manage` is
-  grantable at association scope so an association can manage its own roles.
+- `ASSOCIATION_MANAGER` is granted by `SYSTEM_ADMIN` or an association-scoped
+  `people.manage` grantor on its own association or a direct child association; its
+  grant/revoke needs `people.manage` in the association scope, which a platform grant,
+  `ASSOCIATION_ADMIN`, or an association-scoped `people.manage` grant covers. A plain
+  `ASSOCIATION_MANAGER` (which holds only `flagfun.manage`) cannot grant or revoke it.
+  The same grantor may appoint `ASSOCIATION_ADMIN` and `ASSOCIATION_OFFICIALS`.
+  `people.manage` is grantable at association scope so an association can manage its
+  own roles.
 - The last holder of `people.manage` in a league, club or association cannot be
-  removed.
+  removed (an association `ASSOCIATION_ADMIN` counts as a `people.manage` holder).
 - Every grant and revoke is audited.
 
 ### The kernel is object-bound (D19)
@@ -89,10 +110,14 @@ the gameday signup). A team manager of team X is denied on team Y in the same le
 a club manager of club X is denied on club Y and on unrelated leagues. The club's
 reach includes its own teams and the SG teams the club co-owns (#3243); SG membership
 never merges member clubs into one Verein for §59. An association grant reaches the
-association itself and association-owned rows (`association_id`, e.g. a Flag & Fun
-registration) for `flagfun.manage`; it is not league-scoped and cannot grant team
-rights. `TEAM_MANAGER` and `TEAM_ACCOUNT` register their own team for Flag & Fun
-(`flagfun.register`), while `LEAGUE_ADMIN` deliberately does not hold it.
+association's own dashboard and its own leagues, member clubs, their teams and their
+gamedays/games; a direct child association matches only `people.manage` (for appointing
+its admin presets), never its leagues, clubs or teams. Association-owned rows
+(`association_id`, e.g. a Flag & Fun registration) stay reachable for `flagfun.manage`.
+`ASSOCIATION_ADMIN` also sees unmasked officials where it reaches; nested association
+content is denied to the parent. `TEAM_MANAGER` and `TEAM_ACCOUNT` register their own
+team for Flag & Fun (`flagfun.register`), while `LEAGUE_ADMIN` deliberately does not
+hold it.
 
 ### Scorekeeping (D18)
 
