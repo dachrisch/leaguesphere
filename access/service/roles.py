@@ -528,7 +528,7 @@ def revoke_grant(
         list(
             Grant.objects.select_for_update()
             .filter(association_id=row.association_id)
-            .filter(Q(action=PEOPLE))
+            .filter(Q(preset__in=catalogue.PRESETS_WITH_PEOPLE) | Q(action=PEOPLE))
             .values_list("pk", flat=True)
         )
     holders = (
@@ -787,6 +787,13 @@ def revoke(actor: Actor, scope, grant_pk: int) -> Grant:
             Grant.objects.select_for_update()
             .filter(club=club)
             .filter(Q(preset="CLUB_MANAGER") | Q(action=PEOPLE))
+            .values_list("pk", flat=True)
+        )
+    elif association is not None:
+        list(
+            Grant.objects.select_for_update()
+            .filter(association=association)
+            .filter(Q(preset__in=catalogue.PRESETS_WITH_PEOPLE) | Q(action=PEOPLE))
             .values_list("pk", flat=True)
         )
     row = (

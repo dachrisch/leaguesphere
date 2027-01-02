@@ -183,6 +183,51 @@ def template_league_ids(actor: Actor, template: ScheduleTemplate) -> FrozenSet[i
     )
 
 
+def association_owned_league_ids(actor: Actor, association_id: int) -> FrozenSet[int]:
+    """Leagues owned by an association (``League.association``), cached per request."""
+    key = ("association_owned_league_ids", int(association_id))
+    ids = actor.cache.get(key)
+    if ids is None:
+        ids = frozenset(
+            League.objects.filter(association_id=association_id).values_list(
+                "pk", flat=True
+            )
+        )
+        actor.cache[key] = ids
+    return ids
+
+
+def association_member_club_ids(actor: Actor, association_id: int) -> FrozenSet[int]:
+    """Clubs belonging to an association, cached per request."""
+    key = ("association_member_club_ids", int(association_id))
+    ids = actor.cache.get(key)
+    if ids is None:
+        ids = frozenset(
+            Club.objects.filter(association_id=association_id).values_list(
+                "pk", flat=True
+            )
+        )
+        actor.cache[key] = ids
+    return ids
+
+
+def association_member_team_ids(actor: Actor, association_id: int) -> FrozenSet[int]:
+    """Teams of the association's clubs (including SG co-owned teams), cached per request."""
+    key = ("association_member_team_ids", int(association_id))
+    ids = actor.cache.get(key)
+    if ids is None:
+        ids = frozenset(
+            Team.objects.filter(
+                Q(club__association_id=association_id)
+                | Q(sg_clubs__association_id=association_id)
+            )
+            .distinct()
+            .values_list("pk", flat=True)
+        )
+        actor.cache[key] = ids
+    return ids
+
+
 def is_author(actor: Actor, obj: Any) -> bool:
     """The actor created the gameday (D36); for a game, its gameday."""
     gameday = gameday_of(obj)
@@ -245,6 +290,20 @@ def is_completed(game: Any) -> bool:
         isinstance(game, Gameinfo)
         and (game.status or "").strip().lower() == Gameinfo.STATUS_COMPLETED
     )
+
+
+def teams_playing(actor: Actor, game: Any) -> FrozenSet[int]:
+    """The teams playing in a game (``Gameresult`` rows), cached per request."""
+    key = ("teams_playing", game.pk)
+    teams = actor.cache.get(key)
+    if teams is None:
+        teams = frozenset(
+            Gameresult.objects.filter(gameinfo_id=game.pk).values_list(
+                "team_id", flat=True
+            )
+        )
+        actor.cache[key] = teams
+    return teams
 
 
 def teams_on_gameday(actor: Actor, gameday: Gameday) -> FrozenSet[int]:

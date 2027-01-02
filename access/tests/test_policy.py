@@ -46,6 +46,7 @@ def cases(w):
         "people.manage": dict(obj=w.x),
         "flagfun.register": dict(obj=w.x),
         "flagfun.manage": dict(obj=w.association),
+        "association.manage": dict(obj=w.association),
     }
 
 

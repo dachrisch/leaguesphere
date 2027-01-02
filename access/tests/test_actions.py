@@ -69,7 +69,11 @@ class TestCatalogue(SimpleTestCase):
         preset = c.PRESETS["ASSOCIATION_MANAGER"]
         assert preset.scope == c.ASSOCIATION
         assert preset.actions == {"flagfun.manage"}
-        assert c.ASSOCIATION_PRESETS == ("ASSOCIATION_MANAGER",)
+        assert c.ASSOCIATION_PRESETS == (
+            "ASSOCIATION_MANAGER",
+            "ASSOCIATION_ADMIN",
+            "ASSOCIATION_OFFICIALS",
+        )
         assert c.ACTION_AREA["flagfun.register"] == "gamedays"
         assert c.ACTION_AREA["flagfun.manage"] == "misc"
 

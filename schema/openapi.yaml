@@ -5550,6 +5550,8 @@ components:
             - TEAM_ACCOUNT
             - OFFICIALS_COORDINATOR
             - ASSOCIATION_MANAGER
+            - ASSOCIATION_ADMIN
+            - ASSOCIATION_OFFICIALS
             type: string
             description: |-
               * `SYSTEM_ADMIN` - SYSTEM_ADMIN
@@ -5560,7 +5562,9 @@ components:
               * `TEAM_ACCOUNT` - TEAM_ACCOUNT
               * `OFFICIALS_COORDINATOR` - OFFICIALS_COORDINATOR
               * `ASSOCIATION_MANAGER` - ASSOCIATION_MANAGER
-            x-spec-enum-id: e78f2371921d6044
+              * `ASSOCIATION_ADMIN` - ASSOCIATION_ADMIN
+              * `ASSOCIATION_OFFICIALS` - ASSOCIATION_OFFICIALS
+            x-spec-enum-id: 91b5341135b06a76
         teams:
           type: array
           items:
@@ -5608,6 +5612,7 @@ components:
             - league.create
             - platform.configure
             - people.manage
+            - association.manage
             - flagfun.register
             - flagfun.manage
             type: string
@@ -5639,9 +5644,10 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
+              * `association.manage` - association.manage
               * `flagfun.register` - flagfun.register
               * `flagfun.manage` - flagfun.manage
-            x-spec-enum-id: 2ab69eba76bbd0b1
+            x-spec-enum-id: cc20742bb507bfca
         teams:
           type: array
           items:
@@ -5698,6 +5704,7 @@ components:
             - league.create
             - platform.configure
             - people.manage
+            - association.manage
             - flagfun.register
             - flagfun.manage
             type: string
@@ -5729,9 +5736,10 @@ components:
               * `league.create` - league.create
               * `platform.configure` - platform.configure
               * `people.manage` - people.manage
+              * `association.manage` - association.manage
               * `flagfun.register` - flagfun.register
               * `flagfun.manage` - flagfun.manage
-            x-spec-enum-id: 2ab69eba76bbd0b1
+            x-spec-enum-id: cc20742bb507bfca
       required:
       - actions
       - id

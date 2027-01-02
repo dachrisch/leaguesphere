@@ -27,7 +27,7 @@ from django.contrib.auth import get_user_model
 from access import actions as catalogue
 from access import predicates
 from core.authz import Actor, Scopes
-from gamedays.models import Association, Gameday, Gameinfo, Team
+from gamedays.models import Association, Club, Gameday, Gameinfo, League, Team
 
 GAME_ACTIONS = frozenset(
     {"game.score", "game.assign_officials", "passcheck.run", "passcheck.read"}
@@ -232,6 +232,68 @@ def _club_rule(actor: Actor, action: str, club_id: int, obj: Any, league: Any) -
     return bool(explicit & predicates.club_league_ids(actor, club_id))
 
 
+def _association_rule(
+    actor: Actor, action: str, association_id: int, obj: Any, league: Any
+) -> bool:
+    """Does an association-scoped grant of ``association_id`` reach ``obj``?
+
+    The association itself matches; a direct child association matches only
+    ``people.manage`` (parents appoint the child's admin, not its content).
+    Owned leagues, clubs and member-club teams (including SG co-owned teams)
+    match, as do gamedays and games of owned leagues or with a participating
+    member-club team. Association-owned rows (e.g. Flag & Fun registrations)
+    stay reachable for ``flagfun.manage``.
+    """
+    if isinstance(obj, Association):
+        if obj.pk == association_id:
+            return True
+        return (
+            action == "people.manage"
+            and obj.parent_id is not None
+            and obj.parent_id == association_id
+        )
+    if isinstance(obj, League):
+        return obj.association_id == association_id
+    if isinstance(obj, Club):
+        return obj.association_id == association_id
+    if isinstance(obj, Team):
+        clubs = predicates.team_club_ids(actor, obj.pk, obj)
+        return bool(
+            clubs & predicates.association_member_club_ids(actor, association_id)
+        )
+    if isinstance(obj, Gameinfo):
+        if obj.gameday.league_id in predicates.association_owned_league_ids(
+            actor, association_id
+        ):
+            return True
+        member_teams = predicates.association_member_team_ids(actor, association_id)
+        if not member_teams:
+            return False
+        return predicates.officiating_team(obj) in member_teams or bool(
+            predicates.teams_playing(actor, obj) & member_teams
+        )
+    if isinstance(obj, Gameday):
+        if obj.league_id in predicates.association_owned_league_ids(
+            actor, association_id
+        ):
+            return True
+        member_teams = predicates.association_member_team_ids(actor, association_id)
+        if not member_teams:
+            return False
+        return bool(predicates.teams_on_gameday(actor, obj) & member_teams)
+    if obj is None:
+        if league is None:
+            return False
+        league_id = predicates.pk(league)
+        return league_id in predicates.association_owned_league_ids(
+            actor, association_id
+        )
+    return (
+        action == "flagfun.manage"
+        and getattr(obj, "association_id", None) == association_id
+    )
+
+
 def _matches(actor: Actor, action: str, held: Held, obj: Any, league: Any) -> bool:
     if held.scope == catalogue.PLATFORM:
         return True
@@ -240,14 +302,7 @@ def _matches(actor: Actor, action: str, held: Held, obj: Any, league: Any) -> bo
     if held.scope == catalogue.CLUB:
         return _club_rule(actor, action, held.club_id, obj, league)
     if held.scope == catalogue.ASSOCIATION:
-        if isinstance(obj, Association):
-            return obj.pk == held.association_id
-        # A FlagFunRegistration-shaped object (or any future association-owned
-        # row) carries ``association_id``; association grants manage those.
-        return (
-            action == "flagfun.manage"
-            and getattr(obj, "association_id", None) == held.association_id
-        )
+        return _association_rule(actor, action, held.association_id, obj, league)
     explicit = frozenset() if league is None else frozenset({predicates.pk(league)})
     return _team_rule(actor, action, held.team_id, obj, explicit)
 

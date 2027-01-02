@@ -111,6 +111,7 @@ _ACTIONS = (
         LEAGUE,
         CLUB,
         TEAM,
+        ASSOCIATION,
     ),
     _a(
         "officials.manage",
@@ -118,6 +119,7 @@ _ACTIONS = (
         "Officials department",
         PLATFORM,
         LEAGUE,
+        ASSOCIATION,
     ),
     # reports, analytics and tools (R3-9, platform area `misc`)
     _a("matchreport.read", "Spielberichte ansehen", "View match reports", LEAGUE),
@@ -140,6 +142,12 @@ _ACTIONS = (
         LEAGUE,
         CLUB,
         TEAM,
+        ASSOCIATION,
+    ),
+    _a(
+        "association.manage",
+        "Verband verwalten",
+        "Manage association",
         ASSOCIATION,
     ),
     # Flag & Fun tournament registration
@@ -222,6 +230,10 @@ _SCOREKEEPER = frozenset(
 )
 _OFFICIALS_COORDINATOR = frozenset({"officials.manage", "officials.read_unmasked"})
 _ASSOCIATION_MANAGER = frozenset({"flagfun.manage"})
+_ASSOCIATION_ADMIN = frozenset(
+    {"association.manage", "people.manage", "officials.read_unmasked"}
+)
+_ASSOCIATION_OFFICIALS = frozenset({"officials.manage", "officials.read_unmasked"})
 
 _PRESETS = (
     PresetDef("SYSTEM_ADMIN", "Systemadmin", "System admin", PLATFORM, _ALL),
@@ -245,6 +257,20 @@ _PRESETS = (
         "State association Flag & Fun",
         ASSOCIATION,
         _ASSOCIATION_MANAGER,
+    ),
+    PresetDef(
+        "ASSOCIATION_ADMIN",
+        "Verbandsadmin",
+        "Association admin",
+        ASSOCIATION,
+        _ASSOCIATION_ADMIN,
+    ),
+    PresetDef(
+        "ASSOCIATION_OFFICIALS",
+        "Verbands-Schiedsrichterkoordination",
+        "Association officials coordinator",
+        ASSOCIATION,
+        _ASSOCIATION_OFFICIALS,
     ),
 )
 PRESETS: Dict[str, PresetDef] = {p.key: p for p in _PRESETS}
@@ -349,6 +375,7 @@ ACTION_AREA = {
     "league.create": "admin",
     "platform.configure": "admin",
     "people.manage": "people",
+    "association.manage": "misc",
     "flagfun.register": "gamedays",
     "flagfun.manage": "misc",
 }
