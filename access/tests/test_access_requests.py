@@ -1,7 +1,6 @@
 """R4-7: access requests with derived approvers (R40, R66, R70, D34, D44)."""
 
 from datetime import timedelta
-import re
 from io import StringIO
 
 from django.contrib.auth.models import User
@@ -260,7 +259,7 @@ class FileAndDecideTest(RequestTestBase):
 
 
 class PagesTest(RequestTestBase):
-    # query-assertion-exempt: the page is measured through the request-form tests below
+    # query-assertion-exempt: the page is measured through the my-access tests below
     def test_my_access_shows_roles_and_requests_without_a_request_form(self):
         url = reverse("access-my") + f"?action=roster.edit&scope=team:{self.w.x.pk}"
         response = self.get(self.target, url)
@@ -269,12 +268,7 @@ class PagesTest(RequestTestBase):
         assert 'id="request-form"' not in body
         assert 'name="request-scope"' not in body
         assert "Meine Rollen" in body and "Meine Anfragen" in body
-        self.client.post(
-            reverse("access-people"),
-            {"scope": f"team:{self.w.x.pk}", "role": "roster.edit", "reason": "x"},
-        )
-        row = AccessRequest.objects.get(requester=self.target)
-        assert (row.action, row.reason) == ("roster.edit", "x")
+        row = self.file(self.target, "roster.edit", f"team:{self.w.x.pk}", "x")
         response = self.client.post(
             reverse("access-my"), {"withdraw": row.pk}, follow=True
         )
@@ -283,53 +277,38 @@ class PagesTest(RequestTestBase):
         assert response.status_code == 303
         assert response["Location"] == reverse("access-my")
 
-    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
+    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_shows_roles_and_requests_without_a_request_form
     def test_my_access_names_the_held_scope(self):
         response = self.get(self.tm, reverse("access-my"))
         body = response.content.decode()
         assert self.w.x.name in body
         assert f"Team {self.w.x.pk}" not in body
 
-    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
-    def test_request_form_defaults_to_a_pair_the_server_accepts(self):
-        response = self.get(self.target, reverse("access-people"))
-        scope = response.context["selected_scope"]
-        role = response.context["selected_role"]
-        league, team = service.parse_scope(scope)
-        service.target(role, league, team)  # raises RequestError if it refuses
+    # query-assertion-exempt: page content only; the page cost is measured in test_my_access_names_the_held_scope
+    def test_people_page_has_no_request_form(self):
+        response = self.get(self.la, reverse("access-people"))
         body = response.content.decode()
-        assert 'id="request-form"' in body
-        assert re.search(rf'<option value="{scope}"[^>]*selected', body)
-        assert re.search(rf'<option value="{role}"[^>]*selected', body)
-        # every role says which scopes it fits, for the filter (and the text)
-        assert 'data-scope="team"' in body
-        assert 'data-scope="league"' in body
-        assert 'data-scope="platform"' in body
+        assert 'id="request-form"' not in body
+        assert 'name="request-scope"' not in body
+        assert "Recht beantragen" not in body
+        assert "Rechte beantragen" not in body
 
-    # query-assertion-exempt: page content only; the page cost is measured in test_request_form_on_people_page
-    def test_request_form_on_people_page_files_and_prefills(self):
-        url = reverse("access-people") + f"?action=roster.edit&scope=team:{self.w.x.pk}"
-        response = self.get(self.target, url)
-        assert response.status_code == 200
-        body = response.content.decode()
-        assert re.search(r'<option value="roster.edit"[^>]*selected', body)
-        assert re.search(rf'<option value="team:{self.w.x.pk}"[^>]*selected', body)
-        assert response.context["scopes"][0][0] == "A"
+    # query-assertion-exempt: write refusal outcome; no request row is created
+    def test_people_page_does_not_file_requests(self):
+        self.client.force_login(self.la)
         response = self.client.post(
             reverse("access-people"),
             {"scope": f"team:{self.w.x.pk}", "role": "roster.edit", "reason": "y"},
-            follow=True,
         )
-        assert response.status_code == 200
-        row = AccessRequest.objects.get(requester=self.target)
-        assert (row.action, row.reason) == ("roster.edit", "y")
+        assert response.status_code == 405
+        assert not AccessRequest.objects.exists()
 
     # query-assertion-exempt: page content only
-    def test_a_manager_sees_management_and_the_request_form_on_people_page(self):
+    def test_a_manager_sees_management_without_the_request_form_on_people_page(self):
         response = self.get(self.la, reverse("access-people"))
         body = response.content.decode()
         assert "Rollen-Verwaltung" in body
-        assert 'id="request-form"' in body
+        assert 'id="request-form"' not in body
         assert "A" in body
 
     # query-assertion-exempt: page content only; the inbox page cost is measured in test_inbox_page_approves
@@ -346,28 +325,14 @@ class PagesTest(RequestTestBase):
         assert "Munich Spatzen 2" in mine.content.decode()
 
     # query-assertion-exempt: refusal outcomes; the page is measured in the request-form tests above
-    def test_request_refusals(self):
+    def test_request_form_is_gone_and_refusals_keep_my_access_gate(self):
         self.client.force_login(self.target)
-        for scope in ("team:99999", f"team:{self.w.z.pk}", "game:1"):
-            response = self.client.post(
-                reverse("access-people"),
-                {"scope": scope, "role": "SCOREKEEPER"},
-                follow=True,
-            )
-            assert "nicht wählen" in response.content.decode()
         response = self.client.post(
             reverse("access-people"),
-            {"scope": "sys", "role": "platform.configure"},
-            follow=True,
+            {"scope": f"team:{self.w.x.pk}", "role": "roster.edit"},
         )
-        assert "so nicht beantragen" in response.content.decode()
+        assert response.status_code == 403
         assert not AccessRequest.objects.exists()
-        response = self.client.post(
-            reverse("access-people"),
-            {"scope": "sys", "role": "SYSTEM_ADMIN"},
-            follow=True,
-        )
-        assert "nicht beantragen" in response.content.decode()
         set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.client.get(reverse("access-my")).status_code == 404
         assert self.client.get(reverse("access-people")).status_code == 403

@@ -1,13 +1,10 @@
-"""Access requests: "my access", the request form and the requests hub.
+"""Access requests: "my access" and the requests hub.
 
 ``/access/my/`` shows the signed-in user's grants and requests; own open
-requests can be withdrawn there. Filing a request lives on ``/access/people/``
-(R4-7; R70, D34, D44): the form offers the leagues whose ``people`` area is
-*on* and the teams of their newest season, with the presets of D44, and a
-refusal from 403 (``?action=<key>&scope=<scope_key>``, R6-6) prefills it.
-``/requests/`` is the requests hub: it lists the open access requests the user
-may decide, with approve and deny, and points to the open player transfers and
-player change requests with their counts.
+requests can be withdrawn there. Request filing is not offered here or on
+``/access/people/``. ``/requests/`` is the requests hub: it lists the open
+access requests the user may decide, with approve and deny, and points to the
+open player transfers and player change requests with their counts.
 
 Both exist only while some league's ``people`` area is *on* (D33): before,
 ``/access/my/`` is a 404 and the hub refuses everyone, like the role pages.
@@ -23,7 +20,6 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import TemplateView
 
-from access import actions as catalogue
 from access.service import request_hub
 from access.service import requests as service
 from access.service.roles import label_of
@@ -32,18 +28,6 @@ from core.authz.views import CanRequiredMixin, actor_for
 from gamedays.models import Club, League, Team
 
 PER_PAGE = 25
-
-PRESET_KEYS = (
-    "TEAM_MANAGER",
-    "CLUB_MANAGER",
-    "SCOREKEEPER",
-    "LEAGUE_ADMIN",
-    "OFFICIALS_COORDINATOR",
-)
-
-
-def _preset_choices():
-    return [(key, label_of(key, None)) for key in PRESET_KEYS]
 
 
 def _held_label(held) -> str:
@@ -94,80 +78,6 @@ def _scope_names(held) -> dict:
             }
         )
     return names
-
-
-def _scope_types(key: str) -> str:
-    """The scope types a role can be requested in, space separated (the form's
-    ``data-scope``, for the client-side filter; the server still decides)."""
-    if key in catalogue.PRESETS:
-        return " ".join(
-            scope_type
-            for scope_type, preset_keys in service.REQUESTABLE_PRESETS.items()
-            if key in preset_keys
-        )
-    return " ".join(getattr(catalogue.ACTIONS.get(key), "scopes", ()))
-
-
-def request_form_context(request, scopes) -> dict:
-    """The request form's context for the people page."""
-    prefill_action = request.GET.get("action", "")
-    prefill_scope = request.GET.get("scope", "")
-    # A valid default pair (UI review #3146): the first offered scope and
-    # the first role that fits it, unless a 403 prefilled them.
-    offered = [choice.key for _name, choices in scopes for choice in choices]
-    offered.append("sys")
-    selected_scope = prefill_scope if prefill_scope in offered else offered[0]
-    scope_type = (
-        "platform" if selected_scope == "sys" else selected_scope.partition(":")[0]
-    )
-    preset_choices = _preset_choices()
-    selected_role = prefill_action or next(
-        (
-            key
-            for key, _label in preset_choices
-            if key in service.REQUESTABLE_PRESETS.get(scope_type, ())
-        ),
-        "",
-    )
-    return {
-        "scopes": scopes,
-        "presets": [(key, label, _scope_types(key)) for key, label in preset_choices],
-        "prefill_action": prefill_action,
-        "prefill_action_label": (
-            label_of(None, prefill_action)
-            if prefill_action in catalogue.ACTIONS
-            else ""
-        ),
-        "prefill_action_scopes": (
-            _scope_types(prefill_action) if prefill_action else ""
-        ),
-        "selected_scope": selected_scope,
-        "selected_role": selected_role,
-    }
-
-
-def file_request(actor, request) -> None:
-    """File the request posted by ``request_form``; errors become messages."""
-    try:
-        scope_key = request.POST.get("scope", "")
-        offered = {
-            choice.key
-            for _name, choices in service.requestable_scopes(actor)
-            for choice in choices
-        } | {"sys"}
-        if scope_key not in offered:  # only what the form offers (D44)
-            raise service.RequestError(_("access.requests.scope_not_offered"))
-        league, team, club = service.parse_scope_parts(scope_key)
-        key = request.POST.get("role", "")
-        target = service.target(key, league, team, club)
-        service.file(actor, target, request.POST.get("reason", ""))
-        messages.success(
-            request,
-            _("access.requests.filed")
-            % {"role": label_of(target.preset, target.action)},
-        )
-    except service.RequestError as error:
-        messages.error(request, str(error))
 
 
 class AccessIndexView(View):

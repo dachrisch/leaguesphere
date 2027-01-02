@@ -418,16 +418,11 @@ def _account_entries(request) -> List[Dict[str, Any]]:
                     section,
                 )
             )
-            if access.get("roles_url"):
-                roles_key = (
-                    "league_manager.nav.roles_manage"
-                    if access.get("manage_roles")
-                    else "league_manager.nav.roles_request"
-                )
+            if access.get("roles_url") and access.get("manage_roles"):
                 entries.append(
                     _account_entry(
                         "league_manager.nav.roles",
-                        translation.gettext(roles_key),
+                        translation.gettext("league_manager.nav.roles_manage"),
                         access["roles_url"],
                         section,
                     )

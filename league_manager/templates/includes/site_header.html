@@ -13,7 +13,6 @@
 {% translate "league_manager.nav.my_teams" as my_teams_label %}
 {% translate "league_manager.nav.my_accesses" as my_accesses_label %}
 {% translate "league_manager.nav.roles_manage" as roles_manage_label %}
-{% translate "league_manager.nav.roles_request" as roles_request_label %}
 {% translate "league_manager.nav.requests" as requests_label %}
 {% translate "league_manager.nav.view_as_user" as view_as_user %}
 {% translate "league_manager.nav.logout" as logout_label %}
@@ -136,7 +135,7 @@
             </a>
             {% if access.roles_url %}
             <a class="ls-account__item" href="{{ access.roles_url }}" id="roles-nav">
-                <span>{% if access.manage_roles %}{{ roles_manage_label }}{% else %}{{ roles_request_label }}{% endif %}</span>
+                <span>{{ roles_manage_label }}</span>
                 <i aria-hidden="true" class="bi bi-shield-lock"></i>
             </a>
             {% endif %}

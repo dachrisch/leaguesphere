@@ -105,6 +105,9 @@ msgstr "Konto"
 msgid "league_manager.nav.my_accesses"
 msgstr "Meine Zugänge"
 
+msgid "league_manager.nav.roles_manage"
+msgstr "Rollen verwalten"
+
 msgid "league_manager.nav.requests"
 msgstr "Anfragen"
 
@@ -137,11 +140,6 @@ msgstr "403 - Kein Zugriff"
 
 msgid "league_manager.error.403.detail"
 msgstr "Diese Seite oder Aktion ist für dein Konto nicht freigegeben."
-
-msgid "league_manager.error.403.request_hint"
-msgstr ""
-"Du kannst den fehlenden Zugang hier beantragen - jemand aus dem Team oder "
-"der Liga entscheidet darüber."
 
 msgid "league_manager.error.403.contact"
 msgstr "Melde dich an, oder wende dich an die Turnierleitung."
@@ -298,9 +296,6 @@ msgstr "Liveticker"
 msgid "league_manager.nav.live_prefix"
 msgstr "Live · "
 
-msgid "league_manager.access.request_access"
-msgstr "Zugang beantragen"
-
 msgid "league_manager.footer.imprint"
 msgstr "Impressum"
 
@@ -345,12 +340,6 @@ msgstr "Mein Konto"
 
 msgid "league_manager.nav.my_teams"
 msgstr "Meine Teams"
-
-msgid "league_manager.nav.roles_manage"
-msgstr "Rollen verwalten"
-
-msgid "league_manager.nav.roles_request"
-msgstr "Rollen beantragen"
 
 msgid "league_manager.nav.view_as_user"
 msgstr "Als Benutzer ansehen"

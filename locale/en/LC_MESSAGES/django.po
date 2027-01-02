@@ -103,6 +103,9 @@ msgstr "Account"
 msgid "league_manager.nav.my_accesses"
 msgstr "My access"
 
+msgid "league_manager.nav.roles_manage"
+msgstr "Manage roles"
+
 msgid "league_manager.nav.requests"
 msgstr "Requests"
 
@@ -135,11 +138,6 @@ msgstr "403 - Access denied"
 
 msgid "league_manager.error.403.detail"
 msgstr "This page or action is not available for your account."
-
-msgid "league_manager.error.403.request_hint"
-msgstr ""
-"You can request the missing access here - someone from the team or the "
-"league decides on it."
 
 msgid "league_manager.error.403.contact"
 msgstr "Sign in, or contact the tournament management."
@@ -292,9 +290,6 @@ msgstr "Live ticker"
 msgid "league_manager.nav.live_prefix"
 msgstr "Live · "
 
-msgid "league_manager.access.request_access"
-msgstr "Request access"
-
 msgid "league_manager.footer.imprint"
 msgstr "Legal notice"
 
@@ -339,12 +334,6 @@ msgstr "My account"
 
 msgid "league_manager.nav.my_teams"
 msgstr "My teams"
-
-msgid "league_manager.nav.roles_manage"
-msgstr "Manage roles"
-
-msgid "league_manager.nav.roles_request"
-msgstr "Request roles"
 
 msgid "league_manager.nav.view_as_user"
 msgstr "View as user"

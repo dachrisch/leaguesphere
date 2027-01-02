@@ -58,11 +58,12 @@ def _compute_access_header(request) -> Optional[Dict]:
     approver = requests.manages_people(actor)
     result = {
         "my_url": reverse("access-my"),
-        "roles_url": reverse("access-people"),
         "manage_roles": approver,
         "inbox_url": reverse("requests-inbox") if approver else None,
         "count": _count(actor) if approver else 0,
     }
+    if approver:
+        result["roles_url"] = reverse("access-people")
     from access.impersonation import is_system_admin
 
     # F5 (#3476): a SYSTEM_ADMIN gets the "view as user" entry; the grant cache

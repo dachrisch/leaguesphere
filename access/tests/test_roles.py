@@ -380,9 +380,9 @@ class IndexTest(RolesTestBase):
         Grant.objects.grant(sa, preset="SYSTEM_ADMIN", by=SYSTEM)
         self.client.force_login(sa)
         pin_request_path_caches()
-        # session, user, grants, leagues, rollout rows, the requestable
-        # scopes, the associations list, the league menu
-        with self.assertNumQueries(9):
+        # session, user, grants, leagues, rollout rows, the associations
+        # list, the league menu
+        with self.assertNumQueries(7):
             response = self.client.get(reverse("access-people"))
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         response = self.get(self.tm, reverse("access-people"))
@@ -390,14 +390,12 @@ class IndexTest(RolesTestBase):
         response = self.get(self.la, reverse("access-people"))
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
 
-    def test_index_serves_the_request_form_without_managed_scopes(self):
+    # query-assertion-exempt: refusal outcome; the index page cost is measured in test_index_lists_only_scopes_that_are_on
+    def test_index_refuses_users_without_managed_scopes(self):
         self.on()
         response = self.get(self.target, reverse("access-people"))
-        assert response.status_code == 200
-        assert response.context["manage_roles"] is False
-        assert "Recht beantragen" in response.content.decode()
-        assert 'id="request-form"' in response.content.decode()
-        assert response.context["scopes"]
+        assert response.status_code == 403
+        assert 'id="request-form"' not in response.content.decode()
         set_rollout(league=self.w.a, area="people", mode="shadow")
         assert self.get(self.target, reverse("access-people")).status_code == 403
 
@@ -416,8 +414,8 @@ class IndexSearchTest(RolesTestBase):
         pin_request_path_caches()
         # the scopes are loaded as before, filtered in Python; F5 adds the
         # account, team, club and association search queries of a platform
-        # manager and the request form asks for the requestable scopes
-        with self.assertNumQueries(13):
+        # manager
+        with self.assertNumQueries(11):
             response = self.client.get(reverse("access-people"), {"q": "A"})
         assert [lg.name for lg in response.context["leagues"]] == ["A"]
         assert response.context["query"] == "A"
@@ -439,9 +437,9 @@ class IndexSearchTest(RolesTestBase):
         assert response.status_code == 200
         assert [t.pk for t in response.context["teams"]] == [self.w.x.pk]
         # session, user, grants, the league, rollout, the reachable scope ids
-        # (season/teams/SLT rows + the clubs/people searches), the requestable
-        # scopes, the league menu: constant in the number of teams/people
-        other = self.get(self.la, reverse("access-people") + "?q=zzz", queries=15)
+        # (season/teams/SLT rows + the clubs/people searches), the league menu:
+        # constant in the number of teams/people
+        other = self.get(self.la, reverse("access-people") + "?q=zzz", queries=13)
         assert other.context["teams"] == []
 
     def test_search_without_a_match_keeps_the_page(self):
@@ -459,14 +457,11 @@ class IndexSearchTest(RolesTestBase):
         assert 'name="q"' in body and 'value="X"' in body
         assert 'for="scope-search"' in body
 
+    # query-assertion-exempt: refusal outcome; the index page cost is measured in test_index_lists_only_scopes_that_are_on
     def test_search_does_not_bypass_the_scope_decision(self):
         response = self.get(self.target, reverse("access-people") + "?q=a")
-        assert response.status_code == 200
-        assert response.context["leagues"] == []
-        assert response.context["teams"] == []
-        assert response.context["clubs"] == []
-        assert response.context["people"] == []
-        assert 'id="request-form"' in response.content.decode()
+        assert response.status_code == 403
+        assert 'id="request-form"' not in response.content.decode()
 
 
 class MenuTest(RolesTestBase):

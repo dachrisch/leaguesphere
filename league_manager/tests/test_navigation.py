@@ -359,7 +359,7 @@ class AccountEntryTests(SimpleTestCase):
         assert "account-league-manager-nav-my-accesses" in accounts
         assert "account-league-manager-nav-requests" not in accounts
 
-    def test_roles_entry_requests_roles_without_people_manage(self):
+    def test_roles_entry_is_omitted_without_people_manage(self):
         user = SimpleNamespace(is_authenticated=True)
         access = {
             "my_url": reverse("access-my"),
@@ -371,9 +371,9 @@ class AccountEntryTests(SimpleTestCase):
         with translation.override("de"):
             catalogue = self._build(user, access=access)
 
-        roles = self._accounts(catalogue)["account-league-manager-nav-roles"]
-        assert roles["label"] == "Rollen beantragen"
-        assert roles["url"] == access["roles_url"]
+        accounts = self._accounts(catalogue)
+        assert "account-league-manager-nav-roles" not in accounts
+        assert "Rollen beantragen" not in str(accounts)
 
     def test_english_labels_come_from_the_catalog(self):
         with translation.override("en"):
@@ -521,7 +521,6 @@ class AccessHeaderMemoizationTests(SimpleTestCase):
             ):
                 assert access_header({"request": request}) == {
                     "my_url": reverse("access-my"),
-                    "roles_url": reverse("access-people"),
                     "manage_roles": False,
                     "inbox_url": None,
                     "count": 0,

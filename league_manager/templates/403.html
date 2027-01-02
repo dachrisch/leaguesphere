@@ -8,11 +8,8 @@
         {% refusal_sentence request.authz_refusal as refusal_text %}
         {% if refusal_text %}
             <p>{{ refusal_text }}</p>
-            <p class="mb-2">{% translate "league_manager.error.403.request_hint" %}</p>
-            {% include "includes/request_access.html" with refusal=request.authz_refusal %}
-        {% else %}
-            <p>{% translate "league_manager.error.403.contact" %}</p>
         {% endif %}
+        <p class="mb-2">{% translate "league_manager.error.403.contact" %}</p>
     </div>
 </article>
 {% endblock content %}
