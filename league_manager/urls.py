@@ -98,6 +98,7 @@ from gamedays.service.team_urls import (
     TEAM_DASHBOARD_URL,
 )
 from teammanager.club_detail import clubdetail
+from teammanager.association_detail import association_detail
 from teammanager.association_index import association_index
 from teammanager.club_history import ClubHistoryView
 from teammanager.club_index import club_index
@@ -258,6 +259,11 @@ urlpatterns = [
     # under /teammanager/: they are fan-facing pages, the views live in
     # teammanager.
     path("association/", association_index, name="association-list"),
+    path(
+        "association/<slug:slug>/",
+        association_detail,
+        name="association-detail",
+    ),
     path("club/", club_index, name="club-list"),
     path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
     path(
