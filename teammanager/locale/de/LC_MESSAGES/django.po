@@ -18,9 +18,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "teammanager.association_index.title"
-msgstr "Verbände"
-
 msgid "teammanager.club_detail.category_adults"
 msgstr "Erwachsene"
 
@@ -32,6 +29,15 @@ msgstr "Jugend"
 
 msgid "teammanager.club_detail.category_unknown"
 msgstr "Ohne Kategorie"
+
+msgid "teammanager.association_detail.license_total"
+msgstr "Gesamt"
+
+msgid "teammanager.association_detail.license_none"
+msgstr "Ohne Lizenz"
+
+msgid "teammanager.association_index.title"
+msgstr "Verbände"
 
 msgid "teammanager.club_detail.referee_stats_total"
 msgstr "Offizielle"
@@ -266,11 +272,57 @@ msgstr "Antrag genehmigt."
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Antrag abgelehnt."
 
-msgid "teammanager.association_index.meta_description"
-msgstr "Alle Verbände, Ligen und Vereine auf LeagueSphere im Überblick."
+msgid "teammanager.team_dashboard.key_figures"
+msgstr "Kennzahlen"
 
-msgid "teammanager.association_index.intro"
-msgstr "Die Landes- und Dachverbände mit ihren Ligen, Vereinen und Teams."
+msgid "teammanager.association_detail.clubs"
+msgstr "Vereine"
+
+msgid "teammanager.club_detail.referees"
+msgstr "Offizielle"
+
+msgid "teammanager.club_detail.players_neutral"
+msgstr "Spielende"
+
+msgid "teammanager.association_detail.gamedays"
+msgstr "Spieltage"
+
+msgid "teammanager.team_dashboard.gamedays_title"
+msgstr "Spieltage"
+
+msgid "teammanager.team_dashboard.look_ahead"
+msgstr "Ausblick"
+
+msgid "teammanager.team_dashboard.no_upcoming"
+msgstr "Keine kommenden Spieltage."
+
+msgid "teammanager.team_dashboard.what_happened"
+msgstr "Was passiert ist"
+
+msgid "teammanager.team_dashboard.no_past"
+msgstr "Noch keine gespielten Spieltage."
+
+msgid "teammanager.club_detail.category_table_caption"
+msgstr "Teams und Kader nach Kategorie"
+
+msgid "teammanager.club_detail.category"
+msgstr "Kategorie"
+
+msgid "teammanager.club_detail.teams"
+msgstr "Teams"
+
+msgid "teammanager.club_detail.players"
+msgstr "Spieler"
+
+msgid "teammanager.club_detail.sideline"
+msgstr "Sideline-Personal"
+
+#, python-format
+msgid "teammanager.club_detail.season_note %(season)s"
+msgstr "Saison: %(season)s"
+
+msgid "teammanager.association_detail.children_title"
+msgstr "Unterverbände"
 
 msgid "teammanager.association_index.leagues"
 msgstr "Ligen"
@@ -280,6 +332,57 @@ msgstr "Vereine"
 
 msgid "teammanager.association_index.teams"
 msgstr "Teams"
+
+msgid "teammanager.association_detail.leagues_title"
+msgstr "Ligen"
+
+msgid "teammanager.association_detail.league_teams"
+msgstr "Teams diese Saison"
+
+msgid "teammanager.association_detail.league_gamedays"
+msgstr "Spieltage diese Saison"
+
+msgid "teammanager.association_detail.league_next"
+msgstr "Nächster Spieltag"
+
+msgid "teammanager.association_detail.no_next_gameday"
+msgstr "Keiner"
+
+msgid "teammanager.association_detail.no_leagues"
+msgstr "Keine Ligen vorhanden."
+
+msgid "teammanager.association_detail.clubs_title"
+msgstr "Vereine"
+
+msgid "teammanager.club_detail.no_teams"
+msgstr "Noch keine Teams"
+
+msgid "teammanager.association_detail.representative_teams_title"
+msgstr "Auswahlmannschaften"
+
+msgid "teammanager.association_detail.no_representative_teams"
+msgstr "Keine Auswahlmannschaften vorhanden."
+
+msgid "teammanager.association_detail.officials_title"
+msgstr "Offizielle"
+
+msgid "teammanager.association_detail.all_officials"
+msgstr "Alle Offiziellen"
+
+msgid "teammanager.association_detail.licenses_title"
+msgstr "Lizenzen"
+
+msgid "teammanager.association_detail.officials_list_title"
+msgstr "Offizielle"
+
+msgid "teammanager.team_dashboard.no_officials"
+msgstr "Keine Offiziellen in dieser Saison."
+
+msgid "teammanager.association_index.meta_description"
+msgstr "Alle Verbände, Ligen und Vereine auf LeagueSphere im Überblick."
+
+msgid "teammanager.association_index.intro"
+msgstr "Die Landes- und Dachverbände mit ihren Ligen, Vereinen und Teams."
 
 msgid "teammanager.association_index.empty"
 msgstr "Keine Verbände vorhanden."
@@ -308,48 +411,17 @@ msgstr "Liveticker"
 msgid "teammanager.club_detail.live_ticker_open"
 msgstr "Zum Liveticker"
 
-msgid "teammanager.team_dashboard.key_figures"
-msgstr "Kennzahlen"
-
-msgid "teammanager.club_detail.referees"
-msgstr "Offizielle"
-
-msgid "teammanager.club_detail.players_neutral"
-msgstr "Spielende"
-
 msgid "teammanager.club_detail.gamedays_hosted"
 msgstr "Spieltage am Spielort"
 
 msgid "teammanager.club_detail.games_played"
 msgstr "Spiele diese Saison"
 
-msgid "teammanager.club_detail.category_table_caption"
-msgstr "Teams und Kader nach Kategorie"
-
-msgid "teammanager.club_detail.category"
-msgstr "Kategorie"
-
-msgid "teammanager.club_detail.teams"
-msgstr "Teams"
-
-msgid "teammanager.club_detail.players"
-msgstr "Spieler"
-
-msgid "teammanager.club_detail.sideline"
-msgstr "Sideline-Personal"
-
-#, python-format
-msgid "teammanager.club_detail.season_note %(season)s"
-msgstr "Saison: %(season)s"
-
 msgid "teammanager.club_detail.sg_badge"
 msgstr "SG"
 
 msgid "teammanager.club_detail.team_leave_rename_link"
 msgstr "Team umbenennen oder verschieben"
-
-msgid "teammanager.club_detail.no_teams"
-msgstr "Noch keine Teams"
 
 msgid "teammanager.club_detail.referees_section"
 msgstr "Offizielle des Vereins"
@@ -546,14 +618,8 @@ msgstr "Team anmelden"
 msgid "teammanager.team_dashboard.flagfun_international"
 msgstr "International"
 
-msgid "teammanager.team_dashboard.gamedays_title"
-msgstr "Spieltage"
-
 msgid "teammanager.team_dashboard.all_gamedays"
 msgstr "Alle Spieltage"
-
-msgid "teammanager.team_dashboard.look_ahead"
-msgstr "Ausblick"
 
 msgid "teammanager.team_dashboard.home"
 msgstr "Heim"
@@ -564,12 +630,6 @@ msgstr "Auswärts"
 msgid "teammanager.team_dashboard.vs"
 msgstr "gegen"
 
-msgid "teammanager.team_dashboard.no_upcoming"
-msgstr "Keine kommenden Spieltage."
-
-msgid "teammanager.team_dashboard.what_happened"
-msgstr "Was passiert ist"
-
 msgid "teammanager.team_dashboard.win"
 msgstr "Sieg"
 
@@ -578,9 +638,6 @@ msgstr "Niederlage"
 
 msgid "teammanager.team_dashboard.draw"
 msgstr "Unentschieden"
-
-msgid "teammanager.team_dashboard.no_past"
-msgstr "Noch keine gespielten Spieltage."
 
 msgid "teammanager.team_dashboard.officials.list.legend_hint"
 msgstr ""
@@ -668,9 +725,6 @@ msgstr "DFFL Spiele als Side Judge"
 
 msgid "teammanager.team_dashboard.officials.list.tooltip_side_judge_external"
 msgstr "Externe Spiele als Side Judge"
-
-msgid "teammanager.team_dashboard.no_officials"
-msgstr "Keine Offiziellen in dieser Saison."
 
 #, python-format
 msgid "teammanager.team_dashboard.officials.list.officiated_games %(count)s"

@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% load i18n team_urls %}
+{% block title %}{{ association.name }}{% endblock %}
+
+{% block content %}
+<div class="td-page" data-association-detail>
+    <header class="td-hero td-hero--plain">
+        <div class="td-hero__identity">
+            {% if association.logo %}
+                <img class="td-hero__logo" src="{{ association.logo.url }}" alt="{{ association.name }}" width="72" height="72">
+            {% else %}
+                <span class="td-hero__logo td-hero__logo--fallback" aria-hidden="true">
+                    <i class="bi bi-diagram-3"></i>
+                </span>
+            {% endif %}
+            <div class="td-hero__text">
+                <h1 class="td-hero__title">{{ association.name }}</h1>
+                <div class="td-hero__meta">
+                    <span class="td-hero__meta-item">{{ association.abbr }}</span>
+                    {% if association.parent %}
+                        <span class="td-hero__meta-item">
+                            <a href="{% url 'association-detail' slug=association.parent.slug %}">{{ association.parent.name }}</a>
+                        </span>
+                    {% endif %}
+                    {% if season %}
+                        <span class="td-hero__meta-item">
+                            <i class="bi bi-calendar3" aria-hidden="true"></i> {{ season.name }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    {% if association.homepage or association.facebook or association.instagram or association.youtube %}
+    <article class="td-section td-section--card td-club-profile">
+        <div class="td-contact__links mb-0">
+            {% if association.homepage %}
+                <a class="td-contact__link rounded-pill text-break" href="{{ association.homepage }}" rel="noopener" target="_blank">
+                    <i class="bi bi-globe2" aria-hidden="true"></i> {% translate "teammanager.club_history.field_homepage" %}
+                </a>
+            {% endif %}
+            {% if association.facebook %}
+                <a class="td-contact__link rounded-pill" href="{{ association.facebook }}" rel="noopener" target="_blank">
+                    <i class="bi bi-facebook" aria-hidden="true"></i> {% translate "teammanager.club_history.field_facebook" %}
+                </a>
+            {% endif %}
+            {% if association.instagram %}
+                <a class="td-contact__link rounded-pill" href="{{ association.instagram }}" rel="noopener" target="_blank">
+                    <i class="bi bi-instagram" aria-hidden="true"></i> {% translate "teammanager.club_history.field_instagram" %}
+                </a>
+            {% endif %}
+            {% if association.youtube %}
+                <a class="td-contact__link rounded-pill" href="{{ association.youtube }}" rel="noopener" target="_blank">
+                    <i class="bi bi-youtube" aria-hidden="true"></i> {% translate "teammanager.club_history.field_youtube" %}
+                </a>
+            {% endif %}
+        </div>
+    </article>
+    {% endif %}
+
+    <section class="td-section" aria-labelledby="td-association-figures-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-figures-title">{% translate "teammanager.team_dashboard.key_figures" %}</h2>
+        </div>
+        <div class="td-metrics">
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.clubs }}</span>
+                <span class="td-metric__label">{% translate "teammanager.association_detail.clubs" %}</span>
+            </div>
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.officials }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.referees" %}</span>
+            </div>
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.players }}</span>
+                <span class="td-metric__label">{% translate "teammanager.club_detail.players_neutral" %}</span>
+            </div>
+            <div class="td-metric">
+                <span class="td-metric__value">{{ metrics.gamedays }}</span>
+                <span class="td-metric__label">{% translate "teammanager.association_detail.gamedays" %}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="td-section td-section--card" aria-labelledby="td-association-gamedays-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-gamedays-title">{% translate "teammanager.team_dashboard.gamedays_title" %}</h2>
+        </div>
+        <div class="td-gameday-grid">
+            <div class="td-gameday-col">
+                <h3 class="td-subtitle">{% translate "teammanager.team_dashboard.look_ahead" %}</h3>
+                {% if upcoming_gamedays %}
+                    <ul class="td-game-list">
+                        {% for card in upcoming_gamedays %}
+                            <li class="td-game-row">
+                                <div class="td-game-row__when">
+                                    <span class="td-game-row__date">{{ card.gameday.date|date:"D, d.m.Y" }}</span>
+                                    <span class="td-game-row__time">{{ card.gameday.start|time:"H:i" }}</span>
+                                </div>
+                                <div class="td-game-row__body">
+                                    <a class="td-game-row__main" href="{{ card.url }}">{{ card.gameday.name }}</a>
+                                    <span class="td-game-row__meta">{{ card.league_name }}</span>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted td-empty">{% translate "teammanager.team_dashboard.no_upcoming" %}</p>
+                {% endif %}
+            </div>
+            <div class="td-gameday-col">
+                <h3 class="td-subtitle">{% translate "teammanager.team_dashboard.what_happened" %}</h3>
+                {% if last_gameday %}
+                    <div class="td-last-gameday">
+                        <div class="td-last-gameday__head">
+                            <a class="td-game-row__main" href="{{ last_gameday.url }}">{{ last_gameday.gameday.name }}</a>
+                            <span class="td-game-row__date">{{ last_gameday.gameday.date|date:"D, d.m.Y" }}</span>
+                            <span class="td-game-row__meta">{{ last_gameday.league_name }}</span>
+                        </div>
+                        <ul class="td-result-list">
+                            {% for game in last_gameday.games %}
+                                <li class="td-result-row">
+                                    <span class="td-result-row__opp">{{ game.home_name }} — {{ game.away_name }}</span>
+                                    <span class="td-result-row__score"><strong>{{ game.home_score }} : {{ game.away_score }}</strong></span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <p class="text-muted td-empty">{% translate "teammanager.team_dashboard.no_past" %}</p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="td-section td-section--card" aria-labelledby="td-association-categories-title">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle td-table">
+                <caption id="td-association-categories-title">{% translate "teammanager.club_detail.category_table_caption" %}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "teammanager.club_detail.category" %}</th>
+                        <th scope="col">{% translate "teammanager.club_detail.teams" %}</th>
+                        <th scope="col">{% translate "teammanager.club_detail.players" %}</th>
+                        <th scope="col">{% translate "teammanager.club_detail.sideline" %}</th>
+                        <th scope="col">{% translate "teammanager.club_detail.referees" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in category_rows %}
+                        <tr>
+                            <th scope="row">{{ row.label }}</th>
+                            <td>{{ row.teams }}</td>
+                            <td>{{ row.players }}</td>
+                            <td>{{ row.sideline }}</td>
+                            <td>{{ row.officials }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if season %}
+            <p class="text-muted small mb-0 mt-2">
+                {% blocktranslate with season=season.name %}teammanager.club_detail.season_note {{ season }}{% endblocktranslate %}
+            </p>
+        {% endif %}
+    </section>
+
+    {% if child_cards %}
+    <section class="td-section" aria-labelledby="td-association-children-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-children-title">{% translate "teammanager.association_detail.children_title" %}</h2>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            {% for child in child_cards %}
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h5"><a class="text-reset text-decoration-none" href="{% url 'association-detail' slug=child.slug %}">{{ child.name }}</a></h3>
+                            <span class="badge bg-secondary">{{ child.abbr }}</span>
+                            <dl class="row mb-0 mt-3 small">
+                                <dt class="col-7">{% translate "teammanager.association_index.leagues" %}</dt><dd class="col-5 text-end">{{ child.league_count }}</dd>
+                                <dt class="col-7">{% translate "teammanager.association_index.clubs" %}</dt><dd class="col-5 text-end">{{ child.club_count }}</dd>
+                                <dt class="col-7">{% translate "teammanager.association_index.teams" %}</dt><dd class="col-5 text-end">{{ child.team_count }}</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="td-section" aria-labelledby="td-association-leagues-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-leagues-title">{% translate "teammanager.association_detail.leagues_title" %}</h2>
+        </div>
+        {% if league_cards %}
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                {% for card in league_cards %}
+                    <div class="col">
+                        <div class="card h-100" data-league-card>
+                            <div class="card-body">
+                                <h3 class="h5">
+                                    {% if card.url %}<a class="text-reset text-decoration-none" href="{{ card.url }}">{{ card.league.name }}</a>{% else %}{{ card.league.name }}{% endif %}
+                                </h3>
+                                <dl class="row mb-0 mt-3 small">
+                                    <dt class="col-7">{% translate "teammanager.association_detail.league_teams" %}</dt><dd class="col-5 text-end">{{ card.team_count }}</dd>
+                                    <dt class="col-7">{% translate "teammanager.association_detail.league_gamedays" %}</dt><dd class="col-5 text-end">{{ card.gameday_count }}</dd>
+                                    <dt class="col-7">{% translate "teammanager.association_detail.league_next" %}</dt>
+                                    <dd class="col-5 text-end">
+                                        {% if card.next_gameday %}
+                                            <a href="{% url 'league-gameday-detail' pk=card.next_gameday.pk %}">{{ card.next_gameday.date|date:"d.m.Y" }}</a>
+                                        {% else %}
+                                            {% translate "teammanager.association_detail.no_next_gameday" %}
+                                        {% endif %}
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted td-empty">{% translate "teammanager.association_detail.no_leagues" %}</p>
+        {% endif %}
+    </section>
+
+    {% if club_cards %}
+    <section class="td-section" aria-labelledby="td-association-clubs-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-clubs-title">{% translate "teammanager.association_detail.clubs_title" %}</h2>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            {% for card in club_cards %}
+                <div class="col">
+                    <div class="card h-100" data-club-card>
+                        <div class="card-header fw-bold">
+                            <a class="text-reset text-decoration-none" href="{% url 'club-detail' slug=card.club.slug %}">{{ card.club.name }}</a>
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            {% for entry in card.teams %}
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                    {% team_dashboard_url entry.team as team_url %}
+                                    {% if team_url %}<a href="{{ team_url }}">{{ entry.display_name }}</a>{% else %}{{ entry.display_name }}{% endif %}
+                                    {% for league in entry.leagues %}
+                                        <span class="badge bg-secondary">{{ league }}</span>
+                                    {% endfor %}
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item small text-muted">{% translate "teammanager.club_detail.no_teams" %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="td-section" aria-labelledby="td-association-representative-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-representative-title">{% translate "teammanager.association_detail.representative_teams_title" %}</h2>
+        </div>
+        {% if representative_teams %}
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                {% for entry in representative_teams %}
+                    <div class="col">
+                        <div class="card h-100" data-representative-team>
+                            <div class="card-body">
+                                <h3 class="h5 mb-1">{{ entry.display_name }}</h3>
+                                {% if entry.club_name %}<span class="text-muted small">{{ entry.club_name }}</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted td-empty">{% translate "teammanager.association_detail.no_representative_teams" %}</p>
+        {% endif %}
+    </section>
+
+    <section class="td-section td-section--card" aria-labelledby="td-association-officials-title">
+        <div class="td-section__head">
+            <h2 class="td-section__title" id="td-association-officials-title">{% translate "teammanager.association_detail.officials_title" %}</h2>
+            {% if can_view_officials %}
+                <a class="td-link" href="{% url 'view-officials-association-list' abbr=association.abbr %}">
+                    {% translate "teammanager.association_detail.all_officials" %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            {% endif %}
+        </div>
+        <h3 class="td-subtitle">{% translate "teammanager.association_detail.licenses_title" %}</h3>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-2 mb-4">
+            {% for card in license_cards %}
+                <div class="col">
+                    {% if can_view_officials %}
+                        <a class="card h-100 text-center text-reset text-decoration-none" data-license-card="{{ card.key }}"
+                           href="{% url 'view-officials-association-list' abbr=association.abbr %}">
+                            <div class="card-body py-2">
+                                <span class="d-block fs-4 fw-bold">{{ card.count }}</span>
+                                <span class="d-block small">{{ card.label }}</span>
+                            </div>
+                        </a>
+                    {% else %}
+                        <div class="card h-100 text-center" data-license-card="{{ card.key }}">
+                            <div class="card-body py-2">
+                                <span class="d-block fs-4 fw-bold">{{ card.count }}</span>
+                                <span class="d-block small">{{ card.label }}</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% if official_rows %}
+            <h3 class="td-subtitle">{% translate "teammanager.association_detail.officials_list_title" %}</h3>
+            <ul class="list-group" data-officials-list>
+                {% for official in official_rows %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <span>{{ official.display_name }}</span>
+                        {% if official.team_name %}<span class="text-muted small">{{ official.team_name }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted td-empty">{% translate "teammanager.team_dashboard.no_officials" %}</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock content %}
