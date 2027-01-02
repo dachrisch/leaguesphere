@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.53.2](https://github.com/dachrisch/leaguesphere/compare/v6.53.1...v6.53.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **gamedays:** disallow FlagFunRegistration admin Add ([0f4a166](https://github.com/dachrisch/leaguesphere/commit/0f4a16666cd0b1af2dc34a67f1a7cf4d93487c94))
+* **gamedays:** make FlagFunRegistrationAdmin association/withdrawn_at read-only ([aa40dba](https://github.com/dachrisch/leaguesphere/commit/aa40dba568924144780592f12d27701dde680e38))
+* **gamedays:** make FlagFunRegistrationAdmin association/withdrawn_at read-only ([ae1fdee](https://github.com/dachrisch/leaguesphere/commit/ae1fdee92b1c90bec8116698f327b90730a164a0))
+* **gamedays:** make FlagFunRegistrationAdmin team read-only ([0c38e5a](https://github.com/dachrisch/leaguesphere/commit/0c38e5a3ca2229c0c76ee376d12709ad3b3cd8cb))
+
+
 ## [6.53.1](https://github.com/dachrisch/leaguesphere/compare/v6.53.0...v6.53.1) (2027-01-02)
 
 
