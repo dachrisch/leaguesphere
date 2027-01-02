@@ -15,6 +15,7 @@ from gamedays.models.club import (
     get_or_create_dummy_club,
     is_dummy_location,
 )
+from gamedays.models.association import Association, AssociationHistoryEntry
 from gamedays.models.team_leave import TeamFormerNamesMixin
 from gamedays.service.fan_display import (
     club_brand,
@@ -50,16 +51,6 @@ class League(models.Model):
 
     def __str__(self):
         return self.name
-
-
-class Association(models.Model):
-    abbr = models.CharField(max_length=10, unique=True)
-    name = models.CharField(max_length=100)
-
-    objects: QuerySet["Association"] = models.Manager()
-
-    def __str__(self):
-        return f"{self.pk}: {self.abbr} - {self.name}"
 
 
 class Team(TeamFormerNamesMixin, BumpUpdatedAtOnSaveMixin, models.Model):

@@ -232,6 +232,15 @@ msgstr "Team removed"
 msgid "gamedays.models.club_history_action_renamed"
 msgstr "Renamed"
 
+msgid "gamedays.models.association_history_action_created"
+msgstr "Created"
+
+msgid "gamedays.models.association_history_action_updated"
+msgstr "Updated"
+
+msgid "gamedays.models.association_history_action_parent_changed"
+msgstr "Parent association changed"
+
 msgid "gamedays.flagfun.field_tournament_name"
 msgstr "Tournament name"
 
@@ -576,6 +585,15 @@ msgstr "Team application"
 
 msgid "gamedays.models.team_applications"
 msgstr "Team applications"
+
+msgid "gamedays.models.association_logo"
+msgstr "Association logo"
+
+msgid "gamedays.models.association_parent_self"
+msgstr "An association cannot be its own parent."
+
+msgid "gamedays.models.association_parent_cycle"
+msgstr "The parent association cannot be itself or one of its descendants."
 
 msgid "gamedays.models.club_display_name_help"
 msgstr "Fan-facing brand name (without legal suffix); empty = legal club name."

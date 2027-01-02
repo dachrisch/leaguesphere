@@ -39,6 +39,15 @@ CLUB_HISTORY_ACTIONS = [
     ("renamed", _("gamedays.models.club_history_action_renamed")),
 ]
 
+ASSOCIATION_HISTORY_ACTIONS = [
+    ("created", _("gamedays.models.association_history_action_created")),
+    ("updated", _("gamedays.models.association_history_action_updated")),
+    (
+        "parent_changed",
+        _("gamedays.models.association_history_action_parent_changed"),
+    ),
+]
+
 LEAGUE_GAMEDAY_DETAIL = "league-gameday-detail"
 LEAGUE_GAMEDAY_GAME_DETAIL = "league-gameday-game-detail"
 LEAGUE_GAMEDAY_LIST = "league-gameday-list"
