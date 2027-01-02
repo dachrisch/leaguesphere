@@ -136,8 +136,10 @@ Once a game is `beendet`, only its `LEAGUE_ADMIN` and `SYSTEM_ADMIN` may change 
 - The role set in R32 deviates from the thesis in storage only. A new role or preset
   needs an update to the requirements' role matrix and to this ADR, not a one-off group
   name.
-- The officials department's `username == "offd"` checks and the association-account
-  username check go away; those accounts get `OFFICIALS_COORDINATOR` (D13, D38).
+- The officials department's `username == "offd"` check goes away; `offd` keeps
+  platform `OFFICIALS_COORDINATOR` (D13, D38). Association accounts move from it
+  to their own association's `ASSOCIATION_OFFICIALS` (audited D38 migration, #3557),
+  so each sees only its own association's officials unmasked.
 - A single action can be granted for an exception without inventing a role, and the
   audit stays readable because most grants are presets.
 - R1-2 and R1-3 fill in the table and model names. Until the areas are switched *on*

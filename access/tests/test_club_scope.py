@@ -563,6 +563,7 @@ class ClubAccessRequestTest(TestCase):
             {self.requester.username: self.requester},
             {},
             self.w.a,
+            {},
         )
         assert row is None and any("needs a club" in problem for problem in problems)
 

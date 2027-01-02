@@ -40,7 +40,7 @@ from gameevents.models import GameEvent
 from passcheck.models import PasscheckVerification
 from roster.models import Player, Playerlist, PlayerlistTransfer
 
-HEADER = "username,preset,team,source,evidence,verdict"
+HEADER = "username,preset,team,source,evidence,verdict,association"
 
 
 def _gameday(season, league, author):
@@ -171,7 +171,7 @@ class TeamAccountPresetTest(SimpleTestCase):
 
 # teams, offd, associations, team accounts, Teammanager rows, profile users,
 # five activity sources, staff, usernames
-PROPOSE_QUERIES = 13
+PROPOSE_QUERIES = 14
 
 
 class ProposeTest(TestCase):
@@ -201,7 +201,7 @@ class ProposeTest(TestCase):
         }
         assert found == {
             "offd": ("OFFICIALS_COORDINATOR", "", "offd", "grant"),
-            "AFVX": ("OFFICIALS_COORDINATOR", "", "association_account", "grant"),
+            "AFVX": ("ASSOCIATION_OFFICIALS", "", "association_account", "grant"),
             "T1": ("TEAM_ACCOUNT", "T1", "team_account", "grant"),
             "t2": ("TEAM_ACCOUNT", "T2", "team_account", "grant"),
             "manager": ("TEAM_MANAGER", "T2", "teammanager_row", "grant"),
@@ -277,6 +277,7 @@ class ProposeTest(TestCase):
             "source": "offd",
             "evidence": "offd",
             "verdict": "grant",
+            "association": "",
         }
 
 

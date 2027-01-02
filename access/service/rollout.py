@@ -14,7 +14,7 @@ from access import predicates
 from access.models import Grant, LeagueRollout, RolloutAudit
 from core.authz import MODES, OFF, ON, SHADOW, Actor
 from gameday_designer.models import ScheduleTemplate
-from gamedays.models import League
+from gamedays.models import Association, League
 
 _ORDER = {OFF: 0, SHADOW: 1, ON: 2}
 # Areas that must stay *on* in a league whose team accounts are retired: the
@@ -82,6 +82,9 @@ def rollout_mode_for(actor: Actor, action: str, obj: Any, league: Any) -> str:
     if area is None:
         return ON
     modes = modes_for(actor)
+    # ``type`` avoids evaluating a SimpleLazyObject (it would load its object)
+    if type(obj) is Association:
+        return modes.get(("sys", "associations"), OFF)
     if area == "templates" and isinstance(obj, ScheduleTemplate):
         # a template follows its own league; without one, the platform `misc`
         # row (R3-8). Not its sharing leagues: those only say who may act.
