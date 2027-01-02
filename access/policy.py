@@ -383,6 +383,7 @@ def _covers(
     team_id: Optional[int],
     club_id: Optional[int] = None,
     association_id: Optional[int] = None,
+    action: Optional[str] = None,
 ) -> bool:
     if held.scope == catalogue.PLATFORM:
         return True
@@ -397,8 +398,54 @@ def _covers(
             return held.club_id in predicates.team_club_ids(actor, team_id)
         return club_id is not None and held.club_id == club_id
     if held.scope == catalogue.ASSOCIATION:
-        return association_id is not None and held.association_id == association_id
+        if association_id is not None:
+            if held.association_id == association_id:
+                return True
+            return (
+                action == "people.manage"
+                and predicates.association_parent_id(actor, association_id)
+                == held.association_id
+            )
+        if league_id is not None:
+            return league_id in predicates.association_owned_league_ids(
+                actor, held.association_id
+            )
+        if club_id is not None:
+            return club_id in predicates.association_member_club_ids(
+                actor, held.association_id
+            )
+        if team_id is not None:
+            return team_id in predicates.association_member_team_ids(
+                actor, held.association_id
+            )
+        return False
     return team_id is not None and held.team_id == team_id
+
+
+def _association_people_manage(
+    actor: Actor,
+    league_id: Optional[int],
+    team_id: Optional[int],
+    club_id: Optional[int],
+    association_id: Optional[int],
+) -> bool:
+    """Does an association-scoped ``people.manage`` grant reach the target?
+
+    Only these grantors get the R66 preset exception (R66, ADR 0031)."""
+    return any(
+        h.scope == catalogue.ASSOCIATION
+        and "people.manage" in h.actions
+        and _covers(
+            actor,
+            h,
+            league_id,
+            team_id,
+            club_id,
+            association_id,
+            action="people.manage",
+        )
+        for h in grants_for(actor)
+    )
 
 
 def _holds(
@@ -406,7 +453,9 @@ def _holds(
 ) -> bool:
     return any(
         action in h.actions
-        and _covers(actor, h, league_id, team_id, club_id, association_id)
+        and _covers(
+            actor, h, league_id, team_id, club_id, association_id, action=action
+        )
         for h in grants_for(actor)
     )
 
@@ -418,18 +467,30 @@ def _holds_preset(
     club_id: Optional[int] = None,
     association_id: Optional[int] = None,
 ) -> bool:
-    return any(
-        h.preset == "SYSTEM_ADMIN"
-        or (
-            h.preset == preset
-            and (
-                (league_id is not None and h.league_id == league_id)
-                or (club_id is not None and h.club_id == club_id)
-                or (association_id is not None and h.association_id == association_id)
+    for h in grants_for(actor):
+        if h.preset == "SYSTEM_ADMIN":
+            return True
+        if h.preset == preset and (
+            (league_id is not None and h.league_id == league_id)
+            or (club_id is not None and h.club_id == club_id)
+            or (association_id is not None and h.association_id == association_id)
+        ):
+            return True
+        if (
+            h.scope == catalogue.ASSOCIATION
+            and "people.manage" in h.actions
+            and _covers(
+                actor,
+                h,
+                league_id,
+                None,
+                club_id,
+                association_id,
+                action="people.manage",
             )
-        )
-        for h in grants_for(actor)
-    )
+        ):
+            return True
+    return False
 
 
 def check_grant(grantor: Actor, subject_id: int, grant) -> None:
@@ -437,8 +498,12 @@ def check_grant(grantor: Actor, subject_id: int, grant) -> None:
 
     ``grant`` is an unsaved ``Grant`` with its keys derived. A grant needs every
     action in it plus ``people.manage`` in a covering scope; never to oneself;
-    ``LEAGUE_ADMIN`` only from a ``SYSTEM_ADMIN`` or that league's admin; a team
-    preset only for a team that currently plays in a league (D32).
+    ``LEAGUE_ADMIN`` only from a ``SYSTEM_ADMIN``, that league's admin or an
+    association people manager owning the league; ``ASSOCIATION_MANAGER`` from
+    a system admin or an association people manager in reach; a team preset
+    only for a team that currently plays in a league (D32). An association
+    people manager may grant presets within reach without holding each action
+    (R66 exception, ADR 0031).
     """
     league_id, team_id, club_id = grant.league_id, grant.team_id, grant.club_id
     association_id = grant.association_id
@@ -448,27 +513,36 @@ def check_grant(grantor: Actor, subject_id: int, grant) -> None:
         grantor, "LEAGUE_ADMIN", league_id
     ):
         raise DelegationError("a league admin is appointed by a system or league admin")
-    if grant.preset == "ASSOCIATION_MANAGER" and not any(
-        h.scope == catalogue.PLATFORM and h.preset == "SYSTEM_ADMIN"
-        for h in grants_for(grantor)
+    if grant.preset == "ASSOCIATION_MANAGER" and not _holds_preset(
+        grantor,
+        "ASSOCIATION_MANAGER",
+        None,
+        association_id=association_id,
     ):
-        raise DelegationError("an association manager is appointed by a system admin")
+        raise DelegationError(
+            "an association manager is appointed by a system admin or an "
+            "association people manager in reach"
+        )
     if not _holds(
         grantor, "people.manage", league_id, team_id, club_id, association_id
     ):
         raise DelegationError("people.manage is required in the scope")
-    for action in catalogue.actions_of(grant.preset, grant.action):
-        if (
-            grant.preset in catalogue.TEAM_PRESETS
-            and action == "flagfun.register"
-            and grant.action is None
-        ):
-            # A league or club admin appoints team managers without holding
-            # this newer team-only action (it is deliberately not in
-            # LEAGUE_ADMIN); the team manager preset carries it.
-            continue
-        if not _holds(grantor, action, league_id, team_id, club_id, association_id):
-            raise DelegationError(f"the grantor does not hold {action} here")
+    association_grantor = grant.preset is not None and _association_people_manage(
+        grantor, league_id, team_id, club_id, association_id
+    )
+    if not association_grantor:
+        for action in catalogue.actions_of(grant.preset, grant.action):
+            if (
+                grant.preset in catalogue.TEAM_PRESETS
+                and action == "flagfun.register"
+                and grant.action is None
+            ):
+                # A league or club admin appoints team managers without holding
+                # this newer team-only action (it is deliberately not in
+                # LEAGUE_ADMIN); the team manager preset carries it.
+                continue
+            if not _holds(grantor, action, league_id, team_id, club_id, association_id):
+                raise DelegationError(f"the grantor does not hold {action} here")
     if grant.preset in catalogue.TEAM_PRESETS and not predicates.current_leagues(
         grantor, team_id
     ):
@@ -479,7 +553,19 @@ def check_revoke(grantor: Actor, grant) -> None:
     """Raise unless ``grantor`` may remove ``grant``: ``people.manage`` in its
     scope, and never the last holder of ``people.manage`` in a league, club or
     association."""
-    if grantor.user_id is None or not _holds(
+    if grantor.user_id is None:
+        raise DelegationError("people.manage is required in the scope")
+    if grant.preset == "ASSOCIATION_MANAGER" and not _holds_preset(
+        grantor,
+        "ASSOCIATION_MANAGER",
+        None,
+        association_id=grant.association_id,
+    ):
+        raise DelegationError(
+            "an association manager is removed by a system admin or an "
+            "association people manager in reach"
+        )
+    if not _holds(
         grantor,
         "people.manage",
         grant.league_id,
@@ -492,13 +578,6 @@ def check_revoke(grantor: Actor, grant) -> None:
         grantor, "LEAGUE_ADMIN", grant.league_id
     ):
         raise DelegationError("a league admin is removed by a system or league admin")
-    if grant.preset == "ASSOCIATION_MANAGER" and not _holds_preset(
-        grantor,
-        "ASSOCIATION_MANAGER",
-        None,
-        association_id=grant.association_id,
-    ):
-        raise DelegationError("an association manager is removed by a system admin")
     if "people.manage" in catalogue.actions_of(grant.preset, grant.action):
         from django.db.models import Q
 

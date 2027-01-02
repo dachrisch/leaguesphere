@@ -163,27 +163,54 @@ def _people_leagues(actor: Actor) -> Tuple[bool, Set[int], Set[int], Set[int]]:
     return everywhere, leagues, teams, clubs
 
 
+def _people_association_club_ids(actor: Actor) -> Set[int]:
+    """Clubs of associations where the actor holds ``people.manage``.
+
+    One query, cached per request; never touches child associations' clubs.
+    """
+    association_ids = association_people_ids(actor)
+    if not association_ids:
+        return set()
+    key = ("people_association_club_ids", frozenset(association_ids))
+    clubs = actor.cache.get(key)
+    if clubs is None:
+        clubs = set(
+            Club.objects.filter(association_id__in=association_ids).values_list(
+                "pk", flat=True
+            )
+        )
+        actor.cache[key] = clubs
+    return clubs
+
+
 def reaches_team(actor: Actor, team_id: int) -> bool:
     """May the actor's ``people.manage`` act on this team under R66's season rule?
 
     A club-scoped ``people.manage`` reaches the club's own teams and the SG
-    teams the club co-owns.
+    teams the club co-owns; an association-scoped one reaches member-club
+    teams (including SG teams those clubs co-own), never a child association's.
     """
     everywhere, leagues, teams, clubs = _people_leagues(actor)
-    if not (everywhere or leagues or team_id in teams or clubs):
+    association_clubs = _people_association_club_ids(actor)
+    if not (everywhere or leagues or team_id in teams or clubs or association_clubs):
         return False  # no people.manage that could reach it: no query
     current = team_leagues(actor, team_id)
     if not current:
         return False
     if everywhere or team_id in teams or bool(current & leagues):
         return True
-    return bool(clubs and (team_club_ids(actor, team_id) & clubs))
+    team_clubs = team_club_ids(actor, team_id)
+    if clubs and (team_clubs & clubs):
+        return True
+    return bool(association_clubs and (team_clubs & association_clubs))
 
 
 def reaches_club(actor: Actor, club_id: int) -> bool:
     """May the actor's ``people.manage`` act on this club under R66?"""
     everywhere, leagues, _teams, clubs = _people_leagues(actor)
     if club_id in clubs:
+        return True
+    if club_id in _people_association_club_ids(actor):
         return True
     if not (everywhere or leagues):
         return False
@@ -286,6 +313,10 @@ def _revocable(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> bool:
         return False
     if grant.preset == "SYSTEM_ADMIN":
         return False
+    if grant.preset == "ASSOCIATION_MANAGER" and not policy._holds_preset(
+        actor, "ASSOCIATION_MANAGER", None, association_id=grant.association_id
+    ):
+        return False
     if not policy._holds(
         actor,
         PEOPLE,
@@ -297,10 +328,6 @@ def _revocable(actor: Actor, grant: Grant, holders: Optional[Set[int]]) -> bool:
         return False
     if grant.preset == "LEAGUE_ADMIN" and not policy._holds_preset(
         actor, "LEAGUE_ADMIN", grant.league_id
-    ):
-        return False
-    if grant.preset == "ASSOCIATION_MANAGER" and not policy._holds_preset(
-        actor, "ASSOCIATION_MANAGER", None, association_id=grant.association_id
     ):
         return False
     if grant.team_id is not None and not reaches_team(actor, grant.team_id):

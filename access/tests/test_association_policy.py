@@ -231,6 +231,12 @@ class AssociationReachTest(AssociationPolicyWorld):
             assert not can(admin, "officials.read_unmasked", self.team_munich)
             assert can(admin, "officials.read_unmasked", self.team_national)
 
+    def test_teams_playing_is_cached_for_the_same_game(self):
+        admin = self.actor("afvd-teams-cache", "ASSOCIATION_ADMIN", self.afvd)
+        with self.assertNumQueries(4):
+            assert not can(admin, "association.manage", self.bayern_game)
+            assert not can(admin, "association.manage", self.bayern_game)
+
     def test_child_association_reads_its_owned_league_and_member_teams(self):
         admin = self.actor("afvby-admin", "ASSOCIATION_ADMIN", self.afvby)
         with self.assertNumQueries(6):
