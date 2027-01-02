@@ -7,6 +7,22 @@ from core.base_menu import BaseMenu, MenuItem
 from gamedays.menu import GamedaysMenuAdmin
 
 
+class TeammanagerMenuAssociations(BaseMenu):
+    """The public 'Verbände' entry in the shared 'Team' dropdown."""
+
+    def get_name(self):
+        return "Team"
+
+    def get_menu_items(self, request):
+        return [
+            MenuItem.create(
+                name=_("teammanager.menu.associations"),
+                url="association-list",
+                key="teammanager.menu.associations",
+            )
+        ]
+
+
 class TeammanagerMenuOrgaEntry(BaseMenu):
     def get_name(self):
         return GamedaysMenuAdmin.get_name()

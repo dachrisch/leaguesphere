@@ -98,6 +98,7 @@ from gamedays.service.team_urls import (
     TEAM_DASHBOARD_URL,
 )
 from teammanager.club_detail import clubdetail
+from teammanager.association_index import association_index
 from teammanager.club_history import ClubHistoryView
 from teammanager.club_index import club_index
 from teammanager.team_dashboard import team_dashboard
@@ -253,9 +254,10 @@ urlpatterns = [
     path("venues/map/", venue_map_page, name="venue-map-page"),
     path("", include(flagfun_urlpatterns)),
     path("teammanager/", include("teammanager.urls")),
-    # The public club index (#3471) and profile (#3241) sit at the root, not
+    # The public association and club indexes/profiles sit at the root, not
     # under /teammanager/: they are fan-facing pages, the views live in
     # teammanager.
+    path("association/", association_index, name="association-list"),
     path("club/", club_index, name="club-list"),
     path("club/<slug:slug>/history/", ClubHistoryView.as_view(), name="club-history"),
     path(
