@@ -61,6 +61,20 @@ are rejected by the shared resolver instead of being stored blank.
   independently drift.
 - `official_profile.py` — shared official-profile-URL helper, used by both `moodle/moodle_service.py`
   and matchreport's `model_wrapper.py`.
+- `association_officials_metrics.py` — association officials aggregates (#3564):
+  `association_officials_queryset(association, year, license_filter=...)` is the
+  registered ∪ deployed union (official association/team/club association plus
+  teams in current-season owned leagues), default valid F1–F4 licence only;
+  `association_license_breakdown(association, year)` counts total/F1–F4/no licence.
+- `association_officials.py` — association officials list v2 (#3569): legacy
+  staff/association-account check, reveal flags (`officials.manage` for contact
+  data, `officials.read_unmasked` for names, bound to the association), league-only
+  row scoping (`scoped_officials`) and grouping by league/club/flat
+  (`build_official_groups`, `license_filter_of`, `group_by_of`).
+- `visibility.py` / `name_masking.py` — association-scoped grants add
+  `Scopes.association_ids`: gameday signup visibility and list name masking honor
+  owned leagues and member-club teams (including SG co-owned teams) for
+  association presets.
 - `club_referees.py` — club-scoped referee reassignment: validates both the official's
   current team and the destination team against the same club (own teams and co-owned
   SG teams, #3243 via `team_belongs_to_club`), saves locally + one
@@ -165,8 +179,14 @@ year routes and `team/<pk>/gamelist/`. Page styles: `static/officials/css/duties
   default — same shape).
 - `urls.py`: `moodle-report/` — license report export;
   `moodle-courses/sync/` — course sign-up sync;
-  `<abbr>/list/` shows the sign-ups to those who see its names, and
-  `<abbr>/list/csv/` downloads that list.
+  `<abbr>/list/` and `<abbr>/list/csv/` now answer `301` to the association slug
+  URLs (unknown abbreviation `404`). The v2 list lives at
+  `/association/<slug>/officials/` (`association-officials`, public read; group by
+  league/club/flat, licence filter valid/all/unlicensed, registered ∪ deployed
+  union, league-only row scoping, masked names/contact by association-bound grants,
+  summary/search/courses/CSV) and `/association/<slug>/officials/csv/`
+  (`association-officials-csv`, `officials.manage` on the association). `course_signup_views.py`
+  holds the CSV view; `views.py` holds the v2 list and legacy redirects.
 
 ## Working with Moodle locally
 - `python -m officials.tests.fake_moodle --port 8099`, then

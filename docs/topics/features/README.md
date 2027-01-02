@@ -21,6 +21,7 @@ Current features:
 - [Public API](./public-api/) — `/api/snapshot/`, the only public, cross-origin readable endpoint
 - [Officials Self-Service](./officials-selfservice.md) — officials claim/add their own assignments and manage their external games
 - [Flag & Fun registrations](./flagfun-registrations.md) — teams register for Flag & Fun tournaments outside AFVD play; the Landesverband sees its teams' registrations
+- [Associations (Verbände)](./associations/overview.md) — profile/hierarchy, league ownership, public dashboard, association officials list, presets/delegation and D38 migration
 
 ## Overview
 

@@ -37,15 +37,30 @@ startup (`access/apps.py`).
 - `actions.py` — the action catalogue (`_ACTIONS`), presets, scope types
   (`platform`, `league`, `club`, `team`, `association`), `ACTION_AREA` and
   `AREAS`. Changing a preset needs the requirements matrix and ADR 0031
-  updated. `association:<id>` is a role scope for Flag & Fun registration
-  management (`ASSOCIATION_MANAGER` → `flagfun.manage`, granted/revoked only by
-  `SYSTEM_ADMIN`; `flagfun.register` is team-only for `TEAM_MANAGER`/
-  `TEAM_ACCOUNT`, deliberately not `LEAGUE_ADMIN`), not a tenant or
-  league-read filter. `people.manage` is grantable at association scope; its
-  last holder cannot be removed, and single actions can be managed by an
-  association `people.manage` holder on `/access/people/association/<pk>/`
-  (`access-roles-association`, no invitations/join links/access requests
-  there).
+  updated. `association:<id>` is a role scope for the association presets
+  (`ASSOCIATION_ADMIN` = association.manage + people.manage +
+  officials.read_unmasked; `ASSOCIATION_OFFICIALS` = officials.manage +
+  officials.read_unmasked; `ASSOCIATION_MANAGER` = flagfun.manage) and
+  association-grantable actions; `flagfun.register` is team-only for
+  `TEAM_MANAGER`/`TEAM_ACCOUNT`, deliberately not `LEAGUE_ADMIN`. It is not a
+  tenant or league-read filter: `_association_rule` reaches the own association
+  and its owned leagues/member clubs/member-club teams (and games), while a
+  direct child matches only `people.manage` for appointing its association
+  presets. `people.manage`'s last holder cannot be removed. An
+  association-scoped `people.manage` grantor (including `ASSOCIATION_ADMIN`)
+  gets the **R66 exception**: presets within reach can be granted without
+  holding every preset action (own/direct-child association presets, owned
+  `LEAGUE_ADMIN`, member-club `CLUB_MANAGER`, member-team
+  `TEAM_MANAGER`/`SCOREKEEPER`); league/club/team grantors keep strict R66,
+  self-grants are refused and every change is audited. The association roles
+  page `/access/people/association/<pk>/` stays live for Flag & Fun; the
+  platform `associations` rollout area (sys row; `rollout_mode_for` maps an
+  `Association` object to `("sys", "associations")`) gates only the new
+  presets/`association.manage` while off/shadow. D38 migration
+  `0015_associations_rollout_area.py` moves association accounts from platform
+  `OFFICIALS_COORDINATOR` to their association's `ASSOCIATION_OFFICIALS`
+  (audited, `offd` keeps platform); `seed_roles` proposes association accounts
+  with a CSV `association` column.
 - `policy.py` — the kernel: `grants_for(actor)` (one cached query per request),
   scope matching (`team_of`, `club_of`, `league_of`, association objects and
   `flagfun.manage` rows via `association_id`, officiating team, gameday
@@ -62,10 +77,19 @@ startup (`access/apps.py`).
   (`register_shadow`, `register_write_audit`).
 - `models/` — `Grant` (+ `RoleAudit`), `AccessRequest`, `DenialAudit`,
   `Invitation`, `JoinLink`, `LeagueRollout` (+ `RolloutAudit`), `AuditEvent`.
+- `migrations/` — `0014_association_presets.py` (association preset choices and
+  constraints) and `0015_associations_rollout_area.py` (the `associations`
+  platform rollout row and the audited D38 migration of association accounts
+  from `OFFICIALS_COORDINATOR` to `ASSOCIATION_OFFICIALS`).
 - `service/` — `roles.py` (who may grant/revoke what, managed scopes),
+  `role_reach.py` (the `people.manage` reach helpers, re-exported by `roles.py`),
+  `role_admin.py` (role index search/scope options), `role_queries.py`,
   `holders.py` (who must be notified, `holders_of` port), `requests.py`,
-  `invitations.py`, `join.py`, `membership.py`, `rollout.py`, `seed.py`
-  (CSV-based day-one grants), `identity_matching.py`, `export_league.py`.
+  `invitations.py`, `join.py`, `membership.py`, `rollout.py` (the
+  `associations` platform area and `Association` object special case), `seed.py`
+  (CSV-based day-one grants; association accounts propose
+  `ASSOCIATION_OFFICIALS` with an `association` column), `identity_matching.py`,
+  `export_league.py`.
 - `views/` — `/access/my/`, `inbox/`, `people/…`, `invite/`, `join/`,
   `switch-league/`; `league_admin.py` is the tenant-filtered second admin site
   at `/league-admin/`. API: `GET /api/me/leagues/`, `/api/me/permissions/`.

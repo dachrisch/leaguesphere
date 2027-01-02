@@ -164,6 +164,17 @@ HELP_TOPICS = [
         order=35,
     ),
     HelpTopic(
+        slug="associations",
+        group="spielbetrieb",
+        title={"de": "Verbände", "en": "Associations"},
+        summary={
+            "de": "Die öffentliche Verbandsseite mit Ligen, Mitgliedsvereinen, Schiedsrichtern und Verlauf sowie die Verbands-Officials-Liste; Verbände verwalten ihre Rollen selbst.",
+            "en": "The public association page with leagues, member clubs, officials and history, plus the association officials list; associations manage their own roles.",
+        },
+        icon="bi-diagram-3",
+        order=38,
+    ),
+    HelpTopic(
         slug="live-ticker",
         group="funktionen",
         title={"de": "Liveticker", "en": "Live ticker"},

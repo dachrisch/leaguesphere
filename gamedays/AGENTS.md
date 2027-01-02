@@ -44,6 +44,27 @@ analytics capture in `service/flagfun_events.py`. Retention:
 referee options come through the `officials_hooks.flagfun_official_options`
 hook (`officials` registers it). Help topic: `/help/flagfun-registrations/`.
 
+## Associations (Verbände) (#3548)
+
+`Association` (`models/association.py`) is the umbrella organisation above
+leagues and clubs: unique `abbr`/`slug`, name, logo, validated social URLs and a
+`parent` self-FK (`PROTECT`, system-admin managed, cycle/self-parent refused by
+`clean()`); `AssociationHistoryEntry` is the append-only audit trail written
+only via `AssociationHistoryService.record(...)`. `League.association`
+(`PROTECT`, nullable) records league **ownership** and is distinct from the D39
+participation filter (`association_league_ids`). `Club.is_representative` flags
+a national/representative club and its teams: `gamedays/service/club_visibility.py`
+keeps them out of public club/team lists (club directory, venue map, omnisearch,
+DAL, public aggregates), while the association dashboard shows them explicitly.
+Read services live in `service/association_metrics.py` (owned leagues, member
+clubs, children, gameday union with drafts hidden, representative teams) and
+`roster/service/association_roster_metrics.py`.
+`manage.py seed_associations` seeds IFAF/AFVD and the hierarchy/league mapping
+explicitly and idempotently (`--dry-run`, unassigned report; ambiguous leagues
+stay `NULL`; `OHNE` stays parentless/hidden); the mapping is owner-reviewed
+before seeding real data. Feature docs:
+[docs/topics/features/associations/overview.md](../docs/topics/features/associations/overview.md).
+
 ## Service layer (`service/`)
 This is where the real logic lives — read it before changing behavior:
 - `gameday_service.py`, `game_service.py`, `gameday_form_service.py` — gameday/game orchestration.
