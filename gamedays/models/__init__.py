@@ -43,6 +43,13 @@ class Season(models.Model):
 class League(models.Model):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
+    association = models.ForeignKey(
+        "gamedays.Association",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="leagues",
+    )
 
     def save(self, *args, **kwargs):
         if not self.slug:
