@@ -36,6 +36,60 @@ msgstr "Gesamt"
 msgid "teammanager.association_detail.license_none"
 msgstr "Ohne Lizenz"
 
+msgid "teammanager.association_edit.field_name"
+msgstr "Name"
+
+msgid "teammanager.association_edit.field_abbr"
+msgstr "Abkürzung"
+
+msgid "teammanager.association_edit.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.association_edit.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.association_edit.field_homepage"
+msgstr "Webseite"
+
+msgid "teammanager.association_edit.field_facebook"
+msgstr "Facebook"
+
+msgid "teammanager.association_edit.field_instagram"
+msgstr "Instagram"
+
+msgid "teammanager.association_edit.field_youtube"
+msgstr "YouTube"
+
+msgid "teammanager.association_edit.field_parent"
+msgstr "Überverband"
+
+msgid "teammanager.association_history.field_name"
+msgstr "Name"
+
+msgid "teammanager.association_history.field_abbr"
+msgstr "Abkürzung"
+
+msgid "teammanager.association_history.field_slug"
+msgstr "Slug"
+
+msgid "teammanager.association_history.field_logo"
+msgstr "Logo"
+
+msgid "teammanager.association_history.field_homepage"
+msgstr "Webseite"
+
+msgid "teammanager.association_history.field_facebook"
+msgstr "Facebook"
+
+msgid "teammanager.association_history.field_instagram"
+msgstr "Instagram"
+
+msgid "teammanager.association_history.field_youtube"
+msgstr "YouTube"
+
+msgid "teammanager.association_history.field_parent"
+msgstr "Überverband"
+
 msgid "teammanager.association_index.title"
 msgstr "Verbände"
 
@@ -272,6 +326,12 @@ msgstr "Antrag genehmigt."
 msgid "teammanager.team_leave_rename.rejected"
 msgstr "Antrag abgelehnt."
 
+msgid "teammanager.club_detail.edit_link"
+msgstr "Verein bearbeiten"
+
+msgid "teammanager.club_detail.history_link"
+msgstr "Verlauf"
+
 msgid "teammanager.team_dashboard.key_figures"
 msgstr "Kennzahlen"
 
@@ -378,6 +438,59 @@ msgstr "Offizielle"
 msgid "teammanager.team_dashboard.no_officials"
 msgstr "Keine Offiziellen in dieser Saison."
 
+#, python-format
+msgid "teammanager.association_edit.title %(name)s"
+msgstr "Verband bearbeiten: %(name)s"
+
+#, python-format
+msgid "teammanager.association_edit.heading %(name)s"
+msgstr "Verband %(name)s bearbeiten"
+
+msgid "teammanager.association_edit.submit"
+msgstr "Speichern"
+
+msgid "teammanager.association_edit.cancel"
+msgstr "Abbrechen"
+
+msgid "teammanager.association_history.page_title"
+msgstr "Verlauf: "
+
+msgid "teammanager.association_history.heading"
+msgstr "Verlauf von "
+
+msgid "teammanager.association_history.back_to_association"
+msgstr "Zurück zum Verband"
+
+msgid "teammanager.association_history.column_date"
+msgstr "Datum"
+
+msgid "teammanager.association_history.column_actor"
+msgstr "Akteur"
+
+msgid "teammanager.association_history.column_action"
+msgstr "Aktion"
+
+msgid "teammanager.association_history.column_changes"
+msgstr "Änderungen"
+
+msgid "teammanager.association_history.column_note"
+msgstr "Notiz"
+
+msgid "teammanager.association_history.unknown_actor"
+msgstr "Unbekannt"
+
+msgid "teammanager.association_history.empty"
+msgstr "Noch kein Verlauf vorhanden."
+
+msgid "teammanager.association_history.pagination"
+msgstr "Seitennavigation"
+
+msgid "teammanager.association_history.previous"
+msgstr "Zurück"
+
+msgid "teammanager.association_history.next"
+msgstr "Weiter"
+
 msgid "teammanager.association_index.meta_description"
 msgstr "Alle Verbände, Ligen und Vereine auf LeagueSphere im Überblick."
 
@@ -386,12 +499,6 @@ msgstr "Die Landes- und Dachverbände mit ihren Ligen, Vereinen und Teams."
 
 msgid "teammanager.association_index.empty"
 msgstr "Keine Verbände vorhanden."
-
-msgid "teammanager.club_detail.edit_link"
-msgstr "Verein bearbeiten"
-
-msgid "teammanager.club_detail.history_link"
-msgstr "Verlauf"
 
 msgid "teammanager.club_detail.club_address"
 msgstr "Vereinsadresse"

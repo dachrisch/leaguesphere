@@ -30,6 +30,30 @@
                 </div>
             </div>
         </div>
+        {% if can_edit_association or can_view_history %}
+        <div class="td-hero__side">
+            <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
+                {% if can_edit_association %}
+                    <a class="btn btn-primary"
+                       href="{% url 'association-edit' slug=association.slug %}"
+                       title="{% translate 'teammanager.club_detail.edit_link' %}"
+                       aria-label="{% translate 'teammanager.club_detail.edit_link' %}">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <span class="d-none d-md-inline">{% translate "teammanager.club_detail.edit_link" %}</span>
+                    </a>
+                {% endif %}
+                {% if can_view_history %}
+                    <a class="btn btn-secondary"
+                       href="{% url 'association-history' slug=association.slug %}"
+                       title="{% translate 'teammanager.club_detail.history_link' %}"
+                       aria-label="{% translate 'teammanager.club_detail.history_link' %}">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                        <span class="d-none d-md-inline">{% translate "teammanager.club_detail.history_link" %}</span>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
     </header>
 
     {% if association.homepage or association.facebook or association.instagram or association.youtube %}
