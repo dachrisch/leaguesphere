@@ -384,7 +384,18 @@ class FlagFunRegistrationAdmin(admin.ModelAdmin):
     list_select_related = ("team", "association")
     search_fields = ("tournament_name", "team__description", "association__name")
     list_filter = ("is_international", "association")
-    readonly_fields = ("created_by", "created_at", "updated_at", "withdrawn_by")
+    readonly_fields = (
+        "created_by",
+        "created_at",
+        "updated_at",
+        "withdrawn_by",
+        "association",
+        "team",
+        "withdrawn_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(FlagFunRegistrationTeam)
